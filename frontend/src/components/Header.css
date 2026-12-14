@@ -73,7 +73,8 @@
 }
 .kt-nav__toggle span { width: 19px; height: 2px; border-radius: 2px; background: #1f2937; }
 
-@media (max-width: 960px) {
+/* Switch to the compact navigation before the desktop links become crowded. */
+@media (max-width: 1100px) {
   .kt-nav__inner { position: relative; flex-wrap: wrap; width: min(100% - 2rem, 1180px); padding-block: 0.5rem; }
   .kt-nav__toggle { display: flex; }
   .kt-nav__menu {
