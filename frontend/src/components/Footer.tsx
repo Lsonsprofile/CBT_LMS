@@ -29,7 +29,8 @@ const Footer = () => {
   }
 
   return (
-    <footer className="kt-footer" id="contact" aria-labelledby="kt-footer-heading">
+    <>
+      <footer className="kt-footer" id="contact" aria-labelledby="kt-footer-heading">
       <div className="kt-footer__glow" aria-hidden="true" />
 
       <div className="kt-footer__container">
@@ -156,6 +157,7 @@ const Footer = () => {
         </svg>
       </button>
     )}
+    </>
   )
 }
 
