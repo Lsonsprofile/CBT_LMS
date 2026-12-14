@@ -211,9 +211,9 @@ const HomePage = () => {
               </p>
             </div>
             <div className="kt-home-register__actions">
-              <a className="kt-home-button kt-home-button--yellow" href="/login">
+              <Link className="kt-home-button kt-home-button--yellow" to="/login">
                 Log in
-              </a>
+              </Link>
               <a
                 className="kt-home-button kt-home-button--white"
                 href="mailto:hello@kidstechglobal.org?subject=Register%20your%20school"
