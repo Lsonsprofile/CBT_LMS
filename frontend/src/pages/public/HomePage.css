@@ -220,11 +220,6 @@
 }
 
 .kt-home-button:focus-visible {
-  outline: 3px solid #fbbf24;
-  outline-offset: 3px;
-}
-
-.kt-home-button:focus-visible {
   outline: 3px solid #0f172a;
   outline-offset: 3px;
 }
@@ -354,13 +349,14 @@
 .kt-home-button--yellow {
   border-color: #fbbf24;
   background: #fbbf24;
-  color: #0f172a;
+  color: #000;
   box-shadow: 0 6px 16px rgba(251, 191, 36, 0.2);
 }
 
 .kt-home-button--yellow:hover {
   border-color: #f59e0b;
   background: #f59e0b;
+  color: #000;
   box-shadow: 0 9px 22px rgba(245, 158, 11, 0.28);
 }
 
