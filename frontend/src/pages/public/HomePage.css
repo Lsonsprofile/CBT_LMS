@@ -353,6 +353,15 @@
   background: #e2e8f0;
 }
 
+.kt-home-button--contact {
+  background: #176b55;
+  color: #fff;
+}
+
+.kt-home-button--contact:hover {
+  background: #145943;
+}
+
 @media (max-width: 900px) {
   .kt-programme-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
