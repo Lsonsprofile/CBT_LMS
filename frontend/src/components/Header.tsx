@@ -35,7 +35,7 @@ const Header = () => {
           </svg>
         </a>
 
-        <nav className="kt-nav__menu" aria-label="Primary navigation">
+        <nav className="kt-nav__menu" id="primaryNav" aria-label="Primary navigation">
           {navigationLinks.map(({ href, label }) => (
             <a key={href} href={href} className="kt-nav__link">{label}</a>
           ))}
