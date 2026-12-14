@@ -154,10 +154,13 @@
   box-shadow: 0 15px 32px -8px rgba(16, 185, 129, 0.32);
 }
 
-.kt-footer__button--secondary {
+.kt-footer .kt-footer__button--secondary,
+.kt-footer .kt-footer__button--secondary:visited,
+.kt-footer .kt-footer__button--secondary:hover,
+.kt-footer .kt-footer__button--secondary:focus-visible {
   border-color: #fbbf24;
   background: #fbbf24;
-  color: #0f172a;
+  color: #0f172a !important;
   box-shadow: 0 6px 16px rgba(251, 191, 36, 0.2);
 }
 
