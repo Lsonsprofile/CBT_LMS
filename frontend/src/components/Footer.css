@@ -156,15 +156,14 @@
 
 .kt-footer .kt-footer__button--secondary,
 .kt-footer .kt-footer__button--secondary:visited,
-.kt-footer .kt-footer__button--secondary:hover,
 .kt-footer .kt-footer__button--secondary:focus-visible {
   border-color: #fbbf24;
   background: #fbbf24;
-  color: #0f172a !important;
+  color: #0f172a;
   box-shadow: 0 6px 16px rgba(251, 191, 36, 0.2);
 }
 
-.kt-footer__button--secondary:hover {
+.kt-footer .kt-footer__button--secondary:hover {
   border-color: #f59e0b;
   background: #f59e0b;
   color: #0f172a;
@@ -381,12 +380,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kt-footer *,
-  .kt-footer *::before,
-  .kt-footer *::after {
-    scroll-behavior: auto !important;
-    transition: none !important;
-    animation: none !important;
+  .kt-footer.kt-footer *,
+  .kt-footer.kt-footer *::before,
+  .kt-footer.kt-footer *::after {
+    scroll-behavior: auto;
+    transition: none;
+    animation: none;
   }
 
   .kt-footer__button:hover,
