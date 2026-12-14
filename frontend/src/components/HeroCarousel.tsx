@@ -31,40 +31,60 @@ const SLIDES = [
 
 const HeroCarousel = () => {
   const [current, setCurrent] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [manualPaused, setManualPaused] = useState(false)
+  const [pointerInside, setPointerInside] = useState(false)
+  const [focusInside, setFocusInside] = useState(false)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   const touchStartX = useRef<number | null>(null)
+
+  const paused =
+    manualPaused || pointerInside || focusInside || prefersReducedMotion
 
   const goTo = useCallback((index: number) => {
     setCurrent(((index % SLIDES.length) + SLIDES.length) % SLIDES.length)
   }, [])
 
   const next = useCallback(() => {
-    goTo(current + 1)
-  }, [current, goTo])
+    setCurrent((value) => (value + 1) % SLIDES.length)
+  }, [])
 
   const prev = useCallback(() => {
-    goTo(current - 1)
-  }, [current, goTo])
+    setCurrent((value) => (value - 1 + SLIDES.length) % SLIDES.length)
+  }, [])
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const updateMotionPreference = () => setPrefersReducedMotion(mediaQuery.matches)
+
+    updateMotionPreference()
+    mediaQuery.addEventListener('change', updateMotionPreference)
+
+    return () => mediaQuery.removeEventListener('change', updateMotionPreference)
+  }, [])
 
   useEffect(() => {
     if (paused) return
 
-    const timer = window.setInterval(() => {
-      setCurrent((value) => (value + 1) % SLIDES.length)
-    }, SLIDE_MS)
-
+    const timer = window.setInterval(next, SLIDE_MS)
     return () => window.clearInterval(timer)
-  }, [paused])
+  }, [next, paused])
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') next()
-      if (event.key === 'ArrowLeft') prev()
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement
+    const isEditing =
+      target.isContentEditable ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+
+    if (isEditing) return
+
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      next()
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      prev()
     }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [next, prev])
+  }
 
   const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
     touchStartX.current = event.touches[0]?.clientX ?? null
@@ -88,10 +108,16 @@ const HeroCarousel = () => {
       role="region"
       aria-roledescription="carousel"
       aria-label="Featured highlights"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      aria-live={paused ? 'polite' : 'off'}
+      onMouseEnter={() => setPointerInside(true)}
+      onMouseLeave={() => setPointerInside(false)}
+      onFocusCapture={() => setFocusInside(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setFocusInside(false)
+        }
+      }}
+      onKeyDown={handleKeyDown}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -99,16 +125,20 @@ const HeroCarousel = () => {
         <div
           key={slide.id}
           className={`hero-slide${index === current ? ' active' : ''}`}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`Slide ${index + 1} of ${SLIDES.length}`}
           aria-hidden={index !== current}
+          inert={index !== current}
         >
           <img src={slide.image} alt={slide.alt} className="hero-slide__bg" />
-          <div className="hero-slide__overlay" />
-          <div className="hero-slide__noise" />
+          <div className="hero-slide__overlay" aria-hidden="true" />
+          <div className="hero-slide__noise" aria-hidden="true" />
 
           <div className="hero-content">
             <div className="hero-text">
               <div className="hero-badge anim anim--badge">
-                <span className="hero-badge__dot" />
+                <span className="hero-badge__dot" aria-hidden="true" />
                 {slide.badge}
               </div>
 
@@ -135,30 +165,48 @@ const HeroCarousel = () => {
 
       <div className="hero-footer">
         <div className="hero-meta">
-          <span className="hero-counter">
+          <span className="hero-counter" aria-label={`Slide ${current + 1} of ${SLIDES.length}`}>
             <strong>{String(current + 1).padStart(2, '0')}</strong>
             {' / '}
             {String(SLIDES.length).padStart(2, '0')}
           </span>
 
-          <div className="hero-progress" role="tablist" aria-label="Choose slide">
+          <div className="hero-progress" role="group" aria-label="Choose a featured slide">
             {SLIDES.map((slide, index) => (
               <button
                 key={slide.id}
                 type="button"
-                role="tab"
-                aria-selected={index === current}
-                aria-label={`Go to slide ${index + 1}`}
+                aria-current={index === current ? 'true' : undefined}
+                aria-label={`Show slide ${index + 1}`}
                 className={`hero-progress__seg${index === current ? ' active' : ''}`}
                 onClick={() => goTo(index)}
               >
-                <span className="fill" />
+                <span className="fill" aria-hidden="true" />
               </button>
             ))}
           </div>
         </div>
 
         <div className="hero-nav">
+          <button
+            type="button"
+            className="hero-nav__btn"
+            aria-label={manualPaused ? 'Resume automatic slide rotation' : 'Pause automatic slide rotation'}
+            aria-pressed={manualPaused}
+            onClick={() => setManualPaused((value) => !value)}
+          >
+            {manualPaused ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="9" y1="5" x2="9" y2="19" />
+                <line x1="15" y1="5" x2="15" y2="19" />
+              </svg>
+            )}
+          </button>
+
           <button type="button" className="hero-nav__btn" aria-label="Previous slide" onClick={prev}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="15 18 9 12 15 6" />
