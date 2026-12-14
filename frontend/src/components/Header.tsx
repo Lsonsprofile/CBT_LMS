@@ -2,10 +2,8 @@ import './Header.css'
 
 const navigationLinks = [
   { href: '#home', label: 'Home' },
-  { href: '#schools', label: 'Schools' },
   { href: '#portal', label: 'Portal' },
   { href: '#what-we-do', label: 'Courses' },
-  { href: '#about', label: 'About' },
   { href: '#contact', label: 'Contact' },
 ]
 
