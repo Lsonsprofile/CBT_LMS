@@ -1,6 +1,16 @@
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './StudentRegistrationPage.css'
+
+type SchoolOption = {
+  id: string
+  name: string
+}
+
+const KIDSTECH_SCHOOL: SchoolOption = {
+  id: 'kidstech-global',
+  name: 'Kids Tech Global',
+}
 
 const StudentRegistrationPage = () => {
   const [showPassword, setShowPassword] = useState(false)
@@ -8,6 +18,65 @@ const StudentRegistrationPage = () => {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [notice, setNotice] = useState('')
+  const [schools, setSchools] = useState<SchoolOption[]>([KIDSTECH_SCHOOL])
+  const [schoolsLoading, setSchoolsLoading] = useState(true)
+  const [schoolsError, setSchoolsError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    const loadSchools = async () => {
+      try {
+        const response = await fetch('/api/schools/registration-options', {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        })
+
+        if (!response.ok) {
+          throw new Error('School list is temporarily unavailable.')
+        }
+
+        const data: unknown = await response.json()
+        if (
+          typeof data !== 'object' ||
+          data === null ||
+          !('schools' in data) ||
+          !Array.isArray(data.schools)
+        ) {
+          throw new Error('The school list response is invalid.')
+        }
+
+        const registeredSchools = data.schools
+          .filter(
+            (school): school is { id: string; name: string } =>
+              typeof school === 'object' &&
+              school !== null &&
+              'id' in school &&
+              'name' in school &&
+              typeof school.id === 'string' &&
+              typeof school.name === 'string' &&
+              school.id.trim().length > 0 &&
+              school.name.trim().length > 0,
+          )
+          .map((school) => ({ id: school.id, name: school.name.trim() }))
+          .filter(
+            (school) =>
+              school.name.toLowerCase() !== KIDSTECH_SCHOOL.name.toLowerCase(),
+          )
+
+        setSchools([KIDSTECH_SCHOOL, ...registeredSchools])
+        setSchoolsError('')
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setSchoolsError('Registered schools could not be loaded. You can still select Kids Tech Global.')
+      } finally {
+        if (!controller.signal.aborted) setSchoolsLoading(false)
+      }
+    }
+
+    void loadSchools()
+    return () => controller.abort()
+  }, [])
 
   const passwordStrength = useMemo(() => {
     if (!password) return 0
@@ -115,15 +184,27 @@ const StudentRegistrationPage = () => {
               </div>
               <div className="student-field">
                 <label htmlFor="student-school">School name</label>
-                <input
+                <select
                   id="student-school"
-                  name="schoolName"
-                  type="text"
-                  autoComplete="organization"
-                  placeholder="Your school"
-                  maxLength={160}
+                  name="schoolId"
+                  defaultValue={KIDSTECH_SCHOOL.id}
                   required
-                />
+                  aria-describedby="student-school-help"
+                >
+                  <option value={KIDSTECH_SCHOOL.id}>{KIDSTECH_SCHOOL.name}</option>
+                  {schools
+                    .filter((school) => school.id !== KIDSTECH_SCHOOL.id)
+                    .map((school) => (
+                      <option key={school.id} value={school.id}>
+                        {school.name}
+                      </option>
+                    ))}
+                </select>
+                <small id="student-school-help" role="status">
+                  {schoolsLoading
+                    ? 'Loading registered schools…'
+                    : schoolsError || 'Choose the school connected to your student account.'}
+                </small>
               </div>
             </div>
 
