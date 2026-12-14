@@ -31,7 +31,7 @@ const SLIDES = [
 
 const HeroCarousel = () => {
   const [current, setCurrent] = useState(0)
-  const [isPaused, setIsPaused] = useState(false)
+  const [isPaused, setIsPaused] = useState(true)
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   const touchStartX = useRef<number | null>(null)
 
