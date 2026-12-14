@@ -41,7 +41,7 @@ const Footer = () => {
               className="kt-footer__button kt-footer__button--secondary"
               href="mailto:hello@kidstechglobal.org?subject=Contact%20Kids%20Tech%20Global"
             >
-              Contact Us
+              Message Our Team
             </a>
           </div>
         </section>
