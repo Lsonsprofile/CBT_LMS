@@ -100,8 +100,25 @@ const StudentRegistrationPage = () => {
     <main className="student-auth">
       <section className="student-auth__brand" aria-labelledby="student-brand-heading">
         <Link className="student-auth__brand-link" to="/" aria-label="Kids Tech Global home">
-          <span className="student-auth__brand-mark" aria-hidden="true">K</span>
-          <span>Kids Tech Global</span>
+          <svg
+            className="student-auth__brand-logo"
+            viewBox="0 0 170 56"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="Kids Tech Global"
+          >
+            <text x="0" y="27" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="22" letterSpacing="0.5">
+              <tspan fill="#EF4444">K</tspan>
+              <tspan fill="#FACC15">I</tspan>
+              <tspan fill="#22C55E">D</tspan>
+              <tspan fill="#38BDF8">S</tspan>
+              <tspan fill="#64748B" dx="4">TECH</tspan>
+            </text>
+            <text x="16" y="48" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#FFFFFF">
+              GLOBAL
+            </text>
+          </svg>
         </Link>
 
         <div className="student-auth__intro">
