@@ -10,22 +10,22 @@ const SLIDES = [
     image:
       'https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=1600&auto=format&fit=crop',
     alt: 'Students collaborating in a modern classroom',
-    badge: 'Technology Education — Built for Every Learner',
-    title: 'One platform.',
-    highlight: 'Every school. Infinite learning.',
+    badge: 'Practical ICT Education — Built for Every Learner',
+    title: 'Learn technology.',
+    highlight: 'Build skills for the future.',
     text:
-      'Connect schools, students, teachers and families through practical technology education, digital learning and computer-based testing in one connected experience.',
+      'Kids Tech Global brings practical ICT programmes to learners through school visits, mobile technology education, coding, creative design and emerging technologies.',
   },
   {
     id: 2,
     image:
       'https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=1600&auto=format&fit=crop',
     alt: 'Teacher guiding students through a digital lesson',
-    badge: 'Learn — Build — Grow',
-    title: 'Technology for',
-    highlight: 'the next generation.',
+    badge: 'One Connected Education Platform',
+    title: 'Every school.',
+    highlight: 'One connected learning experience.',
     text:
-      'From classrooms and home lessons to online training and CBT preparation, Kidstech helps learners build practical skills for school, work and the future.',
+      'Our multi-school platform connects school management, digital learning, computer-based testing and educational resources for schools, teachers and learners.',
   },
 ]
 
@@ -120,23 +120,12 @@ const HeroCarousel = () => {
               <p className="hero-subtitle anim anim--text">{slide.text}</p>
 
               <div className="hero-actions anim anim--actions">
-                <a href="#portal" className="btn btn-primary">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                  </svg>
-                  Explore Learning
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
+                <a href="#what-we-do" className="btn btn-primary">
+                  Explore ICT Programmes
                 </a>
 
-                <a href="#video" className="btn btn-ghost">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <polygon points="10 8 16 12 10 16 10 8" />
-                  </svg>
-                  Watch Video
+                <a href="#platform" className="btn btn-ghost">
+                  Explore the Platform
                 </a>
               </div>
             </div>
