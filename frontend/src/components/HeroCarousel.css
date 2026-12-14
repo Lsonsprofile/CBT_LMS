@@ -24,8 +24,8 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  height: clamp(520px, 82svh, 760px);
-  min-height: 520px;
+  height: clamp(480px, 78svh, 700px);
+  min-height: 480px;
   overflow: hidden;
   background: var(--ink-950);
   isolation: isolate;
@@ -95,7 +95,7 @@
   display: flex;
   align-items: center;
   margin: 0 auto;
-  padding: 2rem clamp(1.25rem, 4vw, 3rem) 8rem;
+  padding: 1.5rem clamp(1.25rem, 4vw, 3rem) 7rem;
 }
 
 .hero-text { width: 100%; max-width: 640px; min-width: 0; }
@@ -129,7 +129,7 @@
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--text-light);
-  margin-bottom: 1.4rem;
+  margin-bottom: 1rem;
 }
 
 .hero-badge__dot {
@@ -149,12 +149,12 @@
 
 .hero-title {
   font-family: 'Manrope', 'Plus Jakarta Sans', sans-serif;
-  font-size: clamp(2rem, 4.5vw, 3.75rem);
+  font-size: clamp(1.8rem, 3.7vw, 3.15rem);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.03em;
   color: var(--text-white);
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.9rem;
   text-wrap: balance;
 }
 
@@ -168,11 +168,11 @@
 }
 
 .hero-subtitle {
-  font-size: clamp(1rem, 1.4vw, 1.15rem);
-  line-height: 1.7;
+  font-size: clamp(0.92rem, 1.2vw, 1.05rem);
+  line-height: 1.6;
   color: var(--text-light);
   max-width: 520px;
-  margin-bottom: 2.25rem;
+  margin-bottom: 1.5rem;
   text-wrap: pretty;
 }
 
@@ -183,9 +183,9 @@
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  padding: 0.95rem 1.9rem;
+  padding: 0.8rem 1.5rem;
   border-radius: 999px;
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   cursor: pointer;
@@ -333,8 +333,8 @@
 }
 
 @media (max-width: 768px) {
-  .hero-carousel { height: clamp(560px, 82svh, 700px); min-height: 560px; }
-  .hero-content { padding: 2rem 1.25rem 10rem; }
+  .hero-carousel { height: clamp(500px, 78svh, 640px); min-height: 500px; }
+  .hero-content { padding: 1.5rem 1.25rem 9rem; }
   .hero-footer { flex-direction: column; align-items: flex-start; gap: 1.25rem; }
   .hero-progress__seg { width: 44px; }
 }
