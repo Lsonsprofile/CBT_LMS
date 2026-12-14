@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import './Header.css'
 
 const navigationLinks = [
@@ -41,7 +42,7 @@ const Header = () => {
 
         <div className="kt-nav__actions">
           <a className="kt-nav__login" href="/login">Login</a>
-          <a className="kt-nav__register" href="/register/student">Create student account</a>
+          <Link className="kt-nav__register" to="/register/student">Create student account</Link>
           <button
             type="button"
             className="kt-nav__toggle"
