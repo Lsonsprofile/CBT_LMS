@@ -3,15 +3,6 @@ import Footer from '../../components/Footer'
 import HeroCarousel from '../../components/HeroCarousel'
 import './HomePage.css'
 
-const schoolNames = [
-  { initials: 'GA', name: 'Greenfield Academy', level: 'Secondary · Years 7–12', tone: 'green' },
-  { initials: 'HH', name: 'Harbour Heights College', level: 'College · Years 7–13', tone: 'blue' },
-  { initials: 'SA', name: "St. Anselm's School", level: 'Primary and secondary', tone: 'gold' },
-  { initials: 'RB', name: 'Riverbend Secondary', level: 'Secondary · Years 7–12', tone: 'purple' },
-  { initials: 'MP', name: 'Maple Park Primary', level: 'Primary · Years 1–6', tone: 'green' },
-  { initials: 'CV', name: 'Cedar Vale Institute', level: 'Sixth form and vocational', tone: 'orange' },
-]
-
 const portalUpdates = [
   {
     category: 'Study resources',
@@ -66,66 +57,6 @@ const HomePage = () => {
                 <h3>Educational portal</h3>
                 <p>Articles, study resources, scholarships and announcements anyone can read.</p>
               </article>
-            </div>
-          </div>
-        </section>
-
-        <section className="kt-home-section kt-home-workspaces" id="about" aria-labelledby="workspaces-heading">
-          <div className="kt-home-container kt-home-split">
-            <div className="kt-home-split__copy">
-              <p className="kt-home-eyebrow">One login, four workspaces</p>
-              <h2 className="kt-home-section__title" id="workspaces-heading">
-                Everyone starts at the same sign-in page.
-              </h2>
-              <p>
-                Students, teachers and school teams use one account. After sign-in,
-                each person sees the classes, learning tools and school information
-                relevant to their role.
-              </p>
-              <a className="kt-home-button kt-home-button--green" href="#login">Go to login</a>
-            </div>
-
-            <div className="kt-role-list" aria-label="Account workspaces">
-              <article className="kt-role-row">
-                <span className="kt-role-avatar">St</span>
-                <div><h3>Students</h3><p>Classes, courses, assignments, exams and results</p></div>
-                <span className="kt-role-tag">/student</span>
-              </article>
-              <article className="kt-role-row">
-                <span className="kt-role-avatar">Te</span>
-                <div><h3>Teachers</h3><p>Courses, lessons, question bank and grading</p></div>
-                <span className="kt-role-tag">/teacher</span>
-              </article>
-              <article className="kt-role-row">
-                <span className="kt-role-avatar">Sc</span>
-                <div><h3>School administrators</h3><p>People, classes, sessions and reports</p></div>
-                <span className="kt-role-tag">/school</span>
-              </article>
-              <article className="kt-role-row">
-                <span className="kt-role-avatar kt-role-avatar--gold">Pl</span>
-                <div><h3>Platform administrators</h3><p>Schools, subscriptions, analytics and support</p></div>
-                <span className="kt-role-tag">/admin</span>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <section className="kt-home-section kt-home-schools" id="schools" aria-labelledby="schools-heading">
-          <div className="kt-home-container">
-            <div className="kt-home-section__heading-row">
-              <div>
-                <p className="kt-home-eyebrow">Participating schools</p>
-                <h2 className="kt-home-section__title" id="schools-heading">Schools on the platform</h2>
-              </div>
-              <a className="kt-home-button kt-home-button--light" href="#register-school">Register your school</a>
-            </div>
-            <div className="kt-school-grid">
-              {schoolNames.map((school) => (
-                <article className="kt-school-card" key={school.initials}>
-                  <span className={`kt-school-card__mark kt-tone-${school.tone}`} aria-hidden="true">{school.initials}</span>
-                  <div><h3>{school.name}</h3><p>{school.level}</p></div>
-                </article>
-              ))}
             </div>
           </div>
         </section>
