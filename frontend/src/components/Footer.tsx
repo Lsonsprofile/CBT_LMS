@@ -1,7 +1,23 @@
+import { useEffect, useState } from 'react'
 import './Footer.css'
 
 const Footer = () => {
   const currentYear = new Date().getFullYear()
+  const [showBackToTop, setShowBackToTop] = useState(false)
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const pageHeight = document.documentElement.scrollHeight
+      const scrollPosition = window.scrollY + window.innerHeight
+
+      setShowBackToTop(scrollPosition >= pageHeight / 2)
+    }
+
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   const handleBackToTop = () => {
     window.scrollTo({
@@ -124,20 +140,22 @@ const Footer = () => {
       <div className="kt-footer__bottom">
         <div className="kt-footer__container kt-footer__bottom-inner">
           <p>© {currentYear} Kids Tech Global. All rights reserved.</p>
-          <button
-            className="kt-footer__top-button"
-            type="button"
-            onClick={handleBackToTop}
-            aria-label="Back to top"
-            title="Back to top"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 19V5M5 12l7-7 7 7" />
-            </svg>
-          </button>
         </div>
       </div>
     </footer>
+    {showBackToTop && (
+      <button
+        className="kt-footer__top-button kt-footer__top-button--floating"
+        type="button"
+        onClick={handleBackToTop}
+        aria-label="Back to top"
+        title="Back to top"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      </button>
+    )}
   )
 }
 
