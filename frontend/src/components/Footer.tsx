@@ -124,8 +124,13 @@ const Footer = () => {
       <div className="kt-footer__bottom">
         <div className="kt-footer__container kt-footer__bottom-inner">
           <p>© {currentYear} Kids Tech Global. All rights reserved.</p>
-          <button className="kt-footer__top-button" type="button" onClick={handleBackToTop}>
-            Back to top
+          <button
+            className="kt-footer__top-button"
+            type="button"
+            onClick={handleBackToTop}
+            aria-label="Back to top"
+            title="Back to top"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 19V5M5 12l7-7 7 7" />
             </svg>
