@@ -155,15 +155,17 @@
 }
 
 .kt-footer__button--secondary {
-  border-color: var(--footer-yellow);
-  background: var(--footer-yellow);
+  border-color: #fbbf24;
+  background: #fbbf24;
   color: #0f172a;
+  box-shadow: 0 6px 16px rgba(251, 191, 36, 0.2);
 }
 
 .kt-footer__button--secondary:hover {
   border-color: #f59e0b;
   background: #f59e0b;
   color: #0f172a;
+  box-shadow: 0 9px 22px rgba(245, 158, 11, 0.28);
 }
 
 .kt-footer__main {
