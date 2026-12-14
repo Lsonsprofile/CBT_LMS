@@ -198,7 +198,7 @@ const HomePage = () => {
 
         <section
           className="kt-home-register"
-          id="create-student-account"
+          id="register-school"
           aria-labelledby="register-heading"
         >
           <div className="kt-home-container kt-home-register__inner">
@@ -215,9 +215,9 @@ const HomePage = () => {
               </a>
               <a
                 className="kt-home-button kt-home-button--white"
-                href="/register/student"
+                href="mailto:hello@kidstechglobal.org?subject=Register%20your%20school"
               >
-                Create student account
+                Register your school
               </a>
               <a
                 className="kt-home-button kt-home-button--contact"
