@@ -88,10 +88,12 @@ const StudentRegistrationPage = () => {
     return score
   }, [password])
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    setNotice('')
 
-    const formData = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const formData = new FormData(form)
     const fullName = String(formData.get('fullName') ?? '').trim().replace(/\\s+/g, ' ')
     const username = String(formData.get('username') ?? '').trim()
     const invitationCode = String(formData.get('invitationCode') ?? '').trim()
@@ -135,9 +137,43 @@ const StudentRegistrationPage = () => {
       return
     }
 
-    setNotice(
-      'Your details passed the page checks, but the registration service is not connected. No information was sent and no account was created.',
-    )
+    try {
+      const response = await fetch('/api/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          fullName,
+          username,
+          invitationCode,
+          gradeLevel,
+          schoolId,
+          password,
+          confirmPassword,
+          agreeTerms: true,
+        }),
+      })
+      const result: unknown = await response.json()
+      if (!response.ok) {
+        const message =
+          typeof result === 'object' && result !== null && 'message' in result &&
+          typeof result.message === 'string'
+            ? result.message
+            : 'Registration could not be completed. Check your details and try again.'
+        setNotice(message)
+        return
+      }
+      const successMessage =
+        typeof result === 'object' && result !== null && 'message' in result &&
+        typeof result.message === 'string'
+          ? result.message
+          : 'Registration received. Account activation is required.'
+      setNotice(successMessage)
+      form.reset()
+      setPassword('')
+      setConfirmPassword('')
+    } catch {
+      setNotice('The registration service is unavailable. Please try again later.')
+    }
   }
 
   const strengthLabel = ['Use at least 10 characters', 'Weak', 'Fair', 'Strong']
