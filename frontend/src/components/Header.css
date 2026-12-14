@@ -49,13 +49,34 @@
   font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.kt-nav__login:active,
+.kt-nav__register:active {
+  transform: translateY(0);
 }
 .kt-nav__login { background: #fff; color: var(--nav-ink); }
 .kt-nav__register { border-color: #10b981; background: #10b981; color: #0f172a; }
-.kt-nav__login:hover, .kt-nav__register:hover { transform: translateY(-1px); }
-.kt-nav__login:hover { background: #f8fafc; }
-.kt-nav__register:hover { background: #34d399; }
+.kt-nav__login:hover,
+.kt-nav__register:hover {
+  transform: translateY(-1px);
+}
+
+.kt-nav__login:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.kt-nav__register:hover {
+  border-color: #059669;
+  background: #059669;
+  color: #ffffff;
+}
 .kt-nav a:focus-visible, .kt-nav button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
 
 .kt-nav__toggle {
