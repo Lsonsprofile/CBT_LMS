@@ -73,8 +73,8 @@
 }
 
 .kt-nav__register:hover {
-  border-color: #059669;
-  background: #059669;
+  border-color: #047857;
+  background: #047857;
   color: #ffffff;
 }
 .kt-nav a:focus-visible, .kt-nav button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
