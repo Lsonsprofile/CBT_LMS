@@ -2,6 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcrypt'
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import { rateLimit } from 'express-rate-limit'
 import { pool } from '../config/database.js'
 
 const router = Router()
@@ -31,13 +32,6 @@ const registrationSchema = z.object({
   message: 'Passwords do not match.',
 })
 
-const registrationLimiter = {
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
-  standardHeaders: 'draft-8' as const,
-  legacyHeaders: false,
-}
-
 router.get('/schools/registration-options', async (_request, response, next) => {
   try {
     const result = await pool.query(
@@ -50,7 +44,7 @@ router.get('/schools/registration-options', async (_request, response, next) => 
   }
 })
 
-router.post('/students', async (request, response, next) => {
+router.post('/students', rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false }), async (request, response, next) => {
   try {
     const parsed = registrationSchema.safeParse(request.body)
     if (!parsed.success) {
@@ -119,5 +113,4 @@ router.post('/students', async (request, response, next) => {
   }
 })
 
-export { registrationLimiter }
 export default router
