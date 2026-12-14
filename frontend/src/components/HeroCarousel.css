@@ -249,24 +249,38 @@
 .hero-progress__seg {
   position: relative;
   width: 56px;
-  height: 4px;
+  min-height: 32px;
   border: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: transparent;
   cursor: pointer;
   overflow: hidden;
   padding: 0;
   transition: background 0.3s ease;
 }
 
-.hero-progress__seg:hover { background: rgba(255, 255, 255, 0.32); }
+.hero-progress__seg::before {
+  content: '';
+  position: absolute;
+  inset: 14px 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.3s ease;
+}
+
+.hero-progress__seg:hover::before {
+  background: rgba(255, 255, 255, 0.32);
+}
 
 .hero-progress__seg .fill {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 4px;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--accent), var(--cyan));
-  transform: scaleX(0);
+  transform: translateY(-50%) scaleX(0);
   transform-origin: left center;
 }
 
@@ -274,8 +288,8 @@
 .hero-carousel.paused .hero-progress__seg.active .fill { animation-play-state: paused; }
 
 @keyframes fill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+  from { transform: translateY(-50%) scaleX(0); }
+  to { transform: translateY(-50%) scaleX(1); }
 }
 
 .hero-nav { display: flex; gap: 0.7rem; }
@@ -334,6 +348,6 @@
     transform: none;
   }
 
-  .hero-progress__seg.active .fill { animation: none; transform: scaleX(1); }
+  .hero-progress__seg.active .fill { animation: none; transform: translateY(-50%) scaleX(1); }
   .hero-badge__dot { animation: none; }
 }
