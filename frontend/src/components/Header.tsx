@@ -41,8 +41,8 @@ const Header = () => {
         </nav>
 
         <div className="kt-nav__actions">
-          <a className="kt-nav__login" href="/login">Login</a>
-          <Link className="kt-nav__register" to="/register/student">Create student account</Link>
+          <Link className="kt-nav__login" to="/login">Login</Link>
+          <Link className="kt-nav__register" to="/register">Create student account</Link>
           <button
             type="button"
             className="kt-nav__toggle"
