@@ -90,8 +90,53 @@ const StudentRegistrationPage = () => {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
+    const formData = new FormData(event.currentTarget)
+    const fullName = String(formData.get('fullName') ?? '').trim().replace(/\\s+/g, ' ')
+    const username = String(formData.get('username') ?? '').trim()
+    const invitationCode = String(formData.get('invitationCode') ?? '').trim()
+    const gradeLevel = String(formData.get('gradeLevel') ?? '')
+    const schoolId = String(formData.get('schoolId') ?? '')
+    const allowedGrades = [
+      'Primary / Elementary',
+      'JSS 1 / Grade 7',
+      'JSS 2 / Grade 8',
+      'JSS 3 / Grade 9',
+      'SSS 1 / Grade 10',
+      'SSS 2 / Grade 11',
+      'SSS 3 / Grade 12',
+    ]
+    const allowedSchoolIds = new Set(schools.map((school) => school.id))
+    const isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(username)
+    const isUsername = /^[A-Za-z0-9._-]{3,64}$/.test(username)
+
+    if (fullName.length < 2 || fullName.length > 120 || /[\\u0000-\\u001F\\u007F]/.test(fullName)) {
+      setNotice('Enter a valid name between 2 and 120 characters.')
+      return
+    }
+    if (username.length > 254 || (!isEmail && !isUsername)) {
+      setNotice('Enter a valid school email address or username.')
+      return
+    }
+    if (invitationCode.length < 4 || invitationCode.length > 100) {
+      setNotice('Enter a valid school invitation code.')
+      return
+    }
+    if (!allowedGrades.includes(gradeLevel) || !allowedSchoolIds.has(schoolId)) {
+      setNotice('Select a valid grade and a school from the available options.')
+      return
+    }
+    if (password.length < 10 || password.length > 128 || password !== confirmPassword) {
+      setNotice('Check your password. It must be 10–128 characters and both entries must match.')
+      return
+    }
+    if (!formData.has('agreeTerms')) {
+      setNotice('You must agree to the student terms before continuing.')
+      return
+    }
+
     setNotice(
-      'The registration service is not connected yet. Your information has not been sent and no account has been created.',
+      'Your details passed the page checks, but the registration service is not connected. No information was sent and no account was created.',
     )
   }
 
@@ -166,6 +211,8 @@ const StudentRegistrationPage = () => {
                 name="username"
                 type="text"
                 autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 placeholder="Enter your school email or username"
                 maxLength={254}
                 required
