@@ -56,6 +56,8 @@ const LoginPage = () => {
               </div>
             </div>
 
+            <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>
+
             <label className="student-terms">
               <input type="checkbox" name="rememberMe" />
               <span>Remember me on this device</span>
