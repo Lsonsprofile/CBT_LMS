@@ -1,5 +1,6 @@
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
+import HeroCarousel from '../../components/HeroCarousel'
 import './HomePage.css'
 
 const schoolNames = [
@@ -38,63 +39,7 @@ const HomePage = () => {
       <Header />
 
       <main className="kt-home">
-        <section className="kt-home-hero" id="home" aria-labelledby="home-heading">
-          <div className="kt-home-container kt-home-hero__layout">
-            <div className="kt-home-hero__copy">
-              <p className="kt-home-eyebrow">For schools, teachers and students</p>
-              <h1 id="home-heading">
-                Classes, lessons and exams for every school, in one place.
-              </h1>
-              <p className="kt-home-hero__description">
-                Each school can manage its classes, courses and computer-based exams.
-                Students and teachers sign in to access the learning tools they need.
-              </p>
-              <div className="kt-home-actions">
-                <a className="kt-home-button kt-home-button--green" href="#login" id="login">
-                  Log in
-                </a>
-                <a className="kt-home-button kt-home-button--light" href="#schools">
-                  Browse schools
-                </a>
-                <a className="kt-home-button kt-home-button--light" href="#portal">
-                  See public courses
-                </a>
-              </div>
-            </div>
-
-            <aside className="kt-live-panel" aria-label="School activity preview">
-              <div className="kt-live-panel__header">
-                <h2>Today at Greenfield Academy</h2>
-                <span className="kt-live-pill">Live</span>
-              </div>
-              <div className="kt-live-item">
-                <time>08:30</time>
-                <div>
-                  <h3>Year 9A · Mathematics</h3>
-                  <p>Lesson 14 · Simultaneous equations</p>
-                </div>
-              </div>
-              <div className="kt-live-item">
-                <time>10:00</time>
-                <div>
-                  <h3>Biology CBT · Year 10</h3>
-                  <p>42 students checked in · 45 min</p>
-                </div>
-              </div>
-              <div className="kt-live-item">
-                <time>13:00</time>
-                <div>
-                  <h3>English essay due</h3>
-                  <p>Year 9B · 28 of 31 submitted</p>
-                </div>
-              </div>
-              <div className="kt-live-progress" aria-label="Term 1 progress: 74 percent">
-                <span />
-              </div>
-              <p className="kt-live-panel__caption">Term 1 progress · Week 8 of 12</p>
-            </aside>
-          </div>
-        </section>
+        <HeroCarousel />
 
         <section className="kt-home-section kt-home-services" id="what-we-do" aria-labelledby="services-heading">
           <div className="kt-home-container">
@@ -216,7 +161,7 @@ const HomePage = () => {
               <p>Sign in with your school account to access your classes, lessons and exams.</p>
             </div>
             <div className="kt-home-register__actions">
-              <a className="kt-home-button kt-home-button--yellow" href="#login">Log in</a>
+              <a className="kt-home-button kt-home-button--yellow" href="#login" id="login">Log in</a>
               <a className="kt-home-button kt-home-button--white" href="mailto:hello@kidstechglobal.org?subject=Register%20your%20school">
                 Register your school
               </a>
