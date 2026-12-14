@@ -36,14 +36,11 @@
   text-decoration: none;
 }
 
-.student-auth__brand-mark {
-  display: grid;
-  width: 2.35rem;
-  height: 2.35rem;
-  place-items: center;
-  border-radius: 0.65rem 0.65rem 0.65rem 0.2rem;
-  color: #0f172a;
-  background: #fbbf24;
+.student-auth__brand-logo {
+  display: block;
+  width: 170px;
+  height: 56px;
+  max-width: 100%;
 }
 
 .student-auth__intro {
