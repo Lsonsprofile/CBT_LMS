@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import bcrypt from 'bcrypt'
+import type { PoolClient } from 'pg'
 import { stdin, stdout } from 'node:process'
 import { platformPool } from '../config/database.js'
 
@@ -56,7 +57,7 @@ async function readHiddenPassword(): Promise<string> {
   })
 }
 
-let client: Awaited<ReturnType<typeof platformPool.connect>> | undefined
+let client: PoolClient | undefined
 
 try {
   const password = await readHiddenPassword()
