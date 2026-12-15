@@ -3,6 +3,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 import registrationRoutes from './routes/registration.js'
+import platformAuthRoutes from './routes/platform-auth.js'
 import { errorHandler } from './middleware/error-handler.js'
 
 const app = express()
@@ -20,6 +21,7 @@ app.use(rateLimit({
 }))
 app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
 app.use('/api', registrationRoutes)
+app.use('/api/platform/auth', platformAuthRoutes)
 app.use(errorHandler)
 
 export default app
