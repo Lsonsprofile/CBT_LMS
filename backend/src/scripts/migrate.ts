@@ -1,13 +1,26 @@
 import 'dotenv/config'
+import pg from 'pg'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import { pool } from '../config/database.js'
+
+const migrationConnectionString = process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL
+
+if (!migrationConnectionString) {
+  throw new Error('MIGRATION_DATABASE_URL or DATABASE_URL is required to run migrations.')
+}
+
+const migrationPool = new pg.Pool({
+  connectionString: migrationConnectionString,
+  ssl: process.env.NODE_ENV === 'production'
+    ? { rejectUnauthorized: true }
+    : undefined,
+})
 
 const migrationsDirectory = fileURLToPath(new URL('../../migrations/', import.meta.url))
 
 async function migrate() {
-  await pool.query(`
+  await migrationPool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       filename TEXT PRIMARY KEY,
       applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -19,14 +32,14 @@ async function migrate() {
     .sort()
 
   for (const filename of files) {
-    const alreadyApplied = await pool.query(
+    const alreadyApplied = await migrationPool.query(
       'SELECT 1 FROM schema_migrations WHERE filename = $1',
       [filename],
     )
     if (alreadyApplied.rowCount) continue
 
     const sql = await readFile(join(migrationsDirectory, filename), 'utf8')
-    const client = await pool.connect()
+    const client = await migrationPool.connect()
     try {
       await client.query('BEGIN')
       await client.query(sql)
@@ -51,5 +64,5 @@ try {
   console.error('Database migration failed:', error instanceof Error ? error.message : error)
   process.exitCode = 1
 } finally {
-  await pool.end()
+  await migrationPool.end()
 }
