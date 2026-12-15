@@ -1,0 +1,83 @@
+import 'dotenv/config'
+import bcrypt from 'bcrypt'
+import { createInterface } from 'node:readline/promises'
+import { stdin, stdout } from 'node:process'
+import { platformPool } from '../config/database.js'
+
+const email = process.argv[2]?.trim().toLowerCase()
+const passwordFromEnvironment = process.env.PLATFORM_ADMIN_BOOTSTRAP_PASSWORD
+
+if (!platformPool) {
+  throw new Error('PLATFORM_DATABASE_URL is required.')
+}
+if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+  throw new Error('Usage: npm run create-platform-admin -- <admin-email>')
+}
+
+async function readHiddenPassword(): Promise<string> {
+  if (passwordFromEnvironment) return passwordFromEnvironment
+
+  if (!stdin.isTTY || !stdin.setRawMode) {
+    throw new Error('Run this command in an interactive terminal or set PLATFORM_ADMIN_BOOTSTRAP_PASSWORD temporarily.')
+  }
+
+  stdout.write('New platform administrator password (minimum 12 characters): ')
+  stdin.setRawMode(true)
+  stdin.resume()
+  stdin.setEncoding('utf8')
+
+  return await new Promise((resolve, reject) => {
+    let password = ''
+    const cleanup = () => {
+      stdin.setRawMode(false)
+      stdin.pause()
+      stdin.removeListener('data', onData)
+      stdout.write('\n')
+    }
+    const onData = (chunk: string) => {
+      for (const character of chunk) {
+        if (character === '\u0003') {
+          cleanup()
+          reject(new Error('Password entry cancelled.'))
+          return
+        }
+        if (character === '\r' || character === '\n') {
+          cleanup()
+          resolve(password)
+          return
+        }
+        if (character === '\u007f' || character === '\b') {
+          password = password.slice(0, -1)
+        } else {
+          password += character
+        }
+      }
+    }
+    stdin.on('data', onData)
+  })
+}
+
+try {
+  const password = await readHiddenPassword()
+  if (password.length < 12 || password.length > 128) {
+    throw new Error('Password must contain between 12 and 128 characters.')
+  }
+
+  const existing = await platformPool.query('SELECT COUNT(*)::int AS count FROM platform_admins')
+  if (existing.rows[0].count !== 0) {
+    throw new Error('A platform administrator already exists. Bootstrap is disabled.')
+  }
+
+  const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+  const created = await platformPool.query(
+    `INSERT INTO platform_admins (email, password_hash)
+     VALUES ($1, $2)
+     RETURNING id, email, status, created_at`,
+    [email, passwordHash],
+  )
+
+  console.log('Initial platform administrator created:')
+  console.log(JSON.stringify(created.rows[0], null, 2))
+} finally {
+  await platformPool.end()
+}
