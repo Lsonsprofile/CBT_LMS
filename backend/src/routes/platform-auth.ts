@@ -7,6 +7,7 @@ import { platformPool } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 
 const router = Router()
+const dummyPasswordHash = bcrypt.hash('invalid-login-placeholder', 12)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -43,12 +44,8 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     )
 
     const admin = result.rows[0]
-    const passwordMatches = admin
-      ? await bcrypt.compare(parsed.data.password, admin.password_hash)
-      : await bcrypt.compare(
-          parsed.data.password,
-          '$2b$12$C6UzMDM.H6dfI/f/IKcEe.2e6V4qR3xq4Jw2F5zX8WQY8p8J5Yw6K',
-        )
+    const comparisonHash = admin?.password_hash ?? await dummyPasswordHash
+    const passwordMatches = await bcrypt.compare(parsed.data.password, comparisonHash)
 
     if (!admin || !passwordMatches) {
       response.status(401).json({ message: 'Invalid email or password.' })
