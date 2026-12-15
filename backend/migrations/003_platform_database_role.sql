@@ -12,6 +12,17 @@ BEGIN
 END
 $$;
 
+-- The platform role must be able to connect to the database, but it remains
+-- NOLOGIN until an administrator explicitly enables login and sets a password.
+DO $$
+BEGIN
+  EXECUTE format(
+    'GRANT CONNECT ON DATABASE %I TO kidstech_platform',
+    current_database()
+  );
+END
+$$;
+
 -- The school application must not read or modify platform administrator
 -- accounts or school creation authorisation codes.
 REVOKE ALL PRIVILEGES
