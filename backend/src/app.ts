@@ -11,7 +11,7 @@ const allowedOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'
 
 app.disable('x-powered-by')
 app.use(helmet())
-app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] }))
+app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] }))
 app.use(express.json({ limit: '20kb', strict: true }))
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
