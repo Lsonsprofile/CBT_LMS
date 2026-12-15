@@ -1,6 +1,5 @@
 import 'dotenv/config'
 import bcrypt from 'bcrypt'
-import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
 import { platformPool } from '../config/database.js'
 
@@ -57,27 +56,38 @@ async function readHiddenPassword(): Promise<string> {
   })
 }
 
+let client: Awaited<ReturnType<typeof platformPool.connect>> | undefined
+
 try {
   const password = await readHiddenPassword()
   if (password.length < 12 || password.length > 128) {
     throw new Error('Password must contain between 12 and 128 characters.')
   }
 
-  const existing = await platformPool.query('SELECT COUNT(*)::int AS count FROM platform_admins')
+  const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+  client = await platformPool.connect()
+  await client.query('BEGIN')
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('kidstech-platform-admin-bootstrap'))")
+
+  const existing = await client.query('SELECT COUNT(*)::int AS count FROM platform_admins')
   if (existing.rows[0].count !== 0) {
     throw new Error('A platform administrator already exists. Bootstrap is disabled.')
   }
 
-  const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
-  const created = await platformPool.query(
+  const created = await client.query(
     `INSERT INTO platform_admins (email, password_hash)
      VALUES ($1, $2)
      RETURNING id, email, status, created_at`,
     [email, passwordHash],
   )
 
+  await client.query('COMMIT')
   console.log('Initial platform administrator created:')
   console.log(JSON.stringify(created.rows[0], null, 2))
+} catch (error) {
+  if (client) await client.query('ROLLBACK').catch(() => undefined)
+  throw error
 } finally {
+  client?.release()
   await platformPool.end()
 }
