@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import app from './app.js'
-import { pool } from './config/database.js'
+import { platformPool, pool } from './config/database.js'
 
 const port = Number(process.env.PORT ?? 4000)
 
@@ -10,7 +10,10 @@ const server = app.listen(port, () => {
 
 const shutdown = async () => {
   server.close(async () => {
-    await pool.end()
+    await Promise.all([
+      pool.end(),
+      platformPool?.end(),
+    ])
     process.exit(0)
   })
 }
