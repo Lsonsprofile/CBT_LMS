@@ -9,7 +9,7 @@ ALTER TABLE schools ADD COLUMN id_uuid UUID DEFAULT gen_random_uuid();
 UPDATE schools SET id_uuid = gen_random_uuid() WHERE id_uuid IS NULL;
 ALTER TABLE schools ALTER COLUMN id_uuid SET NOT NULL;
 ALTER TABLE schools ADD COLUMN slug VARCHAR(80);
-UPDATE schools SET slug = LOWER(id);
+UPDATE schools SET slug = LOWER(id), registration_enabled = FALSE;
 ALTER TABLE schools ALTER COLUMN slug SET NOT NULL;
 ALTER TABLE schools ADD CONSTRAINT schools_slug_format
   CHECK (slug ~ '^[a-z0-9]+([a-z0-9-]*[a-z0-9])?$');
@@ -58,6 +58,7 @@ ALTER TABLE users ADD COLUMN password_changed_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN last_login_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE users ADD COLUMN invitation_id UUID;
+UPDATE users SET username = LOWER(username);
 ALTER TABLE users ADD CONSTRAINT users_username_lowercase
   CHECK (username = LOWER(username));
 ALTER TABLE users ADD CONSTRAINT users_role_check
@@ -141,7 +142,7 @@ BEGIN
 END
 $$;
 
-GRANT CONNECT ON DATABASE CURRENT_DATABASE() TO kidstech_app;
+-- Grant CONNECT on this database to kidstech_app manually after migration.
 GRANT USAGE ON SCHEMA public TO kidstech_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON schools, users, student_invitations TO kidstech_app;
 GRANT SELECT, INSERT, UPDATE ON platform_admins, school_creation_codes TO kidstech_app;
