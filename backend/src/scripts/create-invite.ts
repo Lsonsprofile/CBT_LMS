@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import { randomBytes, createHmac } from 'node:crypto'
-import { pool } from '../config/database.js'
+import { pool, withSchoolTransaction } from '../config/database.js'
 
 const schoolId = process.argv[2]
 const expiryDays = Number(process.argv[3] ?? 7)
@@ -22,13 +22,16 @@ const code = randomBytes(32).toString('base64url')
 const codeHash = createHmac('sha256', hmacSecret).update(code).digest('hex')
 
 try {
-  const result = await pool.query(
-    `INSERT INTO student_invitations (school_id, code_hash, expires_at, max_uses)
-     VALUES ($1, $2, NOW() + ($3 * INTERVAL '1 day'), $4)
-     RETURNING id, school_id, expires_at, max_uses`,
-    [schoolId, codeHash, expiryDays, maxUses],
-  )
-  console.log(JSON.stringify({ invitation: result.rows[0], code }, null, 2))
+  const invitation = await withSchoolTransaction(schoolId, async (client) => {
+    const result = await client.query(
+      `INSERT INTO student_invitations (school_id, code_hash, expires_at, max_uses)
+       VALUES ($1, $2, NOW() + ($3 * INTERVAL '1 day'), $4)
+       RETURNING id, school_id, expires_at, max_uses`,
+      [schoolId, codeHash, expiryDays, maxUses],
+    )
+    return result.rows[0]
+  })
+  console.log(JSON.stringify({ invitation, code }, null, 2))
 } finally {
   await pool.end()
 }
