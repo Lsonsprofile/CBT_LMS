@@ -7,18 +7,36 @@ if (!process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL is required.')
 }
 
-export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+const poolOptions = {
   ssl: process.env.NODE_ENV === 'production'
     ? { rejectUnauthorized: true }
     : undefined,
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
+}
+
+export const pool = new Pool({
+  ...poolOptions,
+  connectionString: process.env.DATABASE_URL,
 })
 
+// Platform administration has a separate, optional connection until its
+// routes are introduced. It must never fall back to DATABASE_URL.
+export const platformPool = process.env.PLATFORM_DATABASE_URL
+  ? new Pool({
+      ...poolOptions,
+      connectionString: process.env.PLATFORM_DATABASE_URL,
+      max: 3,
+    })
+  : null
+
 pool.on('error', (error) => {
-  console.error('Unexpected idle database connection error:', error.message)
+  console.error('Unexpected idle application database connection error:', error.message)
+})
+
+platformPool?.on('error', (error) => {
+  console.error('Unexpected idle platform database connection error:', error.message)
 })
 
 /**
