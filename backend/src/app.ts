@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit'
 import registrationRoutes from './routes/registration.js'
 import platformAuthRoutes from './routes/platform-auth.js'
 import authRoutes from './routes/auth.js'
+import schoolAdminRoutes from './routes/school-admin.js'
 import { errorHandler } from './middleware/error-handler.js'
 
 const app = express()
@@ -24,6 +25,7 @@ app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
 app.use('/api', registrationRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/platform/auth', platformAuthRoutes)
+app.use('/api/school-admin', schoolAdminRoutes)
 app.use(errorHandler)
 
 export default app
