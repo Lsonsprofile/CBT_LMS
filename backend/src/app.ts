@@ -13,6 +13,7 @@ const allowedOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'
 
 app.disable('x-powered-by')
 app.use(helmet({
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   contentSecurityPolicy: {
     directives: {
       'script-src': ["'self'", 'https://accounts.google.com/gsi/client'],
