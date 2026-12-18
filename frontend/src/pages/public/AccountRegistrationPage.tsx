@@ -133,6 +133,7 @@ const AccountRegistrationPage = () => {
         form.reset()
         setPassword('')
         setConfirmPassword('')
+        setGoogleCredential('')
       }
     } catch {
       setNotice('The registration service is unavailable. Please try again later.')
