@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool, withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
-import { verifyGoogleIdentity } from '../services/google-identity.js'
+import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
 const dummyPasswordHash = bcrypt.hash('invalid-school-login-placeholder', 12)
@@ -71,7 +71,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         response.status(400).json({ message: 'Continue with your linked Google account to sign in.' })
         return
       }
-      let googleIdentity
+      let googleIdentity: VerifiedGoogleIdentity
       try {
         googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
       } catch {
