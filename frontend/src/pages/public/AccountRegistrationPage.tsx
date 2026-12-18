@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import GoogleSignInButton from '../../components/GoogleSignInButton.js'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
@@ -16,6 +17,7 @@ const AccountRegistrationPage = () => {
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [googleCredential, setGoogleCredential] = useState('')
 
   const hasAtMostTwoWords = (value: string) => value.trim() === '' || value.trim().split(/\s+/).length <= 2
 
@@ -66,6 +68,10 @@ const AccountRegistrationPage = () => {
       setNotice('Select your school before continuing.')
       return
     }
+    if (accountType !== 'student' && !googleCredential) {
+      setNotice('Continue with Google before submitting this staff application.')
+      return
+    }
     if (password.length < 10 || password.length > 128 || password !== confirmPassword) {
       setNotice('Use a password of 10–128 characters and make sure both password fields match.')
       return
@@ -87,6 +93,7 @@ const AccountRegistrationPage = () => {
       password,
       confirmPassword,
       agreeTerms: true,
+      ...(accountType !== 'student' ? { googleCredential } : {}),
     }
     let endpoint = '/api/students'
 
@@ -164,15 +171,15 @@ const AccountRegistrationPage = () => {
             <fieldset className="account-type-choice">
               <legend>Account type</legend>
               <label>
-                <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setNotice('') }} />
+                <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setGoogleCredential(''); setNotice('') }} />
                 <span>Student</span>
               </label>
               <label>
-                <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setNotice('') }} />
+                <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setGoogleCredential(''); setNotice('') }} />
                 <span>Teacher</span>
               </label>
               <label>
-                <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setNotice('') }} />
+                <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setGoogleCredential(''); setNotice('') }} />
                 <span>School administrator</span>
               </label>
             </fieldset>
@@ -235,6 +242,14 @@ const AccountRegistrationPage = () => {
               </>
             )}
 
+            {accountType !== 'student' && (
+              <div className="google-signin-section">
+                <p className="google-signin-section__label">Verify your staff email with Google</p>
+                <GoogleSignInButton onCredential={(credential) => { setGoogleCredential(credential); setNotice('Google account selected. The server will verify it when you submit.') }} />
+                <small role="status">{googleCredential ? 'Google account selected.' : 'Use the same Google email address entered above.'}</small>
+              </div>
+            )}
+
             <div className="student-field">
               <label htmlFor="register-password">Password</label>
               <div className="student-password-wrap">
@@ -255,7 +270,7 @@ const AccountRegistrationPage = () => {
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || !password || password !== confirmPassword || password.length < 10}>
+            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && !googleCredential) || !password || password !== confirmPassword || password.length < 10}>
               {submitting ? 'Submitting…' : accountType === 'student' ? 'Create account' : 'Submit application'}
             </button>
           </form>
