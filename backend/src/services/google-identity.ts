@@ -106,7 +106,10 @@ export async function verifyGoogleIdentity(
   verifier.end()
 
   const signatureIsValid = verifier.verify(
-    createPublicKey({ key: signingKey as JsonWebKey, format: 'jwk' }),
+    createPublicKey({
+    key: signingKey as unknown as import('node:crypto').JsonWebKey,
+    format: 'jwk',
+  }),
     Buffer.from(encodedSignature, 'base64url'),
   )
 
