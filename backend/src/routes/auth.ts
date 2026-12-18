@@ -43,11 +43,10 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
     const account = await withSchoolTransaction(schoolId, async (client) => {
       const result = await client.query(
-        `SELECT id, first_name, middle_name, last_name, username, email, password_hash, role
+        `SELECT id, first_name, middle_name, last_name, username, email, password_hash, role, status
          FROM users
          WHERE school_id = $1
            AND role = $2
-           AND status = 'active'
            AND (
              ($2 = 'student' AND username = LOWER($3))
              OR ($2 IN ('teacher', 'school_admin') AND email = LOWER($3))
@@ -62,6 +61,19 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     const passwordMatches = await bcrypt.compare(password, passwordHash)
     if (!account || !passwordMatches) {
       response.status(401).json({ message: 'Invalid school or sign-in details.' })
+      return
+    }
+
+    if (account.status === 'pending_approval') {
+      response.status(403).json({ message: 'Your account is awaiting school administrator approval.' })
+      return
+    }
+    if (account.status === 'rejected') {
+      response.status(403).json({ message: 'Your registration application was not approved. Contact your school administrator.' })
+      return
+    }
+    if (account.status !== 'active') {
+      response.status(403).json({ message: 'Your account is not currently permitted to sign in.' })
       return
     }
 
