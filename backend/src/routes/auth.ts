@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool, withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
+import { verifyGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
 const dummyPasswordHash = bcrypt.hash('invalid-school-login-placeholder', 12)
@@ -21,6 +22,7 @@ const loginSchema = z.object({
   role: z.enum(['student', 'teacher', 'school_admin']),
   identity: z.string().trim().min(3).max(254),
   password: z.string().min(1).max(128),
+  googleCredential: z.string().max(10_000).optional(),
 }).strict()
 
 router.post('/login', loginLimiter, async (request, response, next) => {
@@ -43,7 +45,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
     const account = await withSchoolTransaction(schoolId, async (client) => {
       const result = await client.query(
-        `SELECT id, first_name, middle_name, last_name, username, email, password_hash, role, status
+        `SELECT id, first_name, middle_name, last_name, username, email, password_hash, google_sub, role, status
          FROM users
          WHERE school_id = $1
            AND role = $2
@@ -62,6 +64,28 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     if (!account || !passwordMatches) {
       response.status(401).json({ message: 'Invalid school or sign-in details.' })
       return
+    }
+
+    if (role !== 'student') {
+      if (!parsed.data.googleCredential) {
+        response.status(400).json({ message: 'Continue with your linked Google account to sign in.' })
+        return
+      }
+      let googleIdentity
+      try {
+        googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
+      } catch {
+        response.status(401).json({ message: 'Google sign-in could not be verified. Try again.' })
+        return
+      }
+      if (
+        !account.google_sub ||
+        account.google_sub !== googleIdentity.subject ||
+        account.email?.toLowerCase() !== googleIdentity.email
+      ) {
+        response.status(401).json({ message: 'This Google account is not linked to this staff account.' })
+        return
+      }
     }
 
     if (account.status === 'pending_approval') {
