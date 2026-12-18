@@ -148,7 +148,7 @@ const AccountRegistrationPage = () => {
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">CBT examination portal</p>
           <h1 id="register-brand-heading">Get started with your school's examination portal.</h1>
-          <p>Create a student account to take your school's CBT examinations and view your results, or register as a teacher to create assessments and monitor student performance.</p>
+          <p>Create a student account, apply to teach at your school, or register your school for Kids Tech Global approval.</p>
         </div>
         <p className="student-auth__footnote">Students use a school username. Teachers and school administrators submit applications for approval.</p>
       </section>
