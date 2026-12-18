@@ -46,7 +46,7 @@ function hashTeacherRegistrationCode(code: string): string {
 router.get('/schools/registration-options', async (_request, response, next) => {
   try {
     const result = await pool.query(
-      'SELECT id, slug, name FROM schools WHERE registration_enabled = TRUE ORDER BY name',
+      'SELECT id, slug, name, registration_enabled AS "registrationEnabled" FROM schools ORDER BY name',
     )
     response.setHeader('Cache-Control', 'no-store')
     response.json({ schools: result.rows })
