@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
-type AccountType = 'student' | 'teacher'
+type AccountType = 'student' | 'teacher' | 'school_admin'
 
 const AccountRegistrationPage = () => {
   const [accountType, setAccountType] = useState<AccountType>('student')
@@ -62,7 +62,7 @@ const AccountRegistrationPage = () => {
     const form = event.currentTarget
     const data = new FormData(form)
     const schoolId = String(data.get('schoolId') ?? '')
-    if (!schoolId) {
+    if (accountType !== 'school_admin' && !schoolId) {
       setNotice('Select your school before continuing.')
       return
     }
@@ -80,7 +80,7 @@ const AccountRegistrationPage = () => {
     }
 
     const payload: Record<string, string | boolean> = {
-      schoolId,
+      ...(accountType !== 'school_admin' ? { schoolId } : {}),
       firstName,
       middleName,
       lastName,
@@ -90,7 +90,12 @@ const AccountRegistrationPage = () => {
     }
     let endpoint = '/api/students'
 
-    if (accountType === 'student') {
+    if (accountType === 'school_admin') {
+      endpoint = '/api/schools'
+      payload.schoolName = String(data.get('schoolName') ?? '').trim()
+      payload.email = String(data.get('email') ?? '').trim()
+      payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
+    } else if (accountType === 'student') {
       const username = String(data.get('username') ?? '').trim()
       const confirmUsername = String(data.get('confirmUsername') ?? '').trim()
       if (username.toLowerCase() !== confirmUsername.toLowerCase()) {
@@ -103,7 +108,6 @@ const AccountRegistrationPage = () => {
       endpoint = '/api/teachers'
       payload.email = String(data.get('email') ?? '').trim()
       payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
-      payload.registrationCode = String(data.get('registrationCode') ?? '').trim()
     }
 
     setSubmitting(true)
@@ -146,7 +150,7 @@ const AccountRegistrationPage = () => {
           <h1 id="register-brand-heading">Get started with your school's examination portal.</h1>
           <p>Create a student account to take your school's CBT examinations and view your results, or register as a teacher to create assessments and monitor student performance.</p>
         </div>
-        <p className="student-auth__footnote">Students use a school username. Teachers register with their professional contact details and a school-issued code.</p>
+        <p className="student-auth__footnote">Students use a school username. Teachers and school administrators submit applications for approval.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="register-heading">
@@ -167,16 +171,28 @@ const AccountRegistrationPage = () => {
                 <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setNotice('') }} />
                 <span>Teacher</span>
               </label>
+              <label>
+                <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setNotice('') }} />
+                <span>School administrator</span>
+              </label>
             </fieldset>
 
-            <div className="student-field">
-              <label htmlFor="register-school">School</label>
-              <select id="register-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || availableSchools.length === 0}>
-                <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
-                {availableSchools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
-              </select>
-              <small role="status">{schoolsError || 'Choose the school where your account belongs.'}</small>
-            </div>
+            {accountType === 'school_admin' ? (
+              <div className="student-field">
+                <label htmlFor="register-school-name">School name</label>
+                <input id="register-school-name" name="schoolName" type="text" minLength={2} maxLength={160} placeholder="Enter your school's official name" required />
+                <small>Your school and administrator account will be reviewed by Kids Tech Global.</small>
+              </div>
+            ) : (
+              <div className="student-field">
+                <label htmlFor="register-school">School</label>
+                <select id="register-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || availableSchools.length === 0}>
+                  <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
+                  {availableSchools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
+                </select>
+                <small role="status">{schoolsError || 'Choose the school where your account belongs.'}</small>
+              </div>
+            )}
 
             <div className="student-field">
               <label htmlFor="register-first-name">First name</label>
@@ -216,11 +232,6 @@ const AccountRegistrationPage = () => {
                   <label htmlFor="register-phone">Phone number</label>
                   <input id="register-phone" name="phoneNumber" type="tel" autoComplete="tel" minLength={7} maxLength={32} placeholder="e.g. +234 800 000 0000" required />
                 </div>
-                <div className="student-field">
-                  <label htmlFor="register-teacher-code">Teacher registration code</label>
-                  <input id="register-teacher-code" name="registrationCode" type="text" autoComplete="off" minLength={12} maxLength={100} placeholder="Enter the code from your school administrator" required />
-                  <small>This is a teacher code issued by your school administrator, not the school creation code.</small>
-                </div>
               </>
             )}
 
@@ -244,15 +255,17 @@ const AccountRegistrationPage = () => {
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || schoolsLoading || availableSchools.length === 0 || !password || password !== confirmPassword || password.length < 10}>
-              {submitting ? 'Creating account…' : 'Create account'}
+            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || !password || password !== confirmPassword || password.length < 10}>
+              {submitting ? 'Submitting…' : accountType === 'student' ? 'Create account' : 'Submit application'}
             </button>
           </form>
 
           <aside className="student-info-note">
             {accountType === 'student'
               ? 'Student registration requires a school, your first and last names, a username and password. Middle name is optional. No invitation code or teacher approval is required.'
-              : 'Teacher registration requires your first and last names, a valid code from your school administrator, your email address and phone number.'}
+              : accountType === 'teacher'
+                ? 'Teacher applications require your school, name, email address, phone number and password. Your school administrator must approve your application before you can sign in.'
+                : 'School administrator applications require your school name, name, email address, phone number and password. Kids Tech Global must approve your application before you can sign in.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
