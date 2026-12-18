@@ -1,0 +1,224 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import './StudentRegistrationPage.css'
+
+type SchoolOption = { id: string; name: string }
+type AccountType = 'student' | 'teacher'
+
+const AccountRegistrationPage = () => {
+  const [accountType, setAccountType] = useState<AccountType>('student')
+  const [schools, setSchools] = useState<SchoolOption[]>([])
+  const [schoolsLoading, setSchoolsLoading] = useState(true)
+  const [schoolsError, setSchoolsError] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [notice, setNotice] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const loadSchools = async () => {
+      try {
+        const response = await fetch('/api/schools/registration-options', {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error('Schools could not be loaded.')
+        const data: unknown = await response.json()
+        if (typeof data !== 'object' || data === null || !('schools' in data) || !Array.isArray(data.schools)) {
+          throw new Error('Invalid school list.')
+        }
+        const options = data.schools.filter(
+          (item): item is SchoolOption =>
+            typeof item === 'object' && item !== null &&
+            'id' in item && typeof item.id === 'string' &&
+            'name' in item && typeof item.name === 'string',
+        )
+        setSchools(options)
+        setSchoolsError(options.length ? '' : 'No schools are currently accepting student registrations.')
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setSchoolsError('The school list is unavailable. Please try again later.')
+      } finally {
+        if (!controller.signal.aborted) setSchoolsLoading(false)
+      }
+    }
+    void loadSchools()
+    return () => controller.abort()
+  }, [])
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setNotice('')
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const schoolId = String(data.get('schoolId') ?? '')
+    if (!schoolId) {
+      setNotice('Select your school before continuing.')
+      return
+    }
+    if (password.length < 10 || password.length > 128 || password !== confirmPassword) {
+      setNotice('Use a password of 10–128 characters and make sure both password fields match.')
+      return
+    }
+
+    const payload: Record<string, string | boolean> = {
+      schoolId,
+      password,
+      confirmPassword,
+      agreeTerms: true,
+    }
+    let endpoint = '/api/students'
+
+    if (accountType === 'student') {
+      payload.username = String(data.get('username') ?? '').trim()
+    } else {
+      endpoint = '/api/teachers'
+      payload.fullName = String(data.get('fullName') ?? '').trim()
+      payload.email = String(data.get('email') ?? '').trim()
+      payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
+      payload.registrationCode = String(data.get('registrationCode') ?? '').trim()
+    }
+
+    setSubmitting(true)
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const result: unknown = await response.json()
+      const message = typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
+        ? result.message
+        : response.ok ? 'Account created successfully.' : 'Registration could not be completed.'
+      setNotice(message)
+      if (response.ok) {
+        form.reset()
+        setPassword('')
+        setConfirmPassword('')
+      }
+    } catch {
+      setNotice('The registration service is unavailable. Please try again later.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <main className="student-auth">
+      <section className="student-auth__brand" aria-labelledby="register-brand-heading">
+        <Link className="student-auth__brand-link" to="/" aria-label="Kids Tech Global home">
+          <svg className="student-auth__brand-logo" viewBox="0 0 170 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kids Tech Global">
+            <text x="0" y="27" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="22" letterSpacing="0.5">
+              <tspan fill="#EF4444">K</tspan><tspan fill="#FACC15">I</tspan><tspan fill="#22C55E">D</tspan><tspan fill="#38BDF8">S</tspan><tspan fill="#64748B" dx="4">TECH</tspan>
+            </text>
+            <text x="16" y="48" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#FFFFFF">GLOBAL</text>
+          </svg>
+        </Link>
+        <div className="student-auth__intro">
+          <p className="student-auth__eyebrow">Learning starts here</p>
+          <h1 id="register-brand-heading">One account for your learning journey.</h1>
+          <p>Create a student account or register as a teacher to access your school's Kids Tech Global learning environment.</p>
+        </div>
+        <p className="student-auth__footnote">Students use a school username. Teachers register with their professional contact details and a school-issued code.</p>
+      </section>
+
+      <section className="student-auth__form-panel" aria-labelledby="register-heading">
+        <div className="student-auth__form-container">
+          <header className="student-auth__form-header">
+            <p className="student-auth__eyebrow student-auth__eyebrow--dark">Kids Tech Global account</p>
+            <h2 id="register-heading">Create account</h2>
+            <p>Choose the type of account you need.</p>
+          </header>
+
+          <form className="student-register-form" onSubmit={handleSubmit}>
+            <fieldset className="account-type-choice">
+              <legend>Account type</legend>
+              <label>
+                <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setNotice('') }} />
+                <span>Student</span>
+              </label>
+              <label>
+                <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setNotice('') }} />
+                <span>Teacher</span>
+              </label>
+            </fieldset>
+
+            <div className="student-field">
+              <label htmlFor="register-school">School</label>
+              <select id="register-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || schools.length === 0}>
+                <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
+                {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
+              </select>
+              <small role="status">{schoolsError || 'Choose the school where your account belongs.'}</small>
+            </div>
+
+            {accountType === 'student' ? (
+              <div className="student-field">
+                <label htmlFor="register-username">Username</label>
+                <input id="register-username" name="username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
+                <small>Use 3–64 letters, numbers, dots, underscores or hyphens. No email or invitation code is needed.</small>
+              </div>
+            ) : (
+              <>
+                <div className="student-field">
+                  <label htmlFor="register-full-name">Full name</label>
+                  <input id="register-full-name" name="fullName" type="text" autoComplete="name" minLength={2} maxLength={120} placeholder="Enter your full name" required />
+                </div>
+                <div className="student-field">
+                  <label htmlFor="register-email">Email address</label>
+                  <input id="register-email" name="email" type="email" autoComplete="email" maxLength={254} placeholder="name@example.com" required />
+                </div>
+                <div className="student-field">
+                  <label htmlFor="register-phone">Phone number</label>
+                  <input id="register-phone" name="phoneNumber" type="tel" autoComplete="tel" minLength={7} maxLength={32} placeholder="e.g. +234 800 000 0000" required />
+                </div>
+                <div className="student-field">
+                  <label htmlFor="register-teacher-code">Teacher registration code</label>
+                  <input id="register-teacher-code" name="registrationCode" type="text" autoComplete="off" minLength={12} maxLength={100} placeholder="Enter the code from your school administrator" required />
+                  <small>This is a teacher code issued by your school administrator, not the school creation code.</small>
+                </div>
+              </>
+            )}
+
+            <div className="student-field">
+              <label htmlFor="register-password">Password</label>
+              <div className="student-password-wrap">
+                <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Create a password" required />
+                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
+              </div>
+              <small>Use at least 10 characters. Avoid common or reused passwords.</small>
+            </div>
+
+            <div className="student-field">
+              <label htmlFor="register-confirm-password">Confirm password</label>
+              <input id="register-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter your password again" required />
+            </div>
+
+            <label className="student-terms">
+              <input type="checkbox" name="agreeTerms" required />
+              <span>I agree to the applicable school account terms and acceptable use policy.</span>
+            </label>
+
+            {notice && <p className="student-form-notice" role="alert">{notice}</p>}
+            <button className="student-submit" type="submit" disabled={submitting || schoolsLoading || schools.length === 0 || !password || password !== confirmPassword || password.length < 10}>
+              {submitting ? 'Creating account…' : 'Create account'}
+            </button>
+          </form>
+
+          <aside className="student-info-note">
+            {accountType === 'student'
+              ? 'Student registration requires only a school, username and password. No invitation code or teacher approval is required.'
+              : 'Teacher registration requires a valid code from your school administrator, plus your real email address and phone number.'}
+          </aside>
+          <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
+          <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
+        </div>
+      </section>
+    </main>
+  )
+}
+
+export default AccountRegistrationPage
