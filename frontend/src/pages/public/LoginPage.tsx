@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import GoogleSignInButton from '../../components/GoogleSignInButton.js'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string }
@@ -14,6 +15,7 @@ const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [googleCredential, setGoogleCredential] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -55,6 +57,10 @@ const LoginPage = () => {
     const password = String(data.get('password') ?? '')
     const schoolId = String(data.get('schoolId') ?? '')
 
+    if (role !== 'student' && !googleCredential) {
+      setNotice('Continue with the Google account linked to this staff account.')
+      return
+    }
     if (!identity || !password) {
       setNotice('Enter your sign-in details.')
       return
@@ -69,8 +75,8 @@ const LoginPage = () => {
       const platformLogin = role === 'platform_admin'
       const endpoint = platformLogin ? '/api/platform/auth/login' : '/api/auth/login'
       const payload = platformLogin
-        ? { email: identity, password }
-        : { schoolId, role, identity, password }
+        ? { email: identity, password, googleCredential }
+        : { schoolId, role, identity, password, ...(role !== 'student' ? { googleCredential } : {}) }
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -134,19 +140,19 @@ const LoginPage = () => {
             <fieldset className="account-type-choice">
               <legend>Account type</legend>
               <label>
-                <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setNotice('') }} />
+                <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setGoogleCredential(''); setNotice('') }} />
                 <span>Student</span>
               </label>
               <label>
-                <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setNotice('') }} />
+                <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setGoogleCredential(''); setNotice('') }} />
                 <span>Teacher</span>
               </label>
               <label>
-                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice('') }} />
+                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setGoogleCredential(''); setNotice('') }} />
                 <span>School admin</span>
               </label>
               <label>
-                <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice('') }} />
+                <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setGoogleCredential(''); setNotice('') }} />
                 <span>Platform admin</span>
               </label>
             </fieldset>
@@ -167,6 +173,14 @@ const LoginPage = () => {
               <input id="login-identity" name="identity" type={role === 'student' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
             </div>
 
+            {role !== 'student' && (
+              <div className="google-signin-section">
+                <p className="google-signin-section__label">Continue with your linked Google account</p>
+                <GoogleSignInButton onCredential={(credential) => { setGoogleCredential(credential); setNotice('Google account selected. The server will verify it during sign-in.') }} />
+                <small role="status">{googleCredential ? 'Google account selected.' : 'Use the Google account linked to your staff profile.'}</small>
+              </div>
+            )}
+
             <div className="student-field">
               <label htmlFor="login-password">Password</label>
               <div className="student-password-wrap">
@@ -181,7 +195,7 @@ const LoginPage = () => {
 
             {notice && <p className="student-form-notice" role="status">{notice}</p>}
 
-            <button className="student-submit" type="submit" disabled={submitting || (role !== 'platform_admin' && (schoolsLoading || schools.length === 0))}>
+            <button className="student-submit" type="submit" disabled={submitting || (role !== 'platform_admin' && (schoolsLoading || schools.length === 0)) || (role !== 'student' && !googleCredential)}>
               {submitting ? 'Logging in…' : 'Log in'}
             </button>
           </form>
