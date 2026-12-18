@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt'
 import { createHmac } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool } from '../config/database.js'
+import { platformPool, pool } from '../config/database.js'
 
 const router = Router()
 
@@ -190,3 +190,111 @@ router.post(
 )
 
 export default router
+
+
+const schoolAdminRegistrationSchema = z.object({
+  schoolName: z.string().trim().min(2).max(160)
+    .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid school name.'),
+  firstName: personName('First name'),
+  middleName: optionalMiddleName,
+  lastName: personName('Last name'),
+  email: z.string().trim().email().max(254),
+  phoneNumber: z.string().trim().min(7).max(32)
+    .regex(/^\\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
+  schoolCreationCode: z.string().trim().regex(/^\\d{7}$/, 'Enter the seven-digit school creation code.'),
+  password: z.string().min(10).max(128),
+  confirmPassword: z.string().min(10).max(128),
+  agreeTerms: z.literal(true),
+}).strict().refine((data) => data.password === data.confirmPassword, {
+  path: ['confirmPassword'],
+  message: 'Passwords do not match.',
+})
+
+function hashSchoolCreationCode(code: string): string {
+  const secret = process.env.SCHOOL_CREATION_HMAC_SECRET
+  if (!secret || secret.length < 32) {
+    throw new Error('SCHOOL_CREATION_HMAC_SECRET must contain at least 32 characters.')
+  }
+  return createHmac('sha256', secret).update(code).digest('hex')
+}
+
+function createSchoolSlug(name: string): string {
+  const slug = name.normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+    .replace(/-+$/g, '')
+
+  return slug || 'school'
+}
+
+router.post(
+  '/schools',
+  rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false }),
+  async (request, response, next) => {
+    try {
+      const parsed = schoolAdminRegistrationSchema.safeParse(request.body)
+      if (!parsed.success) {
+        response.status(400).json({
+          message: 'Please check the school administrator registration details.',
+          errors: parsed.error.flatten().fieldErrors,
+        })
+        return
+      }
+
+      if (!platformPool) {
+        response.status(503).json({ message: 'School registration is temporarily unavailable.' })
+        return
+      }
+
+      const {
+        schoolName, firstName, middleName, lastName, email, phoneNumber,
+        schoolCreationCode, password,
+      } = parsed.data
+
+      const codeHash = hashSchoolCreationCode(schoolCreationCode)
+      const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+      const slug = createSchoolSlug(schoolName)
+
+      const result = await platformPool.query(
+        `SELECT school_id AS id, school_slug AS slug, admin_user_id AS "adminUserId"
+         FROM create_school_with_admin($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          codeHash,
+          schoolName,
+          slug,
+          firstName,
+          middleName,
+          lastName,
+          email.toLowerCase(),
+          phoneNumber,
+          passwordHash,
+        ],
+      )
+
+      if (result.rowCount !== 1) {
+        response.status(400).json({
+          message: 'The school creation code is invalid, expired, revoked or already used.',
+        })
+        return
+      }
+
+      response.status(201).json({
+        message: 'Your school and administrator account have been created. You can now sign in.',
+        school: { id: result.rows[0].id, name: schoolName, slug: result.rows[0].slug },
+        administrator: { id: result.rows[0].adminUserId, email: email.toLowerCase(), role: 'school_admin' },
+      })
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === '23505') {
+        response.status(409).json({
+          message: 'A school with a similar name or this administrator email already exists. Contact support if you need help.',
+        })
+        return
+      }
+      next(error)
+    }
+  },
+)
