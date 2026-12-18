@@ -70,7 +70,7 @@ function hashTeacherRegistrationCode(code: string): string {
 router.get('/schools/registration-options', async (_request, response, next) => {
   try {
     const result = await pool.query(
-      'SELECT id, slug, name, registration_enabled AS "registrationEnabled" FROM schools ORDER BY name',
+      'SELECT id, name, registration_enabled AS "registrationEnabled" FROM schools ORDER BY name',
     )
     response.setHeader('Cache-Control', 'no-store')
     response.json({ schools: result.rows })
@@ -263,7 +263,7 @@ router.post(
       const slug = createSchoolSlug(schoolName)
 
       const result = await platformPool.query(
-        `SELECT school_id AS id, school_slug AS slug, admin_user_id AS "adminUserId"
+        `SELECT school_id AS id, admin_user_id AS "adminUserId"
          FROM create_school_with_admin($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [
           codeHash,
@@ -287,7 +287,7 @@ router.post(
 
       response.status(201).json({
         message: 'Your school and administrator account have been created. You can now sign in.',
-        school: { id: result.rows[0].id, name: schoolName, slug: result.rows[0].slug },
+        school: { id: result.rows[0].id, name: schoolName },
         administrator: { id: result.rows[0].adminUserId, email: email.toLowerCase(), role: 'school_admin' },
       })
     } catch (error) {
