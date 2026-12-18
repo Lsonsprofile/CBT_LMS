@@ -17,6 +17,8 @@ const AccountRegistrationPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
+  const hasAtMostTwoWords = (value: string) => value.trim() === '' || value.trim().split(/\s+/).length <= 2
+
   useEffect(() => {
     const controller = new AbortController()
     const loadSchools = async () => {
@@ -69,11 +71,19 @@ const AccountRegistrationPage = () => {
       return
     }
 
+    const firstName = String(data.get('firstName') ?? '').trim()
+    const middleName = String(data.get('middleName') ?? '').trim()
+    const lastName = String(data.get('lastName') ?? '').trim()
+    if (![firstName, middleName, lastName].every(hasAtMostTwoWords)) {
+      setNotice('Enter no more than two words in each name field.')
+      return
+    }
+
     const payload: Record<string, string | boolean> = {
       schoolId,
-      firstName: String(data.get('firstName') ?? '').trim(),
-      middleName: String(data.get('middleName') ?? '').trim(),
-      lastName: String(data.get('lastName') ?? '').trim(),
+      firstName,
+      middleName,
+      lastName,
       password,
       confirmPassword,
       agreeTerms: true,
@@ -171,14 +181,17 @@ const AccountRegistrationPage = () => {
             <div className="student-field">
               <label htmlFor="register-first-name">First name</label>
               <input id="register-first-name" name="firstName" type="text" autoComplete="given-name" minLength={1} maxLength={80} placeholder="Enter your first name" required />
+              <small>Enter up to two words.</small>
             </div>
             <div className="student-field">
               <label htmlFor="register-middle-name">Middle name <span>(optional)</span></label>
               <input id="register-middle-name" name="middleName" type="text" autoComplete="additional-name" maxLength={80} placeholder="Enter your middle name" />
+              <small>Optional; enter up to two words.</small>
             </div>
             <div className="student-field">
               <label htmlFor="register-last-name">Last name</label>
               <input id="register-last-name" name="lastName" type="text" autoComplete="family-name" minLength={1} maxLength={80} placeholder="Enter your last name" required />
+              <small>Enter up to two words.</small>
             </div>
 
             {accountType === 'student' ? (
