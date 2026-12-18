@@ -78,13 +78,46 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         response.status(401).json({ message: 'Google sign-in could not be verified. Try again.' })
         return
       }
-      if (
-        !account.google_sub ||
-        account.google_sub !== googleIdentity.subject ||
-        account.email?.toLowerCase() !== googleIdentity.email
-      ) {
-        response.status(401).json({ message: 'This Google account is not linked to this staff account.' })
+      if (account.email?.toLowerCase() !== googleIdentity.email) {
+        response.status(401).json({ message: 'The Google account email must match your staff account email.' })
         return
+      }
+
+      if (account.google_sub && account.google_sub !== googleIdentity.subject) {
+        response.status(401).json({ message: 'This staff account is linked to a different Google account.' })
+        return
+      }
+
+      if (!account.google_sub) {
+        try {
+          const linked = await withSchoolTransaction(schoolId, async (client) => {
+            return client.query(
+              `UPDATE users SET google_sub = $1
+               WHERE school_id = $2 AND id = $3 AND google_sub IS NULL
+               RETURNING google_sub`,
+              [googleIdentity.subject, schoolId, account.id],
+            )
+          })
+
+          if (linked.rowCount !== 1) {
+            const current = await withSchoolTransaction(schoolId, async (client) => {
+              return client.query(
+                'SELECT google_sub FROM users WHERE school_id = $1 AND id = $2',
+                [schoolId, account.id],
+              )
+            })
+            if (current.rows[0]?.google_sub !== googleIdentity.subject) {
+              response.status(401).json({ message: 'This staff account is linked to a different Google account.' })
+              return
+            }
+          }
+        } catch (error) {
+          if (error instanceof Error && 'code' in error && error.code === '23505') {
+            response.status(401).json({ message: 'This Google account is already linked to another school account.' })
+            return
+          }
+          throw error
+        }
       }
     }
 
