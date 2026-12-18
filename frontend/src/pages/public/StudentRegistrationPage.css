@@ -2,7 +2,7 @@
 .student-auth {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(17rem, 0.78fr) minmax(0, 1.22fr);
   color: #1f2937;
   background: #f8fafc;
   font-family: Inter, Arial, sans-serif;
@@ -20,7 +20,7 @@
   flex-direction: column;
   justify-content: space-between;
   min-height: 100vh;
-  padding: clamp(2rem, 4vw, 3.5rem);
+  padding: clamp(1.75rem, 3vw, 2.75rem);
   color: #fff;
   background: #0f172a;
 }
@@ -44,9 +44,9 @@
 }
 
 .student-auth__intro {
-  max-width: 32rem;
+  max-width: 28rem;
   margin-block: auto;
-  padding-block: 3rem;
+  padding-block: 1.25rem;
 }
 
 .student-auth__eyebrow {
@@ -59,17 +59,17 @@
 }
 
 .student-auth__intro h1 {
-  max-width: 30rem;
-  margin: 0 0 1rem;
+  max-width: 27rem;
+  margin: 0 0 0.9rem;
   color: #fff;
-  font-size: clamp(2.25rem, 4vw, 3.4rem);
+  font-size: clamp(2rem, 3.2vw, 2.85rem);
   font-weight: 800;
   letter-spacing: -0.045em;
   line-height: 1.1;
 }
 
 .student-auth__intro > p:last-child {
-  max-width: 29rem;
+  max-width: 26rem;
   margin: 0;
   color: #cbd5e1;
   font-size: 1rem;
@@ -77,7 +77,7 @@
 }
 
 .student-auth__footnote {
-  max-width: 28rem;
+  max-width: 25rem;
   margin: 0;
   color: #cbd5e1;
   font-size: 0.8rem;
@@ -85,16 +85,17 @@
 
 .student-auth__form-panel {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.25rem, 3vw, 2.5rem);
   background: #f8fafc;
 }
 
 .student-auth__form-container {
   width: 100%;
-  max-width: 29rem;
-  padding-block: 1.5rem;
+  max-width: 32rem;
+  margin-inline: auto;
+  padding-block: 0.75rem;
 }
 
 .student-auth__form-header {
@@ -233,9 +234,6 @@
 .student-strength__bars[data-level="1"] span:nth-child(1) { background: #dc2626; }
 .student-strength__bars[data-level="2"] span:nth-child(-n+2) { background: #b7791f; }
 .student-strength__bars[data-level="3"] span { background: #047857; }
-
-.student-match { color: #047857 !important; }
-.student-mismatch { color: #b91c1c !important; }
 
 .student-terms {
   display: flex;
