@@ -186,7 +186,6 @@ const schoolAdminRegistrationSchema = z.object({
   phoneNumber: z.string().trim().min(7).max(32)
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
-  schoolCreationCode: z.string().trim().regex(/^\d{7}$/, 'Enter the seven-digit school creation code.'),
   password: z.string().min(10).max(128),
   confirmPassword: z.string().min(10).max(128),
   agreeTerms: z.literal(true),
