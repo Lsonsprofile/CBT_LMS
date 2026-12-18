@@ -33,7 +33,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
   const { schoolId, role, identity, password } = parsed.data
   try {
     const school = await pool.query(
-      'SELECT id FROM schools WHERE id = $1',
+      `SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'`,
       [schoolId],
     )
     if (school.rowCount !== 1) {
