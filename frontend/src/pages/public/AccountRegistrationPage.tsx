@@ -142,7 +142,6 @@ const AccountRegistrationPage = () => {
       <section className="student-auth__form-panel" aria-labelledby="register-heading">
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
-            <p className="student-auth__eyebrow student-auth__eyebrow--dark">Kids Tech Global account</p>
             <h2 id="register-heading">Create account</h2>
             <p>Choose the type of account you need.</p>
           </header>
