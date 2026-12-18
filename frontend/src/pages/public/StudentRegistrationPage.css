@@ -365,3 +365,54 @@
     transition: none;
   }
 }
+
+
+/* Shared student and teacher account registration. */
+.account-type-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-type-choice legend {
+  margin-bottom: 0.45rem;
+  color: #1f2937;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.account-type-choice label {
+  display: flex;
+  min-height: 2.8rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #1f2937;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.account-type-choice label:has(input:checked) {
+  border-color: #047857;
+  background: #ecfdf5;
+}
+
+.account-type-choice input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: #047857;
+}
+
+.account-type-choice label:focus-within {
+  outline: 3px solid rgb(14 165 233 / 22%);
+  outline-offset: 2px;
+}
