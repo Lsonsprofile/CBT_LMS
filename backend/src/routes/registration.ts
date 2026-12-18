@@ -189,20 +189,18 @@ router.post(
   },
 )
 
-export default router
-
 
 const schoolAdminRegistrationSchema = z.object({
   schoolName: z.string().trim().min(2).max(160)
-    .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid school name.'),
+    .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid school name.'),
   firstName: personName('First name'),
   middleName: optionalMiddleName,
   lastName: personName('Last name'),
   email: z.string().trim().email().max(254),
   phoneNumber: z.string().trim().min(7).max(32)
-    .regex(/^\\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
+    .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
-  schoolCreationCode: z.string().trim().regex(/^\\d{7}$/, 'Enter the seven-digit school creation code.'),
+  schoolCreationCode: z.string().trim().regex(/^\d{7}$/, 'Enter the seven-digit school creation code.'),
   password: z.string().min(10).max(128),
   confirmPassword: z.string().min(10).max(128),
   agreeTerms: z.literal(true),
@@ -221,7 +219,7 @@ function hashSchoolCreationCode(code: string): string {
 
 function createSchoolSlug(name: string): string {
   const slug = name.normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -298,3 +296,6 @@ router.post(
     }
   },
 )
+
+
+export default router
