@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import GoogleSignInButton from '../../components/GoogleSignInButton.js'
+import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
