@@ -79,6 +79,7 @@ export async function verifyGoogleIdentity(
   const payload = decodeBase64UrlJson<{
     iss?: string
     aud?: string | string[]
+    azp?: string
     exp?: number
     iat?: number
     sub?: string
@@ -110,7 +111,7 @@ export async function verifyGoogleIdentity(
   )
 
   const audienceMatches = Array.isArray(payload.aud)
-    ? payload.aud.includes(clientId)
+    ? payload.aud.includes(clientId) && payload.azp === clientId
     : payload.aud === clientId
   const now = Math.floor(Date.now() / 1000)
   const emailVerified = payload.email_verified === true || payload.email_verified === 'true'
