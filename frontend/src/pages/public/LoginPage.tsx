@@ -126,8 +126,7 @@ const LoginPage = () => {
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
-            <p className="student-auth__eyebrow student-auth__eyebrow--dark">Kids Tech Global account</p>
-            <h2 id="login-heading">Sign in</h2>
+            <h2 id="login-heading">Log in to your account</h2>
             <p>Enter the credentials associated with your account.</p>
           </header>
 
@@ -183,7 +182,7 @@ const LoginPage = () => {
             {notice && <p className="student-form-notice" role="status">{notice}</p>}
 
             <button className="student-submit" type="submit" disabled={submitting || (role !== 'platform_admin' && (schoolsLoading || schools.length === 0))}>
-              {submitting ? 'Signing in…' : 'Sign in'}
+              {submitting ? 'Logging in…' : 'Log in'}
             </button>
           </form>
 
