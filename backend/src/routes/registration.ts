@@ -7,25 +7,44 @@ import { pool } from '../config/database.js'
 
 const router = Router()
 
+const personName = (label: string) => z.string().trim().min(1, `${label} is required.`)
+  .max(80)
+  .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid name.')
+
+const optionalMiddleName = z.string().trim().max(80)
+  .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid middle name.')
+  .optional()
+  .transform((value) => value || null)
+
 const studentRegistrationSchema = z.object({
   schoolId: z.string().uuid(),
+  firstName: personName('First name'),
+  middleName: optionalMiddleName,
+  lastName: personName('Last name'),
   username: z.string().trim().min(3).max(64)
     .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, numbers, dots, underscores or hyphens.'),
+  confirmUsername: z.string().trim().min(3).max(64),
   password: z.string().min(10).max(128),
   confirmPassword: z.string().min(10).max(128),
   agreeTerms: z.literal(true),
-}).strict().refine((data) => data.password === data.confirmPassword, {
-  path: ['confirmPassword'],
-  message: 'Passwords do not match.',
-})
+}).strict()
+  .refine((data) => data.username.toLowerCase() === data.confirmUsername.toLowerCase(), {
+    path: ['confirmUsername'],
+    message: 'Usernames do not match.',
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Passwords do not match.',
+  })
 
 const teacherRegistrationSchema = z.object({
   schoolId: z.string().uuid(),
-  fullName: z.string().trim().min(2).max(120)
-    .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Invalid name.'),
+  firstName: personName('First name'),
+  middleName: optionalMiddleName,
+  lastName: personName('Last name'),
   email: z.string().trim().email().max(254),
   phoneNumber: z.string().trim().min(7).max(32)
-    .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
+    .regex(/^\\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   registrationCode: z.string().trim().min(12).max(100),
   password: z.string().min(10).max(128),
@@ -70,7 +89,7 @@ router.post(
         return
       }
 
-      const { schoolId, username, password } = parsed.data
+      const { schoolId, firstName, middleName, lastName, username, password } = parsed.data
       const school = await pool.query(
         'SELECT id FROM schools WHERE id = $1 AND registration_enabled = TRUE',
         [schoolId],
@@ -87,9 +106,9 @@ router.post(
         await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
         await client.query(
           `INSERT INTO users
-            (school_id, username, password_hash, role, status, password_changed_at)
-           VALUES ($1, $2, $3, 'student', 'active', NOW())`,
-          [schoolId, username.toLowerCase(), passwordHash],
+            (school_id, first_name, middle_name, last_name, username, password_hash, role, status, password_changed_at)
+           VALUES ($1, $2, $3, $4, $5, $6, 'student', 'active', NOW())`,
+          [schoolId, firstName, middleName, lastName, username.toLowerCase(), passwordHash],
         )
         await client.query('COMMIT')
         response.status(201).json({ message: 'Your student account has been created. You can now sign in.' })
@@ -123,7 +142,7 @@ router.post(
         return
       }
 
-      const { schoolId, fullName, email, phoneNumber, registrationCode, password } = parsed.data
+      const { schoolId, firstName, middleName, lastName, email, phoneNumber, registrationCode, password } = parsed.data
       const school = await pool.query('SELECT id FROM schools WHERE id = $1', [schoolId])
       if (school.rowCount !== 1) {
         response.status(400).json({ message: 'Select a valid school.' })
@@ -148,9 +167,9 @@ router.post(
         await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
         await client.query(
           `INSERT INTO users
-            (school_id, full_name, username, email, phone_number, password_hash, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $3, $4, $5, 'teacher', 'active', NOW())`,
-          [schoolId, fullName, email.toLowerCase(), phoneNumber, passwordHash],
+            (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at)
+           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, 'teacher', 'active', NOW())`,
+          [schoolId, firstName, middleName, lastName, email.toLowerCase(), phoneNumber, passwordHash],
         )
         await client.query('COMMIT')
         response.status(201).json({ message: 'Your teacher account has been created. You can now sign in.' })
