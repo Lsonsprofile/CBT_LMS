@@ -9,10 +9,10 @@ const router = Router()
 
 const personName = (label: string) => z.string().trim().min(1, `${label} is required.`)
   .max(80)
-  .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid name.')
+  .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const optionalMiddleName = z.string().trim().max(80)
-  .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid middle name.')
+  .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
   .optional()
   .transform((value) => value || null)
 
@@ -44,7 +44,7 @@ const teacherRegistrationSchema = z.object({
   lastName: personName('Last name'),
   email: z.string().trim().email().max(254),
   phoneNumber: z.string().trim().min(7).max(32)
-    .regex(/^\\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
+    .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   registrationCode: z.string().trim().min(12).max(100),
   password: z.string().min(10).max(128),
