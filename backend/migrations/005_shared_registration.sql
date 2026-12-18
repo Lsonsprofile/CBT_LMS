@@ -22,13 +22,7 @@ ALTER TABLE users
     )
   );
 
-ALTER TABLE users
-  ADD CONSTRAINT users_student_profile_check
-  CHECK (
-    role <> 'student'
-    OR (full_name IS NULL AND grade_level IS NULL AND email IS NULL AND phone_number IS NULL)
-  );
-
+-- Student profile fields remain optional. Existing profile data is preserved.
 CREATE TABLE teacher_registration_codes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
