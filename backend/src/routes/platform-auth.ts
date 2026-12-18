@@ -72,7 +72,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     }
 
     if (!admin.google_sub) {
-      let linked
+      let linked: { rowCount: number | null }
       try {
         linked = await platformPool.query(
           `UPDATE platform_admins SET google_sub = $1
