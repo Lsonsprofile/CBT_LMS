@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
-import { verifyGoogleIdentity } from '../services/google-identity.js'
+import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
 const dummyPasswordHash = bcrypt.hash('invalid-login-placeholder', 12)
@@ -54,7 +54,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       return
     }
 
-    let googleIdentity
+    let googleIdentity: VerifiedGoogleIdentity
     try {
       googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
     } catch {
