@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
-import { withSchoolTransaction } from '../config/database.js'
+import { pool, withSchoolTransaction } from '../config/database.js'
 
 export type SchoolUserIdentity = {
   id: string
@@ -24,13 +24,11 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
   const tokenHash = createHash('sha256').update(match[1]).digest('hex')
 
   try {
-    const result = await withSchoolTransaction('', async (client) => {
-      // The SECURITY DEFINER function resolves the tenant from the opaque token hash.
-      return client.query(
-        'SELECT * FROM find_school_user_session($1)',
-        [tokenHash],
-      )
-    })
+    // The SECURITY DEFINER function resolves the tenant from the opaque token hash.
+    const result = await pool.query(
+      'SELECT * FROM find_school_user_session($1)',
+      [tokenHash],
+    )
 
     if (result.rowCount !== 1) {
       response.status(401).json({ message: 'Invalid or expired session.' })
