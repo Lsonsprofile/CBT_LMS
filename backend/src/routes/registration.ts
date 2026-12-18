@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool, pool } from '../config/database.js'
+import { verifyGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
 
@@ -51,6 +52,7 @@ const teacherRegistrationSchema = z.object({
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   password: z.string().min(10).max(128),
   confirmPassword: z.string().min(10).max(128),
+  googleCredential: z.string().min(1).max(10_000),
   agreeTerms: z.literal(true),
 }).strict().refine((data) => data.password === data.confirmPassword, {
   path: ['confirmPassword'],
@@ -138,7 +140,18 @@ router.post(
         return
       }
 
-      const { schoolId, firstName, middleName, lastName, email, phoneNumber, password } = parsed.data
+      const { schoolId, firstName, middleName, lastName, email, phoneNumber, password, googleCredential } = parsed.data
+      let googleIdentity
+      try {
+        googleIdentity = await verifyGoogleIdentity(googleCredential)
+      } catch {
+        response.status(401).json({ message: 'Verify your Google account before submitting the teacher application.' })
+        return
+      }
+      if (googleIdentity.email !== email.toLowerCase()) {
+        response.status(400).json({ message: 'The Google account email must match the teacher email address.' })
+        return
+      }
       const school = await pool.query("SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'", [schoolId])
       if (school.rowCount !== 1) {
         response.status(400).json({ message: 'Select a valid school.' })
@@ -152,9 +165,9 @@ router.post(
         await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
         await client.query(
           `INSERT INTO users
-            (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, 'teacher', 'pending_approval', NOW())`,
-          [schoolId, firstName, middleName, lastName, email.toLowerCase(), phoneNumber, passwordHash],
+            (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at, google_sub)
+           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, 'teacher', 'pending_approval', NOW(), $8)`,
+          [schoolId, firstName, middleName, lastName, email.toLowerCase(), phoneNumber, passwordHash, googleIdentity.subject],
         )
         await client.query('COMMIT')
         response.status(201).json({ message: 'Your teacher application has been submitted. Your school administrator must approve it before you can sign in.' })
@@ -188,6 +201,7 @@ const schoolAdminRegistrationSchema = z.object({
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   password: z.string().min(10).max(128),
   confirmPassword: z.string().min(10).max(128),
+  googleCredential: z.string().min(1).max(10_000),
   agreeTerms: z.literal(true),
 }).strict().refine((data) => data.password === data.confirmPassword, {
   path: ['confirmPassword'],
@@ -227,15 +241,27 @@ router.post(
 
       const {
         schoolName, firstName, middleName, lastName, email, phoneNumber,
-        password,
+        password, googleCredential,
       } = parsed.data
+
+      let googleIdentity
+      try {
+        googleIdentity = await verifyGoogleIdentity(googleCredential)
+      } catch {
+        response.status(401).json({ message: 'Verify your Google account before submitting the school application.' })
+        return
+      }
+      if (googleIdentity.email !== email.toLowerCase()) {
+        response.status(400).json({ message: 'The Google account email must match the administrator email address.' })
+        return
+      }
 
       const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const slug = createSchoolSlug(schoolName)
 
       const result = await platformPool.query(
         `SELECT school_id AS id, admin_user_id AS "adminUserId"
-         FROM submit_school_application($1, $2, $3, $4, $5, $6, $7, $8)`,
+         FROM submit_school_application($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [
           schoolName,
           slug,
@@ -245,6 +271,7 @@ router.post(
           email.toLowerCase(),
           phoneNumber,
           passwordHash,
+          googleIdentity.subject,
         ],
       )
 
