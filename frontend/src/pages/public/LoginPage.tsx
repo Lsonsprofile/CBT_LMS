@@ -186,7 +186,7 @@ const LoginPage = () => {
             </button>
           </form>
 
-          <p className="student-signin">New student or teacher? <Link to="/register">Create an account</Link></p>
+          <p className="student-signin">New student, teacher or school administrator? <Link to="/register">Create an account</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
         </div>
       </section>
