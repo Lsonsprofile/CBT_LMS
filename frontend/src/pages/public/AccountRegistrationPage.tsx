@@ -280,8 +280,8 @@ const AccountRegistrationPage = () => {
             {accountType === 'student'
               ? 'Student registration requires a school, your first and last names, a username and password. Middle name is optional. No invitation code or teacher approval is required.'
               : accountType === 'teacher'
-                ? 'Teacher applications require your school, name, email address, phone number and password. Your school administrator must approve your application before you can sign in.'
-                : 'School administrator applications require your school name, name, email address, phone number and password. Kids Tech Global must approve your application before you can sign in.'}
+                ? 'Teacher applications require your school, name, email address, phone number, password and a verified Google account using the same email. Your school administrator must approve your application before you can sign in.'
+                : 'School administrator applications require your school name, name, email address, phone number, password and a verified Google account using the same email. Kids Tech Global must approve your application before you can sign in.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
