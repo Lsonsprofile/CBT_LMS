@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import bcrypt from 'bcrypt'
-import { createHmac } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool, pool } from '../config/database.js'
@@ -50,7 +49,6 @@ const teacherRegistrationSchema = z.object({
   phoneNumber: z.string().trim().min(7).max(32)
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
-  registrationCode: z.string().trim().min(12).max(100),
   password: z.string().min(10).max(128),
   confirmPassword: z.string().min(10).max(128),
   agreeTerms: z.literal(true),
@@ -59,18 +57,11 @@ const teacherRegistrationSchema = z.object({
   message: 'Passwords do not match.',
 })
 
-function hashTeacherRegistrationCode(code: string): string {
-  const secret = process.env.TEACHER_REGISTRATION_HMAC_SECRET
-  if (!secret || secret.length < 32) {
-    throw new Error('TEACHER_REGISTRATION_HMAC_SECRET must contain at least 32 characters.')
-  }
-  return createHmac('sha256', secret).update(code).digest('hex')
-}
-
 router.get('/schools/registration-options', async (_request, response, next) => {
   try {
     const result = await pool.query(
-      'SELECT id, name, registration_enabled AS "registrationEnabled" FROM schools ORDER BY name',
+      `SELECT id, name, registration_enabled AS "registrationEnabled"
+       FROM schools WHERE approval_status = 'active' ORDER BY name`,
     )
     response.setHeader('Cache-Control', 'no-store')
     response.json({ schools: result.rows })
@@ -95,7 +86,8 @@ router.post(
 
       const { schoolId, firstName, middleName, lastName, username, password } = parsed.data
       const school = await pool.query(
-        'SELECT id FROM schools WHERE id = $1 AND registration_enabled = TRUE',
+        `SELECT id FROM schools WHERE id = $1 AND registration_enabled = TRUE
+         AND approval_status = 'active'`,
         [schoolId],
       )
       if (school.rowCount !== 1) {
@@ -146,37 +138,26 @@ router.post(
         return
       }
 
-      const { schoolId, firstName, middleName, lastName, email, phoneNumber, registrationCode, password } = parsed.data
-      const school = await pool.query('SELECT id FROM schools WHERE id = $1', [schoolId])
+      const { schoolId, firstName, middleName, lastName, email, phoneNumber, password } = parsed.data
+      const school = await pool.query("SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'", [schoolId])
       if (school.rowCount !== 1) {
         response.status(400).json({ message: 'Select a valid school.' })
         return
       }
 
-      const codeHash = hashTeacherRegistrationCode(registrationCode)
       const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
-        const claim = await client.query(
-          'SELECT code_id, school_id FROM claim_teacher_registration_code($1, $2)',
-          [schoolId, codeHash],
-        )
-        if (claim.rowCount !== 1) {
-          await client.query('ROLLBACK')
-          response.status(400).json({ message: 'The teacher registration code is invalid, expired, revoked or fully used.' })
-          return
-        }
-
         await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
         await client.query(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, 'teacher', 'active', NOW())`,
+           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, 'teacher', 'pending_approval', NOW())`,
           [schoolId, firstName, middleName, lastName, email.toLowerCase(), phoneNumber, passwordHash],
         )
         await client.query('COMMIT')
-        response.status(201).json({ message: 'Your teacher account has been created. You can now sign in.' })
+        response.status(201).json({ message: 'Your teacher application has been submitted. Your school administrator must approve it before you can sign in.' })
       } catch (error) {
         await client.query('ROLLBACK')
         if (error instanceof Error && 'code' in error && error.code === '23505') {
@@ -214,14 +195,6 @@ const schoolAdminRegistrationSchema = z.object({
   message: 'Passwords do not match.',
 })
 
-function hashSchoolCreationCode(code: string): string {
-  const secret = process.env.SCHOOL_CREATION_HMAC_SECRET
-  if (!secret || secret.length < 32) {
-    throw new Error('SCHOOL_CREATION_HMAC_SECRET must contain at least 32 characters.')
-  }
-  return createHmac('sha256', secret).update(code).digest('hex')
-}
-
 function createSchoolSlug(name: string): string {
   const slug = name.normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -255,18 +228,16 @@ router.post(
 
       const {
         schoolName, firstName, middleName, lastName, email, phoneNumber,
-        schoolCreationCode, password,
+        password,
       } = parsed.data
 
-      const codeHash = hashSchoolCreationCode(schoolCreationCode)
       const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const slug = createSchoolSlug(schoolName)
 
       const result = await platformPool.query(
         `SELECT school_id AS id, admin_user_id AS "adminUserId"
-         FROM create_school_with_admin($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+         FROM submit_school_application($1, $2, $3, $4, $5, $6, $7, $8)`,
         [
-          codeHash,
           schoolName,
           slug,
           firstName,
@@ -278,17 +249,12 @@ router.post(
         ],
       )
 
-      if (result.rowCount !== 1) {
-        response.status(400).json({
-          message: 'The school creation code is invalid, expired, revoked or already used.',
-        })
-        return
-      }
+
 
       response.status(201).json({
-        message: 'Your school and administrator account have been created. You can now sign in.',
+        message: 'Your school application has been submitted for review. You can sign in after Kids Tech Global approves your application.',
         school: { id: result.rows[0].id, name: schoolName },
-        administrator: { id: result.rows[0].adminUserId, email: email.toLowerCase(), role: 'school_admin' },
+        administrator: { id: result.rows[0].adminUserId, email: email.toLowerCase(), role: 'school_admin', status: 'pending_approval' },
       })
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === '23505') {
