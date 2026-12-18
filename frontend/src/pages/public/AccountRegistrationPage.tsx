@@ -34,7 +34,8 @@ const AccountRegistrationPage = () => {
           (item): item is SchoolOption =>
             typeof item === 'object' && item !== null &&
             'id' in item && typeof item.id === 'string' &&
-            'name' in item && typeof item.name === 'string' &&\n            'registrationEnabled' in item && typeof item.registrationEnabled === 'boolean',
+            'name' in item && typeof item.name === 'string' &&
+            'registrationEnabled' in item && typeof item.registrationEnabled === 'boolean',
         )
         setSchools(options)
         setSchoolsError(options.length ? '' : 'No schools are currently available for registration.')
