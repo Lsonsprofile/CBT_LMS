@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import './StudentRegistrationPage.css'
 
-type SchoolOption = { id: string; name: string }
+type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
 type AccountType = 'student' | 'teacher'
 
 const AccountRegistrationPage = () => {
@@ -34,10 +34,10 @@ const AccountRegistrationPage = () => {
           (item): item is SchoolOption =>
             typeof item === 'object' && item !== null &&
             'id' in item && typeof item.id === 'string' &&
-            'name' in item && typeof item.name === 'string',
+            'name' in item && typeof item.name === 'string' &&\n            'registrationEnabled' in item && typeof item.registrationEnabled === 'boolean',
         )
         setSchools(options)
-        setSchoolsError(options.length ? '' : 'No schools are currently accepting student registrations.')
+        setSchoolsError(options.length ? '' : 'No schools are currently available for registration.')
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
         setSchoolsError('The school list is unavailable. Please try again later.')
@@ -148,9 +148,9 @@ const AccountRegistrationPage = () => {
 
             <div className="student-field">
               <label htmlFor="register-school">School</label>
-              <select id="register-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || schools.length === 0}>
+              <select id="register-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || schools.filter((school) => accountType === 'teacher' || school.registrationEnabled).length === 0}>
                 <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
-                {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
+                {schools.filter((school) => accountType === 'teacher' || school.registrationEnabled).map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
               </select>
               <small role="status">{schoolsError || 'Choose the school where your account belongs.'}</small>
             </div>
@@ -203,7 +203,7 @@ const AccountRegistrationPage = () => {
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || schoolsLoading || schools.length === 0 || !password || password !== confirmPassword || password.length < 10}>
+            <button className="student-submit" type="submit" disabled={submitting || schoolsLoading || schools.filter((school) => accountType === 'teacher' || school.registrationEnabled).length === 0 || !password || password !== confirmPassword || password.length < 10}>
               {submitting ? 'Creating account…' : 'Create account'}
             </button>
           </form>
