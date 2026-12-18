@@ -537,3 +537,41 @@
   }
 }
 
+
+
+/* Google Identity Services section */
+.google-signin-section {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+  margin: 1.25rem 0;
+}
+
+.google-signin-section__label {
+  margin: 0;
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.google-signin {
+  min-height: 42px;
+  max-width: 100%;
+}
+
+.google-signin__configuration {
+  margin: 0;
+  color: #92400e;
+  font-size: 0.85rem;
+}
+
+.google-signin-section small {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .google-signin-section {
+    scroll-behavior: auto;
+  }
+}
