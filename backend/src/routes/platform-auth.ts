@@ -100,8 +100,6 @@ router.post('/logout', requirePlatformAdmin, async (request, response, next) => 
   }
 })
 
-export default router
-
 
 const schoolCreationCodeSchema = z.object({
   expiresInDays: z.number().int().min(1).max(30).default(7),
@@ -167,3 +165,6 @@ router.post(
     }
   },
 )
+
+
+export default router
