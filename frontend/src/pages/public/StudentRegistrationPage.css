@@ -414,3 +414,126 @@
   outline: 3px solid rgb(14 165 233 / 22%);
   outline-offset: 2px;
 }
+
+/* Polished, student-friendly registration card. */
+.student-auth__form-panel {
+  background: #f1f5f9;
+}
+
+.student-auth__form-container {
+  max-width: 34rem;
+  padding: clamp(1.25rem, 2.8vw, 2rem);
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgb(15 23 42 / 8%);
+}
+
+.student-auth__form-header {
+  margin-bottom: 1.25rem;
+}
+
+.student-auth__form-header h2 {
+  font-size: 1.65rem;
+  letter-spacing: -0.04em;
+}
+
+.student-register-form {
+  gap: 0.85rem;
+}
+
+.student-field {
+  gap: 0.32rem;
+}
+
+.student-field label,
+.account-type-choice legend {
+  font-size: 0.84rem;
+}
+
+.student-field input,
+.student-field select {
+  min-height: 3rem;
+  padding: 0.7rem 0.9rem;
+  border-color: #d5deea;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.student-field input:focus-visible,
+.student-field select:focus-visible {
+  border-color: #0f9f75;
+  outline: 3px solid rgb(16 185 129 / 16%);
+  outline-offset: 1px;
+}
+
+.account-type-choice {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.account-type-choice label {
+  min-height: 3rem;
+  justify-content: center;
+  padding: 0.55rem 0.45rem;
+  border-color: #d5deea;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.account-type-choice label:has(input:checked) {
+  border-color: #0f9f75;
+  color: #065f46;
+  background: #ecfdf5;
+  box-shadow: inset 0 0 0 1px #0f9f75;
+}
+
+.student-submit {
+  min-height: 3.1rem;
+  margin-top: 0.2rem;
+  border-radius: 10px;
+  background: #047857;
+  font-size: 0.94rem;
+  box-shadow: 0 5px 12px rgb(4 120 87 / 16%);
+}
+
+.student-info-note {
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+}
+
+.student-signin,
+.student-back-home {
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .student-auth__form-panel {
+    padding: 1.25rem 0.85rem 2rem;
+  }
+
+  .student-auth__form-container {
+    padding: 1.15rem;
+    border-radius: 14px;
+  }
+
+  .account-type-choice {
+    grid-template-columns: 1fr;
+  }
+
+  .account-type-choice label {
+    justify-content: flex-start;
+    padding-inline: 0.8rem;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-field input,
+  .student-field select {
+    transition: none;
+  }
+}
+
