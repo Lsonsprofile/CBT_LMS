@@ -116,9 +116,9 @@ const LoginPage = () => {
           </svg>
         </Link>
         <div className="student-auth__intro">
-          <p className="student-auth__eyebrow">Welcome back</p>
-          <h1 id="login-brand-heading">Your learning, all in one place.</h1>
-          <p>Sign in to continue to your school learning environment, teaching tools or administration workspace.</p>
+          <p className="student-auth__eyebrow">Kids Tech Global CBT portal</p>
+          <h1 id="login-brand-heading">Your examinations and results, all in one place.</h1>
+          <p>Log in to take your assigned CBT examinations, review your results and examination history, or manage assessments and school records.</p>
         </div>
         <p className="student-auth__footnote">Choose your account type. Student accounts use a school username; staff accounts use their registered email.</p>
       </section>
