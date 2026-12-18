@@ -9,9 +9,11 @@ const router = Router()
 
 const personName = (label: string) => z.string().trim().min(1, `${label} is required.`)
   .max(80)
+  // eslint-disable-next-line no-control-regex
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const optionalMiddleName = z.string().trim().max(80)
+  // eslint-disable-next-line no-control-regex
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
   .optional()
   .transform((value) => value || null)
@@ -192,6 +194,7 @@ router.post(
 
 const schoolAdminRegistrationSchema = z.object({
   schoolName: z.string().trim().min(2).max(160)
+    // eslint-disable-next-line no-control-regex
     .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid school name.'),
   firstName: personName('First name'),
   middleName: optionalMiddleName,
