@@ -88,9 +88,11 @@ const GoogleSignInButton = ({
         script.src = 'https://accounts.google.com/gsi/client'
         script.async = true
         script.defer = true
-        document.head.appendChild(script)
       }
       script.addEventListener('load', renderGoogleButton)
+      if (!script.isConnected) {
+        document.head.appendChild(script)
+      }
     }
 
     return () => {
