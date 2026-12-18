@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool, pool } from '../config/database.js'
-import { verifyGoogleIdentity } from '../services/google-identity.js'
+import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
 
@@ -141,7 +141,7 @@ router.post(
       }
 
       const { schoolId, firstName, middleName, lastName, email, phoneNumber, password, googleCredential } = parsed.data
-      let googleIdentity
+      let googleIdentity: VerifiedGoogleIdentity
       try {
         googleIdentity = await verifyGoogleIdentity(googleCredential)
       } catch {
@@ -244,7 +244,7 @@ router.post(
         password, googleCredential,
       } = parsed.data
 
-      let googleIdentity
+      let googleIdentity: VerifiedGoogleIdentity
       try {
         googleIdentity = await verifyGoogleIdentity(googleCredential)
       } catch {
