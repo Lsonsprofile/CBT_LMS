@@ -57,7 +57,7 @@ const GoogleSignInButton = ({
 
     const renderGoogleButton = () => {
       const googleIdentity = window.google?.accounts?.id
-      if (!active || !googleIdentity || !containerRef.current) return
+      if (!active || !googleIdentity) return
 
       googleIdentity.initialize({
         client_id: GOOGLE_CLIENT_ID,
@@ -67,8 +67,8 @@ const GoogleSignInButton = ({
           }
         },
       })
-      containerRef.current.replaceChildren()
-      googleIdentity.renderButton(containerRef.current, {
+      container.replaceChildren()
+      googleIdentity.renderButton(container, {
         theme: 'outline',
         size: 'large',
         text: 'continue_with',
