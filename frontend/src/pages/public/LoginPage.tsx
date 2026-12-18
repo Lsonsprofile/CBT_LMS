@@ -1,18 +1,108 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import './StudentRegistrationPage.css'
 
+type SchoolOption = { id: string; name: string }
+type LoginRole = 'student' | 'teacher' | 'school_admin' | 'platform_admin'
+
 const LoginPage = () => {
+  const [role, setRole] = useState<LoginRole>('student')
+  const [schools, setSchools] = useState<SchoolOption[]>([])
+  const [schoolsLoading, setSchoolsLoading] = useState(true)
+  const [schoolError, setSchoolError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    const controller = new AbortController()
+    const loadSchools = async () => {
+      try {
+        const response = await fetch('/api/schools/registration-options', {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error('School list unavailable.')
+        const data: unknown = await response.json()
+        if (typeof data !== 'object' || data === null || !('schools' in data) || !Array.isArray(data.schools)) {
+          throw new Error('Invalid school list.')
+        }
+        const options = data.schools.filter(
+          (item): item is SchoolOption =>
+            typeof item === 'object' && item !== null &&
+            'id' in item && typeof item.id === 'string' &&
+            'name' in item && typeof item.name === 'string',
+        )
+        setSchools(options)
+        setSchoolError(options.length ? '' : 'No schools are available.')
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setSchoolError('The school list is unavailable. Please try again later.')
+      } finally {
+        if (!controller.signal.aborted) setSchoolsLoading(false)
+      }
+    }
+    void loadSchools()
+    return () => controller.abort()
+  }, [])
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setNotice(
-      'The sign-in service is not connected yet. Your credentials have not been sent and no one has been signed in.',
-    )
+    setNotice('')
+    const data = new FormData(event.currentTarget)
+    const identity = String(data.get('identity') ?? '').trim()
+    const password = String(data.get('password') ?? '')
+    const schoolId = String(data.get('schoolId') ?? '')
+
+    if (!identity || !password) {
+      setNotice('Enter your sign-in details.')
+      return
+    }
+    if (role !== 'platform_admin' && !schoolId) {
+      setNotice('Select your school.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const platformLogin = role === 'platform_admin'
+      const endpoint = platformLogin ? '/api/platform/auth/login' : '/api/auth/login'
+      const payload = platformLogin
+        ? { email: identity, password }
+        : { schoolId, role, identity, password }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const result: unknown = await response.json()
+      const resultObject = typeof result === 'object' && result !== null ? result : {}
+      const message = 'message' in resultObject && typeof resultObject.message === 'string'
+        ? resultObject.message
+        : 'Sign-in could not be completed.'
+
+      if (!response.ok || !('token' in resultObject) || typeof resultObject.token !== 'string') {
+        setNotice(message)
+        return
+      }
+
+      const storageKey = platformLogin ? 'kidstech.platform.session' : 'kidstech.school.session'
+      sessionStorage.setItem(storageKey, resultObject.token)
+      if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
+        sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
+      }
+      setNotice('Sign-in successful. Your session is active in this browser tab.')
+    } catch {
+      setNotice('The sign-in service is unavailable. Please try again later.')
+    } finally {
+      setSubmitting(false)
+    }
   }
+
+  const identityLabel = role === 'student' ? 'Username' : 'Email address'
+  const identityPlaceholder = role === 'student' ? 'Enter your school username' : 'name@example.com'
 
   return (
     <main className="student-auth">
@@ -30,7 +120,7 @@ const LoginPage = () => {
           <h1 id="login-brand-heading">Your learning, all in one place.</h1>
           <p>Sign in to continue to your school learning environment, teaching tools or administration workspace.</p>
         </div>
-        <p className="student-auth__footnote">One account system for students, teachers and school administrators.</p>
+        <p className="student-auth__footnote">Choose your account type. Student accounts use a school username; staff accounts use their registered email.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
@@ -38,13 +128,44 @@ const LoginPage = () => {
           <header className="student-auth__form-header">
             <p className="student-auth__eyebrow student-auth__eyebrow--dark">Kids Tech Global account</p>
             <h2 id="login-heading">Sign in</h2>
-            <p>Enter your email address or username and password.</p>
+            <p>Enter the credentials associated with your account.</p>
           </header>
 
           <form className="student-register-form" onSubmit={handleSubmit}>
+            <fieldset className="account-type-choice">
+              <legend>Account type</legend>
+              <label>
+                <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setNotice('') }} />
+                <span>Student</span>
+              </label>
+              <label>
+                <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setNotice('') }} />
+                <span>Teacher</span>
+              </label>
+              <label>
+                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice('') }} />
+                <span>School admin</span>
+              </label>
+              <label>
+                <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice('') }} />
+                <span>Platform admin</span>
+              </label>
+            </fieldset>
+
+            {role !== 'platform_admin' && (
+              <div className="student-field">
+                <label htmlFor="login-school">School</label>
+                <select id="login-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || schools.length === 0}>
+                  <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
+                  {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
+                </select>
+                <small role="status">{schoolError || 'Select the school associated with your account.'}</small>
+              </div>
+            )}
+
             <div className="student-field">
-              <label htmlFor="login-identity">Email address or username</label>
-              <input id="login-identity" name="identity" type="text" autoComplete="username" maxLength={254} placeholder="Enter your email or username" required />
+              <label htmlFor="login-identity">{identityLabel}</label>
+              <input id="login-identity" name="identity" type={role === 'student' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
             </div>
 
             <div className="student-field">
@@ -57,19 +178,16 @@ const LoginPage = () => {
               </div>
             </div>
 
-            <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>
+            {role !== 'platform_admin' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
 
-            <label className="student-terms">
-              <input type="checkbox" name="rememberMe" />
-              <span>Remember me on this device</span>
-            </label>
+            {notice && <p className="student-form-notice" role="status">{notice}</p>}
 
-            {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-
-            <button className="student-submit" type="submit">Sign in</button>
+            <button className="student-submit" type="submit" disabled={submitting || (role !== 'platform_admin' && (schoolsLoading || schools.length === 0))}>
+              {submitting ? 'Signing in…' : 'Sign in'}
+            </button>
           </form>
 
-          <p className="student-signin">New student? <Link to="/register">Create a student account</Link></p>
+          <p className="student-signin">New student or teacher? <Link to="/register">Create an account</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
         </div>
       </section>
