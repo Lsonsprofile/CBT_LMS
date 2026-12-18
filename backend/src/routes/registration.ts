@@ -25,7 +25,8 @@ const teacherRegistrationSchema = z.object({
     .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Invalid name.'),
   email: z.string().trim().email().max(254),
   phoneNumber: z.string().trim().min(7).max(32)
-    .regex(/^\\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.'),
+    .regex(/^\\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   registrationCode: z.string().trim().min(12).max(100),
   password: z.string().min(10).max(128),
   confirmPassword: z.string().min(10).max(128),
