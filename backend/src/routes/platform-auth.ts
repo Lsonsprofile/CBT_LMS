@@ -31,7 +31,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   const parsed = loginSchema.safeParse(request.body)
   if (!parsed.success) {
-    response.status(400).json({ message: 'Enter a valid email and password.' })
+    response.status(400).json({ message: 'Enter your email, password and Google verification.' })
     return
   }
 
