@@ -34,7 +34,6 @@ declare global {
 
 type GoogleSignInButtonProps = {
   onCredential: (credential: string) => void
-  disabled?: boolean
 }
 
 const GOOGLE_SCRIPT_ID = 'google-identity-services'
@@ -42,7 +41,6 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
 const GoogleSignInButton = ({
   onCredential,
-  disabled = false,
 }: GoogleSignInButtonProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const callbackRef = useRef(onCredential)
@@ -108,10 +106,9 @@ const GoogleSignInButton = ({
 
   return (
     <div
-      className={disabled ? 'google-signin google-signin--disabled' : 'google-signin'}
+      className="google-signin"
       ref={containerRef}
       aria-label="Continue with Google"
-      aria-disabled={disabled}
     />
   )
 }
