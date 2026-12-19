@@ -235,7 +235,7 @@ const LoginPage = () => {
           {role !== 'student' && (
             <section className="google-signin-section" aria-label="Staff Google sign-in">
               {role === 'platform_admin' && <div className="google-signin-divider"><span>Or</span></div>}
-              <p className="google-signin-section__label">Continue with Google</p>
+              <p className="google-signin-section__label">Log in with your signed-in Google account</p>
               <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
               {googleNotice && (
                 <p
@@ -251,7 +251,7 @@ const LoginPage = () => {
           )}
 
           <p className="student-signin">New to Kids Tech Global? <Link to="/register">Create an account</Link></p>
-          <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
+          <p className="student-back-home"><Link to="/">Back to home page</Link></p>
         </div>
       </section>
     </main>
