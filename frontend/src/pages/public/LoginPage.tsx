@@ -14,6 +14,7 @@ const LoginPage = () => {
   const [schoolError, setSchoolError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
+  const [googleNotice, setGoogleNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -105,7 +106,7 @@ const LoginPage = () => {
   }
 
   const handleGoogleLogin = async (credential: string) => {
-    setNotice('')
+    setGoogleNotice('')
     setSubmitting(true)
     try {
       const platformLogin = role === 'platform_admin'
@@ -120,7 +121,7 @@ const LoginPage = () => {
         ? resultObject.message
         : 'Google sign-in could not be completed.'
       if (!response.ok || !('token' in resultObject) || typeof resultObject.token !== 'string') {
-        setNotice(message)
+        setGoogleNotice(message)
         return
       }
       const storageKey = platformLogin ? 'kidstech.platform.session' : 'kidstech.school.session'
@@ -128,9 +129,9 @@ const LoginPage = () => {
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
-      setNotice('Google sign-in successful. Your session is active in this browser tab.')
+      setGoogleNotice('Google sign-in successful. Your session is active in this browser tab.')
     } catch {
-      setNotice('Google sign-in is unavailable. Please try again later.')
+      setGoogleNotice('Google sign-in is unavailable. Please try again later.')
     } finally {
       setSubmitting(false)
     }
@@ -226,6 +227,7 @@ const LoginPage = () => {
               <div className="google-signin-divider"><span>Or</span></div>
               <p className="google-signin-section__label">Continue with Google</p>
               <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
+              {googleNotice && <p className="student-form-notice" role="alert">{googleNotice}</p>}
               <small>Use the Google account registered to your staff profile.</small>
             </section>
           )}
