@@ -100,38 +100,6 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       }
     }
 
-    if (admin.google_sub && admin.google_sub !== googleIdentity.subject) {
-      response.status(401).json({ message: 'This platform administrator is linked to a different Google account.' })
-      return
-    }
-
-    if (!admin.google_sub) {
-      let linked: { rowCount: number | null }
-      try {
-        linked = await platformPool.query(
-          `UPDATE platform_admins SET google_sub = $1
-           WHERE id = $2 AND google_sub IS NULL
-           RETURNING google_sub`,
-          [googleIdentity.subject, admin.id],
-        )
-      } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === '23505') {
-          response.status(401).json({ message: 'This Google account is already linked to another platform administrator.' })
-          return
-        }
-        throw error
-      }
-      if (linked.rowCount !== 1) {
-        const current = await platformPool.query(
-          'SELECT google_sub FROM platform_admins WHERE id = $1',
-          [admin.id],
-        )
-        if (current.rows[0]?.google_sub !== googleIdentity.subject) {
-          response.status(401).json({ message: 'This platform administrator is linked to a different Google account.' })
-          return
-        }
-      }
-    }
 
     const token = randomBytes(32).toString('base64url')
     const tokenHash = createHash('sha256').update(token).digest('hex')
