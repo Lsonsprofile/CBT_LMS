@@ -14,7 +14,7 @@ type GoogleIdentityApi = {
     options: {
       theme: 'outline'
       size: 'large'
-      text: 'continue_with'
+      text: 'signin_with' | 'continue_with'
       shape: 'rect'
       width: number
       logo_alignment: 'left' | 'center'
