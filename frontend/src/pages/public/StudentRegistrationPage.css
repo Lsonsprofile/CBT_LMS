@@ -1174,3 +1174,13 @@
     transition: none;
   }
 }
+
+/* Registration heading typography */
+.student-auth__form-header h2 {
+  font-family: "Plus Jakarta Sans", Inter, sans-serif;
+  font-size: clamp(1.75rem, 3vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1.2;
+  color: #14283c;
+}
