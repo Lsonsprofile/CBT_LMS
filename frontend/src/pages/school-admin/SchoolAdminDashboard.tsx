@@ -28,6 +28,8 @@ const metrics = [
   { label: 'Pending applications', value: '—', note: 'Awaiting your review', icon: '◷', highlight: true },
 ]
 
+type StudentRecord = { id: string; firstName: string; middleName: string | null; lastName: string; username: string; status: string; createdAt: string }
+
 type SchoolAdminProfile = {
   firstName: string
   middleName: string | null
@@ -44,6 +46,11 @@ const SchoolAdminDashboard = () => {
   const [redirectToLogin, setRedirectToLogin] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [isSigningOut, setIsSigningOut] = useState(false)
+  const [students, setStudents] = useState<StudentRecord[]>([])
+  const [studentsLoading, setStudentsLoading] = useState(false)
+  const [studentsError, setStudentsError] = useState('')
+  const [resettingStudentId, setResettingStudentId] = useState('')
+  const [issuedReset, setIssuedReset] = useState<{ studentName: string; code: string; expiresInMinutes: number } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -135,6 +142,44 @@ const SchoolAdminDashboard = () => {
     return () => controller.abort()
   }, [])
 
+  useEffect(() => {
+    if (activeSection !== 'Students') return
+    const controller = new AbortController()
+    const loadStudents = async () => {
+      setStudentsLoading(true)
+      setStudentsError('')
+      const token = sessionStorage.getItem('kidstech.school.session')
+      if (!token) { setRedirectToLogin(true); setStudentsLoading(false); return }
+      try {
+        const response = await fetch('/api/school-admin/students', {
+          headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+          signal: controller.signal,
+        })
+        if (response.status === 401 || response.status === 403) { setRedirectToLogin(true); return }
+        if (!response.ok) throw new Error('Student accounts could not be loaded.')
+        const data: unknown = await response.json()
+        if (typeof data !== 'object' || data === null || !('students' in data) || !Array.isArray(data.students)) throw new Error('The student list response is invalid.')
+        setStudents(data.students.filter((item): item is StudentRecord =>
+          typeof item === 'object' && item !== null &&
+          'id' in item && typeof item.id === 'string' &&
+          'firstName' in item && typeof item.firstName === 'string' &&
+          'lastName' in item && typeof item.lastName === 'string' &&
+          'username' in item && typeof item.username === 'string' &&
+          'status' in item && typeof item.status === 'string' &&
+          'createdAt' in item && typeof item.createdAt === 'string' &&
+          'middleName' in item && (typeof item.middleName === 'string' || item.middleName === null),
+        ))
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setStudentsError(error instanceof Error ? error.message : 'Unable to load student accounts.')
+      } finally {
+        if (!controller.signal.aborted) setStudentsLoading(false)
+      }
+    }
+    void loadStudents()
+    return () => controller.abort()
+  }, [activeSection])
+
   if (redirectToLogin) {
     return <Navigate to="/login" replace />
   }
@@ -205,6 +250,35 @@ const SchoolAdminDashboard = () => {
       sessionStorage.removeItem('kidstech.school.session')
       sessionStorage.removeItem('kidstech.school.session.expiresAt')
       window.location.replace('/login')
+    }
+  }
+
+  const handleIssueResetCode = async (student: StudentRecord) => {
+    if (resettingStudentId) return
+    setResettingStudentId(student.id)
+    setStudentsError('')
+    setIssuedReset(null)
+    const token = sessionStorage.getItem('kidstech.school.session')
+    try {
+      const response = await fetch('/api/school-admin/students/' + student.id + '/password-reset', {
+        method: 'POST',
+        headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+      })
+      const result: unknown = await response.json()
+      if (!response.ok) {
+        const message = typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string' ? result.message : 'A reset code could not be generated.'
+        throw new Error(message)
+      }
+      if (typeof result !== 'object' || result === null || !('code' in result) || typeof result.code !== 'string') throw new Error('The server did not return a valid reset code.')
+      setIssuedReset({
+        studentName: [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '),
+        code: result.code,
+        expiresInMinutes: 'expiresInMinutes' in result && typeof result.expiresInMinutes === 'number' ? result.expiresInMinutes : 15,
+      })
+    } catch (error) {
+      setStudentsError(error instanceof Error ? error.message : 'A reset code could not be generated.')
+    } finally {
+      setResettingStudentId('')
     }
   }
 
@@ -385,6 +459,52 @@ const SchoolAdminDashboard = () => {
                 <div className="school-admin__table-empty">Student records will appear here when connected to your school database.</div>
               </section>
             </>
+          ) : activeSection === 'Students' ? (
+            <section className="school-admin__students-management" aria-labelledby="students-management-title">
+              <div className="school-admin__welcome">
+                <div>
+                  <p className="school-admin__eyebrow">SCHOOL MANAGEMENT</p>
+                  <h1 id="students-management-title">Student accounts</h1>
+                  <p>View students registered at your school and issue one-time password reset codes.</p>
+                </div>
+              </div>
+              {issuedReset && (
+                <aside className="school-admin__reset-code" aria-live="polite">
+                  <div>
+                    <strong>Reset code for {issuedReset.studentName}</strong>
+                    <p>Give this code directly to the student. It expires in {issuedReset.expiresInMinutes} minutes and works only once.</p>
+                  </div>
+                  <output aria-label="One-time password reset code">{issuedReset.code}</output>
+                  <button type="button" onClick={() => setIssuedReset(null)}>Hide code</button>
+                </aside>
+              )}
+              {studentsError && <p className="school-admin__students-error" role="alert">{studentsError}</p>}
+              <section className="school-admin__panel" aria-label="Student account list">
+                <div className="school-admin__panel-heading">
+                  <div><h2>Registered students</h2><p>{students.length} student account{students.length === 1 ? '' : 's'} found in this school.</p></div>
+                </div>
+                {studentsLoading ? (
+                  <p className="school-admin__students-loading" role="status">Loading student accounts…</p>
+                ) : students.length === 0 ? (
+                  <p className="school-admin__table-empty">No student accounts were found for this school.</p>
+                ) : (
+                  <div className="school-admin__students-table-wrap">
+                    <table className="school-admin__students-table">
+                      <thead><tr><th scope="col">Student</th><th scope="col">Username</th><th scope="col">Status</th><th scope="col">Password recovery</th></tr></thead>
+                      <tbody>{students.map((student) => (
+                        <tr key={student.id}>
+                          <td>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</td>
+                          <td>{student.username}</td>
+                          <td><span className={'school-admin__student-status school-admin__student-status--' + student.status}>{student.status.replaceAll('_', ' ')}</span></td>
+                          <td><button className="school-admin__reset-button" type="button" onClick={() => void handleIssueResetCode(student)} disabled={student.status !== 'active' || Boolean(resettingStudentId)}>{resettingStudentId === student.id ? 'Generating…' : 'Generate reset code'}</button></td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+              <p className="school-admin__reset-guidance">Only issue a reset code after confirming the student's identity. Generating a new code immediately invalidates any earlier code for that student.</p>
+            </section>
           ) : (
             <section className="school-admin__section-placeholder" aria-labelledby="section-title">
               <p className="school-admin__eyebrow">SCHOOL MANAGEMENT</p>
