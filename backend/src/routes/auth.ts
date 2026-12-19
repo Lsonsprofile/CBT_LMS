@@ -54,7 +54,19 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     }
 
     const loginIdentity = googleIdentity?.email ?? identity!.trim().toLowerCase()
-    let account: Record<string, any> | null = null
+    let account: {
+      id: string
+      school_id?: string
+      first_name: string
+      middle_name: string | null
+      last_name: string
+      username: string
+      email: string | null
+      password_hash: string
+      google_sub: string | null
+      role: string
+      status: string
+    } | null = null
     let schoolId = selectedSchoolId
 
     if (role === 'student') {
@@ -107,7 +119,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       }
     } else {
       if (account.email?.toLowerCase() !== googleIdentity.email) {
-        response.status(401).json({ message: 'The selected Google account does not match a staff account at this school.' })
+        response.status(401).json({ message: 'The selected Google account does not match your registered staff account.' })
         return
       }
       if (account.google_sub && account.google_sub !== googleIdentity.subject) {
@@ -125,7 +137,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
           if (linked.rowCount !== 1) {
             const current = await withSchoolTransaction(schoolId, async (client) => client.query(
               'SELECT google_sub FROM users WHERE school_id = $1 AND id = $2',
-              [schoolId, account.id],
+              [schoolId!, account.id],
             ))
             if (current.rows[0]?.google_sub !== googleIdentity.subject) {
               response.status(401).json({ message: 'This staff account is linked to a different Google account.' })
