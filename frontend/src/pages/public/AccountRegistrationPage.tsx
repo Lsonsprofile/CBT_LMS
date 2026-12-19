@@ -19,11 +19,8 @@ const AccountRegistrationPage = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [googleCredential, setGoogleCredential] = useState('')
   const [googleEmail, setGoogleEmail] = useState('')
-  const [enteredEmail, setEnteredEmail] = useState('')
 
-  const emailMatchesGoogle = Boolean(
-    googleEmail && enteredEmail.trim().toLowerCase() === googleEmail,
-  )
+  const hasGoogleAccount = Boolean(googleCredential && googleEmail)
 
   const hasAtMostTwoWords = (value: string) => value.trim() === '' || value.trim().split(/\s+/).length <= 2
 
@@ -91,13 +88,6 @@ const AccountRegistrationPage = () => {
       setNotice('Continue with Google before submitting this staff application.')
       return
     }
-    if (accountType !== 'student') {
-      const enteredEmail = String(data.get('email') ?? '').trim().toLowerCase()
-      if (!googleEmail || enteredEmail !== googleEmail) {
-        setNotice('The selected Google account must match the email address entered above. Choose the correct Google account or update the email address.')
-        return
-      }
-    }
     if (accountType === 'student' && (password.length < 10 || password.length > 128 || password !== confirmPassword)) {
       setNotice('Use a password of 10–128 characters and make sure both password fields match.')
       return
@@ -125,7 +115,6 @@ const AccountRegistrationPage = () => {
     if (accountType === 'school_admin') {
       endpoint = '/api/schools'
       payload.schoolName = String(data.get('schoolName') ?? '').trim()
-      payload.email = String(data.get('email') ?? '').trim()
       payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
     } else if (accountType === 'student') {
       const username = String(data.get('username') ?? '').trim()
@@ -138,7 +127,6 @@ const AccountRegistrationPage = () => {
       payload.confirmUsername = confirmUsername
     } else {
       endpoint = '/api/teachers'
-      payload.email = String(data.get('email') ?? '').trim()
       payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
     }
 
@@ -160,7 +148,6 @@ const AccountRegistrationPage = () => {
         setConfirmPassword('')
         setGoogleCredential('')
         setGoogleEmail('')
-        setEnteredEmail('')
       }
     } catch {
       setNotice('The registration service is unavailable. Please try again later.')
@@ -260,10 +247,6 @@ const AccountRegistrationPage = () => {
             ) : (
               <>
                 <div className="student-field">
-                  <label htmlFor="register-email">Email address</label>
-                  <input id="register-email" name="email" type="email" autoComplete="email" maxLength={254} value={enteredEmail} onChange={(event) => setEnteredEmail(event.target.value)} placeholder="name@example.com" required />
-                </div>
-                <div className="student-field">
                   <label htmlFor="register-phone">Phone number</label>
                   <input id="register-phone" name="phoneNumber" type="tel" autoComplete="tel" minLength={7} maxLength={32} placeholder="e.g. +234 800 000 0000" required />
                 </div>
@@ -275,15 +258,15 @@ const AccountRegistrationPage = () => {
                 <div className="google-verification__heading">
                   <span className="google-verification__step">Step 2</span>
                   <div>
-                    <h3 id="google-verification-heading">Verify your email address</h3>
-                    <p>Choose the Google account that uses the email address you entered above.</p>
+                    <h3 id="google-verification-heading">Choose your Google account</h3>
+                    <p>Your verified Google account will provide the email address for this staff application.</p>
                   </div>
                 </div>
 
                 <ol className="google-verification__steps" aria-label="Registration steps">
                   <li className="is-complete"><span>1</span><span>Your details</span></li>
-                  <li className={emailMatchesGoogle ? 'is-complete' : 'is-current'}><span>2</span><span>Google verification</span></li>
-                  <li className={emailMatchesGoogle ? 'is-ready' : ''}><span>3</span><span>Submit application</span></li>
+                  <li className={hasGoogleAccount ? 'is-complete' : 'is-current'}><span>2</span><span>Google account</span></li>
+                  <li className={hasGoogleAccount ? 'is-ready' : ''}><span>3</span><span>Submit application</span></li>
                 </ol>
 
                 <div className="google-verification__action">
@@ -294,17 +277,15 @@ const AccountRegistrationPage = () => {
                     setNotice('')
                   }} />
                   {googleEmail ? (
-                    <div className={emailMatchesGoogle ? 'google-verification__result is-matched' : 'google-verification__result is-mismatched'} role="status" aria-live="polite">
-                      <span className="google-verification__result-icon" aria-hidden="true">{emailMatchesGoogle ? '✓' : '!'}</span>
+                    <div className="google-verification__result is-matched" role="status" aria-live="polite">
+                      <span className="google-verification__result-icon" aria-hidden="true">✓</span>
                       <span>
                         <strong>{googleEmail}</strong>
-                        {emailMatchesGoogle
-                          ? 'This Google account matches your email address.'
-                          : 'This does not match the email address entered above. Change the email or choose another Google account.'}
+                        {'This Google account will be used for your application.'}
                       </span>
                     </div>
                   ) : (
-                    <p className="google-verification__waiting" role="status">Your selected Google email will appear here after you continue.</p>
+                    <p className="google-verification__waiting" role="status">Select Continue with Google to choose an existing account or create a new Google account.</p>
                   )}
                 </div>
 
@@ -338,7 +319,7 @@ const AccountRegistrationPage = () => {
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && (!googleCredential || !emailMatchesGoogle)) || (accountType === 'student' && (!password || password !== confirmPassword || password.length < 10))}>
+            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && !googleCredential) || (accountType === 'student' && (!password || password !== confirmPassword || password.length < 10))}>
               {submitting ? 'Submitting…' : accountType === 'student' ? 'Create account' : 'Submit application'}
             </button>
           </form>
@@ -347,8 +328,8 @@ const AccountRegistrationPage = () => {
             {accountType === 'student'
               ? 'Student registration requires a school, your first and last names, a username and password. Middle name is optional. No invitation code or teacher approval is required.'
               : accountType === 'teacher'
-                ? 'Teacher applications require your school, name, email address, phone number and a verified Google account using the same email. Your school administrator must approve your application before you can sign in. No separate Kids Tech password is needed.'
-                : 'School administrator applications require your school name, name, email address, phone number and a verified Google account using the same email. Kids Tech Global must approve your application before you can sign in. No separate Kids Tech password is needed.'}
+                ? 'Teacher applications require your school, name, phone number and a verified Google account. The email address is taken directly from that Google account. Your school administrator must approve your application before you can sign in. No separate Kids Tech password is needed.'
+                : 'School administrator applications require your school name, name, phone number and a verified Google account. The email address is taken directly from that Google account. Kids Tech Global must approve your application before you can sign in. No separate Kids Tech password is needed.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
