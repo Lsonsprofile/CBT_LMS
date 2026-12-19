@@ -138,9 +138,11 @@ const AccountRegistrationPage = () => {
         body: JSON.stringify(payload),
       })
       const result: unknown = await response.json()
-      const message = typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
-        ? result.message
-        : response.ok ? 'Account created successfully.' : 'Registration could not be completed.'
+      const message = response.status >= 500
+        ? 'We couldn’t submit your application. Please try again. If the problem continues, contact your school administrator.'
+        : typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
+          ? result.message
+          : response.ok ? 'Account created successfully.' : 'Registration could not be completed.'
       setNotice(message)
       if (response.ok) {
         form.reset()
