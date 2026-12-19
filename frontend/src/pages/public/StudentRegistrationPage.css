@@ -621,3 +621,45 @@
   background-color: #dcfce7;
   border-color: #86efac;
 }
+
+
+/* Clear Google account selection and account-creation guidance. */
+.google-signin-section {
+  gap: 0.7rem;
+  margin-top: 0.45rem;
+  padding: 1rem;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.google-signin-section__intro {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.google-signin-section__intro > p:last-child {
+  max-width: 27rem;
+  margin: 0;
+  color: #475569;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.google-signin-section__verified {
+  color: #047857;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.google-signin-section__help {
+  max-width: 28rem;
+  margin: 0;
+  color: #475569;
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.google-signin-section__help strong {
+  color: #1f2937;
+}
