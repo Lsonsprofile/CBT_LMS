@@ -1,5 +1,4 @@
 import { Router } from 'express'
-import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
@@ -17,7 +16,6 @@ const loginLimiter = rateLimit({
 })
 
 const loginSchema = z.object({
-  email: z.string().trim().email().max(254),
   googleCredential: z.string().min(1).max(10_000),
 }).strict()
 
@@ -34,21 +32,6 @@ router.post('/login', loginLimiter, async (request, response, next) => {
   }
 
   try {
-    const email = parsed.data.email.toLowerCase()
-    const result = await platformPool.query(
-      `SELECT id, email, google_sub
-       FROM platform_admins
-       WHERE email = $1 AND status = 'active'
-       LIMIT 1`,
-      [email],
-    )
-
-    const admin = result.rows[0]
-    if (!admin) {
-      response.status(401).json({ message: 'Invalid platform administrator account.' })
-      return
-    }
-
     let googleIdentity: VerifiedGoogleIdentity
     try {
       googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
@@ -56,8 +39,18 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       response.status(401).json({ message: 'Verify your Google account to continue.' })
       return
     }
-    if (googleIdentity.email !== admin.email.toLowerCase()) {
-      response.status(401).json({ message: 'The Google account must match the platform administrator email.' })
+
+    const result = await platformPool.query(
+      `SELECT id, email, google_sub
+       FROM platform_admins
+       WHERE email = $1 AND status = 'active'
+       LIMIT 1`,
+      [googleIdentity.email],
+    )
+
+    const admin = result.rows[0]
+    if (!admin) {
+      response.status(401).json({ message: 'This Google account is not registered as a platform administrator.' })
       return
     }
 
