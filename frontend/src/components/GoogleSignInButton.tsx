@@ -86,7 +86,7 @@ const GoogleSignInButton = ({ onCredential }: GoogleSignInButtonProps) => {
       googleIdentity.renderButton(container, {
         theme: 'outline',
         size: 'large',
-        text: 'continue_with',
+        text: 'signin_with',
         shape: 'rect',
         width: 320,
         logo_alignment: 'left',
@@ -139,7 +139,7 @@ const GoogleSignInButton = ({ onCredential }: GoogleSignInButtonProps) => {
 
   return (
     <div className="google-signin-control">
-      <div className="google-signin" ref={containerRef} aria-label="Continue with Google" />
+      <div className="google-signin" ref={containerRef} aria-label="Sign in with Google" />
       {loadError && <p className="google-signin__error" role="alert">{loadError}</p>}
     </div>
   )
