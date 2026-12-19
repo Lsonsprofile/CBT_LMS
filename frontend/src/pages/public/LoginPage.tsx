@@ -153,21 +153,21 @@ const LoginPage = () => {
         </Link>
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">Kids Tech Global CBT portal</p>
-          <h1 id="login-brand-heading">Your examinations and results, all in one place.</h1>
-          <p>Log in to take your assigned CBT examinations, review your results and examination history, or manage assessments and school records.</p>
+          <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
+          <p>Sign in to access your courses, take assigned CBT examinations, view results, or manage teaching and school activities.</p>
         </div>
-        <p className="student-auth__footnote">Choose your account type. Students use a school username and password; teachers and school administrators use Google.</p>
+        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers and school administrators sign in with Google.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
-            <h2 id="login-heading">Log in to your account</h2>
-            <p>{role === 'student' ? 'Enter your school username and password.' : role === 'platform_admin' ? 'Sign in with your platform administrator credentials or Google.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
+            <h2 id="login-heading">Welcome back</h2>
+            <p>{role === 'student' ? 'Use your school username and password to continue.' : role === 'platform_admin' ? 'Use your platform administrator credentials or continue with Google.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
           </header>
 
           <fieldset className="account-type-choice">
-            <legend>Account type</legend>
+            <legend>Sign in as</legend>
             <label>
               <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setNotice('') }} />
               <span>Student</span>
@@ -195,7 +195,7 @@ const LoginPage = () => {
                   <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
                   {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
                 </select>
-                <small role="status">{schoolError || 'Select the school associated with your account.'}</small>
+                <small role="status">{schoolError || 'Choose the school linked to your student account.'}</small>
               </div>
             )}
 
@@ -246,11 +246,11 @@ const LoginPage = () => {
                   {googleNotice}
                 </p>
               )}
-              <small>Use the Google account registered to your staff profile.</small>
+              <small>Use the Google account associated with your approved staff profile.</small>
             </section>
           )}
 
-          <p className="student-signin">New student, teacher or school administrator? <Link to="/register">Create an account</Link></p>
+          <p className="student-signin">New to Kids Tech Global? <Link to="/register">Create an account</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
         </div>
       </section>
