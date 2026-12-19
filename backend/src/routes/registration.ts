@@ -50,14 +50,9 @@ const teacherRegistrationSchema = z.object({
   phoneNumber: z.string().trim().min(7).max(32)
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
-  password: z.string().min(10).max(128),
-  confirmPassword: z.string().min(10).max(128),
   googleCredential: z.string().min(1).max(10_000),
   agreeTerms: z.literal(true),
-}).strict().refine((data) => data.password === data.confirmPassword, {
-  path: ['confirmPassword'],
-  message: 'Passwords do not match.',
-})
+}).strict()
 
 router.get('/schools/registration-options', async (_request, response, next) => {
   try {
@@ -97,7 +92,6 @@ router.post(
         return
       }
 
-      const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
@@ -140,7 +134,7 @@ router.post(
         return
       }
 
-      const { schoolId, firstName, middleName, lastName, email, phoneNumber, password, googleCredential } = parsed.data
+      const { schoolId, firstName, middleName, lastName, email, phoneNumber, googleCredential } = parsed.data
       let googleIdentity: VerifiedGoogleIdentity
       try {
         googleIdentity = await verifyGoogleIdentity(googleCredential)
@@ -166,8 +160,8 @@ router.post(
         await client.query(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at, google_sub)
-           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, 'teacher', 'pending_approval', NOW(), $8)`,
-          [schoolId, firstName, middleName, lastName, email.toLowerCase(), phoneNumber, passwordHash, googleIdentity.subject],
+           VALUES ($1, $2, $3, $4, $5, $5, $6, NULL, 'teacher', 'pending_approval', NOW(), $7)`,
+          [schoolId, firstName, middleName, lastName, email.toLowerCase(), phoneNumber, googleIdentity.subject],
         )
         await client.query('COMMIT')
         response.status(201).json({ message: 'Your teacher application has been submitted. Your school administrator must approve it before you can sign in.' })
@@ -199,14 +193,9 @@ const schoolAdminRegistrationSchema = z.object({
   phoneNumber: z.string().trim().min(7).max(32)
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
-  password: z.string().min(10).max(128),
-  confirmPassword: z.string().min(10).max(128),
   googleCredential: z.string().min(1).max(10_000),
   agreeTerms: z.literal(true),
-}).strict().refine((data) => data.password === data.confirmPassword, {
-  path: ['confirmPassword'],
-  message: 'Passwords do not match.',
-})
+}).strict()
 
 function createSchoolSlug(name: string): string {
   const slug = name.normalize('NFKD')
@@ -241,7 +230,7 @@ router.post(
 
       const {
         schoolName, firstName, middleName, lastName, email, phoneNumber,
-        password, googleCredential,
+        googleCredential,
       } = parsed.data
 
       let googleIdentity: VerifiedGoogleIdentity
@@ -256,7 +245,6 @@ router.post(
         return
       }
 
-      const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const slug = createSchoolSlug(schoolName)
 
       const result = await platformPool.query(
@@ -270,7 +258,7 @@ router.post(
           lastName,
           email.toLowerCase(),
           phoneNumber,
-          passwordHash,
+          null,
           googleIdentity.subject,
         ],
       )
