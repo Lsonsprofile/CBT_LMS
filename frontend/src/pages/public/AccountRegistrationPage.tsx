@@ -161,6 +161,7 @@ const AccountRegistrationPage = () => {
         setConfirmPassword('')
         setGoogleCredential('')
         setGoogleEmail('')
+        setEnteredEmail('')
       }
     } catch {
       setNotice('The registration service is unavailable. Please try again later.')
@@ -282,7 +283,7 @@ const AccountRegistrationPage = () => {
 
                 <ol className="google-verification__steps" aria-label="Registration steps">
                   <li className="is-complete"><span>1</span><span>Your details</span></li>
-                  <li className={googleCredential ? 'is-current' : 'is-current'}><span>2</span><span>Google verification</span></li>
+                  <li className={emailMatchesGoogle ? 'is-complete' : 'is-current'}><span>2</span><span>Google verification</span></li>
                   <li className={emailMatchesGoogle ? 'is-ready' : ''}><span>3</span><span>Submit application</span></li>
                 </ol>
 
