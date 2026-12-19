@@ -15,7 +15,6 @@ const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [googleCredential, setGoogleCredential] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -175,15 +174,15 @@ const LoginPage = () => {
             <fieldset className="account-type-choice">
               <legend>Account type</legend>
               <label>
-                <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setGoogleCredential(''); setNotice('') }} />
+                <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setNotice('') }} />
                 <span>Student</span>
               </label>
               <label>
-                <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setGoogleCredential(''); setNotice('') }} />
+                <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setNotice('') }} />
                 <span>Teacher</span>
               </label>
               <label>
-                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setGoogleCredential(''); setNotice('') }} />
+                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); ; setNotice('') }} />
                 <span>School admin</span>
               </label>
               <label>
