@@ -646,7 +646,7 @@
   line-height: 1.5;
 }
 
-.google-signin-section__verified {
+.google-signin-section small.google-signin-section__verified {
   color: #047857;
   font-weight: 700;
   overflow-wrap: anywhere;
