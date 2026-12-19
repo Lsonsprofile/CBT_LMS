@@ -96,6 +96,12 @@ const SchoolAdminDashboard = () => {
           signal: controller.signal,
         })
         if (!schoolResponse.ok) {
+          if (schoolResponse.status === 401 || schoolResponse.status === 403) {
+            sessionStorage.removeItem('kidstech.school.session')
+            sessionStorage.removeItem('kidstech.school.session.expiresAt')
+            setRedirectToLogin(true)
+            return
+          }
           throw new Error('Your school details could not be loaded.')
         }
         const schoolData: unknown = await schoolResponse.json()
