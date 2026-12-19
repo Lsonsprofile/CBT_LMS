@@ -58,7 +58,7 @@ const ForgotPasswordPage = () => {
     const password = String(data.get('password') ?? '')
     const confirmPassword = String(data.get('confirmPassword') ?? '')
 
-    if (!schoolId || !username || !/^\\d{10}$/.test(code)) {
+    if (!schoolId || !username || !/^\d{10}$/.test(code)) {
       setNotice('Select your school and enter your username and 10-digit reset code.')
       return
     }
