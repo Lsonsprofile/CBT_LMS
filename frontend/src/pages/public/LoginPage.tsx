@@ -53,7 +53,7 @@ const LoginPage = () => {
     event.preventDefault()
     setNotice('')
     const data = new FormData(event.currentTarget)
-    const identity = String(data.get('identity') ?? '').trim()
+    const identity = role === 'student' ? String(data.get('identity') ?? '').trim() : ''
     const password = role === 'student' ? String(data.get('password') ?? '') : ''
     const schoolId = String(data.get('schoolId') ?? '')
 
@@ -61,8 +61,8 @@ const LoginPage = () => {
       setNotice('Continue with the Google account linked to this staff account.')
       return
     }
-    if (!identity || (role === 'student' && !password)) {
-      setNotice(role === 'student' ? 'Enter your username and password.' : 'Enter your registered staff email address.')
+    if (role === 'student' && (!identity || !password)) {
+      setNotice('Enter your username and password.')
       return
     }
     if (role !== 'platform_admin' && !schoolId) {
@@ -75,7 +75,7 @@ const LoginPage = () => {
       const platformLogin = role === 'platform_admin'
       const endpoint = platformLogin ? '/api/platform/auth/login' : '/api/auth/login'
       const payload = platformLogin
-        ? { email: identity, googleCredential }
+        ? { googleCredential }
         : role === 'student'
           ? { schoolId, role, identity, password }
           : { schoolId, role, identity, googleCredential }
@@ -170,10 +170,12 @@ const LoginPage = () => {
               </div>
             )}
 
-            <div className="student-field">
-              <label htmlFor="login-identity">{identityLabel}</label>
-              <input id="login-identity" name="identity" type={role === 'student' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
-            </div>
+            {role === 'student' && (
+              <div className="student-field">
+                <label htmlFor="login-identity">{identityLabel}</label>
+                <input id="login-identity" name="identity" type="text" autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
+              </div>
+            )}
 
             {role === 'student' && (
                           <div className="student-field">
