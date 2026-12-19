@@ -663,3 +663,192 @@
 .google-signin-section__help strong {
   color: #1f2937;
 }
+
+
+/* Staff registration: guided Google email verification flow. */
+.google-verification {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.35rem;
+  padding: 1.15rem;
+  border: 1px solid #d8e3ee;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.google-verification__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.google-verification__step {
+  flex: 0 0 auto;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  color: #075e46;
+  background: #d1fae5;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.google-verification__heading h3 {
+  margin: 0;
+  color: #172b42;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.google-verification__heading p {
+  margin: 0.25rem 0 0;
+  color: #526174;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.google-verification__steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.google-verification__steps li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  color: #64748b;
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
+
+.google-verification__steps li > span:first-child {
+  display: grid;
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  color: #64748b;
+  background: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.google-verification__steps li.is-complete,
+.google-verification__steps li.is-ready {
+  color: #047857;
+  font-weight: 700;
+}
+
+.google-verification__steps li.is-complete > span:first-child,
+.google-verification__steps li.is-ready > span:first-child {
+  border-color: #059669;
+  color: #fff;
+  background: #059669;
+}
+
+.google-verification__steps li.is-current {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.google-verification__steps li.is-current > span:first-child {
+  border-color: #2563eb;
+  color: #fff;
+  background: #2563eb;
+}
+
+.google-verification__action {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.google-verification__result {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border: 1px solid;
+  border-radius: 9px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.google-verification__result strong {
+  display: block;
+  margin-bottom: 0.12rem;
+  font-size: 0.8rem;
+}
+
+.google-verification__result-icon {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.google-verification__result.is-matched {
+  border-color: #a7f3d0;
+  color: #065f46;
+  background: #ecfdf5;
+}
+
+.google-verification__result.is-matched .google-verification__result-icon {
+  color: #fff;
+  background: #059669;
+}
+
+.google-verification__result.is-mismatched {
+  border-color: #fecaca;
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+.google-verification__result.is-mismatched .google-verification__result-icon {
+  color: #fff;
+  background: #dc2626;
+}
+
+.google-verification__waiting,
+.google-verification__help {
+  margin: 0;
+  color: #526174;
+  font-size: 0.75rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.google-verification__help {
+  text-align: left;
+}
+
+.google-verification__help strong {
+  color: #172b42;
+}
+
+@media (max-width: 420px) {
+  .google-verification {
+    padding: 0.9rem;
+  }
+
+  .google-verification__steps {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+}
