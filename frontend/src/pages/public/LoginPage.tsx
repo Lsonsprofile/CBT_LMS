@@ -53,16 +53,12 @@ const LoginPage = () => {
     event.preventDefault()
     setNotice('')
     const data = new FormData(event.currentTarget)
-    const identity = role === 'student' ? String(data.get('identity') ?? '').trim() : ''
-    const password = role === 'student' ? String(data.get('password') ?? '') : ''
+    const identity = String(data.get('identity') ?? '').trim()
+    const password = String(data.get('password') ?? '')
     const schoolId = String(data.get('schoolId') ?? '')
 
-    if (role !== 'student' && !googleCredential) {
-      setNotice('Continue with the Google account linked to this staff account.')
-      return
-    }
-    if (role === 'student' && (!identity || !password)) {
-      setNotice('Enter your username and password.')
+    if (!identity || !password) {
+      setNotice(role === 'student' ? 'Enter your username and password.' : 'Enter your email address and password.')
       return
     }
     if (role !== 'platform_admin' && !schoolId) {
@@ -75,10 +71,8 @@ const LoginPage = () => {
       const platformLogin = role === 'platform_admin'
       const endpoint = platformLogin ? '/api/platform/auth/login' : '/api/auth/login'
       const payload = platformLogin
-        ? { googleCredential }
-        : role === 'student'
-          ? { schoolId, role, identity, password }
-          : { schoolId, role, identity, googleCredential }
+        ? { email: identity, password }
+        : { schoolId, role, identity, password }
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -104,6 +98,45 @@ const LoginPage = () => {
       setNotice('Sign-in successful. Your session is active in this browser tab.')
     } catch {
       setNotice('The sign-in service is unavailable. Please try again later.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleGoogleLogin = async (credential: string) => {
+    setNotice('')
+    const form = document.querySelector<HTMLFormElement>('.student-register-form')
+    const schoolId = form ? String(new FormData(form).get('schoolId') ?? '') : ''
+    if (role !== 'platform_admin' && !schoolId) {
+      setNotice('Select your school before using Google sign-in.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const platformLogin = role === 'platform_admin'
+      const response = await fetch(platformLogin ? '/api/platform/auth/login' : '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(platformLogin ? { googleCredential: credential } : { schoolId, role, googleCredential: credential }),
+      })
+      const result: unknown = await response.json()
+      const resultObject = typeof result === 'object' && result !== null ? result : {}
+      const message = 'message' in resultObject && typeof resultObject.message === 'string'
+        ? resultObject.message
+        : 'Google sign-in could not be completed.'
+      if (!response.ok || !('token' in resultObject) || typeof resultObject.token !== 'string') {
+        setNotice(message)
+        return
+      }
+      const storageKey = platformLogin ? 'kidstech.platform.session' : 'kidstech.school.session'
+      sessionStorage.setItem(storageKey, resultObject.token)
+      if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
+        sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
+      }
+      setNotice('Google sign-in successful. Your session is active in this browser tab.')
+    } catch {
+      setNotice('Google sign-in is unavailable. Please try again later.')
     } finally {
       setSubmitting(false)
     }
@@ -135,7 +168,7 @@ const LoginPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="login-heading">Log in to your account</h2>
-            <p>{role === 'student' ? 'Enter your school username and password.' : 'Sign in securely with the Google account registered to your staff profile.'}</p>
+            <p>{role === 'student' ? 'Enter your school username and password.' : 'Sign in with your registered email and password, or choose Google below.'}</p>
           </header>
 
           <form className="student-register-form" onSubmit={handleSubmit}>
@@ -170,14 +203,11 @@ const LoginPage = () => {
               </div>
             )}
 
-            {role === 'student' && (
-              <div className="student-field">
-                <label htmlFor="login-identity">{identityLabel}</label>
-                <input id="login-identity" name="identity" type="text" autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
-              </div>
-            )}
+            <div className="student-field">
+              <label htmlFor="login-identity">{identityLabel}</label>
+              <input id="login-identity" name="identity" type={role === 'student' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
+            </div>
 
-            {role === 'student' && (
                           <div className="student-field">
                             <label htmlFor="login-password">Password</label>
                             <div className="student-password-wrap">
@@ -187,14 +217,13 @@ const LoginPage = () => {
                               </button>
                             </div>
                           </div>
-            )}
 
             {role !== 'student' && (
               <section className="google-signin-section" aria-label="Staff Google verification">
                 <div className="google-signin-divider"><span>Staff account verification</span></div>
-                <p className="google-signin-section__label">Verify with your linked Google account</p>
-                <GoogleSignInButton onCredential={(credential) => { setGoogleCredential(credential); setNotice('Google account selected. The server will verify it during sign-in.') }} />
-                <small role="status">{googleCredential ? 'Google account selected.' : 'Select the Google account linked to your staff profile.'}</small>
+                <p className="google-signin-section__label">Or sign in directly with Google</p>
+                <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
+                <small role="status">Use the Google account registered to your staff profile.</small>
               </section>
             )}
 
@@ -202,7 +231,7 @@ const LoginPage = () => {
 
             {notice && <p className="student-form-notice" role="status">{notice}</p>}
 
-            <button className="student-submit" type="submit" disabled={submitting || (role !== 'platform_admin' && (schoolsLoading || schools.length === 0)) || (role !== 'student' && !googleCredential)}>
+            <button className="student-submit" type="submit" disabled={submitting || (role !== 'platform_admin' && (schoolsLoading || schools.length === 0))}>
               {submitting ? 'Logging in…' : 'Log in'}
             </button>
           </form>
