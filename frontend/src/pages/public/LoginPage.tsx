@@ -54,15 +54,15 @@ const LoginPage = () => {
     setNotice('')
     const data = new FormData(event.currentTarget)
     const identity = String(data.get('identity') ?? '').trim()
-    const password = String(data.get('password') ?? '')
+    const password = role === 'student' ? String(data.get('password') ?? '') : ''
     const schoolId = String(data.get('schoolId') ?? '')
 
     if (role !== 'student' && !googleCredential) {
       setNotice('Continue with the Google account linked to this staff account.')
       return
     }
-    if (!identity || !password) {
-      setNotice('Enter your sign-in details.')
+    if (!identity || (role === 'student' && !password)) {
+      setNotice(role === 'student' ? 'Enter your username and password.' : 'Enter your registered staff email address.')
       return
     }
     if (role !== 'platform_admin' && !schoolId) {
@@ -75,8 +75,10 @@ const LoginPage = () => {
       const platformLogin = role === 'platform_admin'
       const endpoint = platformLogin ? '/api/platform/auth/login' : '/api/auth/login'
       const payload = platformLogin
-        ? { email: identity, password, googleCredential }
-        : { schoolId, role, identity, password, ...(role !== 'student' ? { googleCredential } : {}) }
+        ? { email: identity, googleCredential }
+        : role === 'student'
+          ? { schoolId, role, identity, password }
+          : { schoolId, role, identity, googleCredential }
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -133,7 +135,7 @@ const LoginPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="login-heading">Log in to your account</h2>
-            <p>Enter the credentials associated with your account.</p>
+            <p>{role === 'student' ? 'Enter your school username and password.' : 'Sign in securely with the Google account registered to your staff profile.'}</p>
           </header>
 
           <form className="student-register-form" onSubmit={handleSubmit}>
@@ -173,15 +175,17 @@ const LoginPage = () => {
               <input id="login-identity" name="identity" type={role === 'student' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
             </div>
 
-            <div className="student-field">
-              <label htmlFor="login-password">Password</label>
-              <div className="student-password-wrap">
-                <input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" maxLength={128} placeholder="Enter your password" required />
-                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
-            </div>
+            {role === 'student' && (
+                          <div className="student-field">
+                            <label htmlFor="login-password">Password</label>
+                            <div className="student-password-wrap">
+                              <input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" maxLength={128} placeholder="Enter your password" required />
+                              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
+                                {showPassword ? 'Hide' : 'Show'}
+                              </button>
+                            </div>
+                          </div>
+            )}
 
             {role !== 'student' && (
               <section className="google-signin-section" aria-label="Staff Google verification">
@@ -192,7 +196,7 @@ const LoginPage = () => {
               </section>
             )}
 
-            {role !== 'platform_admin' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
+            {role === 'student' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
 
             {notice && <p className="student-form-notice" role="status">{notice}</p>}
 
