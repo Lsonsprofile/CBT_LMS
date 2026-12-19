@@ -35,6 +35,10 @@ AS $$
   WHERE LOWER(u.email) = LOWER(BTRIM(p_email))
     AND u.role = p_role
     AND u.role IN ('teacher', 'school_admin')
+    AND (
+      s.approval_status = 'active'
+      OR (u.role = 'school_admin' AND s.approval_status = 'pending_approval')
+    )
   ORDER BY u.id
   LIMIT 2;
 $$;
