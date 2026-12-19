@@ -202,7 +202,7 @@ const AccountRegistrationPage = () => {
                 <span>Teacher</span>
               </label>
               <label>
-                <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setGoogleCredential(''); setNotice('') }} />
+                <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
                 <span>School administrator</span>
               </label>
             </fieldset>
