@@ -542,10 +542,12 @@
 /* Google Identity Services section */
 .google-signin-section {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 0.55rem;
+  width: 100%;
   margin: 0.35rem 0 0.5rem;
   padding-top: 0.15rem;
+  text-align: center;
 }
 
 .google-signin-divider {
@@ -576,9 +578,24 @@
   font-weight: 600;
 }
 
+.google-signin-control {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+}
+
 .google-signin {
+  display: flex;
   min-height: 42px;
   max-width: 100%;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+.google-signin__error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.8rem;
 }
 
 .google-signin__configuration {
