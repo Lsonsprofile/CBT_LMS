@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, withSchoolTransaction } from '../config/database.js'
+import { pool, platformPool, withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
@@ -17,12 +17,17 @@ const loginLimiter = rateLimit({
 })
 
 const loginSchema = z.object({
-  schoolId: z.string().uuid(),
+  schoolId: z.string().uuid().optional(),
   role: z.enum(['student', 'teacher', 'school_admin']),
   identity: z.string().trim().min(3).max(254).optional(),
   password: z.string().min(1).max(128).optional(),
   googleCredential: z.string().max(10_000).optional(),
-}).strict()
+}).strict().refine(
+  (value) => value.role === 'student'
+    ? Boolean(value.schoolId && value.identity && value.password)
+    : Boolean(value.googleCredential || (value.identity && value.password)),
+  { message: 'Provide the required account credentials.' },
+)
 
 router.post('/login', loginLimiter, async (request, response, next) => {
   const parsed = loginSchema.safeParse(request.body)
@@ -31,22 +36,10 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     return
   }
 
-  const { schoolId, role, identity, password, googleCredential } = parsed.data
-  if (role === 'student' && (!identity || !password)) {
-    response.status(400).json({ message: 'Enter your school username and password.' })
-    return
-  }
-  if (role !== 'student' && !googleCredential && (!identity || !password)) {
-    response.status(400).json({ message: 'Enter your staff email and password, or use Google sign-in.' })
-    return
-  }
+  const { schoolId: selectedSchoolId, role, identity, password, googleCredential } = parsed.data
   try {
-    const school = await pool.query(
-      `SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'`,
-      [schoolId],
-    )
-    if (school.rowCount !== 1) {
-      response.status(401).json({ message: 'Invalid school or sign-in details.' })
+    if (role !== 'student' && !platformPool) {
+      response.status(503).json({ message: 'Staff sign-in is not configured.' })
       return
     }
 
@@ -60,24 +53,48 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       }
     }
 
-    const loginIdentity = googleIdentity?.email ?? identity!
-    const account = await withSchoolTransaction(schoolId, async (client) => {
-      const result = await client.query(
+    const loginIdentity = googleIdentity?.email ?? identity!.trim().toLowerCase()
+    let account: Record<string, any> | null = null
+    let schoolId = selectedSchoolId
+
+    if (role === 'student') {
+      const school = await pool.query(
+        `SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'`,
+        [selectedSchoolId],
+      )
+      if (school.rowCount !== 1) {
+        response.status(401).json({ message: 'Invalid school or sign-in details.' })
+        return
+      }
+      const result = await withSchoolTransaction(selectedSchoolId!, async (client) => client.query(
         `SELECT id, first_name, middle_name, last_name, username, email, password_hash, google_sub, role, status
          FROM users
-         WHERE school_id = $1
-           AND role = $2
-           AND (
-             ($2 = 'student' AND username = LOWER($3))
-             OR ($2 IN ('teacher', 'school_admin') AND email = LOWER($3))
-           )
+         WHERE school_id = $1 AND role = 'student' AND username = LOWER($2)
          LIMIT 1`,
-        [schoolId, role, loginIdentity],
+        [selectedSchoolId, loginIdentity],
+      ))
+      account = result.rows[0] ?? null
+    } else {
+      const result = await platformPool!.query(
+        `SELECT u.id, u.school_id, u.first_name, u.middle_name, u.last_name,
+                u.username, u.email, u.password_hash, u.google_sub, u.role, u.status
+         FROM users u
+         INNER JOIN schools s ON s.id = u.school_id
+         WHERE LOWER(u.email) = $1
+           AND u.role = $2
+           AND s.approval_status = 'active'
+         LIMIT 2`,
+        [loginIdentity, role],
       )
-      return result.rows[0] ?? null
-    })
+      if (result.rows.length > 1) {
+        response.status(409).json({ message: 'More than one staff account uses this email. Contact platform support.' })
+        return
+      }
+      account = result.rows[0] ?? null
+      schoolId = account?.school_id
+    }
 
-    if (!account) {
+    if (!account || !schoolId) {
       response.status(401).json({ message: 'Invalid school or sign-in details.' })
       return
     }
@@ -99,7 +116,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       }
       if (!account.google_sub) {
         try {
-          const linked = await withSchoolTransaction(schoolId, async (client) => client.query(
+          const linked = await withSchoolTransaction(schoolId!, async (client) => client.query(
             `UPDATE users SET google_sub = $1
              WHERE school_id = $2 AND id = $3 AND google_sub IS NULL
              RETURNING google_sub`,
@@ -140,7 +157,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
     const token = randomBytes(32).toString('base64url')
     const tokenHash = createHash('sha256').update(token).digest('hex')
-    const session = await withSchoolTransaction(schoolId, async (client) => {
+    const session = await withSchoolTransaction(schoolId!, async (client) => {
       return client.query(
         `INSERT INTO school_user_sessions
            (school_id, user_id, token_hash, expires_at)
