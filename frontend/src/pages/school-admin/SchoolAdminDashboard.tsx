@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import './SchoolAdminDashboard.css'
 
 type DashboardSection =
@@ -40,6 +41,7 @@ const SchoolAdminDashboard = () => {
   const [administrator, setAdministrator] = useState<SchoolAdminProfile | null>(null)
   const [schoolName, setSchoolName] = useState('')
   const [profileLoading, setProfileLoading] = useState(true)
+  const [redirectToLogin, setRedirectToLogin] = useState(false)
   const [profileError, setProfileError] = useState('')
 
   useEffect(() => {
@@ -47,7 +49,8 @@ const SchoolAdminDashboard = () => {
     const loadAdministratorProfile = async () => {
       const token = sessionStorage.getItem('kidstech.school.session')
       if (!token) {
-        window.location.replace('/login')
+        setRedirectToLogin(true)
+        setProfileLoading(false)
         return
       }
 
@@ -65,7 +68,7 @@ const SchoolAdminDashboard = () => {
           if (profileResponse.status === 401 || profileResponse.status === 403) {
             sessionStorage.removeItem('kidstech.school.session')
             sessionStorage.removeItem('kidstech.school.session.expiresAt')
-            window.location.replace('/login')
+            setRedirectToLogin(true)
             return
           }
           throw new Error('Your administrator profile could not be loaded.')
@@ -82,7 +85,9 @@ const SchoolAdminDashboard = () => {
           throw new Error('The administrator profile response is invalid.')
         }
         if (profileData.user.role !== 'school_admin') {
-          window.location.replace('/login')
+          sessionStorage.removeItem('kidstech.school.session')
+          sessionStorage.removeItem('kidstech.school.session.expiresAt')
+          setRedirectToLogin(true)
           return
         }
 
@@ -122,6 +127,39 @@ const SchoolAdminDashboard = () => {
     void loadAdministratorProfile()
     return () => controller.abort()
   }, [])
+
+  if (redirectToLogin) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (profileLoading) {
+    return (
+      <main className="school-admin__auth-state" aria-live="polite" aria-busy="true">
+        <div className="school-admin__auth-card">
+          <span className="school-admin__auth-brand" aria-hidden="true">K</span>
+          <span className="school-admin__auth-spinner" aria-hidden="true" />
+          <h1>Verifying your access</h1>
+          <p>Securely loading your school administrator portal.</p>
+        </div>
+      </main>
+    )
+  }
+
+  if (profileError) {
+    return (
+      <main className="school-admin__auth-state" aria-labelledby="school-admin-error-title">
+        <section className="school-admin__auth-card" role="alert">
+          <span className="school-admin__auth-brand" aria-hidden="true">K</span>
+          <h1 id="school-admin-error-title">We could not load your dashboard</h1>
+          <p>{profileError}</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+          <a href="/login">Return to sign in</a>
+        </section>
+      </main>
+    )
+  }
 
   const administratorName = administrator
     ? [administrator.firstName, administrator.middleName, administrator.lastName].filter(Boolean).join(' ')
