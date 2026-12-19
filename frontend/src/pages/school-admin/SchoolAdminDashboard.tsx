@@ -43,6 +43,7 @@ const SchoolAdminDashboard = () => {
   const [profileLoading, setProfileLoading] = useState(true)
   const [redirectToLogin, setRedirectToLogin] = useState(false)
   const [profileError, setProfileError] = useState('')
+  const [isSigningOut, setIsSigningOut] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -182,6 +183,31 @@ const SchoolAdminDashboard = () => {
     setMenuOpen(false)
   }
 
+  const handleSignOut = async () => {
+    if (isSigningOut) return
+
+    setIsSigningOut(true)
+    const token = sessionStorage.getItem('kidstech.school.session')
+
+    try {
+      if (token) {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        })
+      }
+    } catch {
+      // Local credentials are still cleared if the network is unavailable.
+    } finally {
+      sessionStorage.removeItem('kidstech.school.session')
+      sessionStorage.removeItem('kidstech.school.session.expiresAt')
+      window.location.replace('/login')
+    }
+  }
+
   return (
     <div className="school-admin">
       <aside className={`school-admin__sidebar ${menuOpen ? 'school-admin__sidebar--open' : ''}`} aria-label="School administrator navigation">
@@ -228,9 +254,14 @@ const SchoolAdminDashboard = () => {
               <a href="mailto:support@kidstechglobal.com">Get support <span aria-hidden="true">→</span></a>
             </div>
           </div>
-          <button className="school-admin__signout" type="button" onClick={() => { window.location.href = '/login' }}>
+          <button
+            className="school-admin__signout"
+            type="button"
+            onClick={() => void handleSignOut()}
+            disabled={isSigningOut}
+          >
             <span aria-hidden="true">↪</span>
-            Sign out
+            {isSigningOut ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
       </aside>
