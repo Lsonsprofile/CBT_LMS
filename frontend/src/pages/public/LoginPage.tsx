@@ -60,7 +60,7 @@ const LoginPage = () => {
       setNotice(role === 'student' ? 'Enter your username and password.' : 'Enter your email address and password.')
       return
     }
-    if (role !== 'platform_admin' && !schoolId) {
+    if (role === 'student' && !schoolId) {
       setNotice('Select your school.')
       return
     }
@@ -71,7 +71,9 @@ const LoginPage = () => {
       const endpoint = platformLogin ? '/api/platform/auth/login' : '/api/auth/login'
       const payload = platformLogin
         ? { email: identity, password }
-        : { schoolId, role, identity, password }
+        : role === 'student'
+          ? { schoolId, role, identity, password }
+          : { role, identity, password }
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -104,20 +106,13 @@ const LoginPage = () => {
 
   const handleGoogleLogin = async (credential: string) => {
     setNotice('')
-    const form = document.querySelector<HTMLFormElement>('.student-register-form')
-    const schoolId = form ? String(new FormData(form).get('schoolId') ?? '') : ''
-    if (role !== 'platform_admin' && !schoolId) {
-      setNotice('Select your school before using Google sign-in.')
-      return
-    }
-
     setSubmitting(true)
     try {
       const platformLogin = role === 'platform_admin'
       const response = await fetch(platformLogin ? '/api/platform/auth/login' : '/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(platformLogin ? { googleCredential: credential } : { schoolId, role, googleCredential: credential }),
+        body: JSON.stringify(platformLogin ? { googleCredential: credential } : { role, googleCredential: credential }),
       })
       const result: unknown = await response.json()
       const resultObject = typeof result === 'object' && result !== null ? result : {}
@@ -191,7 +186,7 @@ const LoginPage = () => {
               </label>
             </fieldset>
 
-            {role !== 'platform_admin' && (
+            {role === 'student' && (
               <div className="student-field">
                 <label htmlFor="login-school">School</label>
                 <select id="login-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || schools.length === 0}>
@@ -230,7 +225,7 @@ const LoginPage = () => {
 
             {notice && <p className="student-form-notice" role="status">{notice}</p>}
 
-            <button className="student-submit" type="submit" disabled={submitting || (role !== 'platform_admin' && (schoolsLoading || schools.length === 0))}>
+            <button className="student-submit" type="submit" disabled={submitting || (role === 'student' && (schoolsLoading || schools.length === 0))}>
               {submitting ? 'Logging in…' : 'Log in'}
             </button>
           </form>
