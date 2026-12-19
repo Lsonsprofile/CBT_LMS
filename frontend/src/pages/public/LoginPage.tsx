@@ -212,15 +212,6 @@ const LoginPage = () => {
                             </div>
                           </div>
 
-            {role !== 'student' && (
-              <section className="google-signin-section" aria-label="Staff Google verification">
-                <div className="google-signin-divider"><span>Staff account verification</span></div>
-                <p className="google-signin-section__label">Or sign in directly with Google</p>
-                <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
-                <small role="status">Use the Google account registered to your staff profile.</small>
-              </section>
-            )}
-
             {role === 'student' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
 
             {notice && <p className="student-form-notice" role="status">{notice}</p>}
@@ -229,6 +220,15 @@ const LoginPage = () => {
               {submitting ? 'Logging in…' : 'Log in'}
             </button>
           </form>
+
+          {role !== 'student' && (
+            <section className="google-signin-section" aria-label="Staff Google sign-in">
+              <div className="google-signin-divider"><span>Or</span></div>
+              <p className="google-signin-section__label">Continue with Google</p>
+              <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
+              <small>Use the Google account registered to your staff profile.</small>
+            </section>
+          )}
 
           <p className="student-signin">New student, teacher or school administrator? <Link to="/register">Create an account</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
