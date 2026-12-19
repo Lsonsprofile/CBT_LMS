@@ -864,3 +864,54 @@
     transition: none;
   }
 }
+
+
+/* School identity card and profile chevrons */
+.school-admin__school-card {
+  min-height: 66px;
+  align-items: center;
+}
+
+.school-admin__school-details {
+  flex: 1;
+  line-height: 1.35;
+}
+
+.school-admin__school-details small {
+  display: block;
+  line-height: 1.2;
+}
+
+.school-admin__school-details strong {
+  display: block;
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.school-admin__school-chevron,
+.school-admin__profile-chevron {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.school-admin__school-chevron {
+  margin: 0 3px 4px 5px;
+}
+
+.school-admin__profile-chevron {
+  margin: 0 3px 4px 5px;
+}
+
+.school-admin__profile-error {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #f0d4ce;
+  border-radius: 8px;
+  color: #8f3428;
+  background: #fff8f6;
+  font-size: 12px;
+}
