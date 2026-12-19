@@ -88,7 +88,8 @@ router.post('/students/:studentId/password-reset', issueStudentResetLimiter, asy
       const student = await client.query(
         `SELECT id FROM users
          WHERE id = $1 AND school_id = $2 AND role = 'student' AND status = 'active'
-         LIMIT 1`,
+         LIMIT 1
+         FOR UPDATE`,
         [studentId.data, user.schoolId],
       )
       if (student.rowCount !== 1) return false
