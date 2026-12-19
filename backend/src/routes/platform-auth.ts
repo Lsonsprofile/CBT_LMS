@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
@@ -16,8 +17,10 @@ const loginLimiter = rateLimit({
 })
 
 const loginSchema = z.object({
-  googleCredential: z.string().min(1).max(10_000),
-}).strict()
+  email: z.string().trim().email().max(254).optional(),
+  password: z.string().min(1).max(128).optional(),
+  googleCredential: z.string().min(1).max(10_000).optional(),
+}).strict().refine((value) => Boolean(value.googleCredential || (value.email && value.password)), { message: 'Provide password credentials or a Google credential.' })
 
 router.post('/login', loginLimiter, async (request, response, next) => {
   if (!platformPool) {
@@ -32,26 +35,69 @@ router.post('/login', loginLimiter, async (request, response, next) => {
   }
 
   try {
-    let googleIdentity: VerifiedGoogleIdentity
-    try {
-      googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
-    } catch {
-      response.status(401).json({ message: 'Verify your Google account to continue.' })
-      return
+    let email: string
+    let googleIdentity: VerifiedGoogleIdentity | null = null
+    if (parsed.data.googleCredential) {
+      try {
+        googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
+      } catch {
+        response.status(401).json({ message: 'Verify your Google account to continue.' })
+        return
+      }
+      email = googleIdentity.email
+    } else {
+      email = parsed.data.email!.toLowerCase()
     }
 
     const result = await platformPool.query(
-      `SELECT id, email, google_sub
+      `SELECT id, email, password_hash, google_sub
        FROM platform_admins
        WHERE email = $1 AND status = 'active'
        LIMIT 1`,
-      [googleIdentity.email],
+      [email],
     )
 
     const admin = result.rows[0]
     if (!admin) {
-      response.status(401).json({ message: 'This Google account is not registered as a platform administrator.' })
+      response.status(401).json({ message: 'Invalid platform administrator credentials.' })
       return
+    }
+
+    if (googleIdentity) {
+      if (admin.google_sub && admin.google_sub !== googleIdentity.subject) {
+        response.status(401).json({ message: 'This platform administrator is linked to a different Google account.' })
+        return
+      }
+      if (!admin.google_sub) {
+        let linked: { rowCount: number | null }
+        try {
+          linked = await platformPool.query(
+            `UPDATE platform_admins SET google_sub = $1
+             WHERE id = $2 AND google_sub IS NULL
+             RETURNING google_sub`,
+            [googleIdentity.subject, admin.id],
+          )
+        } catch (error) {
+          if (error instanceof Error && 'code' in error && error.code === '23505') {
+            response.status(401).json({ message: 'This Google account is already linked to another platform administrator.' })
+            return
+          }
+          throw error
+        }
+        if (linked.rowCount !== 1) {
+          const current = await platformPool.query('SELECT google_sub FROM platform_admins WHERE id = $1', [admin.id])
+          if (current.rows[0]?.google_sub !== googleIdentity.subject) {
+            response.status(401).json({ message: 'This platform administrator is linked to a different Google account.' })
+            return
+          }
+        }
+      }
+    } else {
+      const passwordMatches = await bcrypt.compare(parsed.data.password!, admin.password_hash)
+      if (!passwordMatches) {
+        response.status(401).json({ message: 'Invalid platform administrator credentials.' })
+        return
+      }
     }
 
     if (admin.google_sub && admin.google_sub !== googleIdentity.subject) {
