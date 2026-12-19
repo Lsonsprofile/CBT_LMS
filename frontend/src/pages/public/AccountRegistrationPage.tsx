@@ -94,7 +94,7 @@ const AccountRegistrationPage = () => {
     const firstName = String(data.get('firstName') ?? '').trim()
     const middleName = String(data.get('middleName') ?? '').trim()
     const lastName = String(data.get('lastName') ?? '').trim()
-    if ([firstName, middleName, lastName].some((name) => /\\s/.test(name))) {
+    if ([firstName, middleName, lastName].some((name) => /\s/.test(name))) {
       setNotice('Enter one word only in each name field. Do not include spaces.')
       return
     }
