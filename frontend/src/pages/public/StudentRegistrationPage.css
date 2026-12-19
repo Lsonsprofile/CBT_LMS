@@ -614,3 +614,10 @@
     scroll-behavior: auto;
   }
 }
+
+/* Successful authentication message */
+.student-form-notice--success {
+  color: #166534;
+  background-color: #dcfce7;
+  border-color: #86efac;
+}
