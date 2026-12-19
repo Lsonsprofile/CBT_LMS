@@ -172,7 +172,7 @@ const AccountRegistrationPage = () => {
             <fieldset className="account-type-choice">
               <legend>Account type</legend>
               <label>
-                <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setGoogleCredential(''); setNotice('') }} />
+                <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
                 <span>Student</span>
               </label>
               <label>
