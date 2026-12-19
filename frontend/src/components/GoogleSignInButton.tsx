@@ -39,13 +39,22 @@ type GoogleSignInButtonProps = {
 const GOOGLE_SCRIPT_ID = 'google-identity-services'
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
+// Google Identity Services has a page-wide initialize() API.
+// Keep one callback and initialize once, including during React Strict Mode.
+let initializedClientId: string | null = null
+let activeCredentialCallback: ((credential: string) => void) | null = null
+
 const GoogleSignInButton = ({ onCredential }: GoogleSignInButtonProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
-  const callbackRef = useRef(onCredential)
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    callbackRef.current = onCredential
+    activeCredentialCallback = onCredential
+    return () => {
+      if (activeCredentialCallback === onCredential) {
+        activeCredentialCallback = null
+      }
+    }
   }, [onCredential])
 
   useEffect(() => {
@@ -61,12 +70,17 @@ const GoogleSignInButton = ({ onCredential }: GoogleSignInButtonProps) => {
         return
       }
 
-      googleIdentity.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: (response) => {
-          if (response.credential) callbackRef.current(response.credential)
-        },
-      })
+      if (initializedClientId !== GOOGLE_CLIENT_ID) {
+        googleIdentity.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (response) => {
+            if (response.credential) {
+              activeCredentialCallback?.(response.credential)
+            }
+          },
+        })
+        initializedClientId = GOOGLE_CLIENT_ID
+      }
 
       container.replaceChildren()
       googleIdentity.renderButton(container, {
