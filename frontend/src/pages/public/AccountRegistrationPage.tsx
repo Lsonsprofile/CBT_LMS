@@ -98,7 +98,7 @@ const AccountRegistrationPage = () => {
         return
       }
     }
-    if (password.length < 10 || password.length > 128 || password !== confirmPassword) {
+    if (accountType === 'student' && (password.length < 10 || password.length > 128 || password !== confirmPassword)) {
       setNotice('Use a password of 10–128 characters and make sure both password fields match.')
       return
     }
@@ -116,8 +116,7 @@ const AccountRegistrationPage = () => {
       firstName,
       middleName,
       lastName,
-      password,
-      confirmPassword,
+      ...(accountType === 'student' ? { password, confirmPassword } : {}),
       agreeTerms: true,
       ...(accountType !== 'student' ? { googleCredential } : {}),
     }
@@ -315,19 +314,23 @@ const AccountRegistrationPage = () => {
               </section>
             )}
 
-            <div className="student-field">
-              <label htmlFor="register-password">Password</label>
-              <div className="student-password-wrap">
-                <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Create a password" required />
-                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
-              </div>
-              <small>Use at least 10 characters. Avoid common or reused passwords.</small>
-            </div>
+            {accountType === 'student' && (
+              <>
+                <div className="student-field">
+                  <label htmlFor="register-password">Password</label>
+                  <div className="student-password-wrap">
+                    <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Create a password" required />
+                    <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
+                  </div>
+                  <small>Use at least 10 characters. Avoid common or reused passwords.</small>
+                </div>
 
-            <div className="student-field">
-              <label htmlFor="register-confirm-password">Confirm password</label>
-              <input id="register-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter your password again" required />
-            </div>
+                <div className="student-field">
+                  <label htmlFor="register-confirm-password">Confirm password</label>
+                  <input id="register-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter your password again" required />
+                </div>
+              </>
+            )}
 
             <label className="student-terms">
               <input type="checkbox" name="agreeTerms" required />
@@ -335,7 +338,7 @@ const AccountRegistrationPage = () => {
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && (!googleCredential || !emailMatchesGoogle)) || !password || password !== confirmPassword || password.length < 10}>
+            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && (!googleCredential || !emailMatchesGoogle)) || (accountType === 'student' && (!password || password !== confirmPassword || password.length < 10))}>
               {submitting ? 'Submitting…' : accountType === 'student' ? 'Create account' : 'Submit application'}
             </button>
           </form>
@@ -344,8 +347,8 @@ const AccountRegistrationPage = () => {
             {accountType === 'student'
               ? 'Student registration requires a school, your first and last names, a username and password. Middle name is optional. No invitation code or teacher approval is required.'
               : accountType === 'teacher'
-                ? 'Teacher applications require your school, name, email address, phone number, password and a verified Google account using the same email. Your school administrator must approve your application before you can sign in.'
-                : 'School administrator applications require your school name, name, email address, phone number, password and a verified Google account using the same email. Kids Tech Global must approve your application before you can sign in.'}
+                ? 'Teacher applications require your school, name, email address, phone number and a verified Google account using the same email. Your school administrator must approve your application before you can sign in. No separate Kids Tech password is needed.'
+                : 'School administrator applications require your school name, name, email address, phone number and a verified Google account using the same email. Kids Tech Global must approve your application before you can sign in. No separate Kids Tech password is needed.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
