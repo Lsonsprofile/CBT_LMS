@@ -1,20 +1,32 @@
+
 import 'dotenv/config'
 import bcrypt from 'bcrypt'
 import { stdin, stdout } from 'node:process'
-import { platformPool, pool, withSchoolTransaction } from '../config/database.js'
+import { platformPool, withSchoolTransaction } from '../config/database.js'
 
 const email = process.argv[2]?.trim().toLowerCase()
+const schoolId = process.argv[3]?.trim()
 
 if (!platformPool) {
   throw new Error('PLATFORM_DATABASE_URL is required.')
 }
+
 if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-  throw new Error('Usage: npm run reset-school-admin-password -- <admin-email>')
+  throw new Error('A valid administrator email is required.')
+}
+
+if (
+  !schoolId ||
+  !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schoolId)
+) {
+  throw new Error('A valid school ID is required.')
 }
 
 async function readHiddenPassword(label: string): Promise<string> {
   if (!stdin.isTTY || !stdin.setRawMode) {
-    throw new Error('Run this command in an interactive terminal so the password can be entered without being displayed.')
+    throw new Error(
+      'Run this command in an interactive terminal so the password can be entered without being displayed.',
+    )
   }
 
   stdout.write(label)
@@ -24,12 +36,14 @@ async function readHiddenPassword(label: string): Promise<string> {
 
   return await new Promise((resolve, reject) => {
     let password = ''
+
     const cleanup = () => {
       stdin.setRawMode(false)
       stdin.pause()
       stdin.removeListener('data', onData)
       stdout.write('\n')
     }
+
     const onData = (chunk: string) => {
       for (const character of chunk) {
         if (character === '\u0003') {
@@ -37,11 +51,13 @@ async function readHiddenPassword(label: string): Promise<string> {
           reject(new Error('Password entry cancelled.'))
           return
         }
+
         if (character === '\r' || character === '\n') {
           cleanup()
           resolve(password)
           return
         }
+
         if (character === '\u007f' || character === '\b') {
           password = password.slice(0, -1)
         } else {
@@ -49,77 +65,118 @@ async function readHiddenPassword(label: string): Promise<string> {
         }
       }
     }
+
     stdin.on('data', onData)
   })
 }
 
 try {
-  const password = await readHiddenPassword('New temporary password (12-128 characters): ')
-  const confirmation = await readHiddenPassword('Confirm temporary password: ')
+  // Step 1: Verify the school through the platform connection.
+  // The schools table currently has RLS disabled.
+  const schoolResult = await platformPool.query(
+    `SELECT id, name, approval_status
+     FROM public.schools
+     WHERE id = $1::uuid`,
+    [schoolId],
+  )
 
-  if (password.length < 12 || password.length > 128) {
-    throw new Error('Password must contain between 12 and 128 characters.')
-  }
-  if (password !== confirmation) {
-    throw new Error('The passwords do not match. No account was changed.')
+  if (schoolResult.rows.length !== 1) {
+    throw new Error('No school was found for the supplied school ID.')
   }
 
-  const lookup = await platformPool.query(
-    `SELECT u.id, u.school_id, u.email, u.role, u.status,
-            s.name AS school_name, s.approval_status
-     FROM users u
-     INNER JOIN schools s ON s.id = u.school_id
-     WHERE LOWER(u.email) = $1
-       AND u.role = 'school_admin'
-     LIMIT 2`,
-    [email],
+  const school = schoolResult.rows[0]
+
+  if (school.approval_status !== 'active') {
+    throw new Error('The school is not active. No account was changed.')
+  }
+
+  // Step 2: Find the administrator using the application connection.
+  // withSchoolTransaction establishes the RLS school context.
+  const lookup = await withSchoolTransaction(schoolId, (client) =>
+    client.query(
+      `SELECT id, school_id, email, role, status
+       FROM public.users
+       WHERE LOWER(email) = $1
+         AND school_id = $2::uuid
+         AND role = 'school_admin'
+       LIMIT 2`,
+      [email, schoolId],
+    ),
   )
 
   if (lookup.rows.length !== 1) {
     throw new Error(
       lookup.rows.length === 0
-        ? 'No school administrator account was found for that email.'
-        : 'More than one school administrator account uses that email. No account was changed.',
+        ? 'No school administrator account was found for that email and school.'
+        : 'More than one school administrator account uses that email in this school. No account was changed.',
     )
   }
 
   const account = lookup.rows[0]
-  if (account.status !== 'active' || account.approval_status !== 'active') {
-    throw new Error('The administrator account or school is not active. No account was changed.')
+
+  if (account.status !== 'active') {
+    throw new Error('The administrator account is not active. No account was changed.')
   }
 
-  const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+  // Step 3: Collect and validate the new password.
+  const password = await readHiddenPassword(
+    'New password (12-128 characters): ',
+  )
 
-  await withSchoolTransaction(account.school_id, async (client) => {
+  const confirmation = await readHiddenPassword(
+    'Confirm new password: ',
+  )
+
+  if (password.length < 12 || password.length > 128) {
+    throw new Error('Password must contain between 12 and 128 characters.')
+  }
+
+  if (password !== confirmation) {
+    throw new Error('The passwords do not match. No account was changed.')
+  }
+
+  // Step 4: Hash the password.
+  const passwordHash = await bcrypt.hash(
+    password,
+    Number(process.env.BCRYPT_ROUNDS ?? 12),
+  )
+
+  // Step 5: Update the password and revoke sessions atomically.
+  await withSchoolTransaction(schoolId, async (client) => {
     const updated = await client.query(
-      `UPDATE users
-       SET password_hash = $1, password_changed_at = NOW(), updated_at = NOW()
+      `UPDATE public.users
+       SET password_hash = $1,
+           password_changed_at = NOW(),
+           updated_at = NOW()
        WHERE id = $2
-         AND school_id = $3
+         AND school_id = $3::uuid
          AND LOWER(email) = $4
          AND role = 'school_admin'
          AND status = 'active'
        RETURNING id`,
-      [passwordHash, account.id, account.school_id, email],
+      [passwordHash, account.id, schoolId, email],
     )
 
     if (updated.rowCount !== 1) {
-      throw new Error('The account changed during the reset. No password update was committed.')
+      throw new Error(
+        'The account changed during the reset. No password update was committed.',
+      )
     }
 
     await client.query(
-      `UPDATE school_user_sessions
+      `UPDATE public.school_user_sessions
        SET revoked_at = NOW()
-       WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
-      [account.school_id, account.id],
+       WHERE school_id = $1::uuid
+         AND user_id = $2
+         AND revoked_at IS NULL`,
+      [schoolId, account.id],
     )
   })
 
   console.log('School administrator password reset successfully.')
-  console.log(`Account: \${account.email}`)
-  console.log(`School: \${account.school_name}`)
+  console.log(`Account: ${account.email}`)
+  console.log(`School: ${school.name}`)
   console.log('Existing sessions for this account have been revoked.')
 } finally {
   await platformPool.end()
-  await pool.end()
 }
