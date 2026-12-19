@@ -6,7 +6,7 @@ export const errorHandler: ErrorRequestHandler = (
   response,
   _next,
 ) => {
-  // Keep detailed diagnostics in the backend terminal, not in production responses.
+  // Detailed diagnostics stay in the backend terminal.
   console.error('API request failed:', {
     method: request.method,
     path: request.originalUrl,
@@ -14,15 +14,7 @@ export const errorHandler: ErrorRequestHandler = (
     stack: error instanceof Error ? error.stack : undefined,
   })
 
-  if (process.env.NODE_ENV === 'development') {
-    response.status(500).json({
-      message: error instanceof Error
-        ? error.message
-        : 'Unknown server error',
-    })
-    return
-  }
-
+  // Never expose database or server internals to the browser.
   response.status(500).json({
     message: 'An unexpected server error occurred.',
   })
