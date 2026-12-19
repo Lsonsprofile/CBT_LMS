@@ -8,7 +8,6 @@ import { requireSchoolUser } from '../middleware/school-auth.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
-const dummyPasswordHash = bcrypt.hash('invalid-school-login-placeholder', 12)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -21,7 +20,7 @@ const loginSchema = z.object({
   schoolId: z.string().uuid(),
   role: z.enum(['student', 'teacher', 'school_admin']),
   identity: z.string().trim().min(3).max(254),
-  password: z.string().min(1).max(128),
+  password: z.string().min(1).max(128).optional(),
   googleCredential: z.string().max(10_000).optional(),
 }).strict()
 
@@ -33,6 +32,10 @@ router.post('/login', loginLimiter, async (request, response, next) => {
   }
 
   const { schoolId, role, identity, password } = parsed.data
+  if (role === 'student' && !password) {
+    response.status(400).json({ message: 'Enter your school username and password.' })
+    return
+  }
   try {
     const school = await pool.query(
       `SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'`,
@@ -59,11 +62,17 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       return result.rows[0] ?? null
     })
 
-    const passwordHash = account?.password_hash ?? await dummyPasswordHash
-    const passwordMatches = await bcrypt.compare(password, passwordHash)
-    if (!account || !passwordMatches) {
+    if (!account) {
       response.status(401).json({ message: 'Invalid school or sign-in details.' })
       return
+    }
+
+    if (role === 'student') {
+      const passwordMatches = await bcrypt.compare(password!, account.password_hash)
+      if (!passwordMatches) {
+        response.status(401).json({ message: 'Invalid school or sign-in details.' })
+        return
+      }
     }
 
     if (role !== 'student') {
