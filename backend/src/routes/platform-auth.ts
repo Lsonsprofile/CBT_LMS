@@ -8,7 +8,6 @@ import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
-const dummyPasswordHash = bcrypt.hash('invalid-login-placeholder', 12)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -19,7 +18,6 @@ const loginLimiter = rateLimit({
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
-  password: z.string().min(1).max(128),
   googleCredential: z.string().min(1).max(10_000),
 }).strict()
 
@@ -31,14 +29,14 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   const parsed = loginSchema.safeParse(request.body)
   if (!parsed.success) {
-    response.status(400).json({ message: 'Enter your email, password and Google verification.' })
+    response.status(400).json({ message: 'Enter your registered platform administrator email and Google verification.' })
     return
   }
 
   try {
     const email = parsed.data.email.toLowerCase()
     const result = await platformPool.query(
-      `SELECT id, email, password_hash, google_sub
+      `SELECT id, email, google_sub
        FROM platform_admins
        WHERE email = $1 AND status = 'active'
        LIMIT 1`,
@@ -46,11 +44,8 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     )
 
     const admin = result.rows[0]
-    const comparisonHash = admin?.password_hash ?? await dummyPasswordHash
-    const passwordMatches = await bcrypt.compare(parsed.data.password, comparisonHash)
-
-    if (!admin || !passwordMatches) {
-      response.status(401).json({ message: 'Invalid email or password.' })
+    if (!admin) {
+      response.status(401).json({ message: 'Invalid platform administrator account.' })
       return
     }
 
