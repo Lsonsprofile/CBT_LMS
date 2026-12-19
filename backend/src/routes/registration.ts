@@ -9,12 +9,12 @@ const router = Router()
 
 const personName = (label: string) => z.string().trim().min(1, `${label} is required.`)
   .max(80)
-  .refine((value) => value.split(/\s+/).length <= 2, 'Enter no more than two words.')
+  .refine((value) => !/[\s-]/.test(value), 'Enter one word only. Spaces and hyphens are not allowed.')
   // eslint-disable-next-line no-control-regex
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const optionalMiddleName = z.string().trim().max(80)
-  .refine((value) => value === '' || value.split(/\s+/).length <= 2, 'Enter no more than two words.')
+  .refine((value) => value === '' || !/[\s-]/.test(value), 'Enter one word only. Spaces and hyphens are not allowed.')
   // eslint-disable-next-line no-control-regex
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
   .optional()
