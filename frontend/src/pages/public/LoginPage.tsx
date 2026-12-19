@@ -97,7 +97,7 @@ const LoginPage = () => {
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
-      setNotice('Sign-in successful. Your session is active in this browser tab.')
+      setNotice('Signed in successfully.')
     } catch {
       setNotice('The sign-in service is unavailable. Please try again later.')
     } finally {
@@ -129,7 +129,7 @@ const LoginPage = () => {
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
-      setGoogleNotice('Google sign-in successful. Your session is active in this browser tab.')
+      setGoogleNotice('Signed in successfully.')
     } catch {
       setGoogleNotice('Google sign-in is unavailable. Please try again later.')
     } finally {
@@ -217,7 +217,7 @@ const LoginPage = () => {
 
             {notice && (
               <p
-                className={`student-form-notice ${notice.startsWith('Sign-in successful.') ? 'student-form-notice--success' : ''}`}
+                className={`student-form-notice ${notice === 'Signed in successfully.' ? 'student-form-notice--success' : ''}`}
                 role="status"
                 aria-live="polite"
               >
@@ -237,7 +237,7 @@ const LoginPage = () => {
               <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
               {googleNotice && (
                 <p
-                  className={`student-form-notice ${googleNotice.startsWith('Google sign-in successful.') ? 'student-form-notice--success' : ''}`}
+                  className={`student-form-notice ${googleNotice === 'Signed in successfully.' ? 'student-form-notice--success' : ''}`}
                   role="status"
                   aria-live="polite"
                 >
