@@ -22,7 +22,7 @@ const loginLimiter = rateLimit({
 const passwordResetSchema = z.object({
   schoolId: z.string().uuid(),
   username: z.string().trim().min(3).max(64),
-  code: z.string().regex(/^\\d{10}$/, 'Enter the 10-digit reset code.'),
+  code: z.string().regex(/^\d{10}$/, 'Enter the 10-digit reset code.'),
   password: z.string().min(10).max(128),
 }).strict()
 
