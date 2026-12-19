@@ -286,7 +286,7 @@ const AccountRegistrationPage = () => {
                 </div>
 
                 <p className="google-verification__help">
-                  New to Google? Select <strong>Continue with Google</strong> and choose <strong>Create account</strong> in the Google sign-in window. Your Google password is entered securely on Google, not on Kids Tech Global.
+                  New to Google? Select <strong>Sign in with Google</strong> and choose <strong>Create account</strong> in the Google sign-in window. Your Google password is entered securely on Google, not on Kids Tech Global.
                 </p>
               </section>
             )}
@@ -328,7 +328,7 @@ const AccountRegistrationPage = () => {
                 : 'Register your school with its official name, your contact details and Google account. The Kids Tech Global team will review your application. Once approved, use Google to sign in—there is no separate Kids Tech password.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
-          <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
+          <p className="student-back-home"><Link to="/">Back to home page</Link></p>
         </div>
       </section>
     </main>
