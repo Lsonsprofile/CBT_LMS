@@ -163,9 +163,10 @@ const LoginPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="login-heading">Log in to your account</h2>
-            <p>{role === 'student' ? 'Enter your school username and password.' : 'Sign in with your registered email and password, or choose Google below.'}</p>
+            <p>{role === 'student' ? 'Enter your school username and password.' : role === 'platform_admin' ? 'Sign in with your platform administrator credentials or Google.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
           </header>
 
+          {(role === 'student' || role === 'platform_admin') && (
           <form className="student-register-form" onSubmit={handleSubmit}>
             <fieldset className="account-type-choice">
               <legend>Account type</legend>
@@ -203,15 +204,15 @@ const LoginPage = () => {
               <input id="login-identity" name="identity" type={role === 'student' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
             </div>
 
-                          <div className="student-field">
-                            <label htmlFor="login-password">Password</label>
-                            <div className="student-password-wrap">
-                              <input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" maxLength={128} placeholder="Enter your password" required />
-                              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
-                                {showPassword ? 'Hide' : 'Show'}
-                              </button>
-                            </div>
-                          </div>
+            <div className="student-field">
+              <label htmlFor="login-password">Password</label>
+              <div className="student-password-wrap">
+                <input id="login-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" maxLength={128} placeholder="Enter your password" required />
+                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
 
             {role === 'student' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
 
@@ -229,6 +230,7 @@ const LoginPage = () => {
               {submitting ? 'Logging in…' : 'Log in'}
             </button>
           </form>
+          )}
 
           {role !== 'student' && (
             <section className="google-signin-section" aria-label="Staff Google sign-in">
