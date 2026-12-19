@@ -863,3 +863,92 @@
     gap: 0.55rem;
   }
 }
+
+
+/* Login-specific visual hierarchy: credentials and Google are distinct methods. */
+.student-auth .account-type-choice {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1.15rem;
+}
+
+.student-auth .account-type-choice label {
+  justify-content: flex-start;
+  min-height: 3.1rem;
+  padding-inline: 0.85rem;
+}
+
+.student-auth .google-signin-divider {
+  gap: 1rem;
+  margin: 0.2rem 0 0.55rem;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.student-auth .google-signin-divider::before,
+.student-auth .google-signin-divider::after {
+  height: 1px;
+  background: #94a3b8;
+}
+
+.student-auth .google-signin-divider span {
+  display: inline-flex;
+  min-width: 2.6rem;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  color: #334155;
+  background: #fff;
+}
+
+.student-auth .google-signin-section {
+  gap: 0.8rem;
+  margin: 1.15rem 0 0.75rem;
+  padding: 1.2rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f8fafc 0%, #eef4f8 100%);
+  box-shadow: 0 5px 16px rgb(15 23 42 / 4%);
+}
+
+.student-auth .google-signin-section__label {
+  color: #172b42;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.student-auth .google-signin-section small {
+  max-width: 25rem;
+  color: #526174;
+  line-height: 1.5;
+}
+
+.student-auth .google-signin-control {
+  width: 100%;
+  padding: 0.25rem 0;
+}
+
+.student-auth .google-signin {
+  width: 100%;
+  min-height: 46px;
+}
+
+.student-auth .google-signin-section .student-form-notice {
+  width: 100%;
+  text-align: left;
+}
+
+@media (max-width: 520px) {
+  .student-auth .account-type-choice {
+    grid-template-columns: 1fr;
+  }
+
+  .student-auth .google-signin-section {
+    padding: 1rem;
+  }
+}
