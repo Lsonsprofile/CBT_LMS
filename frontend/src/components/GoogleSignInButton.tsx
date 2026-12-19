@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 type GoogleCredentialResponse = {
   credential: string
@@ -17,7 +17,7 @@ type GoogleIdentityApi = {
       text: 'continue_with'
       shape: 'rect'
       width: number
-      logo_alignment: 'left'
+      logo_alignment: 'left' | 'center'
     },
   ) => void
 }
@@ -39,11 +39,10 @@ type GoogleSignInButtonProps = {
 const GOOGLE_SCRIPT_ID = 'google-identity-services'
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
-const GoogleSignInButton = ({
-  onCredential,
-}: GoogleSignInButtonProps) => {
+const GoogleSignInButton = ({ onCredential }: GoogleSignInButtonProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const callbackRef = useRef(onCredential)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     callbackRef.current = onCredential
@@ -57,16 +56,18 @@ const GoogleSignInButton = ({
 
     const renderGoogleButton = () => {
       const googleIdentity = window.google?.accounts?.id
-      if (!active || !googleIdentity) return
+      if (!active || !googleIdentity) {
+        if (active) setLoadError('Google sign-in could not load. Refresh the page and try again.')
+        return
+      }
 
       googleIdentity.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: (response) => {
-          if (response.credential) {
-            callbackRef.current(response.credential)
-          }
+          if (response.credential) callbackRef.current(response.credential)
         },
       })
+
       container.replaceChildren()
       googleIdentity.renderButton(container, {
         theme: 'outline',
@@ -76,6 +77,17 @@ const GoogleSignInButton = ({
         width: 320,
         logo_alignment: 'left',
       })
+      setLoadError('')
+    }
+
+    const handleScriptLoad = () => {
+      const script = document.getElementById(GOOGLE_SCRIPT_ID)
+      if (script) script.dataset.loaded = 'true'
+      renderGoogleButton()
+    }
+
+    const handleScriptError = () => {
+      if (active) setLoadError('Google sign-in could not load. Check your internet connection and refresh.')
     }
 
     if (window.google?.accounts?.id) {
@@ -89,16 +101,21 @@ const GoogleSignInButton = ({
         script.async = true
         script.defer = true
       }
-      script.addEventListener('load', renderGoogleButton)
-      if (!script.isConnected) {
-        document.head.appendChild(script)
+
+      if (script.dataset.loaded === 'true') {
+        renderGoogleButton()
+      } else {
+        script.addEventListener('load', handleScriptLoad, { once: true })
+        script.addEventListener('error', handleScriptError, { once: true })
+        if (!script.isConnected) document.head.appendChild(script)
       }
     }
 
     return () => {
       active = false
       const script = document.getElementById(GOOGLE_SCRIPT_ID)
-      script?.removeEventListener('load', renderGoogleButton)
+      script?.removeEventListener('load', handleScriptLoad)
+      script?.removeEventListener('error', handleScriptError)
     }
   }, [])
 
@@ -107,11 +124,10 @@ const GoogleSignInButton = ({
   }
 
   return (
-    <div
-      className="google-signin"
-      ref={containerRef}
-      aria-label="Continue with Google"
-    />
+    <div className="google-signin-control">
+      <div className="google-signin" ref={containerRef} aria-label="Continue with Google" />
+      {loadError && <p className="google-signin__error" role="alert">{loadError}</p>}
+    </div>
   )
 }
 
