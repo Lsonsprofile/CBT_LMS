@@ -31,9 +31,13 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     return
   }
 
-  const { schoolId, role, password } = parsed.data
-  if (role === 'student' && (!parsed.data.identity || !password)) {
+  const { schoolId, role, identity, password, googleCredential } = parsed.data
+  if (role === 'student' && (!identity || !password)) {
     response.status(400).json({ message: 'Enter your school username and password.' })
+    return
+  }
+  if (role !== 'student' && !googleCredential && (!identity || !password)) {
+    response.status(400).json({ message: 'Enter your staff email and password, or use Google sign-in.' })
     return
   }
   try {
@@ -47,20 +51,16 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     }
 
     let googleIdentity: VerifiedGoogleIdentity | null = null
-    if (role !== 'student') {
-      if (!parsed.data.googleCredential) {
-        response.status(400).json({ message: 'Select your registered Google account to sign in.' })
-        return
-      }
+    if (role !== 'student' && googleCredential) {
       try {
-        googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
+        googleIdentity = await verifyGoogleIdentity(googleCredential)
       } catch {
         response.status(401).json({ message: 'Google sign-in could not be verified. Try again.' })
         return
       }
     }
 
-    const loginIdentity = role === 'student' ? parsed.data.identity! : googleIdentity!.email
+    const loginIdentity = googleIdentity?.email ?? identity!
     const account = await withSchoolTransaction(schoolId, async (client) => {
       const result = await client.query(
         `SELECT id, first_name, middle_name, last_name, username, email, password_hash, google_sub, role, status
@@ -82,98 +82,34 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       return
     }
 
-    if (role === 'student') {
+    if (!googleIdentity) {
       const passwordMatches = await bcrypt.compare(password!, account.password_hash)
       if (!passwordMatches) {
         response.status(401).json({ message: 'Invalid school or sign-in details.' })
         return
       }
-    }
-
-    if (role !== 'student') {
-      if (account.email?.toLowerCase() !== googleIdentity!.email) {
+    } else {
+      if (account.email?.toLowerCase() !== googleIdentity.email) {
         response.status(401).json({ message: 'The selected Google account does not match a staff account at this school.' })
         return
       }
-
-      if (account.google_sub && account.google_sub !== googleIdentity!.subject) {
-        response.status(401).json({ message: 'This staff account is linked to a different Google account.' })
-        return
-      }
-
-      if (!account.google_sub) {
-        try {
-          const linked = await withSchoolTransaction(schoolId, async (client) => {
-            return client.query(
-              `UPDATE users SET google_sub = $1
-               WHERE school_id = $2 AND id = $3 AND google_sub IS NULL
-               RETURNING google_sub`,
-              [googleIdentity!.subject, schoolId, account.id],
-            )
-          })
-
-          if (linked.rowCount !== 1) {
-            const current = await withSchoolTransaction(schoolId, async (client) => {
-              return client.query(
-                'SELECT google_sub FROM users WHERE school_id = $1 AND id = $2',
-                [schoolId, account.id],
-              )
-            })
-            if (current.rows[0]?.google_sub !== googleIdentity!.subject) {
-              response.status(401).json({ message: 'This staff account is linked to a different Google account.' })
-              return
-            }
-          }
-        } catch (error) {
-          if (error instanceof Error && 'code' in error && error.code === '23505') {
-            response.status(401).json({ message: 'This Google account is already linked to another school account.' })
-            return
-          }
-          throw error
-        }
-      }
-    }
-
-    if (role !== 'student') {
-      if (!parsed.data.googleCredential) {
-        response.status(400).json({ message: 'Continue with your linked Google account to sign in.' })
-        return
-      }
-      let googleIdentity: VerifiedGoogleIdentity
-      try {
-        googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
-      } catch {
-        response.status(401).json({ message: 'Google sign-in could not be verified. Try again.' })
-        return
-      }
-      if (account.email?.toLowerCase() !== googleIdentity.email) {
-        response.status(401).json({ message: 'The Google account email must match your staff account email.' })
-        return
-      }
-
       if (account.google_sub && account.google_sub !== googleIdentity.subject) {
         response.status(401).json({ message: 'This staff account is linked to a different Google account.' })
         return
       }
-
       if (!account.google_sub) {
         try {
-          const linked = await withSchoolTransaction(schoolId, async (client) => {
-            return client.query(
-              `UPDATE users SET google_sub = $1
-               WHERE school_id = $2 AND id = $3 AND google_sub IS NULL
-               RETURNING google_sub`,
-              [googleIdentity.subject, schoolId, account.id],
-            )
-          })
-
+          const linked = await withSchoolTransaction(schoolId, async (client) => client.query(
+            `UPDATE users SET google_sub = $1
+             WHERE school_id = $2 AND id = $3 AND google_sub IS NULL
+             RETURNING google_sub`,
+            [googleIdentity!.subject, schoolId, account.id],
+          ))
           if (linked.rowCount !== 1) {
-            const current = await withSchoolTransaction(schoolId, async (client) => {
-              return client.query(
-                'SELECT google_sub FROM users WHERE school_id = $1 AND id = $2',
-                [schoolId, account.id],
-              )
-            })
+            const current = await withSchoolTransaction(schoolId, async (client) => client.query(
+              'SELECT google_sub FROM users WHERE school_id = $1 AND id = $2',
+              [schoolId, account.id],
+            ))
             if (current.rows[0]?.google_sub !== googleIdentity.subject) {
               response.status(401).json({ message: 'This staff account is linked to a different Google account.' })
               return
