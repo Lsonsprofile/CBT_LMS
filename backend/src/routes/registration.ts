@@ -46,7 +46,6 @@ const teacherRegistrationSchema = z.object({
   firstName: personName('First name'),
   middleName: optionalMiddleName,
   lastName: personName('Last name'),
-  email: z.string().trim().email().max(254),
   phoneNumber: z.string().trim().min(7).max(32)
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
@@ -135,16 +134,12 @@ router.post(
         return
       }
 
-      const { schoolId, firstName, middleName, lastName, email, phoneNumber, googleCredential } = parsed.data
+      const { schoolId, firstName, middleName, lastName, phoneNumber, googleCredential } = parsed.data
       let googleIdentity: VerifiedGoogleIdentity
       try {
         googleIdentity = await verifyGoogleIdentity(googleCredential)
       } catch {
         response.status(401).json({ message: 'Verify your Google account before submitting the teacher application.' })
-        return
-      }
-      if (googleIdentity.email !== email.toLowerCase()) {
-        response.status(400).json({ message: 'The Google account email must match the teacher email address.' })
         return
       }
       const school = await pool.query("SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'", [schoolId])
@@ -161,7 +156,7 @@ router.post(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at, google_sub)
            VALUES ($1, $2, $3, $4, $5, $5, $6, NULL, 'teacher', 'pending_approval', NOW(), $7)`,
-          [schoolId, firstName, middleName, lastName, email.toLowerCase(), phoneNumber, googleIdentity.subject],
+          [schoolId, firstName, middleName, lastName, googleIdentity.email, phoneNumber, googleIdentity.subject],
         )
         await client.query('COMMIT')
         response.status(201).json({ message: 'Your teacher application has been submitted. Your school administrator must approve it before you can sign in.' })
@@ -189,7 +184,6 @@ const schoolAdminRegistrationSchema = z.object({
   firstName: personName('First name'),
   middleName: optionalMiddleName,
   lastName: personName('Last name'),
-  email: z.string().trim().email().max(254),
   phoneNumber: z.string().trim().min(7).max(32)
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
@@ -229,7 +223,7 @@ router.post(
       }
 
       const {
-        schoolName, firstName, middleName, lastName, email, phoneNumber,
+        schoolName, firstName, middleName, lastName, phoneNumber,
         googleCredential,
       } = parsed.data
 
@@ -238,10 +232,6 @@ router.post(
         googleIdentity = await verifyGoogleIdentity(googleCredential)
       } catch {
         response.status(401).json({ message: 'Verify your Google account before submitting the school application.' })
-        return
-      }
-      if (googleIdentity.email !== email.toLowerCase()) {
-        response.status(400).json({ message: 'The Google account email must match the administrator email address.' })
         return
       }
 
@@ -256,7 +246,7 @@ router.post(
           firstName,
           middleName,
           lastName,
-          email.toLowerCase(),
+          googleIdentity.email,
           phoneNumber,
           null,
           googleIdentity.subject,
@@ -268,7 +258,7 @@ router.post(
       response.status(201).json({
         message: 'Your school application has been submitted for review. You can sign in after Kids Tech Global approves your application.',
         school: { id: result.rows[0].id, name: schoolName },
-        administrator: { id: result.rows[0].adminUserId, email: email.toLowerCase(), role: 'school_admin', status: 'pending_approval' },
+        administrator: { id: result.rows[0].adminUserId, email: googleIdentity.email, role: 'school_admin', status: 'pending_approval' },
       })
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === '23505') {
