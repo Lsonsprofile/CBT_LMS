@@ -18,8 +18,22 @@ const AccountRegistrationPage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [googleCredential, setGoogleCredential] = useState('')
+  const [googleEmail, setGoogleEmail] = useState('')
 
   const hasAtMostTwoWords = (value: string) => value.trim() === '' || value.trim().split(/\s+/).length <= 2
+
+  // Display only: the backend independently verifies the signed Google credential.
+  const getGoogleEmailForDisplay = (credential: string) => {
+    try {
+      const payload = credential.split('.')[1]
+      if (!payload) return ''
+      const base64 = payload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - payload.length % 4) % 4)
+      const decoded = JSON.parse(atob(base64)) as { email?: unknown }
+      return typeof decoded.email === 'string' ? decoded.email.toLowerCase() : ''
+    } catch {
+      return ''
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -71,6 +85,13 @@ const AccountRegistrationPage = () => {
     if (accountType !== 'student' && !googleCredential) {
       setNotice('Continue with Google before submitting this staff application.')
       return
+    }
+    if (accountType !== 'student') {
+      const enteredEmail = String(data.get('email') ?? '').trim().toLowerCase()
+      if (!googleEmail || enteredEmail !== googleEmail) {
+        setNotice('The selected Google account must match the email address entered above. Choose the correct Google account or update the email address.')
+        return
+      }
     }
     if (password.length < 10 || password.length > 128 || password !== confirmPassword) {
       setNotice('Use a password of 10–128 characters and make sure both password fields match.')
@@ -134,6 +155,7 @@ const AccountRegistrationPage = () => {
         setPassword('')
         setConfirmPassword('')
         setGoogleCredential('')
+        setGoogleEmail('')
       }
     } catch {
       setNotice('The registration service is unavailable. Please try again later.')
@@ -176,7 +198,7 @@ const AccountRegistrationPage = () => {
                 <span>Student</span>
               </label>
               <label>
-                <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setGoogleCredential(''); setNotice('') }} />
+                <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
                 <span>Teacher</span>
               </label>
               <label>
@@ -245,9 +267,22 @@ const AccountRegistrationPage = () => {
 
             {accountType !== 'student' && (
               <div className="google-signin-section">
-                <p className="google-signin-section__label">Verify your staff email with Google</p>
-                <GoogleSignInButton onCredential={(credential) => { setGoogleCredential(credential); setNotice('Google account selected. The server will verify it when you submit.') }} />
-                <small role="status">{googleCredential ? 'Google account selected.' : 'Use the same Google email address entered above.'}</small>
+                <div className="google-signin-section__intro">
+                  <p className="google-signin-section__label">Verify your email with Google</p>
+                  <p>Choose the Google account that uses the email address entered above.</p>
+                </div>
+                <GoogleSignInButton onCredential={(credential) => {
+                  const selectedEmail = getGoogleEmailForDisplay(credential)
+                  setGoogleCredential(credential)
+                  setGoogleEmail(selectedEmail)
+                  setNotice(selectedEmail
+                    ? 'Google account selected. Confirm that it matches your registration email.'
+                    : 'Google account selected. The server will verify the account when you submit.')
+                }} />
+                <small className={googleEmail ? 'google-signin-section__verified' : ''} role="status">
+                  {googleEmail ? `Selected Google account: ${googleEmail}` : 'After selecting an account, its email will appear here.'}
+                </small>
+                <p className="google-signin-section__help">Don’t have a Google account? Select Continue with Google, then choose <strong>Create account</strong> in the Google window. Google will guide you through creating one.</p>
               </div>
             )}
 
