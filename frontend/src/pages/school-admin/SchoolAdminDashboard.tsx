@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './SchoolAdminDashboard.css'
 
 type DashboardSection =
@@ -27,9 +27,108 @@ const metrics = [
   { label: 'Pending applications', value: '—', note: 'Awaiting your review', icon: '◷', highlight: true },
 ]
 
+type SchoolAdminProfile = {
+  firstName: string
+  middleName: string | null
+  lastName: string
+  role: string
+}
+
 const SchoolAdminDashboard = () => {
   const [activeSection, setActiveSection] = useState<DashboardSection>('Dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [administrator, setAdministrator] = useState<SchoolAdminProfile | null>(null)
+  const [schoolName, setSchoolName] = useState('')
+  const [profileLoading, setProfileLoading] = useState(true)
+  const [profileError, setProfileError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const loadAdministratorProfile = async () => {
+      const token = sessionStorage.getItem('kidstech.school.session')
+      if (!token) {
+        window.location.replace('/login')
+        return
+      }
+
+      try {
+        const headers = {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        }
+        const profileResponse = await fetch('/api/auth/me', {
+          headers,
+          signal: controller.signal,
+        })
+
+        if (!profileResponse.ok) {
+          if (profileResponse.status === 401 || profileResponse.status === 403) {
+            sessionStorage.removeItem('kidstech.school.session')
+            sessionStorage.removeItem('kidstech.school.session.expiresAt')
+            window.location.replace('/login')
+            return
+          }
+          throw new Error('Your administrator profile could not be loaded.')
+        }
+
+        const profileData: unknown = await profileResponse.json()
+        if (
+          typeof profileData !== 'object' || profileData === null || !('user' in profileData) ||
+          typeof profileData.user !== 'object' || profileData.user === null ||
+          !('firstName' in profileData.user) || typeof profileData.user.firstName !== 'string' ||
+          !('lastName' in profileData.user) || typeof profileData.user.lastName !== 'string' ||
+          !('role' in profileData.user) || typeof profileData.user.role !== 'string'
+        ) {
+          throw new Error('The administrator profile response is invalid.')
+        }
+        if (profileData.user.role !== 'school_admin') {
+          window.location.replace('/login')
+          return
+        }
+
+        const schoolResponse = await fetch('/api/school-admin/school', {
+          headers,
+          signal: controller.signal,
+        })
+        if (!schoolResponse.ok) {
+          throw new Error('Your school details could not be loaded.')
+        }
+        const schoolData: unknown = await schoolResponse.json()
+        if (
+          typeof schoolData !== 'object' || schoolData === null || !('school' in schoolData) ||
+          typeof schoolData.school !== 'object' || schoolData.school === null ||
+          !('name' in schoolData.school) || typeof schoolData.school.name !== 'string'
+        ) {
+          throw new Error('The school profile response is invalid.')
+        }
+
+        setAdministrator({
+          firstName: profileData.user.firstName,
+          middleName: 'middleName' in profileData.user && typeof profileData.user.middleName === 'string'
+            ? profileData.user.middleName
+            : null,
+          lastName: profileData.user.lastName,
+          role: profileData.user.role,
+        })
+        setSchoolName(schoolData.school.name)
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return
+        setProfileError(error instanceof Error ? error.message : 'Unable to load administrator details.')
+      } finally {
+        if (!controller.signal.aborted) setProfileLoading(false)
+      }
+    }
+
+    void loadAdministratorProfile()
+    return () => controller.abort()
+  }, [])
+
+  const administratorName = administrator
+    ? [administrator.firstName, administrator.middleName, administrator.lastName].filter(Boolean).join(' ')
+    : 'School Administrator'
+  const administratorInitials = administrator
+    ? `${administrator.firstName.charAt(0)}${administrator.lastName.charAt(0)}`.toUpperCase()
+    : 'SA'
 
   const isDashboard = activeSection === 'Dashboard'
   const activeDescription = navigation.find((item) => item.label === activeSection)?.description
@@ -51,12 +150,12 @@ const SchoolAdminDashboard = () => {
         </a>
 
         <div className="school-admin__school-card">
-          <span className="school-admin__school-avatar" aria-hidden="true">MB</span>
+          <span className="school-admin__school-avatar" aria-hidden="true">{schoolName ? schoolName.split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase() : '—'}</span>
           <span className="school-admin__school-details">
             <small>YOUR SCHOOL</small>
-            <strong>Mind Builders</strong>
+            <strong>{profileLoading ? 'Loading school…' : schoolName || 'School unavailable'}</strong>
           </span>
-          <span className="school-admin__school-chevron" aria-hidden="true">⌄</span>
+          <span className="school-admin__school-chevron" aria-hidden="true" />
         </div>
 
         <nav className="school-admin__nav" aria-label="Main menu">
@@ -113,12 +212,12 @@ const SchoolAdminDashboard = () => {
             </button>
             <span className="school-admin__topbar-divider" />
             <div className="school-admin__profile">
-              <span className="school-admin__profile-avatar">SA</span>
+              <span className="school-admin__profile-avatar">{administratorInitials}</span>
               <span className="school-admin__profile-copy">
-                <strong>School Administrator</strong>
-                <small>Mind Builders</small>
+                <strong>{profileLoading ? 'Loading profile…' : administratorName}</strong>
+                <small>{schoolName || 'School administrator'}</small>
               </span>
-              <span className="school-admin__profile-chevron" aria-hidden="true">⌄</span>
+              <span className="school-admin__profile-chevron" aria-hidden="true" />
             </div>
           </div>
         </header>
@@ -129,7 +228,7 @@ const SchoolAdminDashboard = () => {
               <section className="school-admin__welcome" aria-labelledby="school-admin-title">
                 <div>
                   <p className="school-admin__eyebrow">SCHOOL OVERVIEW</p>
-                  <h1 id="school-admin-title">Good day, Administrator <span aria-hidden="true">✦</span></h1>
+                  <h1 id="school-admin-title">Good day, {administrator?.firstName || 'Administrator'} <span aria-hidden="true">✦</span></h1>
                   <p>Here is what is happening at your school today.</p>
                 </div>
                 <div className="school-admin__date-chip">
@@ -224,6 +323,7 @@ const SchoolAdminDashboard = () => {
               </div>
             </section>
           )}
+          {profileError && <p className="school-admin__profile-error" role="alert">{profileError}</p>}
           <footer className="school-admin__footer">
             <span>© {new Date().getFullYear()} Kids Tech Global</span>
             <span>School administration portal</span>
