@@ -18,6 +18,22 @@ const loginLimiter = rateLimit({
   message: { message: 'Too many login attempts. Try again later.' },
 })
 
+
+const passwordResetSchema = z.object({
+  schoolId: z.string().uuid(),
+  username: z.string().trim().min(3).max(64),
+  code: z.string().regex(/^\\d{10}$/, 'Enter the 10-digit reset code.'),
+  password: z.string().min(10).max(128),
+}).strict()
+
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { message: 'Too many password reset attempts. Try again in 15 minutes.' },
+})
+
 const loginSchema = z.object({
   schoolId: z.string().uuid().optional(),
   role: z.enum(['student', 'teacher', 'school_admin']),
@@ -323,6 +339,83 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         role: account.role,
       },
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+
+ 
+// COMPLETE STUDENT PASSWORD RESET
+router.post('/password-reset', passwordResetLimiter, async (request, response, next) => {
+  const parsed = passwordResetSchema.safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Enter your school, username, 10-digit reset code and a valid new password.' })
+    return
+  }
+
+  const { schoolId, username, code, password } = parsed.data
+  const codeHash = createHash('sha256').update(code).digest('hex')
+
+  try {
+    const school = await pool.query(
+      `SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'`,
+      [schoolId],
+    )
+    if (school.rowCount !== 1) {
+      response.status(400).json({ message: 'The reset code or student details are invalid or expired.' })
+      return
+    }
+
+    const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+    const completed = await withSchoolTransaction(schoolId, async (client) => {
+      const claimed = await client.query(
+        `UPDATE student_password_reset_codes
+         SET used_at = NOW()
+         WHERE school_id = $1
+           AND user_id = (
+             SELECT id FROM users
+             WHERE school_id = $1 AND username = LOWER($2)
+               AND role = 'student' AND status = 'active'
+             LIMIT 1
+           )
+           AND code_hash = $3
+           AND used_at IS NULL
+           AND expires_at > NOW()
+         RETURNING user_id`,
+        [schoolId, username, codeHash],
+      )
+
+      if (claimed.rowCount !== 1) return false
+
+      const updated = await client.query(
+        `UPDATE users
+         SET password_hash = $1,
+             must_change_password = FALSE,
+             password_changed_at = NOW(),
+             updated_at = NOW()
+         WHERE school_id = $2 AND id = $3 AND role = 'student' AND status = 'active'
+         RETURNING id`,
+        [passwordHash, schoolId, claimed.rows[0].user_id],
+      )
+      if (updated.rowCount !== 1) throw new Error('Student password update failed.')
+
+      await client.query(
+        `UPDATE school_user_sessions
+         SET revoked_at = NOW()
+         WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+        [schoolId, claimed.rows[0].user_id],
+      )
+      return true
+    })
+
+    if (!completed) {
+      response.status(400).json({ message: 'The reset code or student details are invalid, expired, or already used.' })
+      return
+    }
+
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ message: 'Your password has been reset. You can now sign in with your new password.' })
   } catch (error) {
     next(error)
   }
