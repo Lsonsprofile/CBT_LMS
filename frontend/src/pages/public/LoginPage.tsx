@@ -182,11 +182,11 @@ const LoginPage = () => {
                 <span>Teacher</span>
               </label>
               <label>
-                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); ; setNotice('') }} />
+                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice('') }} />
                 <span>School admin</span>
               </label>
               <label>
-                <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setGoogleCredential(''); setNotice('') }} />
+                <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice('') }} />
                 <span>Platform admin</span>
               </label>
             </fieldset>
