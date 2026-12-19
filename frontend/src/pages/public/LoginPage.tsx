@@ -166,28 +166,28 @@ const LoginPage = () => {
             <p>{role === 'student' ? 'Enter your school username and password.' : role === 'platform_admin' ? 'Sign in with your platform administrator credentials or Google.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
           </header>
 
+          <fieldset className="account-type-choice">
+            <legend>Account type</legend>
+            <label>
+              <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setNotice('') }} />
+              <span>Student</span>
+            </label>
+            <label>
+              <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setNotice(''); setGoogleNotice('') }} />
+              <span>Teacher</span>
+            </label>
+            <label>
+              <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice(''); setGoogleNotice('') }} />
+              <span>School admin</span>
+            </label>
+            <label>
+              <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice(''); setGoogleNotice('') }} />
+              <span>Platform admin</span>
+            </label>
+          </fieldset>
+
           {(role === 'student' || role === 'platform_admin') && (
           <form className="student-register-form" onSubmit={handleSubmit}>
-            <fieldset className="account-type-choice">
-              <legend>Account type</legend>
-              <label>
-                <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setNotice('') }} />
-                <span>Student</span>
-              </label>
-              <label>
-                <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setNotice('') }} />
-                <span>Teacher</span>
-              </label>
-              <label>
-                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice('') }} />
-                <span>School admin</span>
-              </label>
-              <label>
-                <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice('') }} />
-                <span>Platform admin</span>
-              </label>
-            </fieldset>
-
             {role === 'student' && (
               <div className="student-field">
                 <label htmlFor="login-school">School</label>
