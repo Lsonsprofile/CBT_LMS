@@ -19,6 +19,11 @@ const AccountRegistrationPage = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [googleCredential, setGoogleCredential] = useState('')
   const [googleEmail, setGoogleEmail] = useState('')
+  const [enteredEmail, setEnteredEmail] = useState('')
+
+  const emailMatchesGoogle = Boolean(
+    googleEmail && enteredEmail.trim().toLowerCase() === googleEmail,
+  )
 
   const hasAtMostTwoWords = (value: string) => value.trim() === '' || value.trim().split(/\s+/).length <= 2
 
@@ -256,7 +261,7 @@ const AccountRegistrationPage = () => {
               <>
                 <div className="student-field">
                   <label htmlFor="register-email">Email address</label>
-                  <input id="register-email" name="email" type="email" autoComplete="email" maxLength={254} placeholder="name@example.com" required />
+                  <input id="register-email" name="email" type="email" autoComplete="email" maxLength={254} value={enteredEmail} onChange={(event) => setEnteredEmail(event.target.value)} placeholder="name@example.com" required />
                 </div>
                 <div className="student-field">
                   <label htmlFor="register-phone">Phone number</label>
@@ -266,24 +271,47 @@ const AccountRegistrationPage = () => {
             )}
 
             {accountType !== 'student' && (
-              <div className="google-signin-section">
-                <div className="google-signin-section__intro">
-                  <p className="google-signin-section__label">Verify your email with Google</p>
-                  <p>Choose the Google account that uses the email address entered above.</p>
+              <section className="google-verification" aria-labelledby="google-verification-heading">
+                <div className="google-verification__heading">
+                  <span className="google-verification__step">Step 2</span>
+                  <div>
+                    <h3 id="google-verification-heading">Verify your email address</h3>
+                    <p>Choose the Google account that uses the email address you entered above.</p>
+                  </div>
                 </div>
-                <GoogleSignInButton onCredential={(credential) => {
-                  const selectedEmail = getGoogleEmailForDisplay(credential)
-                  setGoogleCredential(credential)
-                  setGoogleEmail(selectedEmail)
-                  setNotice(selectedEmail
-                    ? 'Google account selected. Confirm that it matches your registration email.'
-                    : 'Google account selected. The server will verify the account when you submit.')
-                }} />
-                <small className={googleEmail ? 'google-signin-section__verified' : ''} role="status">
-                  {googleEmail ? `Selected Google account: ${googleEmail}` : 'After selecting an account, its email will appear here.'}
-                </small>
-                <p className="google-signin-section__help">Don’t have a Google account? Select Continue with Google, then choose <strong>Create account</strong> in the Google window. Google will guide you through creating one.</p>
-              </div>
+
+                <ol className="google-verification__steps" aria-label="Registration steps">
+                  <li className="is-complete"><span>1</span><span>Your details</span></li>
+                  <li className={googleCredential ? 'is-current' : 'is-current'}><span>2</span><span>Google verification</span></li>
+                  <li className={emailMatchesGoogle ? 'is-ready' : ''}><span>3</span><span>Submit application</span></li>
+                </ol>
+
+                <div className="google-verification__action">
+                  <GoogleSignInButton onCredential={(credential) => {
+                    const selectedEmail = getGoogleEmailForDisplay(credential)
+                    setGoogleCredential(credential)
+                    setGoogleEmail(selectedEmail)
+                    setNotice('')
+                  }} />
+                  {googleEmail ? (
+                    <div className={emailMatchesGoogle ? 'google-verification__result is-matched' : 'google-verification__result is-mismatched'} role="status" aria-live="polite">
+                      <span className="google-verification__result-icon" aria-hidden="true">{emailMatchesGoogle ? '✓' : '!'}</span>
+                      <span>
+                        <strong>{googleEmail}</strong>
+                        {emailMatchesGoogle
+                          ? 'This Google account matches your email address.'
+                          : 'This does not match the email address entered above. Change the email or choose another Google account.'}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="google-verification__waiting" role="status">Your selected Google email will appear here after you continue.</p>
+                  )}
+                </div>
+
+                <p className="google-verification__help">
+                  Don’t have a Google account? Select <strong>Continue with Google</strong>, then choose <strong>Create account</strong> in Google’s window. Google will guide you through creating one. Your Google password is entered only on Google.
+                </p>
+              </section>
             )}
 
             <div className="student-field">
@@ -306,7 +334,7 @@ const AccountRegistrationPage = () => {
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && !googleCredential) || !password || password !== confirmPassword || password.length < 10}>
+            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && (!googleCredential || !emailMatchesGoogle)) || !password || password !== confirmPassword || password.length < 10}>
               {submitting ? 'Submitting…' : accountType === 'student' ? 'Create account' : 'Submit application'}
             </button>
           </form>
