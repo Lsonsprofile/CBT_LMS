@@ -156,7 +156,7 @@ const LoginPage = () => {
           <h1 id="login-brand-heading">Your examinations and results, all in one place.</h1>
           <p>Log in to take your assigned CBT examinations, review your results and examination history, or manage assessments and school records.</p>
         </div>
-        <p className="student-auth__footnote">Choose your account type. Student accounts use a school username; staff accounts use their registered email.</p>
+        <p className="student-auth__footnote">Choose your account type. Students use a school username and password; teachers and school administrators use Google.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
@@ -234,7 +234,7 @@ const LoginPage = () => {
 
           {role !== 'student' && (
             <section className="google-signin-section" aria-label="Staff Google sign-in">
-              <div className="google-signin-divider"><span>Or</span></div>
+              {role === 'platform_admin' && <div className="google-signin-divider"><span>Or</span></div>}
               <p className="google-signin-section__label">Continue with Google</p>
               <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
               {googleNotice && (
