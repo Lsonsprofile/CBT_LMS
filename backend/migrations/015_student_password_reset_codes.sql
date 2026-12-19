@@ -18,6 +18,10 @@ CREATE TABLE student_password_reset_codes (
     CHECK (used_at IS NULL OR used_at >= created_at)
 );
 
+CREATE UNIQUE INDEX student_password_reset_codes_one_unused_per_student_idx
+  ON student_password_reset_codes (school_id, user_id)
+  WHERE used_at IS NULL;
+
 CREATE INDEX student_password_reset_codes_lookup_idx
   ON student_password_reset_codes (school_id, user_id, expires_at)
   WHERE used_at IS NULL;
