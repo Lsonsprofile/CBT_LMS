@@ -27,7 +27,7 @@ const loginSchema = z.object({
 }).strict().refine(
   (value) => value.role === 'student'
     ? Boolean(value.schoolId && value.identity && value.password)
-    : Boolean(value.googleCredential || (value.identity && value.password)),
+    : Boolean(value.googleCredential),
   { message: 'Provide the required account credentials.' },
 )
 
@@ -36,7 +36,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   if (!parsed.success) {
     response.status(400).json({
-      message: 'Check your school, account details and password.',
+      message: 'Students must enter their school, username and password. Staff must continue with Google.',
     })
     return
   }
@@ -77,8 +77,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       }
     }
 
-    const loginIdentity = googleIdentity?.email
-      ?? identity!.trim().toLowerCase()
+    const loginIdentity = googleIdentity?.email ?? identity!.trim().toLowerCase()
 
     let account: {
       id: string
@@ -88,7 +87,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       last_name: string
       username: string
       email: string | null
-      password_hash: string
+      password_hash: string | null
       google_sub: string | null
       role: string
       status: string
@@ -179,20 +178,18 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       return
     }
 
-    // PASSWORD AUTHENTICATION
-    if (!googleIdentity) {
-      const passwordMatches = await bcrypt.compare(
-        password!,
-        account.password_hash,
-      )
-
-      if (!passwordMatches) {
-        response.status(401).json({
-          message: 'Invalid school or sign-in details.',
-        })
+    // Students use passwords. Staff accounts must authenticate through Google.
+    if (role === 'student') {
+      if (!account.password_hash || !password) {
+        response.status(401).json({ message: 'Invalid school or sign-in details.' })
         return
       }
-    } else {
+      const passwordMatches = await bcrypt.compare(password, account.password_hash)
+      if (!passwordMatches) {
+        response.status(401).json({ message: 'Invalid school or sign-in details.' })
+        return
+      }
+    } else if (googleIdentity) {
       // GOOGLE IDENTITY VALIDATION
       if (account.email?.toLowerCase() !== googleIdentity.email) {
         response.status(401).json({
@@ -269,7 +266,9 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     // ACCOUNT STATUS VALIDATION
     if (account.status === 'pending_approval') {
       response.status(403).json({
-        message: 'Your account is awaiting school administrator approval.',
+        message: role === 'school_admin'
+          ? 'Your school administrator application is awaiting Kids Tech Global approval.'
+          : 'Your teacher application is awaiting school administrator approval.',
       })
       return
     }
