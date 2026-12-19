@@ -22,8 +22,6 @@ const AccountRegistrationPage = () => {
 
   const hasGoogleAccount = Boolean(googleCredential && googleEmail)
 
-  const hasAtMostTwoWords = (value: string) => value.trim() === '' || value.trim().split(/\s+/).length <= 2
-
   // Display only: the backend independently verifies the signed Google credential.
   const getGoogleEmailForDisplay = (credential: string) => {
     try {
@@ -96,11 +94,6 @@ const AccountRegistrationPage = () => {
     const firstName = String(data.get('firstName') ?? '').trim()
     const middleName = String(data.get('middleName') ?? '').trim()
     const lastName = String(data.get('lastName') ?? '').trim()
-    if (![firstName, middleName, lastName].every(hasAtMostTwoWords)) {
-      setNotice('Enter no more than two words in each name field.')
-      return
-    }
-
     const payload: Record<string, string | boolean> = {
       ...(accountType !== 'school_admin' ? { schoolId } : {}),
       firstName,
@@ -171,17 +164,17 @@ const AccountRegistrationPage = () => {
         </Link>
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">CBT examination portal</p>
-          <h1 id="register-brand-heading">Get started with your school's examination portal.</h1>
-          <p>Create a student account, apply to teach at your school, or register your school for Kids Tech Global approval.</p>
+          <h1 id="register-brand-heading">One platform for learning, teaching and assessment.</h1>
+          <p>Create a student account, apply to join your school’s teaching team, or register your school with Kids Tech Global.</p>
         </div>
-        <p className="student-auth__footnote">Students use a school username. Teachers and school administrators submit applications for approval.</p>
+        <p className="student-auth__footnote">Students sign in with school credentials. Staff accounts are verified with Google and activated after approval.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="register-heading">
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
-            <h2 id="register-heading">Create account</h2>
-            <p>Choose the type of account you need.</p>
+            <h2 id="register-heading">Create your account</h2>
+            <p>Choose the account type that best describes you.</p>
           </header>
 
           <form className="student-register-form" onSubmit={handleSubmit}>
@@ -205,7 +198,7 @@ const AccountRegistrationPage = () => {
               <div className="student-field">
                 <label htmlFor="register-school-name">School name</label>
                 <input id="register-school-name" name="schoolName" type="text" minLength={2} maxLength={160} placeholder="Enter your school's official name" required />
-                <small>Your school and administrator account will be reviewed by Kids Tech Global.</small>
+                <small>Your school registration will be reviewed by the Kids Tech Global team.</small>
               </div>
             ) : (
               <div className="student-field">
@@ -214,19 +207,17 @@ const AccountRegistrationPage = () => {
                   <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
                   {availableSchools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
                 </select>
-                <small role="status">{schoolsError || 'Choose the school where your account belongs.'}</small>
+                <small role="status">{schoolsError || 'Select the school you attend or work with.'}</small>
               </div>
             )}
 
             <div className="student-field">
               <label htmlFor="register-first-name">First name</label>
               <input id="register-first-name" name="firstName" type="text" autoComplete="given-name" minLength={1} maxLength={80} placeholder="Enter your first name" required />
-              <small>Enter up to two words.</small>
             </div>
             <div className="student-field">
               <label htmlFor="register-middle-name">Middle name <span>(optional)</span></label>
               <input id="register-middle-name" name="middleName" type="text" autoComplete="additional-name" maxLength={80} placeholder="Enter your middle name" />
-              <small>Optional; enter up to two words.</small>
             </div>
             <div className="student-field">
               <label htmlFor="register-last-name">Last name</label>
@@ -239,7 +230,7 @@ const AccountRegistrationPage = () => {
                 <div className="student-field">
                   <label htmlFor="register-username">Username</label>
                   <input id="register-username" name="username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
-                  <small>Use 3–64 letters, numbers, dots, underscores or hyphens. No email or invitation code is needed.</small>
+                  <small>Use 3–64 letters, numbers, dots, underscores or hyphens. You do not need an email address or invitation code.</small>
                 </div>
                 <div className="student-field">
                   <label htmlFor="register-confirm-username">Confirm username</label>
@@ -261,7 +252,7 @@ const AccountRegistrationPage = () => {
                   <span className="google-verification__step">Step 2</span>
                   <div>
                     <h3 id="google-verification-heading">Choose your Google account</h3>
-                    <p>Your verified Google account will provide the email address for this staff application.</p>
+                    <p>Connect the Google account you want associated with your staff profile.</p>
                   </div>
                 </div>
 
@@ -287,12 +278,12 @@ const AccountRegistrationPage = () => {
                       </span>
                     </div>
                   ) : (
-                    <p className="google-verification__waiting" role="status">Select Continue with Google to choose an existing account or create a new Google account.</p>
+                    <p className="google-verification__waiting" role="status">Choose an existing Google account, or create one to continue.</p>
                   )}
                 </div>
 
                 <p className="google-verification__help">
-                  Don’t have a Google account? Select <strong>Continue with Google</strong>, then choose <strong>Create account</strong> in Google’s window. Google will guide you through creating one. Your Google password is entered only on Google.
+                  New to Google? Select <strong>Continue with Google</strong> and choose <strong>Create account</strong> in the Google sign-in window. Your Google password is entered securely on Google, not on Kids Tech Global.
                 </p>
               </section>
             )}
@@ -317,7 +308,7 @@ const AccountRegistrationPage = () => {
 
             <label className="student-terms">
               <input type="checkbox" name="agreeTerms" required />
-              <span>I agree to the applicable school account terms and acceptable use policy.</span>
+              <span>I agree to the account terms and acceptable use policy.</span>
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
@@ -328,10 +319,10 @@ const AccountRegistrationPage = () => {
 
           <aside className="student-info-note">
             {accountType === 'student'
-              ? 'Student registration requires a school, your first and last names, a username and password. Middle name is optional. No invitation code or teacher approval is required.'
+              ? 'Student accounts are linked to a school and use a username and password. A middle name is optional; no invitation code or teacher approval is required.'
               : accountType === 'teacher'
-                ? 'Teacher applications require your school, name, phone number and a verified Google account. The email address is taken directly from that Google account. Your school administrator must approve your application before you can sign in. No separate Kids Tech password is needed.'
-                : 'School administrator applications require your school name, name, phone number and a verified Google account. The email address is taken directly from that Google account. Kids Tech Global must approve your application before you can sign in. No separate Kids Tech password is needed.'}
+                ? 'To apply as a teacher, provide your school, contact details and Google account. Your school administrator will review your application. Once approved, use Google to sign in—there is no separate Kids Tech password.'
+                : 'Register your school with its official name, your contact details and Google account. The Kids Tech Global team will review your application. Once approved, use Google to sign in—there is no separate Kids Tech password.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
