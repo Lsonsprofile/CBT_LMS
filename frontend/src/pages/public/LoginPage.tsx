@@ -215,7 +215,15 @@ const LoginPage = () => {
 
             {role === 'student' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
 
-            {notice && <p className="student-form-notice" role="status">{notice}</p>}
+            {notice && (
+              <p
+                className={`student-form-notice ${notice.startsWith('Sign-in successful.') ? 'student-form-notice--success' : ''}`}
+                role="status"
+                aria-live="polite"
+              >
+                {notice}
+              </p>
+            )}
 
             <button className="student-submit" type="submit" disabled={submitting || (role === 'student' && (schoolsLoading || schools.length === 0))}>
               {submitting ? 'Logging in…' : 'Log in'}
@@ -227,7 +235,15 @@ const LoginPage = () => {
               <div className="google-signin-divider"><span>Or</span></div>
               <p className="google-signin-section__label">Continue with Google</p>
               <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
-              {googleNotice && <p className="student-form-notice" role="alert">{googleNotice}</p>}
+              {googleNotice && (
+                <p
+                  className={`student-form-notice ${googleNotice.startsWith('Google sign-in successful.') ? 'student-form-notice--success' : ''}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {googleNotice}
+                </p>
+              )}
               <small>Use the Google account registered to your staff profile.</small>
             </section>
           )}
