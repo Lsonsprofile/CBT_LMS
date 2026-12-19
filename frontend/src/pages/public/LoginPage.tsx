@@ -173,14 +173,6 @@ const LoginPage = () => {
               <input id="login-identity" name="identity" type={role === 'student' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
             </div>
 
-            {role !== 'student' && (
-              <div className="google-signin-section">
-                <p className="google-signin-section__label">Continue with your linked Google account</p>
-                <GoogleSignInButton onCredential={(credential) => { setGoogleCredential(credential); setNotice('Google account selected. The server will verify it during sign-in.') }} />
-                <small role="status">{googleCredential ? 'Google account selected.' : 'Use the Google account linked to your staff profile.'}</small>
-              </div>
-            )}
-
             <div className="student-field">
               <label htmlFor="login-password">Password</label>
               <div className="student-password-wrap">
@@ -190,6 +182,15 @@ const LoginPage = () => {
                 </button>
               </div>
             </div>
+
+            {role !== 'student' && (
+              <section className="google-signin-section" aria-label="Staff Google verification">
+                <div className="google-signin-divider"><span>Staff account verification</span></div>
+                <p className="google-signin-section__label">Verify with your linked Google account</p>
+                <GoogleSignInButton onCredential={(credential) => { setGoogleCredential(credential); setNotice('Google account selected. The server will verify it during sign-in.') }} />
+                <small role="status">{googleCredential ? 'Google account selected.' : 'Select the Google account linked to your staff profile.'}</small>
+              </section>
+            )}
 
             {role !== 'platform_admin' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
 
