@@ -47,7 +47,13 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     if (role !== 'student' && googleCredential) {
       try {
         googleIdentity = await verifyGoogleIdentity(googleCredential)
-      } catch {
+      } catch (error) {
+        console.error(
+          '[auth] Google identity verification failed:',
+          error instanceof Error
+            ? { name: error.name, message: error.message }
+            : { message: 'Unknown verification error' },
+        )
         response.status(401).json({ message: 'Google sign-in could not be verified. Try again.' })
         return
       }
