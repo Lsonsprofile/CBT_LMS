@@ -192,6 +192,12 @@
   padding-right: 4.2rem;
 }
 
+/* Keep Edge's native password reveal control from overlapping our toggle. */
+.student-password-wrap input::-ms-reveal,
+.student-password-wrap input::-ms-clear {
+  display: none;
+}
+
 .student-password-wrap button {
   position: absolute;
   right: 0.7rem;
