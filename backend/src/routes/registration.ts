@@ -92,6 +92,7 @@ router.post(
         return
       }
 
+      const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
@@ -152,7 +153,6 @@ router.post(
         return
       }
 
-      const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
