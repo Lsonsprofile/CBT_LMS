@@ -10,7 +10,8 @@
     "migrate": "tsx src/scripts/migrate.ts",
     "create-invite": "tsx src/scripts/create-invite.ts",
     "lint": "eslint .",
-    "create-platform-admin": "tsx src/scripts/create-platform-admin.ts"
+    "create-platform-admin": "tsx src/scripts/create-platform-admin.ts",
+    "reset-school-admin-password": "tsx src/scripts/reset-school-admin-password.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
