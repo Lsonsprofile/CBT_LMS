@@ -8,7 +8,7 @@ const email = process.argv[2]?.trim().toLowerCase()
 if (!platformPool) {
   throw new Error('PLATFORM_DATABASE_URL is required.')
 }
-if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
   throw new Error('Usage: npm run reset-school-admin-password -- <admin-email>')
 }
 
@@ -28,21 +28,21 @@ async function readHiddenPassword(label: string): Promise<string> {
       stdin.setRawMode(false)
       stdin.pause()
       stdin.removeListener('data', onData)
-      stdout.write('\\n')
+      stdout.write('\n')
     }
     const onData = (chunk: string) => {
       for (const character of chunk) {
-        if (character === '\\u0003') {
+        if (character === '\u0003') {
           cleanup()
           reject(new Error('Password entry cancelled.'))
           return
         }
-        if (character === '\\r' || character === '\\n') {
+        if (character === '\r' || character === '\n') {
           cleanup()
           resolve(password)
           return
         }
-        if (character === '\\u007f' || character === '\\b') {
+        if (character === '\u007f' || character === '\b') {
           password = password.slice(0, -1)
         } else {
           password += character
@@ -65,13 +65,13 @@ try {
   }
 
   const lookup = await platformPool.query(
-    `SELECT u.id, u.school_id, u.email, u.role, u.status,
+    \`SELECT u.id, u.school_id, u.email, u.role, u.status,
             s.name AS school_name, s.approval_status
      FROM users u
      INNER JOIN schools s ON s.id = u.school_id
      WHERE LOWER(u.email) = $1
        AND u.role = 'school_admin'
-     LIMIT 2`,
+     LIMIT 2\`,
     [email],
   )
 
@@ -92,14 +92,14 @@ try {
 
   await withSchoolTransaction(account.school_id, async (client) => {
     const updated = await client.query(
-      `UPDATE users
+      \`UPDATE users
        SET password_hash = $1, password_changed_at = NOW(), updated_at = NOW()
        WHERE id = $2
          AND school_id = $3
          AND LOWER(email) = $4
          AND role = 'school_admin'
          AND status = 'active'
-       RETURNING id`,
+       RETURNING id\`,
       [passwordHash, account.id, account.school_id, email],
     )
 
@@ -108,16 +108,16 @@ try {
     }
 
     await client.query(
-      `UPDATE school_user_sessions
+      \`UPDATE school_user_sessions
        SET revoked_at = NOW()
-       WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+       WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL\`,
       [account.school_id, account.id],
     )
   })
 
   console.log('School administrator password reset successfully.')
-  console.log(`Account: ${account.email}`)
-  console.log(`School: ${account.school_name}`)
+  console.log(\`Account: \${account.email}\`)
+  console.log(\`School: \${account.school_name}\`)
   console.log('Existing sessions for this account have been revoked.')
 } finally {
   await platformPool.end()
