@@ -16,6 +16,7 @@ const App = () => {
       <Route path="/register/student" element={<Navigate to="/register" replace />} />
       <Route path="/school-admin" element={<SchoolAdminDashboard />} />
       <Route path="/platform-admin" element={<PlatformAdminDashboard />} />
+      <Route path="/platform-admin/schools" element={<PlatformAdminDashboard />} />
     </Routes>
   )
 }
