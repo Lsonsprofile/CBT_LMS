@@ -45,7 +45,8 @@ const loginSchema = z.object({
     ? Boolean(value.schoolId && value.identity && value.password) && !value.googleCredential
     : value.role === 'teacher'
       ? Boolean(value.googleCredential) && !value.password && !value.identity
-      : Boolean(value.googleCredential) !== Boolean(value.identity && value.password),
+      : (Boolean(value.googleCredential) && !value.password && !value.identity)
+        || (!value.googleCredential && Boolean(value.identity && value.password)),
   { message: 'Provide credentials for exactly one permitted sign-in method.' },
 )
 
