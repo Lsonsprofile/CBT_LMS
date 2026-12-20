@@ -5,9 +5,9 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
-const dummyPasswordHash = bcrypt.hash('invalid-login-placeholder', 12)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -17,9 +17,10 @@ const loginLimiter = rateLimit({
 })
 
 const loginSchema = z.object({
-  email: z.string().trim().email().max(254),
-  password: z.string().min(1).max(128),
-}).strict()
+  email: z.string().trim().email().max(254).optional(),
+  password: z.string().min(1).max(128).optional(),
+  googleCredential: z.string().min(1).max(10_000).optional(),
+}).strict().refine((value) => Boolean(value.googleCredential || (value.email && value.password)), { message: 'Provide password credentials or a Google credential.' })
 
 router.post('/login', loginLimiter, async (request, response, next) => {
   if (!platformPool) {
@@ -29,14 +30,27 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   const parsed = loginSchema.safeParse(request.body)
   if (!parsed.success) {
-    response.status(400).json({ message: 'Enter a valid email and password.' })
+    response.status(400).json({ message: 'Enter your registered platform administrator email and Google verification.' })
     return
   }
 
   try {
-    const email = parsed.data.email.toLowerCase()
+    let email: string
+    let googleIdentity: VerifiedGoogleIdentity | null = null
+    if (parsed.data.googleCredential) {
+      try {
+        googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
+      } catch {
+        response.status(401).json({ message: 'Verify your Google account to continue.' })
+        return
+      }
+      email = googleIdentity.email
+    } else {
+      email = parsed.data.email!.toLowerCase()
+    }
+
     const result = await platformPool.query(
-      `SELECT id, email, password_hash
+      `SELECT id, email, password_hash, google_sub
        FROM platform_admins
        WHERE email = $1 AND status = 'active'
        LIMIT 1`,
@@ -44,13 +58,48 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     )
 
     const admin = result.rows[0]
-    const comparisonHash = admin?.password_hash ?? await dummyPasswordHash
-    const passwordMatches = await bcrypt.compare(parsed.data.password, comparisonHash)
-
-    if (!admin || !passwordMatches) {
-      response.status(401).json({ message: 'Invalid email or password.' })
+    if (!admin) {
+      response.status(401).json({ message: 'Invalid platform administrator credentials.' })
       return
     }
+
+    if (googleIdentity) {
+      if (admin.google_sub && admin.google_sub !== googleIdentity.subject) {
+        response.status(401).json({ message: 'This platform administrator is linked to a different Google account.' })
+        return
+      }
+      if (!admin.google_sub) {
+        let linked: { rowCount: number | null }
+        try {
+          linked = await platformPool.query(
+            `UPDATE platform_admins SET google_sub = $1
+             WHERE id = $2 AND google_sub IS NULL
+             RETURNING google_sub`,
+            [googleIdentity.subject, admin.id],
+          )
+        } catch (error) {
+          if (error instanceof Error && 'code' in error && error.code === '23505') {
+            response.status(401).json({ message: 'This Google account is already linked to another platform administrator.' })
+            return
+          }
+          throw error
+        }
+        if (linked.rowCount !== 1) {
+          const current = await platformPool.query('SELECT google_sub FROM platform_admins WHERE id = $1', [admin.id])
+          if (current.rows[0]?.google_sub !== googleIdentity.subject) {
+            response.status(401).json({ message: 'This platform administrator is linked to a different Google account.' })
+            return
+          }
+        }
+      }
+    } else {
+      const passwordMatches = await bcrypt.compare(parsed.data.password!, admin.password_hash)
+      if (!passwordMatches) {
+        response.status(401).json({ message: 'Invalid platform administrator credentials.' })
+        return
+      }
+    }
+
 
     const token = randomBytes(32).toString('base64url')
     const tokenHash = createHash('sha256').update(token).digest('hex')

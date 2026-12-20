@@ -3,6 +3,7 @@ import HomePage from './pages/public/HomePage'
 import LoginPage from './pages/public/LoginPage'
 import ForgotPasswordPage from './pages/public/ForgotPasswordPage'
 import AccountRegistrationPage from './pages/public/AccountRegistrationPage'
+import SchoolAdminDashboard from './pages/school-admin/SchoolAdminDashboard'
 
 const App = () => {
   return (
@@ -12,6 +13,7 @@ const App = () => {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/register" element={<AccountRegistrationPage />} />
       <Route path="/register/student" element={<Navigate to="/register" replace />} />
+      <Route path="/school-admin" element={<SchoolAdminDashboard />} />
     </Routes>
   )
 }

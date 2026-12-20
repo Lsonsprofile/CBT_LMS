@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
@@ -16,8 +17,23 @@ const AccountRegistrationPage = () => {
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [googleCredential, setGoogleCredential] = useState('')
+  const [googleEmail, setGoogleEmail] = useState('')
 
-  const hasAtMostTwoWords = (value: string) => value.trim() === '' || value.trim().split(/\s+/).length <= 2
+  const hasGoogleAccount = Boolean(googleCredential && googleEmail)
+
+  // Display only: the backend independently verifies the signed Google credential.
+  const getGoogleEmailForDisplay = (credential: string) => {
+    try {
+      const payload = credential.split('.')[1]
+      if (!payload) return ''
+      const base64 = payload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - payload.length % 4) % 4)
+      const decoded = JSON.parse(atob(base64)) as { email?: unknown }
+      return typeof decoded.email === 'string' ? decoded.email.toLowerCase() : ''
+    } catch {
+      return ''
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -66,7 +82,11 @@ const AccountRegistrationPage = () => {
       setNotice('Select your school before continuing.')
       return
     }
-    if (password.length < 10 || password.length > 128 || password !== confirmPassword) {
+    if (accountType !== 'student' && !googleCredential) {
+      setNotice('Continue with Google before submitting this staff application.')
+      return
+    }
+    if (accountType === 'student' && (password.length < 10 || password.length > 128 || password !== confirmPassword)) {
       setNotice('Use a password of 10–128 characters and make sure both password fields match.')
       return
     }
@@ -74,26 +94,24 @@ const AccountRegistrationPage = () => {
     const firstName = String(data.get('firstName') ?? '').trim()
     const middleName = String(data.get('middleName') ?? '').trim()
     const lastName = String(data.get('lastName') ?? '').trim()
-    if (![firstName, middleName, lastName].every(hasAtMostTwoWords)) {
-      setNotice('Enter no more than two words in each name field.')
+    if ([firstName, middleName, lastName].some((name) => /[\s-]/.test(name))) {
+      setNotice('Enter one word only in each name field. Do not include spaces.')
       return
     }
-
     const payload: Record<string, string | boolean> = {
       ...(accountType !== 'school_admin' ? { schoolId } : {}),
       firstName,
       middleName,
       lastName,
-      password,
-      confirmPassword,
+      ...(accountType === 'student' ? { password, confirmPassword } : {}),
       agreeTerms: true,
+      ...(accountType !== 'student' ? { googleCredential } : {}),
     }
     let endpoint = '/api/students'
 
     if (accountType === 'school_admin') {
       endpoint = '/api/schools'
       payload.schoolName = String(data.get('schoolName') ?? '').trim()
-      payload.email = String(data.get('email') ?? '').trim()
       payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
     } else if (accountType === 'student') {
       const username = String(data.get('username') ?? '').trim()
@@ -106,7 +124,6 @@ const AccountRegistrationPage = () => {
       payload.confirmUsername = confirmUsername
     } else {
       endpoint = '/api/teachers'
-      payload.email = String(data.get('email') ?? '').trim()
       payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
     }
 
@@ -118,14 +135,18 @@ const AccountRegistrationPage = () => {
         body: JSON.stringify(payload),
       })
       const result: unknown = await response.json()
-      const message = typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
-        ? result.message
-        : response.ok ? 'Account created successfully.' : 'Registration could not be completed.'
+      const message = response.status >= 500
+        ? 'We couldn’t submit your application. Please try again. If the problem continues, contact your school administrator.'
+        : typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
+          ? result.message
+          : response.ok ? 'Account created successfully.' : 'Registration could not be completed.'
       setNotice(message)
       if (response.ok) {
         form.reset()
         setPassword('')
         setConfirmPassword('')
+        setGoogleCredential('')
+        setGoogleEmail('')
       }
     } catch {
       setNotice('The registration service is unavailable. Please try again later.')
@@ -147,32 +168,32 @@ const AccountRegistrationPage = () => {
         </Link>
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">CBT examination portal</p>
-          <h1 id="register-brand-heading">Get started with your school's examination portal.</h1>
-          <p>Create a student account, apply to teach at your school, or register your school for Kids Tech Global approval.</p>
+          <h1 id="register-brand-heading">One platform for learning, teaching and assessment.</h1>
+          <p>Create a student account, apply to join your school’s teaching team, or register your school with Kids Tech Global.</p>
         </div>
-        <p className="student-auth__footnote">Students use a school username. Teachers and school administrators submit applications for approval.</p>
+        <p className="student-auth__footnote">Students sign in with school credentials. Staff accounts are verified with Google and activated after approval.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="register-heading">
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
-            <h2 id="register-heading">Create account</h2>
-            <p>Choose the type of account you need.</p>
+            <h2 id="register-heading">Create your account</h2>
+            <p>Choose the account type that best describes you.</p>
           </header>
 
           <form className="student-register-form" onSubmit={handleSubmit}>
             <fieldset className="account-type-choice">
               <legend>Account type</legend>
               <label>
-                <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setNotice('') }} />
+                <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
                 <span>Student</span>
               </label>
               <label>
-                <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setNotice('') }} />
+                <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
                 <span>Teacher</span>
               </label>
               <label>
-                <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setNotice('') }} />
+                <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
                 <span>School administrator</span>
               </label>
             </fieldset>
@@ -181,7 +202,7 @@ const AccountRegistrationPage = () => {
               <div className="student-field">
                 <label htmlFor="register-school-name">School name</label>
                 <input id="register-school-name" name="schoolName" type="text" minLength={2} maxLength={160} placeholder="Enter your school's official name" required />
-                <small>Your school and administrator account will be reviewed by Kids Tech Global.</small>
+                <small>Your school registration will be reviewed by the Kids Tech Global team.</small>
               </div>
             ) : (
               <div className="student-field">
@@ -190,24 +211,21 @@ const AccountRegistrationPage = () => {
                   <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
                   {availableSchools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
                 </select>
-                <small role="status">{schoolsError || 'Choose the school where your account belongs.'}</small>
+                <small role="status">{schoolsError || 'Select the school you attend or work with.'}</small>
               </div>
             )}
 
             <div className="student-field">
               <label htmlFor="register-first-name">First name</label>
-              <input id="register-first-name" name="firstName" type="text" autoComplete="given-name" minLength={1} maxLength={80} placeholder="Enter your first name" required />
-              <small>Enter up to two words.</small>
+              <input id="register-first-name" name="firstName" type="text" autoComplete="given-name" minLength={1} maxLength={80} pattern={"[^\\s-]+"} title="Enter one word only." placeholder="Enter your first name" required />
             </div>
             <div className="student-field">
               <label htmlFor="register-middle-name">Middle name <span>(optional)</span></label>
-              <input id="register-middle-name" name="middleName" type="text" autoComplete="additional-name" maxLength={80} placeholder="Enter your middle name" />
-              <small>Optional; enter up to two words.</small>
+              <input id="register-middle-name" name="middleName" type="text" autoComplete="additional-name" maxLength={80} pattern={"[^\\s-]+"} title="Enter one word only." placeholder="Enter your middle name" />
             </div>
             <div className="student-field">
               <label htmlFor="register-last-name">Last name</label>
-              <input id="register-last-name" name="lastName" type="text" autoComplete="family-name" minLength={1} maxLength={80} placeholder="Enter your last name" required />
-              <small>Enter up to two words.</small>
+              <input id="register-last-name" name="lastName" type="text" autoComplete="family-name" minLength={1} maxLength={80} pattern={"[^\\s-]+"} title="Enter one word only." placeholder="Enter your last name" required />
             </div>
 
             {accountType === 'student' ? (
@@ -215,7 +233,7 @@ const AccountRegistrationPage = () => {
                 <div className="student-field">
                   <label htmlFor="register-username">Username</label>
                   <input id="register-username" name="username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
-                  <small>Use 3–64 letters, numbers, dots, underscores or hyphens. No email or invitation code is needed.</small>
+                  <small>Use 3–64 letters, numbers, dots, underscores or hyphens. You do not need an email address or invitation code.</small>
                 </div>
                 <div className="student-field">
                   <label htmlFor="register-confirm-username">Confirm username</label>
@@ -225,50 +243,92 @@ const AccountRegistrationPage = () => {
             ) : (
               <>
                 <div className="student-field">
-                  <label htmlFor="register-email">Email address</label>
-                  <input id="register-email" name="email" type="email" autoComplete="email" maxLength={254} placeholder="name@example.com" required />
-                </div>
-                <div className="student-field">
                   <label htmlFor="register-phone">Phone number</label>
                   <input id="register-phone" name="phoneNumber" type="tel" autoComplete="tel" minLength={7} maxLength={32} placeholder="e.g. +234 800 000 0000" required />
                 </div>
               </>
             )}
 
-            <div className="student-field">
-              <label htmlFor="register-password">Password</label>
-              <div className="student-password-wrap">
-                <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Create a password" required />
-                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
-              </div>
-              <small>Use at least 10 characters. Avoid common or reused passwords.</small>
-            </div>
+            {accountType !== 'student' && (
+              <section className="google-verification" aria-labelledby="google-verification-heading">
+                <div className="google-verification__heading">
+                  <span className="google-verification__step">Step 2</span>
+                  <div>
+                    <h3 id="google-verification-heading">Choose your Google account</h3>
+                    <p>Connect the Google account you want associated with your staff profile.</p>
+                  </div>
+                </div>
 
-            <div className="student-field">
-              <label htmlFor="register-confirm-password">Confirm password</label>
-              <input id="register-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter your password again" required />
-            </div>
+                <ol className="google-verification__steps" aria-label="Registration steps">
+                  <li className="is-complete"><span>1</span><span>Your details</span></li>
+                  <li className={hasGoogleAccount ? 'is-complete' : 'is-current'}><span>2</span><span>Google account</span></li>
+                  <li className={hasGoogleAccount ? 'is-ready' : ''}><span>3</span><span>Submit application</span></li>
+                </ol>
+
+                <div className="google-verification__action">
+                  <GoogleSignInButton onCredential={(credential) => {
+                    const selectedEmail = getGoogleEmailForDisplay(credential)
+                    setGoogleCredential(credential)
+                    setGoogleEmail(selectedEmail)
+                    setNotice('')
+                  }} />
+                  {googleEmail ? (
+                    <div className="google-verification__result is-matched" role="status" aria-live="polite">
+                      <span className="google-verification__result-icon" aria-hidden="true">✓</span>
+                      <span>
+                        <strong>{googleEmail}</strong>
+                        {'This Google account will be used for your application.'}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="google-verification__waiting" role="status">Choose an existing Google account, or create one to continue.</p>
+                  )}
+                </div>
+
+                <p className="google-verification__help">
+                  New to Google? Select <strong>Sign in with Google</strong> and choose <strong>Create account</strong> in the Google sign-in window. Your Google password is entered securely on Google, not on Kids Tech Global.
+                </p>
+              </section>
+            )}
+
+            {accountType === 'student' && (
+              <>
+                <div className="student-field">
+                  <label htmlFor="register-password">Password</label>
+                  <div className="student-password-wrap">
+                    <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Create a password" required />
+                    <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
+                  </div>
+                  <small>Use at least 10 characters. Avoid common or reused passwords.</small>
+                </div>
+
+                <div className="student-field">
+                  <label htmlFor="register-confirm-password">Confirm password</label>
+                  <input id="register-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter your password again" required />
+                </div>
+              </>
+            )}
 
             <label className="student-terms">
               <input type="checkbox" name="agreeTerms" required />
-              <span>I agree to the applicable school account terms and acceptable use policy.</span>
+              <span>I agree to the account terms and acceptable use policy.</span>
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || !password || password !== confirmPassword || password.length < 10}>
+            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && !googleCredential) || (accountType === 'student' && (!password || password !== confirmPassword || password.length < 10))}>
               {submitting ? 'Submitting…' : accountType === 'student' ? 'Create account' : 'Submit application'}
             </button>
           </form>
 
           <aside className="student-info-note">
             {accountType === 'student'
-              ? 'Student registration requires a school, your first and last names, a username and password. Middle name is optional. No invitation code or teacher approval is required.'
+              ? 'Student accounts are linked to a school and use a username and password. A middle name is optional; no invitation code or teacher approval is required.'
               : accountType === 'teacher'
-                ? 'Teacher applications require your school, name, email address, phone number and password. Your school administrator must approve your application before you can sign in.'
-                : 'School administrator applications require your school name, name, email address, phone number and password. Kids Tech Global must approve your application before you can sign in.'}
+                ? 'To apply as a teacher, provide your school, contact details and Google account. Your school administrator will review your application. Once approved, use Google to sign in—there is no separate Kids Tech password.'
+                : 'Register your school with its official name, your contact details and Google account. The Kids Tech Global team will review your application. Once approved, use Google to sign in—there is no separate Kids Tech password.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
-          <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
+          <p className="student-back-home"><Link to="/">Back to home page</Link></p>
         </div>
       </section>
     </main>

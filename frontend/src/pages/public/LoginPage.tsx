@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string }
@@ -13,6 +14,7 @@ const LoginPage = () => {
   const [schoolError, setSchoolError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
+  const [googleNotice, setGoogleNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -56,10 +58,10 @@ const LoginPage = () => {
     const schoolId = String(data.get('schoolId') ?? '')
 
     if (!identity || !password) {
-      setNotice('Enter your sign-in details.')
+      setNotice(role === 'student' ? 'Enter your username and password.' : 'Enter your email address and password.')
       return
     }
-    if (role !== 'platform_admin' && !schoolId) {
+    if (role === 'student' && !schoolId) {
       setNotice('Select your school.')
       return
     }
@@ -70,7 +72,9 @@ const LoginPage = () => {
       const endpoint = platformLogin ? '/api/platform/auth/login' : '/api/auth/login'
       const payload = platformLogin
         ? { email: identity, password }
-        : { schoolId, role, identity, password }
+        : role === 'student'
+          ? { schoolId, role, identity, password }
+          : { role, identity, password }
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -93,9 +97,41 @@ const LoginPage = () => {
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
-      setNotice('Sign-in successful. Your session is active in this browser tab.')
+      setNotice('Signed in successfully.')
     } catch {
       setNotice('The sign-in service is unavailable. Please try again later.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleGoogleLogin = async (credential: string) => {
+    setGoogleNotice('')
+    setSubmitting(true)
+    try {
+      const platformLogin = role === 'platform_admin'
+      const response = await fetch(platformLogin ? '/api/platform/auth/login' : '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(platformLogin ? { googleCredential: credential } : { role, googleCredential: credential }),
+      })
+      const result: unknown = await response.json()
+      const resultObject = typeof result === 'object' && result !== null ? result : {}
+      const message = 'message' in resultObject && typeof resultObject.message === 'string'
+        ? resultObject.message
+        : 'Google sign-in could not be completed.'
+      if (!response.ok || !('token' in resultObject) || typeof resultObject.token !== 'string') {
+        setGoogleNotice(message)
+        return
+      }
+      const storageKey = platformLogin ? 'kidstech.platform.session' : 'kidstech.school.session'
+      sessionStorage.setItem(storageKey, resultObject.token)
+      if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
+        sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
+      }
+      setGoogleNotice('Signed in successfully.')
+    } catch {
+      setGoogleNotice('Google sign-in is unavailable. Please try again later.')
     } finally {
       setSubmitting(false)
     }
@@ -117,48 +153,49 @@ const LoginPage = () => {
         </Link>
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">Kids Tech Global CBT portal</p>
-          <h1 id="login-brand-heading">Your examinations and results, all in one place.</h1>
-          <p>Log in to take your assigned CBT examinations, review your results and examination history, or manage assessments and school records.</p>
+          <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
+          <p>Sign in to access your courses, take assigned CBT examinations, view results, or manage teaching and school activities.</p>
         </div>
-        <p className="student-auth__footnote">Choose your account type. Student accounts use a school username; staff accounts use their registered email.</p>
+        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers and school administrators sign in with Google.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
-            <h2 id="login-heading">Log in to your account</h2>
-            <p>Enter the credentials associated with your account.</p>
+            <h2 id="login-heading">Welcome back</h2>
+            <p>{role === 'student' ? 'Use your school username and password to continue.' : role === 'platform_admin' ? 'Use your platform administrator credentials or continue with Google.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
           </header>
 
-          <form className="student-register-form" onSubmit={handleSubmit}>
-            <fieldset className="account-type-choice">
-              <legend>Account type</legend>
-              <label>
-                <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setNotice('') }} />
-                <span>Student</span>
-              </label>
-              <label>
-                <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setNotice('') }} />
-                <span>Teacher</span>
-              </label>
-              <label>
-                <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice('') }} />
-                <span>School admin</span>
-              </label>
-              <label>
-                <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice('') }} />
-                <span>Platform admin</span>
-              </label>
-            </fieldset>
+          <fieldset className="account-type-choice">
+            <legend>Sign in as</legend>
+            <label>
+              <input type="radio" name="role" value="student" checked={role === 'student'} onChange={() => { setRole('student'); setNotice('') }} />
+              <span>Student</span>
+            </label>
+            <label>
+              <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setNotice(''); setGoogleNotice('') }} />
+              <span>Teacher</span>
+            </label>
+            <label>
+              <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice(''); setGoogleNotice('') }} />
+              <span>School admin</span>
+            </label>
+            <label>
+              <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice(''); setGoogleNotice('') }} />
+              <span>Platform admin</span>
+            </label>
+          </fieldset>
 
-            {role !== 'platform_admin' && (
+          {(role === 'student' || role === 'platform_admin') && (
+          <form className="student-register-form" onSubmit={handleSubmit}>
+            {role === 'student' && (
               <div className="student-field">
                 <label htmlFor="login-school">School</label>
                 <select id="login-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || schools.length === 0}>
                   <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
                   {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
                 </select>
-                <small role="status">{schoolError || 'Select the school associated with your account.'}</small>
+                <small role="status">{schoolError || 'Choose the school linked to your student account.'}</small>
               </div>
             )}
 
@@ -177,17 +214,44 @@ const LoginPage = () => {
               </div>
             </div>
 
-            {role !== 'platform_admin' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
+            {role === 'student' && <p className="student-signin"><Link to="/forgot-password">Forgot password?</Link></p>}
 
-            {notice && <p className="student-form-notice" role="status">{notice}</p>}
+            {notice && (
+              <p
+                className={`student-form-notice ${notice === 'Signed in successfully.' ? 'student-form-notice--success' : ''}`}
+                role="status"
+                aria-live="polite"
+              >
+                {notice}
+              </p>
+            )}
 
-            <button className="student-submit" type="submit" disabled={submitting || (role !== 'platform_admin' && (schoolsLoading || schools.length === 0))}>
+            <button className="student-submit" type="submit" disabled={submitting || (role === 'student' && (schoolsLoading || schools.length === 0))}>
               {submitting ? 'Logging in…' : 'Log in'}
             </button>
           </form>
+          )}
 
-          <p className="student-signin">New student, teacher or school administrator? <Link to="/register">Create an account</Link></p>
-          <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
+          {role !== 'student' && (
+            <section className="google-signin-section" aria-label="Staff Google sign-in">
+              {role === 'platform_admin' && <div className="google-signin-divider"><span>Or</span></div>}
+              <p className="google-signin-section__label">Log in with your signed-in Google account</p>
+              <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
+              {googleNotice && (
+                <p
+                  className={`student-form-notice ${googleNotice === 'Signed in successfully.' ? 'student-form-notice--success' : ''}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {googleNotice}
+                </p>
+              )}
+              <small>Use the Google account associated with your approved staff profile.</small>
+            </section>
+          )}
+
+          <p className="student-signin">New to Kids Tech Global? <Link to="/register">Create an account</Link></p>
+          <p className="student-back-home"><Link to="/">Back to home page</Link></p>
         </div>
       </section>
     </main>
