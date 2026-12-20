@@ -163,9 +163,9 @@ const LoginPage = () => {
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">Kids Tech Global CBT portal</p>
           <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
-          <p>Sign in to access your courses, take assigned CBT examinations, view results, or manage teaching and school activities.</p>
+          <p>Sign in to access student learning, manage a school, or access Kids Tech website administration and staff tools.</p>
         </div>
-        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers and school administrators sign in with Google.</p>
+        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. School Admin and Teacher Login use Google. Kids Tech Login is for website administrators.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
@@ -183,15 +183,15 @@ const LoginPage = () => {
             </label>
             <label>
               <input type="radio" name="role" value="teacher" checked={role === 'teacher'} onChange={() => { setRole('teacher'); setNotice(''); setGoogleNotice('') }} />
-              <span>Teacher</span>
+              <span>Teacher Login</span>
             </label>
             <label>
               <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice(''); setGoogleNotice('') }} />
-              <span>School admin</span>
+              <span>School Admin</span>
             </label>
             <label>
               <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice(''); setGoogleNotice('') }} />
-              <span>Platform admin</span>
+              <span>Kids Tech Login</span>
             </label>
           </fieldset>
 
