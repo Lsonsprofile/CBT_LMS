@@ -484,7 +484,7 @@ const PlatformAdminDashboard = () => {
                       ) : schools.map((school) => (
                         <tr key={school.id}>
                           <td><strong className="platform-admin__school-name">{school.name}</strong></td>
-                          <td><span className={`platform-admin__status platform-admin__status--${school.status}`}>{school.approvalStatus.replace('_', ' ')}</span></td>
+                          <td><span className={`platform-admin__status platform-admin__status--${school.status}`}>{school.status}</span></td>
                           <td><span className={`platform-admin__registration ${school.registrationEnabled ? 'is-enabled' : 'is-disabled'}`}>{school.registrationEnabled ? 'Enabled' : 'Disabled'}</span></td>
                           <td>{new Date(school.createdAt).toLocaleDateString()}</td>
                           <td>{school.status === 'active' ? <button type="button" onClick={() => void changeSchoolStatus(school.id, 'suspended')}>Suspend</button> : school.status === 'suspended' ? <button type="button" onClick={() => void changeSchoolStatus(school.id, 'active')}>Activate</button> : <button type="button" onClick={() => void changeSchoolStatus(school.id, 'suspended')}>Restore</button>}</td>
