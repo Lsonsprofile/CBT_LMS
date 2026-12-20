@@ -1844,3 +1844,106 @@
   }
 }
 
+/* Accessibility pass: strengthen text contrast across every authentication form. */
+.student-auth__form-header h2 {
+  color: #102a22;
+}
+
+.student-auth__form-header > p:last-child,
+.student-auth .student-field small,
+.student-auth .student-signin,
+.student-auth .student-back-home,
+.student-auth .google-verification__heading p,
+.student-auth .google-verification__waiting,
+.student-auth .google-verification__help,
+.student-auth .google-signin-section small,
+.student-auth .google-verification__steps li {
+  color: #52645b;
+}
+
+.student-auth .student-field label,
+.student-auth .account-type-choice legend,
+.student-auth .google-signin-section__label,
+.student-auth .google-verification__heading h3 {
+  color: #263d33;
+}
+
+.student-auth .student-field input,
+.student-auth .student-field select {
+  color: #172b22;
+}
+
+.student-auth .student-field input::placeholder {
+  color: #687b70;
+  opacity: 1;
+}
+
+.student-auth .account-type-choice label {
+  color: #3f5549;
+}
+
+.student-auth .account-type-choice label:has(input:checked) {
+  color: #075b40;
+}
+
+.student-auth .student-terms {
+  color: #43574b;
+}
+
+.student-auth .student-info-note {
+  color: #315b43;
+}
+
+.student-auth .student-signin a,
+.student-auth .student-back-home a,
+.student-auth .student-password-wrap button {
+  color: #066344;
+}
+
+.student-auth .google-verification__steps li.is-current {
+  color: #174ea6;
+}
+
+.student-auth .google-verification__steps li.is-complete,
+.student-auth .google-verification__steps li.is-ready {
+  color: #075b40;
+}
+
+.student-auth .google-verification__help strong,
+.student-auth .google-signin-section__help strong {
+  color: #263d33;
+}
+
+.student-auth .student-form-notice {
+  color: #842323;
+}
+
+.student-auth .student-form-notice--success {
+  color: #14532d;
+}
+
+.student-auth .google-signin__configuration {
+  color: #854d0e;
+}
+
+.student-auth .google-signin__error {
+  color: #991b1b;
+}
+
+.student-auth .student-submit:disabled {
+  color: #ffffff;
+  opacity: 0.72;
+}
+
+@media (prefers-contrast: more) {
+  .student-auth__form-container {
+    border-color: #9aaba1;
+  }
+
+  .student-auth .student-field input,
+  .student-auth .student-field select,
+  .student-auth .account-type-choice label {
+    border-color: #7d9185;
+  }
+}
+
