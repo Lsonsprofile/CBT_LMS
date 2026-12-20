@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import './PlatformAdminDashboard.css'
 
 type AdminProfile = { id: string; email: string }
+type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
 type SchoolStatus = 'suspended' | 'active' | 'deactivated'
 type School = {
   id: string
@@ -50,6 +51,9 @@ const PlatformAdminDashboard = () => {
   const [activeSection, setActiveSection] = useState<Section>(() => location.pathname === '/platform-admin/schools' ? 'Schools' : 'Dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [statistics, setStatistics] = useState<PlatformStatistics | null>(null)
+  const [statisticsLoading, setStatisticsLoading] = useState(false)
+  const [statisticsError, setStatisticsError] = useState('')
   const [schools, setSchools] = useState<School[]>([])
   const [schoolsTotal, setSchoolsTotal] = useState(0)
   const [schoolsLoading, setSchoolsLoading] = useState(false)
@@ -152,6 +156,44 @@ const PlatformAdminDashboard = () => {
     void verifySession()
     return () => controller.abort()
   }, [])
+
+  useEffect(() => {
+    if (activeSection !== 'Dashboard') return
+    const controller = new AbortController()
+    const loadStatistics = async () => {
+      setStatisticsLoading(true)
+      setStatisticsError('')
+      const token = sessionStorage.getItem('kidstech.platform.session')
+      if (!token) { setRedirect(true); setStatisticsLoading(false); return }
+      try {
+        const response = await fetch('/api/platform/statistics', {
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (response.status === 401 || response.status === 403) {
+          sessionStorage.removeItem('kidstech.platform.session')
+          sessionStorage.removeItem('kidstech.platform.session.expiresAt')
+          setRedirect(true)
+          return
+        }
+        if (!response.ok) throw new Error('Platform statistics could not be loaded.')
+        const result: unknown = await response.json()
+        if (typeof result !== 'object' || result === null || !('statistics' in result) || typeof result.statistics !== 'object' || result.statistics === null) throw new Error('The platform statistics response is invalid.')
+        const values = result.statistics as Record<string, unknown>
+        const keys = ['total_schools', 'active_schools', 'total_students', 'total_teachers', 'pending_school_admin_applications']
+        if (keys.some((key) => typeof values[key] !== 'number' || !Number.isInteger(values[key]) || (values[key] as number) < 0)) throw new Error('The platform statistics contain invalid values.')
+        setStatistics(values as PlatformStatistics)
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === 'AbortError') return
+        setStatisticsError(cause instanceof Error ? cause.message : 'Unable to load platform statistics.')
+      } finally {
+        if (!controller.signal.aborted) setStatisticsLoading(false)
+      }
+    }
+    void loadStatistics()
+    return () => controller.abort()
+  }, [activeSection])
 
   useEffect(() => {
     if (activeSection !== 'Schools') return
@@ -482,12 +524,14 @@ const PlatformAdminDashboard = () => {
                 <time dateTime={new Date().toISOString().slice(0, 10)}>{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</time>
               </section>
 
-              <section className="platform-admin__metrics" aria-label="Platform totals">
+              <section className="platform-admin__metrics" aria-label="Platform totals" aria-live="polite">
                 {[
-                  { label: 'Total Schools', icon: '▦' },
-                  { label: 'Total Students', icon: '♙' },
-                  { label: 'Total Teachers', icon: '♧' },
-                ].map((metric) => <article className="platform-admin__metric" key={metric.label}><div><span>{metric.label}</span><span aria-hidden="true">{metric.icon}</span></div><strong>—</strong><small>Awaiting platform statistics API</small></article>)}
+                  { label: 'Total Schools', icon: '▦', value: statistics?.total_schools },
+                  { label: 'Active Schools', icon: '✓', value: statistics?.active_schools },
+                  { label: 'Total Students', icon: '♙', value: statistics?.total_students },
+                  { label: 'Total Teachers', icon: '♧', value: statistics?.total_teachers },
+                  { label: 'Pending School Admins', icon: '◷', value: statistics?.pending_school_admin_applications },
+                ].map((metric) => <article className="platform-admin__metric" key={metric.label}><div><span>{metric.label}</span><span aria-hidden="true">{metric.icon}</span></div><strong>{statisticsLoading ? '…' : metric.value?.toLocaleString() ?? '—'}</strong><small>{statisticsError || (statistics ? 'Live platform count' : 'Statistics unavailable')}</small></article>)}
               </section>
 
               <section className="platform-admin__quick-actions" aria-labelledby="quick-actions-title">
