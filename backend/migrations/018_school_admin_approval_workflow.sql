@@ -40,7 +40,7 @@ AS $$
   ORDER BY u.created_at ASC, u.id ASC;
 $$;
 
-ALTER FUNCTION list_pending_school_admin_applications() OWNER TO CURRENT_USER;
+ALTER FUNCTION list_pending_school_admin_applications() OWNER TO postgres;
 REVOKE ALL ON FUNCTION list_pending_school_admin_applications() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION list_pending_school_admin_applications() TO kidstech_platform;
 
@@ -132,7 +132,7 @@ END;
 $$;
 
 ALTER FUNCTION review_school_admin_application(UUID, UUID, BOOLEAN, VARCHAR(500))
-  OWNER TO CURRENT_USER;
+  OWNER TO postgres;
 REVOKE ALL ON FUNCTION review_school_admin_application(UUID, UUID, BOOLEAN, VARCHAR(500))
   FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION review_school_admin_application(UUID, UUID, BOOLEAN, VARCHAR(500))
@@ -168,6 +168,6 @@ AS $$
   LIMIT 2;
 $$;
 
-ALTER FUNCTION find_staff_login_account(VARCHAR(254), VARCHAR(32)) OWNER TO CURRENT_USER;
+ALTER FUNCTION find_staff_login_account(VARCHAR(254), VARCHAR(32)) OWNER TO postgres;
 REVOKE ALL ON FUNCTION find_staff_login_account(VARCHAR(254), VARCHAR(32)) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION find_staff_login_account(VARCHAR(254), VARCHAR(32)) TO kidstech_platform;
