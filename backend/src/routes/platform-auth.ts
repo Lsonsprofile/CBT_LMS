@@ -29,7 +29,7 @@ const loginSchema = z.object({
   username: z.string().trim().min(3).max(64).regex(/^[A-Za-z0-9._-]+$/).optional(),
   password: z.string().min(1).max(128).optional(),
   googleCredential: z.string().min(1).max(10_000).optional(),
-}).strict().refine((value) => Boolean(value.googleCredential || (value.username && value.password)), { message: 'Provide username and password or a Google credential.' })
+}).strict().refine((value) => Boolean(value.googleCredential) !== Boolean(value.username && value.password), { message: 'Provide either username and password or a Google credential.' })
 
 router.post('/login', loginLimiter, async (request, response, next) => {
   if (!platformPool) {
