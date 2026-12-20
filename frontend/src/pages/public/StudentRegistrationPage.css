@@ -1981,3 +1981,22 @@
     zoom: 0.9;
   }
 }
+
+
+/* School Admin two-step registration controls. */
+.student-auth .student-field-row .student-submit {
+  grid-column: auto;
+}
+
+.student-auth .student-submit--secondary {
+  color: #245344;
+  border: 1px solid #cfe0d7;
+  background: #f3f8f5;
+  box-shadow: none;
+}
+
+.student-auth .student-submit--secondary:hover:not(:disabled) {
+  color: #173f31;
+  background: #e7f1eb;
+  box-shadow: none;
+}
