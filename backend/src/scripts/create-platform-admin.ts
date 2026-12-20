@@ -11,8 +11,11 @@ const passwordFromEnvironment = process.env.PLATFORM_ADMIN_BOOTSTRAP_PASSWORD
 if (!platformPool) {
   throw new Error('PLATFORM_DATABASE_URL is required.')
 }
-if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-  throw new Error('Usage: npm run create-platform-admin -- <admin-email>')
+if (!username || !/^[a-z0-9._-]{3,64}$/.test(username)) {
+  throw new Error('Usage: npm run create-platform-admin -- <admin-username> [google-email]')
+}
+if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)) {
+  throw new Error('The optional Google email address is invalid.')
 }
 
 async function readHiddenPassword(): Promise<string> {
