@@ -27,7 +27,7 @@ router.get('/school', async (_request, response, next) => {
   try {
     const result = await pool.query(
       `SELECT id, name, registration_enabled AS "registrationEnabled",
-              approval_status AS "approvalStatus", created_at AS "createdAt"
+              status AS "approvalStatus", created_at AS "createdAt"
        FROM schools WHERE id = $1 LIMIT 1`,
       [user.schoolId],
     )
