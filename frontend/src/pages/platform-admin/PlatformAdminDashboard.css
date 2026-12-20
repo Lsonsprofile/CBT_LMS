@@ -44,14 +44,12 @@
   color: #fff;
   text-decoration: none;
 }
-.platform-admin__logo {
+.platform-admin__home-logo {
   display: block;
-  width: 100%;
-  max-width: 190px;
-  height: 54px;
+  width: 170px;
+  height: 56px;
   flex: 0 0 auto;
-  object-fit: contain;
-  object-position: left center;
+  overflow: visible;
 }
 
 .platform-admin__brand strong, .platform-admin__brand small { display: block; }
@@ -198,7 +196,7 @@
 
 .platform-admin__auth-state { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: var(--pa-canvas); }
 .platform-admin__auth-card { display: grid; width: min(100%, 390px); justify-items: center; gap: 12px; padding: 35px 28px; border: 1px solid var(--pa-border); border-radius: 13px; background: #fff; text-align: center; }
-.platform-admin__auth-card .platform-admin__logo { width: 190px; height: auto; max-height: 76px; object-position: center; }
+.platform-admin__auth-card .platform-admin__home-logo { width: 170px; height: 56px; margin: 0 auto; }
 .platform-admin__auth-card h1 { margin: 5px 0 0; color: #173b2d; font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-size: 19px; }
 .platform-admin__auth-card p { margin: 0; color: var(--pa-muted); font-size: 11px; line-height: 1.6; }
 .platform-admin__auth-card a { margin-top: 5px; color: var(--pa-action); font-size: 10px; font-weight: 700; text-decoration: none; }
