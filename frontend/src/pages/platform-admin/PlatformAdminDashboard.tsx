@@ -48,6 +48,7 @@ const PlatformAdminDashboard = () => {
   const [schoolSearch, setSchoolSearch] = useState('')
   const [schoolStatus, setSchoolStatus] = useState<'all' | SchoolStatus>('all')
   const [schoolsPage, setSchoolsPage] = useState(0)
+  const [schoolsReload, setSchoolsReload] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -168,7 +169,7 @@ const PlatformAdminDashboard = () => {
       window.clearTimeout(searchDelay)
       controller.abort()
     }
-  }, [activeSection, schoolSearch, schoolStatus, schoolsPage])
+  }, [activeSection, schoolSearch, schoolStatus, schoolsPage, schoolsReload])
 
   const signOut = async () => {
     if (signingOut) return
@@ -353,7 +354,7 @@ const PlatformAdminDashboard = () => {
                 {schoolsError && (
                   <div className="platform-admin__schools-message is-error" role="alert">
                     <p>{schoolsError}</p>
-                    <button type="button" onClick={() => setSchoolsPage((page) => page)}>Try again</button>
+                    <button type="button" onClick={() => setSchoolsReload((count) => count + 1)}>Try again</button>
                   </div>
                 )}
 
