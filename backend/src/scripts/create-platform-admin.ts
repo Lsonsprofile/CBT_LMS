@@ -4,7 +4,8 @@ import type { PoolClient } from 'pg'
 import { stdin, stdout } from 'node:process'
 import { platformPool } from '../config/database.js'
 
-const email = process.argv[2]?.trim().toLowerCase()
+const username = process.argv[2]?.trim().toLowerCase()
+const email = process.argv[3]?.trim().toLowerCase() || null
 const passwordFromEnvironment = process.env.PLATFORM_ADMIN_BOOTSTRAP_PASSWORD
 
 if (!platformPool) {
@@ -76,10 +77,16 @@ try {
   }
 
   const created = await client.query(
-    `INSERT INTO platform_admins (email, password_hash)
-     VALUES ($1, $2)
-     RETURNING id, email, status, created_at`,
-    [email, passwordHash],
+    `INSERT INTO platform_admins (username, email, password_hash)
+     VALUES ($1, $2, $3)
+     RETURNING id, username, email, status, created_at`,
+    [username, email, passwordHash],
+  )
+
+  await client.query(
+    `INSERT INTO admin_login_usernames (username, account_type, platform_admin_id)
+     VALUES ($1, 'platform_admin', $2)`,
+    [username, created.rows[0].id],
   )
 
   await client.query('COMMIT')
