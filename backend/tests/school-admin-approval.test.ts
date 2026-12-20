@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { generateKeyPairSync, randomUUID, sign as signJwt } from 'node:crypto'
 import { after, test } from 'node:test'
 import pg from 'pg'
 
@@ -146,13 +146,16 @@ test('approval requires an active school, while rejection remains available', {
 })
 
 
-test('School Admin registration options expose active schools only and invalid submissions create no school', {
+test('School Admin registration creates a pending account, never a school, and blocks pre-approval login', {
   skip: !connectionString,
 }, async () => {
   process.env.DATABASE_URL = connectionString!
+  process.env.PLATFORM_DATABASE_URL = connectionString!
+  process.env.GOOGLE_CLIENT_ID = 'kidstech-test-client'
   const activeFixture = await createFixture('active')
   const suspendedFixture = await createFixture('suspended')
   let server: import('node:http').Server | undefined
+  const originalFetch = globalThis.fetch
 
   try {
     const { default: app } = await import('../src/app.js')
@@ -169,23 +172,77 @@ test('School Admin registration options expose active schools only and invalid s
     assert.ok(schoolIds.includes(activeFixture.schoolId))
     assert.ok(!schoolIds.includes(suspendedFixture.schoolId))
 
-    const before = await pool!.query<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM schools
-       WHERE slug LIKE 'approval-test-%'`,
-    )
+    const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const publicJwk = publicKey.export({ format: 'jwk' })
+    const keyId = 'kidstech-test-signing-key'
+    globalThis.fetch = (async (input, init) => {
+      if (String(input) === 'https://www.googleapis.com/oauth2/v3/certs') {
+        return new Response(JSON.stringify({
+          keys: [{ ...publicJwk, kid: keyId, kty: 'RSA', alg: 'RS256', use: 'sig' }],
+        }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=300' },
+        })
+      }
+      return originalFetch(input, init)
+    }) as typeof fetch
+
+    const now = Math.floor(Date.now() / 1000)
+    const encodedHeader = Buffer.from(JSON.stringify({
+      alg: 'RS256',
+      kid: keyId,
+      typ: 'JWT',
+    })).toString('base64url')
+    const encodedPayload = Buffer.from(JSON.stringify({
+      iss: 'https://accounts.google.com',
+      aud: process.env.GOOGLE_CLIENT_ID,
+      exp: now + 300,
+      iat: now,
+      sub: randomUUID(),
+      email: `${activeFixture.emailPrefix}-new-admin@example.test`,
+      email_verified: true,
+    })).toString('base64url')
+    const unsignedCredential = `${encodedHeader}.${encodedPayload}`
+    const signature = signJwt('RSA-SHA256', Buffer.from(unsignedCredential), privateKey)
+      .toString('base64url')
+    const googleCredential = `${unsignedCredential}.${signature}`
+    const registeredEmail = `${activeFixture.emailPrefix}-new-admin@example.test`
+
+    const before = await pool!.query<{ total: number }>('SELECT COUNT(*)::int AS total FROM schools')
     const registrationResponse = await fetch(`${baseUrl}/api/school-admins`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ schoolId: activeFixture.schoolId }),
+      body: JSON.stringify({
+        schoolId: activeFixture.schoolId,
+        firstName: 'Ada',
+        middleName: '',
+        lastName: 'Lovelace',
+        phoneNumber: '+2348000000000',
+        googleCredential,
+        agreeTerms: true,
+      }),
     })
-    assert.equal(registrationResponse.status, 400)
+    assert.equal(registrationResponse.status, 201)
 
-    const afterCount = await pool!.query<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM schools
-       WHERE slug LIKE 'approval-test-%'`,
+    const registeredAccount = await pool!.query<{ role: string; status: string; school_id: string }>(
+      'SELECT role, status, school_id FROM users WHERE email = $1',
+      [registeredEmail],
     )
+    assert.equal(registeredAccount.rows[0]?.role, 'school_admin')
+    assert.equal(registeredAccount.rows[0]?.status, 'pending_approval')
+    assert.equal(registeredAccount.rows[0]?.school_id, activeFixture.schoolId)
+
+    const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'school_admin', googleCredential }),
+    })
+    assert.equal(loginResponse.status, 403)
+
+    const afterCount = await pool!.query<{ total: number }>('SELECT COUNT(*)::int AS total FROM schools')
     assert.equal(afterCount.rows[0].total, before.rows[0].total)
   } finally {
+    globalThis.fetch = originalFetch
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => error ? reject(error) : resolve())
