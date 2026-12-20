@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import './PlatformAdminDashboard.css'
 
 type AdminProfile = { id: string; email: string }
@@ -12,7 +12,9 @@ type School = {
   createdAt: string
   approvedAt: string | null
 }
-const SCHOOLS_PAGE_SIZE = 25
+const DEFAULT_SCHOOLS_PAGE_SIZE = 25
+const SCHOOL_PAGE_SIZES = [25, 50, 100] as const
+const SCHOOL_STATUSES: SchoolStatus[] = ['pending_approval', 'active', 'rejected']
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
   | 'Administrators' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
@@ -41,10 +43,42 @@ const PlatformAdminDashboard = () => {
   const [schoolsTotal, setSchoolsTotal] = useState(0)
   const [schoolsLoading, setSchoolsLoading] = useState(false)
   const [schoolsError, setSchoolsError] = useState('')
-  const [schoolSearch, setSchoolSearch] = useState('')
-  const [schoolStatus, setSchoolStatus] = useState<'all' | SchoolStatus>('all')
-  const [schoolsPage, setSchoolsPage] = useState(0)
+  const [searchParams, setSearchParams] = useSearchParams()
   const [schoolsReload, setSchoolsReload] = useState(0)
+  const schoolSearch = searchParams.get('q') ?? ''
+  const requestedStatus = searchParams.get('status')
+  const schoolStatus: 'all' | SchoolStatus = SCHOOL_STATUSES.includes(requestedStatus as SchoolStatus)
+    ? requestedStatus as SchoolStatus
+    : 'all'
+  const requestedPage = Number(searchParams.get('page') ?? '1')
+  const schoolsPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
+  const requestedLimit = Number(searchParams.get('limit') ?? DEFAULT_SCHOOLS_PAGE_SIZE)
+  const schoolsPageSize = SCHOOL_PAGE_SIZES.includes(requestedLimit as typeof SCHOOL_PAGE_SIZES[number])
+    ? requestedLimit
+    : DEFAULT_SCHOOLS_PAGE_SIZE
+
+  const updateSchoolQuery = (updates: { q?: string; status?: 'all' | SchoolStatus; page?: number; limit?: number }) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (updates.q !== undefined) {
+        if (updates.q.trim()) next.set('q', updates.q.trim())
+        else next.delete('q')
+      }
+      if (updates.status !== undefined) {
+        if (updates.status === 'all') next.delete('status')
+        else next.set('status', updates.status)
+      }
+      if (updates.page !== undefined) {
+        if (updates.page <= 1) next.delete('page')
+        else next.set('page', String(updates.page))
+      }
+      if (updates.limit !== undefined) {
+        if (updates.limit === DEFAULT_SCHOOLS_PAGE_SIZE) next.delete('limit')
+        else next.set('limit', String(updates.limit))
+      }
+      return next
+    }, { replace: true })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -116,8 +150,8 @@ const PlatformAdminDashboard = () => {
       }
 
       const params = new URLSearchParams({
-        limit: String(SCHOOLS_PAGE_SIZE),
-        offset: String(schoolsPage * SCHOOLS_PAGE_SIZE),
+        limit: String(schoolsPageSize),
+        offset: String((schoolsPage - 1) * schoolsPageSize),
       })
       if (schoolStatus !== 'all') params.set('status', schoolStatus)
       if (schoolSearch.trim()) params.set('q', schoolSearch.trim())
@@ -165,7 +199,7 @@ const PlatformAdminDashboard = () => {
       window.clearTimeout(searchDelay)
       controller.abort()
     }
-  }, [activeSection, schoolSearch, schoolStatus, schoolsPage, schoolsReload])
+  }, [activeSection, schoolSearch, schoolStatus, schoolsPage, schoolsPageSize, schoolsReload])
 
   const signOut = async () => {
     if (signingOut) return
@@ -329,7 +363,7 @@ const PlatformAdminDashboard = () => {
                     <input
                       type="search"
                       value={schoolSearch}
-                      onChange={(event) => { setSchoolSearch(event.target.value); setSchoolsPage(0) }}
+                      onChange={(event) => updateSchoolQuery({ q: event.target.value, page: 1 })}
                       placeholder="Enter a school name"
                     />
                   </label>
@@ -337,12 +371,21 @@ const PlatformAdminDashboard = () => {
                     <span>Approval status</span>
                     <select
                       value={schoolStatus}
-                      onChange={(event) => { setSchoolStatus(event.target.value as 'all' | SchoolStatus); setSchoolsPage(0) }}
+                      onChange={(event) => updateSchoolQuery({ status: event.target.value as 'all' | SchoolStatus, page: 1 })}
                     >
                       <option value="all">All schools</option>
                       <option value="pending_approval">Pending approval</option>
                       <option value="active">Active</option>
                       <option value="rejected">Rejected</option>
+                    </select>
+                  </label>
+                  <label className="platform-admin__school-filter">
+                    <span>Rows per page</span>
+                    <select
+                      value={schoolsPageSize}
+                      onChange={(event) => updateSchoolQuery({ limit: Number(event.target.value), page: 1 })}
+                    >
+                      {SCHOOL_PAGE_SIZES.map((size) => <option key={size} value={size}>{size} per page</option>)}
                     </select>
                   </label>
                 </div>
@@ -397,12 +440,12 @@ const PlatformAdminDashboard = () => {
 
                 <div className="platform-admin__schools-pagination">
                   <span>
-                    {schoolsTotal === 0 ? 'No results' : `Showing ${schoolsPage * SCHOOLS_PAGE_SIZE + 1}–${Math.min((schoolsPage + 1) * SCHOOLS_PAGE_SIZE, schoolsTotal)} of ${schoolsTotal}`}
+                    {schoolsTotal === 0 ? 'No results' : `Showing ${(schoolsPage - 1) * schoolsPageSize + 1}–${Math.min(schoolsPage * schoolsPageSize, schoolsTotal)} of ${schoolsTotal}`}
                   </span>
                   <div>
-                    <button type="button" onClick={() => setSchoolsPage((page) => Math.max(0, page - 1))} disabled={schoolsPage === 0 || schoolsLoading}>Previous</button>
-                    <span>Page {schoolsPage + 1} of {Math.max(1, Math.ceil(schoolsTotal / SCHOOLS_PAGE_SIZE))}</span>
-                    <button type="button" onClick={() => setSchoolsPage((page) => page + 1)} disabled={(schoolsPage + 1) * SCHOOLS_PAGE_SIZE >= schoolsTotal || schoolsLoading}>Next</button>
+                    <button type="button" onClick={() => updateSchoolQuery({ page: schoolsPage - 1 })} disabled={schoolsPage <= 1 || schoolsLoading}>Previous</button>
+                    <span>Page {schoolsPage} of {Math.max(1, Math.ceil(schoolsTotal / schoolsPageSize))}</span>
+                    <button type="button" onClick={() => updateSchoolQuery({ page: schoolsPage + 1 })} disabled={schoolsPage * schoolsPageSize >= schoolsTotal || schoolsLoading}>Next</button>
                   </div>
                 </div>
               </section>
