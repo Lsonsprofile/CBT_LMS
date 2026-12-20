@@ -410,3 +410,114 @@
   .platform-admin__schools-pagination > div { width: 100%; justify-content: space-between; }
 }
 
+
+/* School Admin application review */
+.platform-admin__applications-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+.platform-admin__applications-toolbar h2 {
+  margin: 0;
+  color: #244735;
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+}
+.platform-admin__applications-toolbar p {
+  margin: 5px 0 0;
+  color: var(--pa-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.platform-admin__applications-toolbar > button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #dfe7e1;
+  border-radius: 7px;
+  color: #315744;
+  background: #fff;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+}
+.platform-admin__applications-toolbar > button:disabled,
+.platform-admin__application-actions button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+.platform-admin__applications-notice {
+  margin: 0 0 13px;
+  padding: 10px 12px;
+  border: 1px solid #cfe8d6;
+  border-radius: 7px;
+  color: #216443;
+  background: #f0f8f1;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.platform-admin__applications-table {
+  margin-top: 0;
+}
+.platform-admin__applications-table th,
+.platform-admin__applications-table td {
+  padding: 13px 10px;
+  font-size: 10px;
+  text-align: left;
+  vertical-align: middle;
+}
+.platform-admin__applications-table td {
+  color: #64746a;
+}
+.platform-admin__applications-table td a {
+  color: #315744;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.platform-admin__application-name {
+  color: #294a38;
+  font-size: 10px;
+}
+.platform-admin__application-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.platform-admin__application-actions button {
+  min-height: 29px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+}
+.platform-admin__application-actions .is-approve {
+  border-color: #cfe8d6;
+  color: #216443;
+  background: #edf7ef;
+}
+.platform-admin__application-actions .is-reject {
+  border-color: #f0d6d6;
+  color: #9a4141;
+  background: #fff5f5;
+}
+.platform-admin__application-actions button:focus-visible,
+.platform-admin__applications-toolbar > button:focus-visible {
+  outline: 2px solid var(--pa-action);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .platform-admin__applications-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .platform-admin__applications-table {
+    overflow-x: auto;
+  }
+  .platform-admin__applications-table table {
+    min-width: 850px;
+  }
+}
