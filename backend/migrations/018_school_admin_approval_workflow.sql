@@ -11,6 +11,14 @@ DROP FUNCTION IF EXISTS create_school_with_admin(
   VARCHAR(80), VARCHAR(254), VARCHAR(32), TEXT
 );
 
+-- Preserve the three-account ceiling for existing approved School Admins,
+-- including accounts approved before approved_at was introduced.
+UPDATE users
+SET approved_at = COALESCE(approved_at, created_at)
+WHERE role = 'school_admin'
+  AND status IN ('active', 'locked', 'deactivated')
+  AND approved_at IS NULL;
+
 -- Platform Admin review workflow for independently registered School Admin accounts.
 -- School lifecycle remains controlled separately by Kids Tech.
 
