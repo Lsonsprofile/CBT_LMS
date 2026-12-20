@@ -108,7 +108,7 @@ const PlatformAdminDashboard = () => {
     return (
       <main className="platform-admin__auth-state" aria-live="polite">
         <section className="platform-admin__auth-card" role={error ? 'alert' : undefined}>
-          <span className="platform-admin__brand-mark" aria-hidden="true">K</span>
+          <img className="platform-admin__logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
           <h1>{error ? 'Dashboard unavailable' : 'Verifying your access'}</h1>
           <p>{error || 'Securely checking your platform administrator session.'}</p>
           {error && <button type="button" onClick={() => window.location.reload()}>Try again</button>}
@@ -125,8 +125,7 @@ const PlatformAdminDashboard = () => {
     <div className="platform-admin">
       <aside className={`platform-admin__sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Platform administration">
         <a className="platform-admin__brand" href="/" aria-label="Kids Tech Global home">
-          <span className="platform-admin__brand-mark" aria-hidden="true">K</span>
-          <span><strong>Kids Tech</strong><small>GLOBAL</small></span>
+          <img className="platform-admin__logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
         </a>
         <div className="platform-admin__role"><span>PLATFORM CONSOLE</span><strong>Platform Administrator</strong></div>
         <nav className="platform-admin__nav" aria-label="Main menu">
