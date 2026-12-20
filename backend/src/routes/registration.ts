@@ -62,14 +62,16 @@ const schoolAdminRegistrationSchema = z.object({
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   authMethod: z.enum(['google', 'kids_tech']),
-  email: z.string().trim().email().max(254).optional(),
+  username: z.string().trim().min(3).max(64)
+    .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, numbers, dots, underscores or hyphens.')
+    .optional(),
   password: z.string().min(10).max(128).optional(),
   confirmPassword: z.string().min(10).max(128).optional(),
   googleCredential: z.string().min(1).max(10_000).optional(),
   agreeTerms: z.literal(true),
 }).strict().refine((data) => data.authMethod === 'google'
-  ? Boolean(data.googleCredential) && !data.password && !data.email
-  : Boolean(data.email && data.password && data.confirmPassword) && !data.googleCredential, {
+  ? Boolean(data.googleCredential) && !data.password && !data.username
+  : Boolean(data.username && data.password && data.confirmPassword) && !data.googleCredential, {
   message: 'Provide credentials for exactly one registration method.',
 }).refine((data) => data.authMethod !== 'kids_tech' || data.password === data.confirmPassword, {
   path: ['confirmPassword'],
@@ -215,7 +217,8 @@ router.post(
       }
 
       const { schoolId, firstName, middleName, lastName, phoneNumber, authMethod } = parsed.data
-      let email: string
+      let email: string | null = null
+      let username: string
       let googleSubject: string | null = null
       let passwordHash: string | null = null
 
@@ -223,13 +226,14 @@ router.post(
         try {
           const googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential!)
           email = googleIdentity.email.toLowerCase()
+          username = email
           googleSubject = googleIdentity.subject
         } catch {
           response.status(401).json({ message: 'Verify your Google account before submitting the School Admin application.' })
           return
         }
       } else {
-        email = parsed.data.email!.trim().toLowerCase()
+        username = parsed.data.username!.trim().toLowerCase()
         passwordHash = await bcrypt.hash(parsed.data.password!, Number(process.env.BCRYPT_ROUNDS ?? 12))
       }
 
@@ -246,13 +250,23 @@ router.post(
       try {
         await client.query('BEGIN')
         await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
-        await client.query(
+        const created = await client.query(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, email, phone_number,
              password_hash, role, status, password_changed_at, google_sub)
-           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, 'school_admin', 'pending_approval', NOW(), $8)`,
-          [schoolId, firstName, middleName, lastName, email, phoneNumber, passwordHash, googleSubject],
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'school_admin', 'pending_approval', NOW(), $9)
+           RETURNING id`,
+          [schoolId, firstName, middleName, lastName, username, email, phoneNumber, passwordHash, googleSubject],
         )
+
+        if (authMethod === 'kids_tech') {
+          await client.query(
+            `INSERT INTO admin_login_usernames (username, account_type, school_admin_user_id)
+             VALUES ($1, 'school_admin', $2)`,
+            [username, created.rows[0].id],
+          )
+        }
+
         await client.query('COMMIT')
         response.status(201).json({
           message: 'Your School Admin application has been submitted. You can sign in after Kids Tech approves your account.',
@@ -260,7 +274,11 @@ router.post(
       } catch (error) {
         await client.query('ROLLBACK')
         if (error instanceof Error && 'code' in error && error.code === '23505') {
-          response.status(409).json({ message: 'This email address already has a School Admin account on Kids Tech Global.' })
+          response.status(409).json({
+            message: authMethod === 'kids_tech'
+              ? 'That username is already in use across Kids Tech Global. Choose another username.'
+              : 'This Google account already has a School Admin application on Kids Tech Global.',
+          })
           return
         }
         throw error

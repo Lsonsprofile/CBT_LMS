@@ -55,7 +55,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   if (!parsed.success) {
     response.status(400).json({
-      message: 'Students use their school username and password. Teachers use Google. School Admins use their registered Google account or Kids Tech email and password.',
+      message: 'Students use their school username and password. Teachers use Google. School Admins use their registered Google account or Kids Tech username and password.',
     })
     return
   }
@@ -151,11 +151,17 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     } else {
       // Step 1: Identify the staff account through the restricted
       // SECURITY DEFINER function. No password data is exposed here.
-      const lookup = await platformPool!.query(
-        `SELECT user_id, school_id, account_role
-         FROM find_staff_login_account($1, $2)`,
-        [loginIdentity, role],
-      )
+      const lookup = role === 'school_admin' && password
+        ? await platformPool!.query(
+          `SELECT user_id, school_id, account_role
+           FROM find_school_admin_login_account($1)`,
+          [loginIdentity],
+        )
+        : await platformPool!.query(
+          `SELECT user_id, school_id, account_role
+           FROM find_staff_login_account($1, $2)`,
+          [loginIdentity, role],
+        )
 
       if (lookup.rows.length > 1) {
         response.status(409).json({
@@ -232,7 +238,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       // do not allow switching a Kids Tech password account to Google.
       if (!account.google_sub && role === 'school_admin') {
         response.status(401).json({
-          message: 'This School Admin account uses Kids Tech email and password sign-in.',
+          message: 'This School Admin account uses Kids Tech username and password sign-in.',
         })
         return
       }
