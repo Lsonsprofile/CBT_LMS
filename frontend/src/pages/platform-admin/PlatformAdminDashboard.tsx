@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import './PlatformAdminDashboard.css'
 
 type AdminProfile = { id: string; email: string }
@@ -44,6 +44,7 @@ const PlatformAdminDashboard = () => {
   const [schoolsLoading, setSchoolsLoading] = useState(false)
   const [schoolsError, setSchoolsError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [schoolsReload, setSchoolsReload] = useState(0)
   const schoolSearch = searchParams.get('q') ?? ''
   const requestedStatus = searchParams.get('status')
@@ -61,7 +62,7 @@ const PlatformAdminDashboard = () => {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       if (updates.q !== undefined) {
-        if (updates.q.trim()) next.set('q', updates.q.trim())
+        if (updates.q.trim()) next.set('q', updates.q)
         else next.delete('q')
       }
       if (updates.status !== undefined) {
@@ -77,7 +78,7 @@ const PlatformAdminDashboard = () => {
         else next.set('limit', String(updates.limit))
       }
       return next
-    }, { replace: true })
+    }, { replace: updates.q !== undefined })
   }
 
   useEffect(() => {
@@ -268,7 +269,16 @@ const PlatformAdminDashboard = () => {
                   type="button"
                   disabled={item.available === false}
                   title={item.available === false ? 'Available when the payment system is implemented' : undefined}
-                  onClick={() => { setActiveSection(item.label); setMenuOpen(false) }}
+                  onClick={() => {
+                    setActiveSection(item.label)
+                    if (item.label === 'Schools') {
+                      const query = searchParams.toString()
+                      navigate(`/platform-admin/schools${query ? `?${query}` : ''}`)
+                    } else if (item.label === 'Dashboard') {
+                      navigate('/platform-admin')
+                    }
+                    setMenuOpen(false)
+                  }}
                   aria-current={activeSection === item.label ? 'page' : undefined}
                 >
                   <span aria-hidden="true">{item.icon}</span>{item.label}
