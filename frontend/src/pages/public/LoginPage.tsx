@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './StudentRegistrationPage.css'
 
@@ -8,6 +8,7 @@ type SchoolOption = { id: string; name: string }
 type LoginRole = 'student' | 'teacher' | 'school_admin' | 'platform_admin'
 
 const LoginPage = () => {
+  const navigate = useNavigate()
   const [role, setRole] = useState<LoginRole>('student')
   const [schools, setSchools] = useState<SchoolOption[]>([])
   const [schoolsLoading, setSchoolsLoading] = useState(true)
@@ -97,6 +98,10 @@ const LoginPage = () => {
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
+      if (platformLogin) {
+        navigate('/platform-admin', { replace: true })
+        return
+      }
       setNotice('Signed in successfully.')
     } catch {
       setNotice('The sign-in service is unavailable. Please try again later.')
@@ -128,6 +133,10 @@ const LoginPage = () => {
       sessionStorage.setItem(storageKey, resultObject.token)
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
+      }
+      if (platformLogin) {
+        navigate('/platform-admin', { replace: true })
+        return
       }
       setGoogleNotice('Signed in successfully.')
     } catch {
