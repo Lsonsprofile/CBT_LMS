@@ -12,10 +12,6 @@ type School = {
   createdAt: string
   approvedAt: string | null
 }
-type SchoolListResponse = {
-  schools: School[]
-  pagination: { total: number; limit: number; offset: number }
-}
 const SCHOOLS_PAGE_SIZE = 10
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
