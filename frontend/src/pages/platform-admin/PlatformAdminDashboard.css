@@ -239,3 +239,177 @@
 @media (prefers-reduced-motion: reduce) {
   .platform-admin__sidebar, .platform-admin__nav-item { transition: none; }
 }
+
+/* Schools management */
+.platform-admin__schools-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+.platform-admin__schools-heading h1 {
+  margin: 0;
+  color: #173b2d;
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-size: clamp(22px, 2.2vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+.platform-admin__schools-heading > div:first-child > p:last-child {
+  margin: 7px 0 0;
+  color: var(--pa-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.platform-admin__schools-total {
+  display: grid;
+  min-width: 145px;
+  gap: 5px;
+  padding: 11px 14px;
+  border: 1px solid var(--pa-border);
+  border-radius: 9px;
+  background: #fff;
+}
+.platform-admin__schools-total span {
+  color: var(--pa-muted);
+  font-size: 9px;
+}
+.platform-admin__schools-total strong {
+  color: #1c4434;
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+  font-size: 21px;
+}
+.platform-admin__schools-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 13px;
+  margin-bottom: 17px;
+}
+.platform-admin__school-search,
+.platform-admin__school-filter {
+  display: grid;
+  flex: 1;
+  max-width: 360px;
+  gap: 6px;
+}
+.platform-admin__school-filter { flex: 0 0 210px; }
+.platform-admin__school-search span,
+.platform-admin__school-filter span {
+  color: #53685b;
+  font-size: 9px;
+  font-weight: 700;
+}
+.platform-admin__school-search input,
+.platform-admin__school-filter select {
+  width: 100%;
+  min-height: 39px;
+  padding: 0 11px;
+  border: 1px solid #dfe7e1;
+  border-radius: 7px;
+  color: #34483c;
+  background: #fff;
+  font: inherit;
+  font-size: 10px;
+}
+.platform-admin__school-search input:focus,
+.platform-admin__school-filter select:focus {
+  border-color: var(--pa-action);
+  outline: 2px solid rgb(20 83 68 / 13%);
+}
+.platform-admin__schools-table { margin-top: 0; }
+.platform-admin__schools-table th,
+.platform-admin__schools-table td {
+  padding: 14px 11px;
+  font-size: 10px;
+  text-align: left;
+}
+.platform-admin__schools-table td { color: #64746a; }
+.platform-admin__schools-table td:first-child { min-width: 180px; }
+.platform-admin__school-name { color: #294a38; font-size: 10px; }
+.platform-admin__status,
+.platform-admin__registration {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.platform-admin__status--pending_approval {
+  color: #8a641c;
+  background: #fbf2dc;
+}
+.platform-admin__status--active,
+.platform-admin__registration.is-enabled {
+  color: #216443;
+  background: #e8f4eb;
+}
+.platform-admin__status--rejected,
+.platform-admin__registration.is-disabled {
+  color: #9a4141;
+  background: #f9eaea;
+}
+.platform-admin__schools-empty {
+  height: 105px;
+  color: #849087 !important;
+  text-align: center !important;
+}
+.platform-admin__schools-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 15px;
+  color: #78867d;
+  font-size: 9px;
+}
+.platform-admin__schools-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.platform-admin__schools-pagination button,
+.platform-admin__schools-message button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #dfe7e1;
+  border-radius: 6px;
+  color: #315744;
+  background: #fff;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+}
+.platform-admin__schools-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.platform-admin__schools-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid #f0d6d6;
+  border-radius: 7px;
+  color: #8c4141;
+  background: #fff7f7;
+  font-size: 10px;
+}
+.platform-admin__schools-message p { margin: 0; }
+
+@media (max-width: 760px) {
+  .platform-admin__schools-heading { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 520px) {
+  .platform-admin__schools-toolbar { align-items: stretch; flex-direction: column; }
+  .platform-admin__school-search,
+  .platform-admin__school-filter { max-width: none; flex-basis: auto; }
+  .platform-admin__schools-pagination { align-items: flex-start; flex-direction: column; }
+  .platform-admin__schools-pagination > div { width: 100%; justify-content: space-between; }
+}
+
