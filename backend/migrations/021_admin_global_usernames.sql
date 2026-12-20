@@ -48,3 +48,41 @@ CREATE INDEX admin_login_usernames_platform_admin_idx
 GRANT SELECT, INSERT ON admin_login_usernames TO kidstech_app;
 GRANT SELECT, INSERT ON admin_login_usernames TO kidstech_platform;
 GRANT SELECT, UPDATE ON platform_admins TO kidstech_platform;
+
+-- Resolve a Kids Tech School Admin username without exposing the school-scoped
+-- users table to the platform database role.
+CREATE OR REPLACE FUNCTION find_school_admin_login_account(
+  p_username VARCHAR(64)
+)
+RETURNS TABLE (
+  user_id UUID,
+  school_id UUID,
+  account_role VARCHAR(32)
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT
+    u.id,
+    u.school_id,
+    u.role
+  FROM admin_login_usernames AS registry
+  INNER JOIN users AS u
+    ON u.id = registry.school_admin_user_id
+  INNER JOIN schools AS s
+    ON s.id = u.school_id
+  WHERE registry.username = LOWER(BTRIM(p_username))
+    AND registry.account_type = 'school_admin'
+    AND u.role = 'school_admin'
+    AND (
+      s.approval_status = 'active'
+      OR s.approval_status = 'pending_approval'
+    )
+  LIMIT 2;
+$$;
+
+ALTER FUNCTION find_school_admin_login_account(VARCHAR(64)) OWNER TO postgres;
+REVOKE ALL ON FUNCTION find_school_admin_login_account(VARCHAR(64)) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION find_school_admin_login_account(VARCHAR(64)) TO kidstech_platform;
