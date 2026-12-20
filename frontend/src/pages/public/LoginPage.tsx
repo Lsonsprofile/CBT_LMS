@@ -6,10 +6,12 @@ import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string }
 type LoginRole = 'student' | 'teacher' | 'school_admin' | 'platform_admin'
+type SchoolAdminLoginMethod = 'google' | 'kids_tech'
 
 const LoginPage = () => {
   const navigate = useNavigate()
   const [role, setRole] = useState<LoginRole>('student')
+  const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
   const [schools, setSchools] = useState<SchoolOption[]>([])
   const [schoolsLoading, setSchoolsLoading] = useState(true)
   const [schoolError, setSchoolError] = useState('')
@@ -75,7 +77,9 @@ const LoginPage = () => {
         ? { email: identity, password }
         : role === 'student'
           ? { schoolId, role, identity, password }
-          : { role, identity, password }
+          : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech'
+            ? { role, identity, password }
+            : { role, identity, password }
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -165,7 +169,7 @@ const LoginPage = () => {
           <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
           <p>Sign in to access student learning, manage a school, or access Kids Tech website administration and staff tools.</p>
         </div>
-        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. School Admin and Teacher Login use Google. Kids Tech Login is for website administrators.</p>
+        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers use Google. School Admins can use Google or their Kids Tech email and password. Kids Tech Login is for website administrators.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
@@ -186,7 +190,7 @@ const LoginPage = () => {
               <span>Teacher Login</span>
             </label>
             <label>
-              <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setNotice(''); setGoogleNotice('') }} />
+              <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setSchoolAdminLoginMethod('google'); setNotice(''); setGoogleNotice('') }} />
               <span>School Admin</span>
             </label>
             <label>
@@ -195,7 +199,21 @@ const LoginPage = () => {
             </label>
           </fieldset>
 
-          {(role === 'student' || role === 'platform_admin') && (
+          {role === 'school_admin' && (
+            <fieldset className="account-type-choice">
+              <legend>School Admin sign-in method</legend>
+              <label>
+                <input type="radio" name="schoolAdminLoginMethod" value="google" checked={schoolAdminLoginMethod === 'google'} onChange={() => { setSchoolAdminLoginMethod('google'); setNotice(''); setGoogleNotice('') }} />
+                <span>Continue with Google</span>
+              </label>
+              <label>
+                <input type="radio" name="schoolAdminLoginMethod" value="kids_tech" checked={schoolAdminLoginMethod === 'kids_tech'} onChange={() => { setSchoolAdminLoginMethod('kids_tech'); setNotice(''); setGoogleNotice('') }} />
+                <span>Use Kids Tech account</span>
+              </label>
+            </fieldset>
+          )}
+
+          {(role === 'student' || role === 'platform_admin' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech')) && (
           <form className="student-register-form" onSubmit={handleSubmit}>
             {role === 'student' && (
               <div className="student-field">
@@ -241,7 +259,7 @@ const LoginPage = () => {
           </form>
           )}
 
-          {role !== 'student' && (
+          {role !== 'student' && (role !== 'school_admin' || schoolAdminLoginMethod === 'google') && (
             <section className="google-signin-section" aria-label="Staff Google sign-in">
               {role === 'platform_admin' && <div className="google-signin-divider"><span>Or</span></div>}
               <p className="google-signin-section__label">Log in with your signed-in Google account</p>
