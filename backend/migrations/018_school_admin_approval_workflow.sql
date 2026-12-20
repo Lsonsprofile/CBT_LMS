@@ -102,7 +102,7 @@ BEGIN
     FROM users
     WHERE school_id = v_school_id
       AND role = 'school_admin'
-      AND status = 'active';
+      AND approved_at IS NOT NULL;
 
     IF v_approved_count >= 3 THEN
       RETURN 'limit_reached';
