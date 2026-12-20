@@ -56,7 +56,7 @@ const AccountRegistrationPage = () => {
             'registrationEnabled' in item && typeof item.registrationEnabled === 'boolean',
         )
         setSchools(options)
-        setSchoolsError(options.length ? '' : 'No schools are currently available for registration.')
+        setSchoolsError(options.length ? '' : 'No active schools are currently available.')
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
         setSchoolsError('The school list is unavailable. Please try again later.')
@@ -68,9 +68,11 @@ const AccountRegistrationPage = () => {
     return () => controller.abort()
   }, [])
 
-  const availableSchools = schools.filter(
-    (school) => school.registrationEnabled,
-  )
+  // The API returns active schools. Student registration additionally requires
+  // registration_enabled; School Admin applications do not.
+  const availableSchools = accountType === 'school_admin'
+    ? schools
+    : schools.filter((school) => school.registrationEnabled)
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -78,12 +80,12 @@ const AccountRegistrationPage = () => {
     const form = event.currentTarget
     const data = new FormData(form)
     const schoolId = String(data.get('schoolId') ?? '')
-    if (accountType !== 'school_admin' && !schoolId) {
-      setNotice('Select your school before continuing.')
+    if (!schoolId) {
+      setNotice('Select an active school before continuing.')
       return
     }
-    if (accountType !== 'student' && !googleCredential) {
-      setNotice('Continue with Google before submitting this staff application.')
+    if (accountType === 'school_admin' && !googleCredential) {
+      setNotice('Continue with Google before submitting your School Admin application.')
       return
     }
     if (accountType === 'student' && (password.length < 10 || password.length > 128 || password !== confirmPassword)) {
@@ -94,26 +96,26 @@ const AccountRegistrationPage = () => {
     const firstName = String(data.get('firstName') ?? '').trim()
     const middleName = String(data.get('middleName') ?? '').trim()
     const lastName = String(data.get('lastName') ?? '').trim()
-    if ([firstName, middleName, lastName].some((name) => /[\s-]/.test(name))) {
+    if ([firstName, middleName, lastName].some((name) => /[\\s-]/.test(name))) {
       setNotice('Enter one word only in each name field. Do not include spaces.')
       return
     }
+
     const payload: Record<string, string | boolean> = {
-      ...(accountType !== 'school_admin' ? { schoolId } : {}),
+      schoolId,
       firstName,
       middleName,
       lastName,
-      ...(accountType === 'student' ? { password, confirmPassword } : {}),
       agreeTerms: true,
-      ...(accountType !== 'student' ? { googleCredential } : {}),
     }
+
     let endpoint = '/api/students'
 
     if (accountType === 'school_admin') {
-      endpoint = '/api/schools'
-      payload.schoolName = String(data.get('schoolName') ?? '').trim()
+      endpoint = '/api/school-admins'
       payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
-    } else if (accountType === 'student') {
+      payload.googleCredential = googleCredential
+    } else {
       const username = String(data.get('username') ?? '').trim()
       const confirmUsername = String(data.get('confirmUsername') ?? '').trim()
       if (username.toLowerCase() !== confirmUsername.toLowerCase()) {
@@ -122,7 +124,8 @@ const AccountRegistrationPage = () => {
       }
       payload.username = username
       payload.confirmUsername = confirmUsername
-    } else {
+      payload.password = password
+      payload.confirmPassword = confirmPassword
     }
 
     setSubmitting(true)
@@ -134,7 +137,7 @@ const AccountRegistrationPage = () => {
       })
       const result: unknown = await response.json()
       const message = response.status >= 500
-        ? 'We couldn’t submit your application. Please try again. If the problem continues, contact your school administrator.'
+        ? 'We couldn’t submit your application. Please try again. If the problem continues, contact Kids Tech Global support.'
         : typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
           ? result.message
           : response.ok ? 'Account created successfully.' : 'Registration could not be completed.'
@@ -167,9 +170,9 @@ const AccountRegistrationPage = () => {
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">CBT examination portal</p>
           <h1 id="register-brand-heading">One platform for learning, teaching and assessment.</h1>
-          <p>Create a student account at a school already established by Kids Tech Global.</p>
+          <p>Create a student account or apply to administer an existing school.</p>
         </div>
-        <p className="student-auth__footnote">Students register under an existing active school.</p>
+        <p className="student-auth__footnote">School Admin applications are reviewed by Kids Tech Global. Registration does not create a school.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="register-heading">
@@ -183,39 +186,73 @@ const AccountRegistrationPage = () => {
             <fieldset className="account-type-choice">
               <legend>Account type</legend>
               <label>
-                <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
+                <input
+                  type="radio"
+                  name="accountType"
+                  value="student"
+                  checked={accountType === 'student'}
+                  onChange={() => {
+                    setAccountType('student')
+                    setGoogleCredential('')
+                    setGoogleEmail('')
+                    setNotice('')
+                  }}
+                />
                 <span>Student</span>
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="accountType"
+                  value="school_admin"
+                  checked={accountType === 'school_admin'}
+                  onChange={() => {
+                    setAccountType('school_admin')
+                    setPassword('')
+                    setConfirmPassword('')
+                    setNotice('')
+                  }}
+                />
+                <span>School Admin</span>
               </label>
             </fieldset>
 
-            {accountType === 'school_admin' ? (
-              <div className="student-field">
-                <label htmlFor="register-school-name">School name</label>
-                <input id="register-school-name" name="schoolName" type="text" minLength={2} maxLength={160} placeholder="Enter your school's official name" required />
-                <small>Your school registration will be reviewed by the Kids Tech Global team.</small>
-              </div>
-            ) : (
-              <div className="student-field">
-                <label htmlFor="register-school">School</label>
-                <select id="register-school" name="schoolId" defaultValue="" required disabled={schoolsLoading || availableSchools.length === 0}>
-                  <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
-                  {availableSchools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
-                </select>
-                <small role="status">{schoolsError || 'Select the school you attend or work with.'}</small>
-              </div>
-            )}
+            <div className="student-field">
+              <label htmlFor="register-school">School</label>
+              <select
+                id="register-school"
+                name="schoolId"
+                defaultValue=""
+                required
+                disabled={schoolsLoading || availableSchools.length === 0}
+              >
+                <option value="" disabled>
+                  {schoolsLoading ? 'Loading schools…' : 'Select your school'}
+                </option>
+                {availableSchools.map((school) => (
+                  <option key={school.id} value={school.id}>{school.name}</option>
+                ))}
+              </select>
+              <small role="status">
+                {schoolsError || (
+                  accountType === 'school_admin'
+                    ? 'Choose the active school you are applying to administer.'
+                    : 'Choose your school. It must have student registration enabled.'
+                )}
+              </small>
+            </div>
 
             <div className="student-field">
               <label htmlFor="register-first-name">First name</label>
-              <input id="register-first-name" name="firstName" type="text" autoComplete="given-name" minLength={1} maxLength={80} pattern={"[^\\s-]+"} title="Enter one word only." placeholder="Enter your first name" required />
+              <input id="register-first-name" name="firstName" type="text" autoComplete="given-name" minLength={1} maxLength={80} pattern="[^\\s-]+" title="Enter one word only." placeholder="Enter your first name" required />
             </div>
             <div className="student-field">
               <label htmlFor="register-middle-name">Middle name <span>(optional)</span></label>
-              <input id="register-middle-name" name="middleName" type="text" autoComplete="additional-name" maxLength={80} pattern={"[^\\s-]+"} title="Enter one word only." placeholder="Enter your middle name" />
+              <input id="register-middle-name" name="middleName" type="text" autoComplete="additional-name" maxLength={80} pattern="[^\\s-]+" title="Enter one word only." placeholder="Enter your middle name" />
             </div>
             <div className="student-field">
               <label htmlFor="register-last-name">Last name</label>
-              <input id="register-last-name" name="lastName" type="text" autoComplete="family-name" minLength={1} maxLength={80} pattern={"[^\\s-]+"} title="Enter one word only." placeholder="Enter your last name" required />
+              <input id="register-last-name" name="lastName" type="text" autoComplete="family-name" minLength={1} maxLength={80} pattern="[^\\s-]+" title="Enter one word only." placeholder="Enter your last name" required />
             </div>
 
             {accountType === 'student' ? (
@@ -231,21 +268,19 @@ const AccountRegistrationPage = () => {
                 </div>
               </>
             ) : (
-              <>
-                <div className="student-field">
-                  <label htmlFor="register-phone">Phone number</label>
-                  <input id="register-phone" name="phoneNumber" type="tel" autoComplete="tel" minLength={7} maxLength={32} placeholder="e.g. +234 800 000 0000" required />
-                </div>
-              </>
+              <div className="student-field">
+                <label htmlFor="register-phone">Phone number</label>
+                <input id="register-phone" name="phoneNumber" type="tel" autoComplete="tel" minLength={7} maxLength={32} pattern="\\+?[0-9 ()-]{7,32}" placeholder="e.g. +234 800 000 0000" required />
+              </div>
             )}
 
-            {accountType !== 'student' && (
+            {accountType === 'school_admin' && (
               <section className="google-verification" aria-labelledby="google-verification-heading">
                 <div className="google-verification__heading">
                   <span className="google-verification__step">Step 2</span>
                   <div>
                     <h3 id="google-verification-heading">Choose your Google account</h3>
-                    <p>Connect the Google account you want associated with your staff profile.</p>
+                    <p>Connect the Google account you want associated with your School Admin profile.</p>
                   </div>
                 </div>
 
@@ -267,7 +302,7 @@ const AccountRegistrationPage = () => {
                       <span className="google-verification__result-icon" aria-hidden="true">✓</span>
                       <span>
                         <strong>{googleEmail}</strong>
-                        {'This Google account will be used for your application.'}
+                        {' This Google account will be used for your application.'}
                       </span>
                     </div>
                   ) : (
@@ -305,7 +340,17 @@ const AccountRegistrationPage = () => {
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || (accountType !== 'school_admin' && (schoolsLoading || availableSchools.length === 0)) || (accountType !== 'student' && !googleCredential) || (accountType === 'student' && (!password || password !== confirmPassword || password.length < 10))}>
+            <button
+              className="student-submit"
+              type="submit"
+              disabled={
+                submitting ||
+                schoolsLoading ||
+                availableSchools.length === 0 ||
+                (accountType === 'school_admin' && !googleCredential) ||
+                (accountType === 'student' && (!password || password !== confirmPassword || password.length < 10))
+              }
+            >
               {submitting ? 'Submitting…' : accountType === 'student' ? 'Create account' : 'Submit application'}
             </button>
           </form>
@@ -313,7 +358,7 @@ const AccountRegistrationPage = () => {
           <aside className="student-info-note">
             {accountType === 'student'
               ? 'Student accounts are linked to a school and use a username and password. A middle name is optional; no invitation code is required.'
-              : 'School administrator accounts are provisioned through the Kids Tech Global platform administration process.'}
+              : 'Your School Admin application will be reviewed by Kids Tech Global. You can sign in only after your account is approved.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="student-back-home"><Link to="/">Back to home page</Link></p>
