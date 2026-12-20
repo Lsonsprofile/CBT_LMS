@@ -175,7 +175,7 @@ test('School Admin registration creates a pending account, never a school, and b
     const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
     const publicJwk = publicKey.export({ format: 'jwk' })
     const keyId = 'kidstech-test-signing-key'
-    globalThis.fetch = (async (input, init) => {
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input) === 'https://www.googleapis.com/oauth2/v3/certs') {
         return new Response(JSON.stringify({
           keys: [{ ...publicJwk, kid: keyId, kty: 'RSA', alg: 'RS256', use: 'sig' }],
