@@ -53,6 +53,18 @@ const teacherRegistrationSchema = z.object({
   agreeTerms: z.literal(true),
 }).strict()
 
+const schoolAdminRegistrationSchema = z.object({
+  schoolId: z.string().uuid(),
+  firstName: personName('First name'),
+  middleName: optionalMiddleName,
+  lastName: personName('Last name'),
+  phoneNumber: z.string().trim().min(7).max(32)
+    .regex(/^\\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
+  googleCredential: z.string().min(1).max(10_000),
+  agreeTerms: z.literal(true),
+}).strict()
+
 router.get('/schools/registration-options', async (_request, response, next) => {
   try {
     const result = await pool.query(
@@ -176,6 +188,69 @@ router.post(
   },
 )
 
+
+router.post(
+  '/school-admins',
+  rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false }),
+  async (request, response, next) => {
+    try {
+      const parsed = schoolAdminRegistrationSchema.safeParse(request.body)
+      if (!parsed.success) {
+        response.status(400).json({
+          message: 'Please check the School Admin registration details.',
+          errors: parsed.error.flatten().fieldErrors,
+        })
+        return
+      }
+
+      const { schoolId, firstName, middleName, lastName, phoneNumber, googleCredential } = parsed.data
+      let googleIdentity: VerifiedGoogleIdentity
+      try {
+        googleIdentity = await verifyGoogleIdentity(googleCredential)
+      } catch {
+        response.status(401).json({ message: 'Verify your Google account before submitting the School Admin application.' })
+        return
+      }
+
+      const school = await pool.query(
+        "SELECT id FROM schools WHERE id = $1 AND status = 'active'",
+        [schoolId],
+      )
+      if (school.rowCount !== 1) {
+        response.status(400).json({ message: 'Select an active school.' })
+        return
+      }
+
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
+        await client.query(
+          `INSERT INTO users
+            (school_id, first_name, middle_name, last_name, username, email, phone_number,
+             password_hash, role, status, password_changed_at, google_sub)
+           VALUES ($1, $2, $3, $4, $5, $5, $6, NULL, 'school_admin', 'pending_approval', NOW(), $7)`,
+          [schoolId, firstName, middleName, lastName, googleIdentity.email, phoneNumber, googleIdentity.subject],
+        )
+        await client.query('COMMIT')
+        response.status(201).json({
+          message: 'Your School Admin application has been submitted. You can sign in after Kids Tech approves your account.',
+        })
+      } catch (error) {
+        await client.query('ROLLBACK')
+        if (error instanceof Error && 'code' in error && error.code === '23505') {
+          response.status(409).json({ message: 'This Google account is already registered for this school or platform.' })
+          return
+        }
+        throw error
+      } finally {
+        client.release()
+      }
+    } catch (error) {
+      next(error)
+    }
+  },
+)
 
 router.post('/schools', (_request, response) => {
   response.status(403).json({ message: 'Only Kids Tech Platform Administrators can create schools.' })
