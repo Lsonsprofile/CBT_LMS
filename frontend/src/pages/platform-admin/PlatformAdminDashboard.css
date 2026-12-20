@@ -338,16 +338,13 @@
   text-transform: capitalize;
   white-space: nowrap;
 }
-.platform-admin__status--pending_approval {
-  color: #8a641c;
-  background: #fbf2dc;
-}
 .platform-admin__status--active,
 .platform-admin__registration.is-enabled {
   color: #216443;
   background: #e8f4eb;
 }
-.platform-admin__status--rejected,
+.platform-admin__status--suspended,
+.platform-admin__status--deactivated,
 .platform-admin__registration.is-disabled {
   color: #9a4141;
   background: #f9eaea;
