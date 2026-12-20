@@ -167,9 +167,9 @@ const AccountRegistrationPage = () => {
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">CBT examination portal</p>
           <h1 id="register-brand-heading">One platform for learning, teaching and assessment.</h1>
-          <p>Create a student account or register your school with Kids Tech Global.</p>
+          <p>Create a student account at a school already established by Kids Tech Global.</p>
         </div>
-        <p className="student-auth__footnote">Students use school credentials. School administrator applications are reviewed by Kids Tech Global.</p>
+        <p className="student-auth__footnote">Students register under an existing active school.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="register-heading">
@@ -185,10 +185,6 @@ const AccountRegistrationPage = () => {
               <label>
                 <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setAccountType('student'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
                 <span>Student</span>
-              </label>
-              <label>
-                <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
-                <span>School Admin</span>
               </label>
             </fieldset>
 
@@ -317,7 +313,7 @@ const AccountRegistrationPage = () => {
           <aside className="student-info-note">
             {accountType === 'student'
               ? 'Student accounts are linked to a school and use a username and password. A middle name is optional; no invitation code is required.'
-              : 'Register your school with its official name, your contact details and Google account. The Kids Tech Global team will review your application. Each school can have a maximum of 3 approved School Admin accounts. Once approved, use Google to sign in.'}
+              : 'School administrator accounts are provisioned through the Kids Tech Global platform administration process.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="student-back-home"><Link to="/">Back to home page</Link></p>
