@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import './PlatformAdminDashboard.css'
 
 type AdminProfile = { id: string; email: string }
@@ -32,11 +32,12 @@ const navigation: { group: string; items: { label: Section; icon: string; availa
 ]
 
 const PlatformAdminDashboard = () => {
+  const location = useLocation()
   const [admin, setAdmin] = useState<AdminProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [redirect, setRedirect] = useState(false)
-  const [activeSection, setActiveSection] = useState<Section>('Dashboard')
+  const [activeSection, setActiveSection] = useState<Section>(() => location.pathname === '/platform-admin/schools' ? 'Schools' : 'Dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [schools, setSchools] = useState<School[]>([])
@@ -80,6 +81,11 @@ const PlatformAdminDashboard = () => {
       return next
     }, { replace: updates.q !== undefined })
   }
+
+  useEffect(() => {
+    if (location.pathname === '/platform-admin/schools') setActiveSection('Schools')
+    else if (location.pathname === '/platform-admin') setActiveSection('Dashboard')
+  }, [location.pathname])
 
   useEffect(() => {
     const controller = new AbortController()
