@@ -86,3 +86,19 @@ $$;
 ALTER FUNCTION find_school_admin_login_account(VARCHAR(64)) OWNER TO postgres;
 REVOKE ALL ON FUNCTION find_school_admin_login_account(VARCHAR(64)) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION find_school_admin_login_account(VARCHAR(64)) TO kidstech_platform;
+
+
+-- The single Platform Admin may use username/password without an email address.
+ALTER TABLE platform_admins
+  ALTER COLUMN email DROP NOT NULL;
+
+-- Enforce exactly one Platform Admin row at the database level.
+CREATE UNIQUE INDEX platform_admins_single_account_idx
+  ON platform_admins ((TRUE));
+
+-- Reserve the Platform Admin username in the same global namespace used by
+-- School Admin Kids Tech accounts whenever one has been assigned.
+INSERT INTO admin_login_usernames (username, account_type, platform_admin_id)
+SELECT username, 'platform_admin', id
+FROM platform_admins
+WHERE username IS NOT NULL;
