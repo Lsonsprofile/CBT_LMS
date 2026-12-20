@@ -77,9 +77,7 @@ const LoginPage = () => {
         ? { email: identity, password }
         : role === 'student'
           ? { schoolId, role, identity, password }
-          : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech'
-            ? { role, identity, password }
-            : { role, identity, password }
+          : { role, identity, password }
 
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -176,7 +174,7 @@ const LoginPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="login-heading">Welcome back</h2>
-            <p>{role === 'student' ? 'Use your school username and password to continue.' : role === 'platform_admin' ? 'Use your platform administrator credentials or continue with Google.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
+            <p>{role === 'student' ? 'Use your school username and password to continue.' : role === 'platform_admin' ? 'Use your platform administrator credentials or continue with Google.' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter the email address and password you registered with.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
           </header>
 
           <fieldset className="account-type-choice">
