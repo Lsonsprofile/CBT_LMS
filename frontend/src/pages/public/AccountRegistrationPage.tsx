@@ -5,7 +5,7 @@ import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
-type AccountType = 'student' | 'teacher' | 'school_admin'
+type AccountType = 'student' | 'school_admin'
 
 const AccountRegistrationPage = () => {
   const [accountType, setAccountType] = useState<AccountType>('student')
@@ -69,7 +69,7 @@ const AccountRegistrationPage = () => {
   }, [])
 
   const availableSchools = schools.filter(
-    (school) => accountType === 'teacher' || school.registrationEnabled,
+    (school) => school.registrationEnabled,
   )
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -123,8 +123,6 @@ const AccountRegistrationPage = () => {
       payload.username = username
       payload.confirmUsername = confirmUsername
     } else {
-      endpoint = '/api/teachers'
-      payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
     }
 
     setSubmitting(true)
@@ -169,9 +167,9 @@ const AccountRegistrationPage = () => {
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">CBT examination portal</p>
           <h1 id="register-brand-heading">One platform for learning, teaching and assessment.</h1>
-          <p>Create a student account, apply to join your school’s teaching team, or register your school with Kids Tech Global.</p>
+          <p>Create a student account or register your school with Kids Tech Global.</p>
         </div>
-        <p className="student-auth__footnote">Students sign in with school credentials. Staff accounts are verified with Google and activated after approval.</p>
+        <p className="student-auth__footnote">Students use school credentials. School administrator applications are reviewed by Kids Tech Global.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="register-heading">
@@ -189,12 +187,8 @@ const AccountRegistrationPage = () => {
                 <span>Student</span>
               </label>
               <label>
-                <input type="radio" name="accountType" value="teacher" checked={accountType === 'teacher'} onChange={() => { setAccountType('teacher'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
-                <span>Teacher</span>
-              </label>
-              <label>
                 <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setGoogleCredential(''); setGoogleEmail(''); setNotice('') }} />
-                <span>School administrator</span>
+                <span>School Admin</span>
               </label>
             </fieldset>
 
@@ -322,10 +316,8 @@ const AccountRegistrationPage = () => {
 
           <aside className="student-info-note">
             {accountType === 'student'
-              ? 'Student accounts are linked to a school and use a username and password. A middle name is optional; no invitation code or teacher approval is required.'
-              : accountType === 'teacher'
-                ? 'To apply as a teacher, provide your school, contact details and Google account. Your school administrator will review your application. Once approved, use Google to sign in—there is no separate Kids Tech password.'
-                : 'Register your school with its official name, your contact details and Google account. The Kids Tech Global team will review your application. Once approved, use Google to sign in—there is no separate Kids Tech password.'}
+              ? 'Student accounts are linked to a school and use a username and password. A middle name is optional; no invitation code is required.'
+              : 'Register your school with its official name, your contact details and Google account. The Kids Tech Global team will review your application. Each school can have a maximum of 3 approved School Admin accounts. Once approved, use Google to sign in.'}
           </aside>
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
           <p className="student-back-home"><Link to="/">Back to home page</Link></p>
