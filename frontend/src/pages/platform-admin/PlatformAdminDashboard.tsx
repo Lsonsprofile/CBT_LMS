@@ -46,6 +46,7 @@ const PlatformAdminDashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const [schoolsReload, setSchoolsReload] = useState(0)
+  const [schoolActionError, setSchoolActionError] = useState('')
   const schoolSearch = searchParams.get('q') ?? ''
   const requestedStatus = searchParams.get('status')
   const schoolStatus: 'all' | SchoolStatus = SCHOOL_STATUSES.includes(requestedStatus as SchoolStatus)
@@ -206,6 +207,44 @@ const PlatformAdminDashboard = () => {
       controller.abort()
     }
   }, [activeSection, schoolSearch, schoolStatus, schoolsPage, schoolsPageSize, schoolsReload])
+
+  const createSchool = async () => {
+    const name = window.prompt('Enter the official school name:')
+    if (!name?.trim()) return
+    const token = sessionStorage.getItem('kidstech.platform.session')
+    if (!token) { setRedirect(true); return }
+    try {
+      const response = await fetch('/api/platform/schools', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name: name.trim() }),
+      })
+      const result: unknown = await response.json()
+      if (!response.ok) throw new Error(typeof result === 'object' && result !== null && 'message' in result ? String(result.message) : 'School could not be created.')
+      setSchoolActionError('')
+      setSchoolsReload((count) => count + 1)
+    } catch (cause) {
+      setSchoolActionError(cause instanceof Error ? cause.message : 'School could not be created.')
+    }
+  }
+
+  const changeSchoolStatus = async (schoolId: string, status: SchoolStatus) => {
+    const token = sessionStorage.getItem('kidstech.platform.session')
+    if (!token) { setRedirect(true); return }
+    try {
+      const response = await fetch(`/api/platform/schools/${schoolId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status }),
+      })
+      const result: unknown = await response.json()
+      if (!response.ok) throw new Error(typeof result === 'object' && result !== null && 'message' in result ? String(result.message) : 'School status could not be changed.')
+      setSchoolActionError('')
+      setSchoolsReload((count) => count + 1)
+    } catch (cause) {
+      setSchoolActionError(cause instanceof Error ? cause.message : 'School status could not be changed.')
+    }
+  }
 
   const signOut = async () => {
     if (signingOut) return
@@ -369,6 +408,7 @@ const PlatformAdminDashboard = () => {
                   <span>Total matching schools</span>
                   <strong>{schoolsTotal.toLocaleString()}</strong>
                 </div>
+                <button type="button" onClick={() => void createSchool()}>Create school</button>
               </div>
 
               <section className="platform-admin__panel" aria-label="School directory">
@@ -405,6 +445,7 @@ const PlatformAdminDashboard = () => {
                   </label>
                 </div>
 
+                {schoolActionError && <div className="platform-admin__schools-message is-error" role="alert"><p>{schoolActionError}</p></div>}
                 {schoolsError && (
                   <div className="platform-admin__schools-message is-error" role="alert">
                     <p>{schoolsError}</p>
@@ -446,7 +487,7 @@ const PlatformAdminDashboard = () => {
                           <td><span className={`platform-admin__status platform-admin__status--${school.status}`}>{school.approvalStatus.replace('_', ' ')}</span></td>
                           <td><span className={`platform-admin__registration ${school.registrationEnabled ? 'is-enabled' : 'is-disabled'}`}>{school.registrationEnabled ? 'Enabled' : 'Disabled'}</span></td>
                           <td>{new Date(school.createdAt).toLocaleDateString()}</td>
-                          <td>{school.status === 'active' ? 'Active' : '—'}</td>
+                          <td>{school.status === 'active' ? <button type="button" onClick={() => void changeSchoolStatus(school.id, 'suspended')}>Suspend</button> : school.status === 'suspended' ? <button type="button" onClick={() => void changeSchoolStatus(school.id, 'active')}>Activate</button> : <button type="button" onClick={() => void changeSchoolStatus(school.id, 'suspended')}>Restore</button>}</td>
                         </tr>
                       ))}
                     </tbody>
