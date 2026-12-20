@@ -61,9 +61,20 @@ const schoolAdminRegistrationSchema = z.object({
   phoneNumber: z.string().trim().min(7).max(32)
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
-  googleCredential: z.string().min(1).max(10_000),
+  authMethod: z.enum(['google', 'kids_tech']),
+  email: z.string().trim().email().max(254).optional(),
+  password: z.string().min(10).max(128).optional(),
+  confirmPassword: z.string().min(10).max(128).optional(),
+  googleCredential: z.string().min(1).max(10_000).optional(),
   agreeTerms: z.literal(true),
-}).strict()
+}).strict().refine((data) => data.authMethod === 'google'
+  ? Boolean(data.googleCredential) && !data.password && !data.email
+  : Boolean(data.email && data.password && data.confirmPassword) && !data.googleCredential, {
+  message: 'Provide credentials for exactly one registration method.',
+}).refine((data) => data.authMethod !== 'kids_tech' || data.password === data.confirmPassword, {
+  path: ['confirmPassword'],
+  message: 'Passwords do not match.',
+})
 
 router.get('/schools/registration-options', async (_request, response, next) => {
   try {
@@ -203,13 +214,23 @@ router.post(
         return
       }
 
-      const { schoolId, firstName, middleName, lastName, phoneNumber, googleCredential } = parsed.data
-      let googleIdentity: VerifiedGoogleIdentity
-      try {
-        googleIdentity = await verifyGoogleIdentity(googleCredential)
-      } catch {
-        response.status(401).json({ message: 'Verify your Google account before submitting the School Admin application.' })
-        return
+      const { schoolId, firstName, middleName, lastName, phoneNumber, authMethod } = parsed.data
+      let email: string
+      let googleSubject: string | null = null
+      let passwordHash: string | null = null
+
+      if (authMethod === 'google') {
+        try {
+          const googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential!)
+          email = googleIdentity.email.toLowerCase()
+          googleSubject = googleIdentity.subject
+        } catch {
+          response.status(401).json({ message: 'Verify your Google account before submitting the School Admin application.' })
+          return
+        }
+      } else {
+        email = parsed.data.email!.trim().toLowerCase()
+        passwordHash = await bcrypt.hash(parsed.data.password!, Number(process.env.BCRYPT_ROUNDS ?? 12))
       }
 
       const school = await pool.query(
@@ -229,8 +250,8 @@ router.post(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, email, phone_number,
              password_hash, role, status, password_changed_at, google_sub)
-           VALUES ($1, $2, $3, $4, $5, $5, $6, NULL, 'school_admin', 'pending_approval', NOW(), $7)`,
-          [schoolId, firstName, middleName, lastName, googleIdentity.email, phoneNumber, googleIdentity.subject],
+           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, 'school_admin', 'pending_approval', NOW(), $8)`,
+          [schoolId, firstName, middleName, lastName, email, phoneNumber, passwordHash, googleSubject],
         )
         await client.query('COMMIT')
         response.status(201).json({
@@ -239,7 +260,7 @@ router.post(
       } catch (error) {
         await client.query('ROLLBACK')
         if (error instanceof Error && 'code' in error && error.code === '23505') {
-          response.status(409).json({ message: 'This Google account is already registered for this school or platform.' })
+          response.status(409).json({ message: 'This email address already has a School Admin account on Kids Tech Global.' })
           return
         }
         throw error
