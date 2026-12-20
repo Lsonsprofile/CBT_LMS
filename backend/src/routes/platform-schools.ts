@@ -4,66 +4,118 @@ import { platformPool } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 
 const router = Router()
+const schoolStatusSchema = z.enum(['suspended', 'active', 'deactivated'])
+const createSchoolSchema = z.object({
+  name: z.string().trim().min(2).max(160)
+    .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid school name.'),
+}).strict()
 
 const schoolListQuerySchema = z.object({
-  status: z.enum(['pending_approval', 'active', 'rejected']).optional(),
+  status: schoolStatusSchema.optional(),
   q: z.string().trim().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
   offset: z.coerce.number().int().min(0).default(0),
 }).strict()
+
+function createSchoolSlug(name: string): string {
+  const base = name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70)
+    .replace(/-+$/g, '') || 'school'
+  return `${base}-${crypto.randomUUID().slice(0, 8)}`
+}
 
 router.get('/', requirePlatformAdmin, async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
   }
-
   const parsed = schoolListQuerySchema.safeParse(request.query)
   if (!parsed.success) {
-    response.status(400).json({
-      message: 'Invalid school list filters.',
-      errors: parsed.error.flatten().fieldErrors,
-    })
+    response.status(400).json({ message: 'Invalid school list filters.', errors: parsed.error.flatten().fieldErrors })
     return
   }
-
   const { status, q, limit, offset } = parsed.data
   const search = q || null
-
   try {
     const values = [status ?? null, search]
     const [schoolsResult, countResult] = await Promise.all([
       platformPool.query(
-        `SELECT id, name, slug,
-                registration_enabled AS "registrationEnabled",
-                approval_status AS "approvalStatus",
-                created_at AS "createdAt",
-                approved_at AS "approvedAt"
+        `SELECT id, name, slug, registration_enabled AS "registrationEnabled",
+                status, created_at AS "createdAt"
          FROM schools
-         WHERE ($1::varchar IS NULL OR approval_status = $1)
+         WHERE ($1::varchar IS NULL OR status = $1)
            AND ($2::varchar IS NULL OR name ILIKE '%' || $2 || '%' OR slug ILIKE '%' || $2 || '%')
-         ORDER BY created_at DESC, name ASC
-         LIMIT $3 OFFSET $4`,
+         ORDER BY created_at DESC, name ASC LIMIT $3 OFFSET $4`,
         [...values, limit, offset],
       ),
       platformPool.query(
-        `SELECT COUNT(*)::int AS total
-         FROM schools
-         WHERE ($1::varchar IS NULL OR approval_status = $1)
+        `SELECT COUNT(*)::int AS total FROM schools
+         WHERE ($1::varchar IS NULL OR status = $1)
            AND ($2::varchar IS NULL OR name ILIKE '%' || $2 || '%' OR slug ILIKE '%' || $2 || '%')`,
         values,
       ),
     ])
-
     response.setHeader('Cache-Control', 'no-store')
-    response.json({
-      schools: schoolsResult.rows,
-      pagination: {
-        total: countResult.rows[0]?.total ?? 0,
-        limit,
-        offset,
-      },
-    })
+    response.json({ schools: schoolsResult.rows, pagination: { total: countResult.rows[0]?.total ?? 0, limit, offset } })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/', requirePlatformAdmin, async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+  const parsed = createSchoolSchema.safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Enter a valid school name.', errors: parsed.error.flatten().fieldErrors })
+    return
+  }
+  try {
+    const slug = createSchoolSlug(parsed.data.name)
+    const result = await platformPool.query(
+      `INSERT INTO schools (name, slug, registration_enabled, status)
+       VALUES ($1, $2, FALSE, 'suspended')
+       RETURNING id, name, slug, status, registration_enabled AS "registrationEnabled",
+                 created_at AS "createdAt"`,
+      [parsed.data.name, slug],
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.status(201).json({ message: 'School created in Suspended status. Activate it when it is ready.', school: result.rows[0] })
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
+      response.status(409).json({ message: 'A school with a similar name already exists.' })
+      return
+    }
+    next(error)
+  }
+})
+
+router.patch('/:schoolId/status', requirePlatformAdmin, async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+  const schoolId = z.string().uuid().safeParse(request.params.schoolId)
+  const parsed = z.object({ status: schoolStatusSchema }).strict().safeParse(request.body)
+  if (!schoolId.success || !parsed.success) {
+    response.status(400).json({ message: 'Provide a valid school identifier and status.' })
+    return
+  }
+  try {
+    const result = await platformPool.query(
+      `UPDATE schools SET status = $2
+       WHERE id = $1
+       RETURNING id, name, status, registration_enabled AS "registrationEnabled"`,
+      [schoolId.data, parsed.data.status],
+    )
+    if (result.rowCount !== 1) {
+      response.status(404).json({ message: 'School not found.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ message: `School status changed to ${parsed.data.status}.`, school: result.rows[0] })
   } catch (error) {
     next(error)
   }
