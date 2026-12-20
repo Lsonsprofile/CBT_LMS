@@ -11,7 +11,8 @@
     "create-invite": "tsx src/scripts/create-invite.ts",
     "lint": "eslint .",
     "create-platform-admin": "tsx src/scripts/create-platform-admin.ts",
-    "reset-school-admin-password": "tsx src/scripts/reset-school-admin-password.ts"
+    "reset-school-admin-password": "tsx src/scripts/reset-school-admin-password.ts",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
