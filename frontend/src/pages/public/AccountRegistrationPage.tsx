@@ -22,8 +22,6 @@ const AccountRegistrationPage = () => {
   const [googleCredential, setGoogleCredential] = useState('')
   const [googleEmail, setGoogleEmail] = useState('')
 
-  const hasGoogleAccount = Boolean(googleCredential && googleEmail)
-
   // Display only: the backend independently verifies the signed Google credential.
   const getGoogleEmailForDisplay = (credential: string) => {
     try {
