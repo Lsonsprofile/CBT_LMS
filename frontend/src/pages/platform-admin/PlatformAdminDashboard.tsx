@@ -12,7 +12,7 @@ type School = {
   createdAt: string
   approvedAt: string | null
 }
-const SCHOOLS_PAGE_SIZE = 10
+const SCHOOLS_PAGE_SIZE = 25
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
   | 'Administrators' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
@@ -371,7 +371,17 @@ const PlatformAdminDashboard = () => {
                       ) : schoolsError ? (
                         <tr><td colSpan={5} className="platform-admin__schools-empty">School records are unavailable.</td></tr>
                       ) : schools.length === 0 ? (
-                        <tr><td colSpan={5} className="platform-admin__schools-empty">No schools match these search criteria.</td></tr>
+                        <tr>
+                          <td colSpan={5} className="platform-admin__schools-empty">
+                            {schoolStatus === 'pending_approval'
+                              ? 'No schools are currently awaiting approval.'
+                              : schoolStatus === 'active'
+                                ? 'No active schools match these search criteria.'
+                                : schoolStatus === 'rejected'
+                                  ? 'No rejected schools match these search criteria.'
+                                  : 'No schools match these search criteria.'}
+                          </td>
+                        </tr>
                       ) : schools.map((school) => (
                         <tr key={school.id}>
                           <td><strong className="platform-admin__school-name">{school.name}</strong></td>
