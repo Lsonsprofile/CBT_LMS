@@ -17,10 +17,10 @@ const loginLimiter = rateLimit({
 })
 
 const loginSchema = z.object({
-  email: z.string().trim().email().max(254).optional(),
+  username: z.string().trim().min(3).max(64).regex(/^[A-Za-z0-9._-]+$/).optional(),
   password: z.string().min(1).max(128).optional(),
   googleCredential: z.string().min(1).max(10_000).optional(),
-}).strict().refine((value) => Boolean(value.googleCredential || (value.email && value.password)), { message: 'Provide password credentials or a Google credential.' })
+}).strict().refine((value) => Boolean(value.googleCredential || (value.username && value.password)), { message: 'Provide username and password or a Google credential.' })
 
 router.post('/login', loginLimiter, async (request, response, next) => {
   if (!platformPool) {
@@ -30,13 +30,13 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   const parsed = loginSchema.safeParse(request.body)
   if (!parsed.success) {
-    response.status(400).json({ message: 'Enter your registered platform administrator email and Google verification.' })
+    response.status(400).json({ message: 'Enter your platform administrator username and password or verify your linked Google account.' })
     return
   }
 
   try {
-    let email: string
     let googleIdentity: VerifiedGoogleIdentity | null = null
+    let result
     if (parsed.data.googleCredential) {
       try {
         googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
@@ -44,18 +44,22 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         response.status(401).json({ message: 'Verify your Google account to continue.' })
         return
       }
-      email = googleIdentity.email
+      result = await platformPool.query(
+        `SELECT id, username, email, password_hash, google_sub
+         FROM platform_admins
+         WHERE email = $1 AND status = 'active'
+         LIMIT 1`,
+        [googleIdentity.email],
+      )
     } else {
-      email = parsed.data.email!.toLowerCase()
+      result = await platformPool.query(
+        `SELECT id, username, email, password_hash, google_sub
+         FROM platform_admins
+         WHERE username = $1 AND status = 'active'
+         LIMIT 1`,
+        [parsed.data.username!.toLowerCase()],
+      )
     }
-
-    const result = await platformPool.query(
-      `SELECT id, email, password_hash, google_sub
-       FROM platform_admins
-       WHERE email = $1 AND status = 'active'
-       LIMIT 1`,
-      [email],
-    )
 
     const admin = result.rows[0]
     if (!admin) {
@@ -116,7 +120,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       token,
       tokenType: 'Bearer',
       expiresAt: session.rows[0].expires_at,
-      admin: { id: admin.id, email: admin.email },
+      admin: { id: admin.id, username: admin.username, email: admin.email },
     })
   } catch (error) {
     next(error)
