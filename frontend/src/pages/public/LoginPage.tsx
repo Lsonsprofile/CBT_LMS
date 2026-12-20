@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string }
-type LoginRole = 'student' | 'teacher' | 'school_admin' | 'platform_admin'
+type LoginRole = 'student' | 'teacher' | 'school_admin'
 type SchoolAdminLoginMethod = 'google' | 'kids_tech'
 
 const LoginPage = () => {
-  const navigate = useNavigate()
   const [role, setRole] = useState<LoginRole>('student')
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
   const [schools, setSchools] = useState<SchoolOption[]>([])
@@ -71,15 +70,11 @@ const LoginPage = () => {
 
     setSubmitting(true)
     try {
-      const platformLogin = role === 'platform_admin'
-      const endpoint = platformLogin ? '/api/platform/auth/login' : '/api/auth/login'
-      const payload = platformLogin
-        ? { email: identity, password }
-        : role === 'student'
-          ? { schoolId, role, identity, password }
-          : { role, identity, password }
+      const payload = role === 'student'
+        ? { schoolId, role, identity, password }
+        : { role, identity, password }
 
-      const response = await fetch(endpoint, {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
@@ -95,14 +90,10 @@ const LoginPage = () => {
         return
       }
 
-      const storageKey = platformLogin ? 'kidstech.platform.session' : 'kidstech.school.session'
+      const storageKey = 'kidstech.school.session'
       sessionStorage.setItem(storageKey, resultObject.token)
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
-      }
-      if (platformLogin) {
-        navigate('/platform-admin', { replace: true })
-        return
       }
       setNotice('Signed in successfully.')
     } catch {
@@ -116,11 +107,10 @@ const LoginPage = () => {
     setGoogleNotice('')
     setSubmitting(true)
     try {
-      const platformLogin = role === 'platform_admin'
-      const response = await fetch(platformLogin ? '/api/platform/auth/login' : '/api/auth/login', {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(platformLogin ? { googleCredential: credential } : { role, googleCredential: credential }),
+        body: JSON.stringify({ role, googleCredential: credential }),
       })
       const result: unknown = await response.json()
       const resultObject = typeof result === 'object' && result !== null ? result : {}
@@ -131,14 +121,10 @@ const LoginPage = () => {
         setGoogleNotice(message)
         return
       }
-      const storageKey = platformLogin ? 'kidstech.platform.session' : 'kidstech.school.session'
+      const storageKey = 'kidstech.school.session'
       sessionStorage.setItem(storageKey, resultObject.token)
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
-      }
-      if (platformLogin) {
-        navigate('/platform-admin', { replace: true })
-        return
       }
       setGoogleNotice('Signed in successfully.')
     } catch {
@@ -166,7 +152,7 @@ const LoginPage = () => {
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">Kids Tech Global CBT portal</p>
           <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
-          <p>Sign in to access student learning, manage a school, or access Kids Tech website administration and staff tools.</p>
+          <p>Sign in to access student learning, manage a school, or manage an existing school.</p>
         </div>
         <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers use Google. School Admins can use Google or their Kids Tech username and password.</p>
       </section>
@@ -175,7 +161,7 @@ const LoginPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="login-heading">Welcome back</h2>
-            <p>{role === 'student' ? 'Use your school username and password to continue.' : role === 'platform_admin' ? 'Use your platform administrator credentials or continue with Google.' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter the username and password you registered with.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
+            <p>{role === 'student' ? 'Use your school username and password to continue.' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter the username and password you registered with.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
           </header>
 
           <fieldset className="account-type-choice">
@@ -191,10 +177,6 @@ const LoginPage = () => {
             <label>
               <input type="radio" name="role" value="school_admin" checked={role === 'school_admin'} onChange={() => { setRole('school_admin'); setSchoolAdminLoginMethod('google'); setNotice(''); setGoogleNotice('') }} />
               <span>School Admin</span>
-            </label>
-            <label>
-              <input type="radio" name="role" value="platform_admin" checked={role === 'platform_admin'} onChange={() => { setRole('platform_admin'); setNotice(''); setGoogleNotice('') }} />
-              <span>Kids Tech Login</span>
             </label>
           </fieldset>
 
@@ -212,7 +194,7 @@ const LoginPage = () => {
             </fieldset>
           )}
 
-          {(role === 'student' || role === 'platform_admin' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech')) && (
+          {(role === 'student' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech')) && (
           <form className="student-register-form" onSubmit={handleSubmit}>
             {role === 'student' && (
               <div className="student-field">
@@ -260,7 +242,6 @@ const LoginPage = () => {
 
           {role !== 'student' && (role !== 'school_admin' || schoolAdminLoginMethod === 'google') && (
             <section className="google-signin-section" aria-label="Staff Google sign-in">
-              {role === 'platform_admin' && <div className="google-signin-divider"><span>Or</span></div>}
               <p className="google-signin-section__label">Log in with your signed-in Google account</p>
               <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
               {googleNotice && (
