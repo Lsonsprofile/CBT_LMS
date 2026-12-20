@@ -4,7 +4,8 @@ import { platformPool } from '../config/database.js'
 
 export type PlatformAdminIdentity = {
   id: string
-  email: string
+  username: string
+  email: string | null
 }
 
 export const requirePlatformAdmin: RequestHandler = async (request, response, next) => {
@@ -24,7 +25,7 @@ export const requirePlatformAdmin: RequestHandler = async (request, response, ne
 
   try {
     const result = await platformPool.query<PlatformAdminIdentity>(
-      `SELECT admin.id, admin.email
+      `SELECT admin.id, admin.username, admin.email
        FROM platform_admin_sessions AS session
        JOIN platform_admins AS admin
          ON admin.id = session.platform_admin_id
