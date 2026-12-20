@@ -11,19 +11,30 @@ type School = {
   status: SchoolStatus
   createdAt: string
 }
+type SchoolAdminApplication = {
+  user_id: string
+  school_id: string
+  school_name: string
+  first_name: string
+  middle_name: string | null
+  last_name: string
+  email: string
+  phone_number: string | null
+  submitted_at: string
+}
 const DEFAULT_SCHOOLS_PAGE_SIZE = 25
 const SCHOOL_PAGE_SIZES = [25, 50, 100] as const
 const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
-  | 'Administrators' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
+  | 'Administrators' | 'School Admin Applications' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
   | 'Analytics' | 'Examination Analytics' | 'Audit Logs'
   | 'Notifications' | 'Support' | 'Platform Settings'
 
 const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
   { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }, { label: 'Subscriptions', icon: '◇', available: false }, { label: 'Payments', icon: '＄', available: false }] },
-  { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'Administrators', icon: '♧' }] },
+  { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'Administrators', icon: '♧' }, { label: 'School Admin Applications', icon: '✓' }] },
   { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Question Bank', icon: '▧' }, { label: 'CBT & Examinations', icon: '▣' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Analytics', icon: '▥' }, { label: 'Examination Analytics', icon: '◷' }, { label: 'Audit Logs', icon: '≡' }] },
   { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Support', icon: '?' }] },
@@ -47,6 +58,12 @@ const PlatformAdminDashboard = () => {
   const navigate = useNavigate()
   const [schoolsReload, setSchoolsReload] = useState(0)
   const [schoolActionError, setSchoolActionError] = useState('')
+  const [schoolAdminApplications, setSchoolAdminApplications] = useState<SchoolAdminApplication[]>([])
+  const [applicationsLoading, setApplicationsLoading] = useState(false)
+  const [applicationsError, setApplicationsError] = useState('')
+  const [applicationsReload, setApplicationsReload] = useState(0)
+  const [applicationsNotice, setApplicationsNotice] = useState('')
+  const [reviewingApplicationId, setReviewingApplicationId] = useState<string | null>(null)
   const schoolSearch = searchParams.get('q') ?? ''
   const requestedStatus = searchParams.get('status')
   const schoolStatus: 'all' | SchoolStatus = SCHOOL_STATUSES.includes(requestedStatus as SchoolStatus)
@@ -207,6 +224,116 @@ const PlatformAdminDashboard = () => {
       controller.abort()
     }
   }, [activeSection, schoolSearch, schoolStatus, schoolsPage, schoolsPageSize, schoolsReload])
+
+  useEffect(() => {
+    if (activeSection !== 'School Admin Applications') return
+
+    const controller = new AbortController()
+    const loadApplications = async () => {
+      setApplicationsLoading(true)
+      setApplicationsError('')
+
+      const token = sessionStorage.getItem('kidstech.platform.session')
+      if (!token) {
+        setRedirect(true)
+        setApplicationsLoading(false)
+        return
+      }
+
+      try {
+        const response = await fetch('/api/platform/school-admin-applications', {
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+
+        if (response.status === 401 || response.status === 403) {
+          sessionStorage.removeItem('kidstech.platform.session')
+          sessionStorage.removeItem('kidstech.platform.session.expiresAt')
+          setRedirect(true)
+          return
+        }
+        if (!response.ok) {
+          throw new Error('School Admin applications could not be loaded. Please try again.')
+        }
+
+        const result: unknown = await response.json()
+        if (
+          typeof result !== 'object' || result === null ||
+          !('applications' in result) || !Array.isArray(result.applications)
+        ) {
+          throw new Error('The School Admin applications response is invalid.')
+        }
+
+        setSchoolAdminApplications(result.applications as SchoolAdminApplication[])
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === 'AbortError') return
+        setApplicationsError(cause instanceof Error ? cause.message : 'Unable to load applications.')
+      } finally {
+        if (!controller.signal.aborted) setApplicationsLoading(false)
+      }
+    }
+
+    void loadApplications()
+    return () => controller.abort()
+  }, [activeSection, applicationsReload])
+
+  const reviewSchoolAdminApplication = async (application: SchoolAdminApplication, action: 'approve' | 'reject') => {
+    let rejectionReason: string | undefined
+    if (action === 'reject') {
+      const enteredReason = window.prompt('Enter a rejection reason (optional):')
+      if (enteredReason === null) return
+      rejectionReason = enteredReason.trim() || undefined
+    }
+
+    const token = sessionStorage.getItem('kidstech.platform.session')
+    if (!token) {
+      setRedirect(true)
+      return
+    }
+
+    setReviewingApplicationId(application.user_id)
+    setApplicationsError('')
+    setApplicationsNotice('')
+
+    try {
+      const response = await fetch(`/api/platform/school-admin-applications/${application.user_id}/review`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action,
+          ...(action === 'reject' && rejectionReason ? { rejectionReason } : {}),
+        }),
+      })
+
+      const result: unknown = await response.json()
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem('kidstech.platform.session')
+        sessionStorage.removeItem('kidstech.platform.session.expiresAt')
+        setRedirect(true)
+        return
+      }
+      if (!response.ok) {
+        const message = typeof result === 'object' && result !== null && 'message' in result
+          ? String(result.message)
+          : 'The application review could not be completed.'
+        throw new Error(message)
+      }
+
+      setApplicationsNotice(action === 'approve'
+        ? `${application.first_name} ${application.last_name}'s School Admin account was approved.`
+        : `${application.first_name} ${application.last_name}'s application was rejected.`)
+      setApplicationsReload((count) => count + 1)
+    } catch (cause) {
+      setApplicationsError(cause instanceof Error ? cause.message : 'The application review could not be completed.')
+    } finally {
+      setReviewingApplicationId(null)
+    }
+  }
 
   const createSchool = async () => {
     const name = window.prompt('Enter the official school name:')
@@ -503,6 +630,102 @@ const PlatformAdminDashboard = () => {
                     <span>Page {schoolsPage} of {Math.max(1, Math.ceil(schoolsTotal / schoolsPageSize))}</span>
                     <button type="button" onClick={() => updateSchoolQuery({ page: schoolsPage + 1 })} disabled={schoolsPage * schoolsPageSize >= schoolsTotal || schoolsLoading}>Next</button>
                   </div>
+                </div>
+              </section>
+            </section>
+          ) : activeSection === 'School Admin Applications' ? (
+            <section className="platform-admin__applications" aria-labelledby="school-admin-applications-title">
+              <div className="platform-admin__schools-heading">
+                <div>
+                  <p className="platform-admin__eyebrow">USER MANAGEMENT</p>
+                  <h1 id="school-admin-applications-title">School Admin Applications</h1>
+                  <p>Review account requests submitted by applicants from active schools.</p>
+                </div>
+                <div className="platform-admin__schools-total">
+                  <span>Pending applications</span>
+                  <strong>{schoolAdminApplications.length.toLocaleString()}</strong>
+                </div>
+              </div>
+
+              <section className="platform-admin__panel" aria-label="Pending School Admin applications">
+                <div className="platform-admin__applications-toolbar">
+                  <div>
+                    <h2>Pending review</h2>
+                    <p>Approve or reject each School Admin account request.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setApplicationsReload((count) => count + 1)}
+                    disabled={applicationsLoading || reviewingApplicationId !== null}
+                  >
+                    Refresh list
+                  </button>
+                </div>
+
+                {applicationsNotice && <p className="platform-admin__applications-notice" role="status">{applicationsNotice}</p>}
+                {applicationsError && (
+                  <div className="platform-admin__schools-message is-error" role="alert">
+                    <p>{applicationsError}</p>
+                    <button type="button" onClick={() => setApplicationsReload((count) => count + 1)}>Try again</button>
+                  </div>
+                )}
+
+                <div className="platform-admin__table-wrap platform-admin__applications-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Applicant</th>
+                        <th scope="col">School</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {applicationsLoading ? (
+                        <tr><td colSpan={6} className="platform-admin__schools-empty">Loading applications…</td></tr>
+                      ) : applicationsError ? (
+                        <tr><td colSpan={6} className="platform-admin__schools-empty">Application records are unavailable.</td></tr>
+                      ) : schoolAdminApplications.length === 0 ? (
+                        <tr><td colSpan={6} className="platform-admin__schools-empty">There are no School Admin applications awaiting review.</td></tr>
+                      ) : schoolAdminApplications.map((application) => {
+                        const isReviewing = reviewingApplicationId === application.user_id
+                        const applicantName = [application.first_name, application.middle_name, application.last_name]
+                          .filter(Boolean)
+                          .join(' ')
+                        return (
+                          <tr key={application.user_id}>
+                            <td><strong className="platform-admin__application-name">{applicantName}</strong></td>
+                            <td>{application.school_name}</td>
+                            <td><a href={`mailto:${application.email}`}>{application.email}</a></td>
+                            <td>{application.phone_number || '—'}</td>
+                            <td><time dateTime={application.submitted_at}>{new Date(application.submitted_at).toLocaleDateString()}</time></td>
+                            <td>
+                              <div className="platform-admin__application-actions">
+                                <button
+                                  className="is-approve"
+                                  type="button"
+                                  onClick={() => void reviewSchoolAdminApplication(application, 'approve')}
+                                  disabled={reviewingApplicationId !== null}
+                                >
+                                  {isReviewing ? 'Processing…' : 'Approve'}
+                                </button>
+                                <button
+                                  className="is-reject"
+                                  type="button"
+                                  onClick={() => void reviewSchoolAdminApplication(application, 'reject')}
+                                  disabled={reviewingApplicationId !== null}
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </section>
             </section>
