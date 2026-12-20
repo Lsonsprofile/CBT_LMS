@@ -118,6 +118,12 @@ test('concurrent approvals cannot exceed three approved School Admins', {
       [fixture.schoolId],
     )
     assert.equal(count.rows[0].total, 3)
+
+    const school = await pool!.query<{ status: string }>(
+      'SELECT status FROM schools WHERE id = $1',
+      [fixture.schoolId],
+    )
+    assert.equal(school.rows[0].status, 'active')
   } finally {
     await cleanFixture(fixture)
   }
@@ -140,6 +146,13 @@ test('approval requires an active school, while rejection remains available', {
       [pendingId, fixture.platformAdminId, 'Unable to verify school authority.'],
     )
     assert.equal(rejection.rows[0].outcome, 'rejected')
+
+    const rejectedAccount = await pool!.query<{ status: string; rejection_reason: string }>(
+      'SELECT status, rejection_reason FROM users WHERE id = $1',
+      [pendingId],
+    )
+    assert.equal(rejectedAccount.rows[0].status, 'rejected')
+    assert.equal(rejectedAccount.rows[0].rejection_reason, 'Unable to verify school authority.')
   } finally {
     await cleanFixture(fixture)
   }
