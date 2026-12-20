@@ -997,8 +997,7 @@
 }
 
 .student-auth__form-container {
-  border-color: #e1e8ef;
-  box-shadow: 0 22px 60px rgb(15 23 42 / 9%);
+  border-color: #e1e8ef;  box-shadow: 0 22px 60px rgb(15 23 42 / 9%);
 }
 
 .student-auth__form-header h2 {
@@ -1947,3 +1946,30 @@
   }
 }
 
+
+/* Kids Tech brand gradient around the form; keep the form surface high-contrast. */
+.student-auth__form-panel {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 12% 18%, rgb(255 255 255 / 16%), transparent 22rem),
+    radial-gradient(circle at 90% 82%, rgb(45 212 191 / 20%), transparent 25rem),
+    linear-gradient(135deg, #064e3b 0%, #087b5b 48%, #0e7490 100%);
+}
+
+.student-auth__form-container {
+  border: 1px solid rgb(255 255 255 / 88%);
+  background: #ffffff;
+  box-shadow:
+    0 28px 70px rgb(2 30 25 / 28%),
+    0 8px 24px rgb(2 30 25 / 14%);
+}
+
+/* Maintain comfortable spacing and contrast on smaller screens. */
+@media (max-width: 900px) {
+  .student-auth__form-panel {
+    background:
+      radial-gradient(circle at 12% 10%, rgb(255 255 255 / 14%), transparent 18rem),
+      linear-gradient(145deg, #064e3b 0%, #087b5b 55%, #0e7490 100%);
+  }
+}
