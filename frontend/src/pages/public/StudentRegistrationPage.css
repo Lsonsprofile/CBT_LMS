@@ -1973,3 +1973,11 @@
       linear-gradient(145deg, #064e3b 0%, #087b5b 55%, #0e7490 100%);
   }
 }
+
+
+/* Compact desktop authentication pages to approximate 90% browser zoom. */
+@media (min-width: 901px) {
+  .student-auth {
+    zoom: 0.9;
+  }
+}
