@@ -1193,3 +1193,258 @@
   line-height: 1.2;
   color: #14283c;
 }
+
+/* Refined authentication form styling — visual-only overrides. */
+.student-auth__form-panel {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 85% 12%, rgb(16 185 129 / 7%), transparent 34%),
+    linear-gradient(145deg, #f7fafc 0%, #edf3f6 100%);
+}
+
+.student-auth__form-container {
+  position: relative;
+  padding: clamp(1.5rem, 3vw, 2.35rem);
+  border: 1px solid rgb(203 213 225 / 75%);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow:
+    0 24px 60px rgb(15 23 42 / 8%),
+    0 3px 10px rgb(15 23 42 / 3%);
+}
+
+.student-auth__form-header {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 1.65rem;
+}
+
+.student-auth__form-header h2 {
+  margin: 0;
+  color: #102b3c;
+  font-family: "Plus Jakarta Sans", Inter, sans-serif;
+  font-size: clamp(1.8rem, 3vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.15;
+}
+
+.student-auth__form-header > p:last-child {
+  max-width: 38rem;
+  color: #64748b;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.student-auth .account-type-choice {
+  gap: 0.65rem;
+  margin-bottom: 1.2rem;
+}
+
+.student-auth .account-type-choice legend {
+  margin-bottom: 0.65rem;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+}
+
+.student-auth .account-type-choice label {
+  position: relative;
+  min-height: 3.35rem;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #dbe4eb;
+  border-radius: 12px;
+  color: #475569;
+  background: #fbfdfe;
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.student-auth .account-type-choice label:hover {
+  border-color: #9bb9ad;
+  background: #f7fbf9;
+}
+
+.student-auth .account-type-choice label:has(input:checked) {
+  border-color: #0b8b68;
+  color: #075e46;
+  background: linear-gradient(135deg, #effaf5 0%, #f7fcf9 100%);
+  box-shadow: inset 0 0 0 1px rgb(11 139 104 / 12%), 0 3px 9px rgb(4 120 87 / 5%);
+}
+
+.student-auth .account-type-choice input {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: 0 0 auto;
+  accent-color: #087b5b;
+}
+
+.student-auth .student-register-form {
+  gap: 1rem;
+}
+
+.student-auth .student-field {
+  gap: 0.42rem;
+}
+
+.student-auth .student-field label {
+  color: #334155;
+  font-size: 0.79rem;
+  font-weight: 750;
+}
+
+.student-auth .student-field input,
+.student-auth .student-field select {
+  min-height: 3.2rem;
+  padding: 0.78rem 0.95rem;
+  border: 1px solid #d7e1e9;
+  border-radius: 11px;
+  color: #172b42;
+  background: #fbfdff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 2%);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.student-auth .student-field input::placeholder {
+  color: #94a3b8;
+}
+
+.student-auth .student-field input:hover,
+.student-auth .student-field select:hover {
+  border-color: #a8bcb4;
+  background: #fff;
+}
+
+.student-auth .student-field input:focus-visible,
+.student-auth .student-field select:focus-visible {
+  border-color: #0b8b68;
+  outline: 3px solid rgb(16 185 129 / 13%);
+  outline-offset: 1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(11 139 104 / 8%);
+}
+
+.student-auth .student-field small {
+  color: #718096;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.student-auth .student-password-wrap button {
+  right: 0.8rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 7px;
+  color: #087b5b;
+  background: #effaf5;
+  font-size: 0.72rem;
+}
+
+.student-auth .student-submit {
+  min-height: 3.25rem;
+  margin-top: 0.2rem;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #087b5b 0%, #0b9670 100%);
+  box-shadow: 0 8px 18px rgb(4 120 87 / 16%);
+  font-size: 0.9rem;
+  letter-spacing: 0.01em;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.student-auth .student-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: linear-gradient(110deg, #06664b 0%, #087858 100%);
+  box-shadow: 0 11px 22px rgb(4 120 87 / 20%);
+}
+
+.student-auth .student-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.student-auth .student-form-notice,
+.student-auth .student-info-note,
+.student-auth .google-verification,
+.student-auth .google-signin-section {
+  border-radius: 13px;
+}
+
+.student-auth .student-info-note {
+  padding: 0.95rem 1rem;
+  border-color: #cce8dc;
+  color: #315d4e;
+  background: linear-gradient(135deg, #f0faf5, #f7fcf9);
+  font-size: 0.77rem;
+}
+
+.student-auth .student-signin,
+.student-auth .student-back-home {
+  color: #64748b;
+  font-size: 0.79rem;
+}
+
+.student-auth .student-signin a,
+.student-auth .student-back-home a {
+  color: #087b5b;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.student-auth .student-signin a:hover,
+.student-auth .student-back-home a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.student-auth .google-verification {
+  border-color: #d9e6e0;
+  background: linear-gradient(145deg, #f5faf7 0%, #f8fafc 100%);
+}
+
+.student-auth .google-signin-section {
+  border-color: #d9e3e9;
+  background: linear-gradient(145deg, #f7fafc 0%, #f1f6f8 100%);
+}
+
+.student-auth__form-container:has(> form > .account-type-choice) .account-type-choice {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 680px) {
+  .student-auth__form-container {
+    padding: 1.35rem;
+    border-radius: 19px;
+  }
+
+  .student-auth__form-header {
+    margin-bottom: 1.25rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .student-auth__form-container {
+    padding: 1.1rem;
+    border-radius: 16px;
+  }
+
+  .student-auth .account-type-choice label {
+    min-height: 3.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-auth .account-type-choice label,
+  .student-auth .student-field input,
+  .student-auth .student-field select,
+  .student-auth .student-submit {
+    transition: none;
+  }
+
+  .student-auth .student-submit:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
