@@ -274,6 +274,13 @@ router.post(
       } catch (error) {
         await client.query('ROLLBACK')
         if (error instanceof Error && 'code' in error && error.code === '23505') {
+          const databaseError = error as Error & { constraint?: string }
+          if (databaseError.constraint === 'users_school_admin_global_phone_unique') {
+            response.status(409).json({
+              message: 'This phone number is already associated with a School Admin account on Kids Tech Global.',
+            })
+            return
+          }
           response.status(409).json({
             message: authMethod === 'kids_tech'
               ? 'That username is already in use across Kids Tech Global. Choose another username.'
