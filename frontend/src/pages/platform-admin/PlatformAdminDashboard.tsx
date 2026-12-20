@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import './PlatformAdminDashboard.css'
 
-type AdminProfile = { id: string; email: string }
+type AdminProfile = { id: string; username: string; email: string | null }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
 type SchoolStatus = 'suspended' | 'active' | 'deactivated'
 type School = {
@@ -43,12 +43,11 @@ const navigation: { group: string; items: { label: Section; icon: string; availa
 ]
 
 const PlatformAdminDashboard = () => {
-  const location = useLocation()
   const [admin, setAdmin] = useState<AdminProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [redirect, setRedirect] = useState(false)
-  const [activeSection, setActiveSection] = useState<Section>(() => location.pathname === '/platform-admin/schools' ? 'Schools' : 'Dashboard')
+  const [activeSection, setActiveSection] = useState<Section>('Dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [statistics, setStatistics] = useState<PlatformStatistics | null>(null)
@@ -59,7 +58,6 @@ const PlatformAdminDashboard = () => {
   const [schoolsLoading, setSchoolsLoading] = useState(false)
   const [schoolsError, setSchoolsError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
-  const navigate = useNavigate()
   const [schoolsReload, setSchoolsReload] = useState(0)
   const [schoolActionError, setSchoolActionError] = useState('')
   const [schoolAdminApplications, setSchoolAdminApplications] = useState<SchoolAdminApplication[]>([])
@@ -141,10 +139,10 @@ const PlatformAdminDashboard = () => {
           typeof result !== 'object' || result === null || !('admin' in result) ||
           typeof result.admin !== 'object' || result.admin === null ||
           !('id' in result.admin) || typeof result.admin.id !== 'string' ||
-          !('email' in result.admin) || typeof result.admin.email !== 'string'
+          !('username' in result.admin) || typeof result.admin.username !== 'string' ||\n          !('email' in result.admin) || (result.admin.email !== null && typeof result.admin.email !== 'string')
         ) throw new Error('The platform administrator profile response is invalid.')
 
-        setAdmin({ id: result.admin.id, email: result.admin.email })
+        setAdmin({ id: result.admin.id, username: result.admin.username, email: result.admin.email })
       } catch (cause) {
         if (cause instanceof Error && cause.name === 'AbortError') return
         setError(cause instanceof Error ? cause.message : 'Unable to verify your account.')
@@ -426,11 +424,11 @@ const PlatformAdminDashboard = () => {
     } finally {
       sessionStorage.removeItem('kidstech.platform.session')
       sessionStorage.removeItem('kidstech.platform.session.expiresAt')
-      window.location.replace('/login')
+      window.location.replace('/ktg-control-room')
     }
   }
 
-  if (redirect) return <Navigate to="/login" replace />
+  if (redirect) return <Navigate to="/ktg-control-room" replace />
 
   if (loading || error) {
     return (
@@ -445,13 +443,13 @@ const PlatformAdminDashboard = () => {
           <h1>{error ? 'Dashboard unavailable' : 'Verifying your access'}</h1>
           <p>{error || 'Securely checking your platform administrator session.'}</p>
           {error && <button type="button" onClick={() => window.location.reload()}>Try again</button>}
-          {error && <a href="/login">Return to sign in</a>}
+          {error && <a href="/ktg-control-room">Return to sign in</a>}
         </section>
       </main>
     )
   }
 
-  const displayName = admin?.email.split('@')[0].replace(/[._-]+/g, ' ') || 'Platform Administrator'
+  const displayName = admin?.username.replace(/[._-]+/g, ' ') || 'Platform Administrator'
   const title = activeSection === 'Dashboard' ? 'Platform overview' : activeSection
 
   return (
@@ -479,12 +477,6 @@ const PlatformAdminDashboard = () => {
                   title={item.available === false ? 'Available when the payment system is implemented' : undefined}
                   onClick={() => {
                     setActiveSection(item.label)
-                    if (item.label === 'Schools') {
-                      const query = searchParams.toString()
-                      navigate(`/platform-admin/schools${query ? `?${query}` : ''}`)
-                    } else if (item.label === 'Dashboard') {
-                      navigate('/platform-admin')
-                    }
                     setMenuOpen(false)
                   }}
                   aria-current={activeSection === item.label ? 'page' : undefined}
@@ -511,7 +503,7 @@ const PlatformAdminDashboard = () => {
           <button className="platform-admin__menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><span /><span /><span /></button>
           <div className="platform-admin__breadcrumb"><span>Platform console</span><span aria-hidden="true">/</span><strong>{title}</strong></div>
           <div className="platform-admin__topbar-profile">
-            <span className="platform-admin__avatar" aria-hidden="true">{admin?.email.slice(0, 1).toUpperCase() || 'A'}</span>
+            <span className="platform-admin__avatar" aria-hidden="true">{admin?.username.slice(0, 1).toUpperCase() || 'A'}</span>
             <span><strong>{displayName}</strong><small>Platform Administrator</small></span>
           </div>
         </header>
