@@ -1,3 +1,16 @@
+-- Retire the former school-application workflow. It created a school and
+-- its first administrator together, which is no longer an allowed operation.
+DROP FUNCTION IF EXISTS submit_school_application(
+  VARCHAR(160), VARCHAR(80), VARCHAR(80), VARCHAR(80), VARCHAR(80),
+  VARCHAR(254), VARCHAR(32), TEXT, VARCHAR(255)
+);
+DROP FUNCTION IF EXISTS review_school_application(UUID, UUID, BOOLEAN, VARCHAR(500));
+DROP FUNCTION IF EXISTS list_pending_school_applications();
+DROP FUNCTION IF EXISTS create_school_with_admin(
+  CHAR(64), VARCHAR(160), VARCHAR(80), VARCHAR(80), VARCHAR(80),
+  VARCHAR(80), VARCHAR(254), VARCHAR(32), TEXT
+);
+
 -- Platform Admin review workflow for independently registered School Admin accounts.
 -- School lifecycle remains controlled separately by Kids Tech.
 
