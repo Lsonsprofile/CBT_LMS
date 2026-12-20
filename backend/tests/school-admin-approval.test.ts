@@ -51,7 +51,7 @@ async function addSchoolAdmin(
      )
      VALUES ($1, 'Test', 'Administrator', $2, $2, '+2348000000000',
              NULL, 'school_admin', $3, NOW(),
-             CASE WHEN $3 = 'pending_approval' THEN NULL ELSE NOW() END)
+             CASE WHEN $3::varchar = 'pending_approval' THEN NULL ELSE NOW() END)
      RETURNING id`,
     [fixture.schoolId, email, status],
   )
