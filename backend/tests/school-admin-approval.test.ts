@@ -144,3 +144,54 @@ test('approval requires an active school, while rejection remains available', {
     await cleanFixture(fixture)
   }
 })
+
+
+test('School Admin registration options expose active schools only and invalid submissions create no school', {
+  skip: !connectionString,
+}, async () => {
+  process.env.DATABASE_URL = connectionString!
+  const activeFixture = await createFixture('active')
+  const suspendedFixture = await createFixture('suspended')
+  let server: import('node:http').Server | undefined
+
+  try {
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+
+    const optionsResponse = await fetch(`${baseUrl}/api/schools/registration-options`)
+    assert.equal(optionsResponse.status, 200)
+    const options = await optionsResponse.json() as { schools: Array<{ id: string }> }
+    const schoolIds = options.schools.map((school) => school.id)
+    assert.ok(schoolIds.includes(activeFixture.schoolId))
+    assert.ok(!schoolIds.includes(suspendedFixture.schoolId))
+
+    const before = await pool!.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM schools
+       WHERE slug LIKE 'approval-test-%'`,
+    )
+    const registrationResponse = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ schoolId: activeFixture.schoolId }),
+    })
+    assert.equal(registrationResponse.status, 400)
+
+    const afterCount = await pool!.query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM schools
+       WHERE slug LIKE 'approval-test-%'`,
+    )
+    assert.equal(afterCount.rows[0].total, before.rows[0].total)
+  } finally {
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => error ? reject(error) : resolve())
+      })
+    }
+    await cleanFixture(activeFixture)
+    await cleanFixture(suspendedFixture)
+  }
+})
