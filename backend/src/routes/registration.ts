@@ -57,7 +57,7 @@ router.get('/schools/registration-options', async (_request, response, next) => 
   try {
     const result = await pool.query(
       `SELECT id, name, registration_enabled AS "registrationEnabled"
-       FROM schools WHERE approval_status = 'active' ORDER BY name`,
+       FROM schools WHERE status = 'active' ORDER BY name`,
     )
     response.setHeader('Cache-Control', 'no-store')
     response.json({ schools: result.rows })
@@ -83,7 +83,7 @@ router.post(
       const { schoolId, firstName, middleName, lastName, username, password } = parsed.data
       const school = await pool.query(
         `SELECT id FROM schools WHERE id = $1 AND registration_enabled = TRUE
-         AND approval_status = 'active'`,
+         AND status = 'active'`,
         [schoolId],
       )
       if (school.rowCount !== 1) {
@@ -142,7 +142,7 @@ router.post(
         response.status(401).json({ message: 'Verify your Google account before submitting the teacher application.' })
         return
       }
-      const school = await pool.query("SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'", [schoolId])
+      const school = await pool.query("SELECT id FROM schools WHERE id = $1 AND status = 'active'", [schoolId])
       if (school.rowCount !== 1) {
         response.status(400).json({ message: 'Select a valid school.' })
         return
