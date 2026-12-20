@@ -3,6 +3,20 @@ import { Navigate } from 'react-router-dom'
 import './PlatformAdminDashboard.css'
 
 type AdminProfile = { id: string; email: string }
+type SchoolStatus = 'pending_approval' | 'active' | 'rejected'
+type School = {
+  id: string
+  name: string
+  registrationEnabled: boolean
+  approvalStatus: SchoolStatus
+  createdAt: string
+  approvedAt: string | null
+}
+type SchoolListResponse = {
+  schools: School[]
+  pagination: { total: number; limit: number; offset: number }
+}
+const SCHOOLS_PAGE_SIZE = 10
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
   | 'Administrators' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
@@ -27,6 +41,13 @@ const PlatformAdminDashboard = () => {
   const [activeSection, setActiveSection] = useState<Section>('Dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [schools, setSchools] = useState<School[]>([])
+  const [schoolsTotal, setSchoolsTotal] = useState(0)
+  const [schoolsLoading, setSchoolsLoading] = useState(false)
+  const [schoolsError, setSchoolsError] = useState('')
+  const [schoolSearch, setSchoolSearch] = useState('')
+  const [schoolStatus, setSchoolStatus] = useState<'all' | SchoolStatus>('all')
+  const [schoolsPage, setSchoolsPage] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -81,6 +102,73 @@ const PlatformAdminDashboard = () => {
     void verifySession()
     return () => controller.abort()
   }, [])
+
+  useEffect(() => {
+    if (activeSection !== 'Schools') return
+
+    const controller = new AbortController()
+    const loadSchools = async () => {
+      setSchoolsLoading(true)
+      setSchoolsError('')
+
+      const token = sessionStorage.getItem('kidstech.platform.session')
+      if (!token) {
+        setRedirect(true)
+        setSchoolsLoading(false)
+        return
+      }
+
+      const params = new URLSearchParams({
+        limit: String(SCHOOLS_PAGE_SIZE),
+        offset: String(schoolsPage * SCHOOLS_PAGE_SIZE),
+      })
+      if (schoolStatus !== 'all') params.set('status', schoolStatus)
+      if (schoolSearch.trim()) params.set('q', schoolSearch.trim())
+
+      try {
+        const response = await fetch(`/api/platform/schools?${params.toString()}`, {
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+
+        if (response.status === 401 || response.status === 403) {
+          sessionStorage.removeItem('kidstech.platform.session')
+          sessionStorage.removeItem('kidstech.platform.session.expiresAt')
+          setRedirect(true)
+          return
+        }
+        if (!response.ok) {
+          throw new Error('Schools could not be loaded. Please try again.')
+        }
+
+        const result: unknown = await response.json()
+        if (
+          typeof result !== 'object' || result === null ||
+          !('schools' in result) || !Array.isArray(result.schools) ||
+          !('pagination' in result) || typeof result.pagination !== 'object' ||
+          result.pagination === null || !('total' in result.pagination) ||
+          typeof result.pagination.total !== 'number'
+        ) {
+          throw new Error('The schools response from the server is invalid.')
+        }
+
+        setSchools(result.schools as School[])
+        setSchoolsTotal(result.pagination.total)
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === 'AbortError') return
+        setSchoolsError(cause instanceof Error ? cause.message : 'Unable to load schools.')
+      } finally {
+        if (!controller.signal.aborted) setSchoolsLoading(false)
+      }
+    }
+
+    const searchDelay = window.setTimeout(() => void loadSchools(), 250)
+    return () => {
+      window.clearTimeout(searchDelay)
+      controller.abort()
+    }
+  }, [activeSection, schoolSearch, schoolStatus, schoolsPage])
 
   const signOut = async () => {
     if (signingOut) return
@@ -223,6 +311,95 @@ const PlatformAdminDashboard = () => {
                 ].map(([heading, description, section]) => <article className="platform-admin__panel" key={heading}><div className="platform-admin__section-heading"><div><h2>{heading}</h2><p>{description}</p></div><button type="button" onClick={() => setActiveSection(section as Section)}>View →</button></div><p className="platform-admin__not-connected">Data will display when the relevant platform service is available.</p></article>)}
               </section>
             </>
+          ) : activeSection === 'Schools' ? (
+            <section className="platform-admin__schools" aria-labelledby="schools-title">
+              <div className="platform-admin__schools-heading">
+                <div>
+                  <p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p>
+                  <h1 id="schools-title">Schools Management</h1>
+                  <p>Review registered schools and monitor their approval and registration status.</p>
+                </div>
+                <div className="platform-admin__schools-total">
+                  <span>Total matching schools</span>
+                  <strong>{schoolsTotal.toLocaleString()}</strong>
+                </div>
+              </div>
+
+              <section className="platform-admin__panel" aria-label="School directory">
+                <div className="platform-admin__schools-toolbar">
+                  <label className="platform-admin__school-search">
+                    <span>Search schools</span>
+                    <input
+                      type="search"
+                      value={schoolSearch}
+                      onChange={(event) => { setSchoolSearch(event.target.value); setSchoolsPage(0) }}
+                      placeholder="Enter a school name"
+                    />
+                  </label>
+                  <label className="platform-admin__school-filter">
+                    <span>Approval status</span>
+                    <select
+                      value={schoolStatus}
+                      onChange={(event) => { setSchoolStatus(event.target.value as 'all' | SchoolStatus); setSchoolsPage(0) }}
+                    >
+                      <option value="all">All schools</option>
+                      <option value="pending_approval">Pending approval</option>
+                      <option value="active">Active</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                  </label>
+                </div>
+
+                {schoolsError && (
+                  <div className="platform-admin__schools-message is-error" role="alert">
+                    <p>{schoolsError}</p>
+                    <button type="button" onClick={() => setSchoolsPage((page) => page)}>Try again</button>
+                  </div>
+                )}
+
+                <div className="platform-admin__table-wrap platform-admin__schools-table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">School</th>
+                        <th scope="col">Approval status</th>
+                        <th scope="col">Student registration</th>
+                        <th scope="col">Date registered</th>
+                        <th scope="col">Date approved</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {schoolsLoading ? (
+                        <tr><td colSpan={5} className="platform-admin__schools-empty">Loading schools…</td></tr>
+                      ) : schoolsError ? (
+                        <tr><td colSpan={5} className="platform-admin__schools-empty">School records are unavailable.</td></tr>
+                      ) : schools.length === 0 ? (
+                        <tr><td colSpan={5} className="platform-admin__schools-empty">No schools match these search criteria.</td></tr>
+                      ) : schools.map((school) => (
+                        <tr key={school.id}>
+                          <td><strong className="platform-admin__school-name">{school.name}</strong></td>
+                          <td><span className={`platform-admin__status platform-admin__status--${school.approvalStatus}`}>{school.approvalStatus.replace('_', ' ')}</span></td>
+                          <td><span className={`platform-admin__registration ${school.registrationEnabled ? 'is-enabled' : 'is-disabled'}`}>{school.registrationEnabled ? 'Enabled' : 'Disabled'}</span></td>
+                          <td>{new Date(school.createdAt).toLocaleDateString()}</td>
+                          <td>{school.approvedAt ? new Date(school.approvedAt).toLocaleDateString() : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="platform-admin__schools-pagination">
+                  <span>
+                    {schoolsTotal === 0 ? 'No results' : `Showing ${schoolsPage * SCHOOLS_PAGE_SIZE + 1}–${Math.min((schoolsPage + 1) * SCHOOLS_PAGE_SIZE, schoolsTotal)} of ${schoolsTotal}`}
+                  </span>
+                  <div>
+                    <button type="button" onClick={() => setSchoolsPage((page) => Math.max(0, page - 1))} disabled={schoolsPage === 0 || schoolsLoading}>Previous</button>
+                    <span>Page {schoolsPage + 1} of {Math.max(1, Math.ceil(schoolsTotal / SCHOOLS_PAGE_SIZE))}</span>
+                    <button type="button" onClick={() => setSchoolsPage((page) => page + 1)} disabled={(schoolsPage + 1) * SCHOOLS_PAGE_SIZE >= schoolsTotal || schoolsLoading}>Next</button>
+                  </div>
+                </div>
+              </section>
+            </section>
           ) : (
             <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>This section is reserved for the {activeSection.toLowerCase()} workflow. Its data and actions will be connected to the relevant secured platform API before it is enabled.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
           )}
