@@ -293,7 +293,7 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
     validPhone &&
     details.agreeTerms
 
-  const updateDetail = (field: keyof SchoolAdminDetails, value: string | boolean) => {
+  const updateDetail = <Field extends keyof SchoolAdminDetails,>(field: Field, value: SchoolAdminDetails[Field]) => {
     setDetails((current) => ({ ...current, [field]: value }))
     setNotice('')
   }
