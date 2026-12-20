@@ -61,7 +61,7 @@ const LoginPage = () => {
     const schoolId = String(data.get('schoolId') ?? '')
 
     if (!identity || !password) {
-      setNotice(role === 'student' ? 'Enter your username and password.' : 'Enter your email address and password.')
+      setNotice(role === 'student' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech') ? 'Enter your username and password.' : 'Enter your email address and password.')
       return
     }
     if (role === 'student' && !schoolId) {
@@ -148,8 +148,9 @@ const LoginPage = () => {
     }
   }
 
-  const identityLabel = role === 'student' ? 'Username' : 'Email address'
-  const identityPlaceholder = role === 'student' ? 'Enter your school username' : 'name@example.com'
+  const usesUsername = role === 'student' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech')
+  const identityLabel = usesUsername ? 'Username' : 'Email address'
+  const identityPlaceholder = role === 'student' ? 'Enter your school username' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter your Kids Tech username' : 'name@example.com'
 
   return (
     <main className="student-auth">
@@ -167,14 +168,14 @@ const LoginPage = () => {
           <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
           <p>Sign in to access student learning, manage a school, or access Kids Tech website administration and staff tools.</p>
         </div>
-        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers use Google. School Admins can use Google or their Kids Tech email and password. Kids Tech Login is for website administrators.</p>
+        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers use Google. School Admins can use Google or their Kids Tech username and password.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="login-heading">Welcome back</h2>
-            <p>{role === 'student' ? 'Use your school username and password to continue.' : role === 'platform_admin' ? 'Use your platform administrator credentials or continue with Google.' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter the email address and password you registered with.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
+            <p>{role === 'student' ? 'Use your school username and password to continue.' : role === 'platform_admin' ? 'Use your platform administrator credentials or continue with Google.' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter the username and password you registered with.' : 'Continue with the Google account linked to your approved staff profile.'}</p>
           </header>
 
           <fieldset className="account-type-choice">
@@ -226,7 +227,7 @@ const LoginPage = () => {
 
             <div className="student-field">
               <label htmlFor="login-identity">{identityLabel}</label>
-              <input id="login-identity" name="identity" type={role === 'student' ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
+              <input id="login-identity" name="identity" type={usesUsername ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" maxLength={254} placeholder={identityPlaceholder} required />
             </div>
 
             <div className="student-field">
