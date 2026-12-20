@@ -100,11 +100,6 @@ const PlatformAdminDashboard = () => {
   }
 
   useEffect(() => {
-    if (location.pathname === '/platform-admin/schools') setActiveSection('Schools')
-    else if (location.pathname === '/platform-admin') setActiveSection('Dashboard')
-  }, [location.pathname])
-
-  useEffect(() => {
     const controller = new AbortController()
     const verifySession = async () => {
       const token = sessionStorage.getItem('kidstech.platform.session')
