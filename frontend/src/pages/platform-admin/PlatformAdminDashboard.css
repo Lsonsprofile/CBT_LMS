@@ -50,6 +50,8 @@
   height: 56px;
   flex: 0 0 auto;
   overflow: visible;
+  background: #fff;
+  border-radius: 6px;
 }
 
 .platform-admin__brand strong, .platform-admin__brand small { display: block; }
