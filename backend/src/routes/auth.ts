@@ -117,7 +117,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         `SELECT id
          FROM schools
          WHERE id = $1
-           AND approval_status = 'active'`,
+           AND status = 'active'`,
         [selectedSchoolId],
       )
 
@@ -359,7 +359,7 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
 
   try {
     const school = await pool.query(
-      `SELECT id FROM schools WHERE id = $1 AND approval_status = 'active'`,
+      `SELECT id FROM schools WHERE id = $1 AND status = 'active'`,
       [schoolId],
     )
     if (school.rowCount !== 1) {
