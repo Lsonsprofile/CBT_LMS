@@ -152,7 +152,7 @@ const LoginPage = () => {
         <div className="student-auth__intro">
           <p className="student-auth__eyebrow">Kids Tech Global CBT portal</p>
           <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
-          <p>Sign in to access student learning, manage a school, or manage an existing school.</p>
+          <p>Sign in to access student learning or manage your school.</p>
         </div>
         <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers use Google. School Admins can use Google or their Kids Tech username and password.</p>
       </section>
