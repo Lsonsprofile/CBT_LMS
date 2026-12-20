@@ -6,9 +6,11 @@ import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
 type AccountType = 'student' | 'school_admin'
+type SchoolAdminAuthMethod = 'google' | 'kids_tech'
 
 const AccountRegistrationPage = () => {
   const [accountType, setAccountType] = useState<AccountType>('student')
+  const [schoolAdminAuthMethod, setSchoolAdminAuthMethod] = useState<SchoolAdminAuthMethod>('google')
   const [schools, setSchools] = useState<SchoolOption[]>([])
   const [schoolsLoading, setSchoolsLoading] = useState(true)
   const [schoolsError, setSchoolsError] = useState('')
@@ -84,8 +86,12 @@ const AccountRegistrationPage = () => {
       setNotice('Select an active school before continuing.')
       return
     }
-    if (accountType === 'school_admin' && !googleCredential) {
-      setNotice('Continue with Google before submitting your School Admin application.')
+    if (accountType === 'school_admin' && schoolAdminAuthMethod === 'google' && !googleCredential) {
+      setNotice('Verify your Google account before submitting your School Admin application.')
+      return
+    }
+    if (accountType === 'school_admin' && schoolAdminAuthMethod === 'kids_tech' && (password.length < 10 || password !== confirmPassword)) {
+      setNotice('Use a password of 10–128 characters and make sure both password fields match.')
       return
     }
     if (accountType === 'student' && (password.length < 10 || password.length > 128 || password !== confirmPassword)) {
@@ -114,7 +120,14 @@ const AccountRegistrationPage = () => {
     if (accountType === 'school_admin') {
       endpoint = '/api/school-admins'
       payload.phoneNumber = String(data.get('phoneNumber') ?? '').trim()
-      payload.googleCredential = googleCredential
+      payload.authMethod = schoolAdminAuthMethod
+      if (schoolAdminAuthMethod === 'google') {
+        payload.googleCredential = googleCredential
+      } else {
+        payload.email = String(data.get('email') ?? '').trim().toLowerCase()
+        payload.password = password
+        payload.confirmPassword = confirmPassword
+      }
     } else {
       const username = String(data.get('username') ?? '').trim()
       const confirmUsername = String(data.get('confirmUsername') ?? '').trim()
@@ -275,22 +288,37 @@ const AccountRegistrationPage = () => {
             )}
 
             {accountType === 'school_admin' && (
-              <section className="google-verification" aria-labelledby="google-verification-heading">
-                <div className="google-verification__heading">
-                  <span className="google-verification__step">Step 2</span>
-                  <div>
-                    <h3 id="google-verification-heading">Choose your Google account</h3>
-                    <p>Connect the Google account you want associated with your School Admin profile.</p>
+              <fieldset className="account-type-choice">
+                <legend>Registration method</legend>
+                <label>
+                  <input type="radio" name="schoolAdminAuthMethod" value="google" checked={schoolAdminAuthMethod === 'google'} onChange={() => {
+                    setSchoolAdminAuthMethod('google')
+                    setPassword('')
+                    setConfirmPassword('')
+                    setNotice('')
+                  }} />
+                  <span>Continue with Google</span>
+                </label>
+                <label>
+                  <input type="radio" name="schoolAdminAuthMethod" value="kids_tech" checked={schoolAdminAuthMethod === 'kids_tech'} onChange={() => {
+                    setSchoolAdminAuthMethod('kids_tech')
+                    setGoogleCredential('')
+                    setGoogleEmail('')
+                    setNotice('')
+                  }} />
+                  <span>Use Kids Tech account</span>
+                </label>
+              </fieldset>
+
+              {schoolAdminAuthMethod === 'google' ? (
+                <section className="google-verification" aria-labelledby="google-verification-heading">
+                  <div className="google-verification__heading">
+                    <span className="google-verification__step">Step 2</span>
+                    <div>
+                      <h3 id="google-verification-heading">Connect your Google account</h3>
+                      <p>Use the Google account you want associated with your School Admin profile.</p>
+                    </div>
                   </div>
-                </div>
-
-                <ol className="google-verification__steps" aria-label="Registration steps">
-                  <li className="is-complete"><span>1</span><span>Your details</span></li>
-                  <li className={hasGoogleAccount ? 'is-complete' : 'is-current'}><span>2</span><span>Google account</span></li>
-                  <li className={hasGoogleAccount ? 'is-ready' : ''}><span>3</span><span>Submit application</span></li>
-                </ol>
-
-                <div className="google-verification__action">
                   <GoogleSignInButton onCredential={(credential) => {
                     const selectedEmail = getGoogleEmailForDisplay(credential)
                     setGoogleCredential(credential)
@@ -300,20 +328,29 @@ const AccountRegistrationPage = () => {
                   {googleEmail ? (
                     <div className="google-verification__result is-matched" role="status" aria-live="polite">
                       <span className="google-verification__result-icon" aria-hidden="true">✓</span>
-                      <span>
-                        <strong>{googleEmail}</strong>
-                        {' This Google account will be used for your application.'}
-                      </span>
+                      <span><strong>{googleEmail}</strong>{' will be used for your application.'}</span>
                     </div>
                   ) : (
-                    <p className="google-verification__waiting" role="status">Choose an existing Google account, or create one to continue.</p>
+                    <p className="google-verification__waiting" role="status">Verify your existing Google account to continue.</p>
                   )}
-                </div>
-
-                <p className="google-verification__help">
-                  New to Google? Select <strong>Sign in with Google</strong> and choose <strong>Create account</strong> in the Google sign-in window. Your Google password is entered securely on Google, not on Kids Tech Global.
-                </p>
-              </section>
+                </section>
+              ) : (
+                <>
+                  <div className="student-field">
+                    <label htmlFor="register-admin-email">Email address</label>
+                    <input id="register-admin-email" name="email" type="email" autoComplete="email" maxLength={254} placeholder="name@example.com" required />
+                  </div>
+                  <div className="student-field">
+                    <label htmlFor="register-admin-password">Password</label>
+                    <input id="register-admin-password" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Create a password" required />
+                    <small>Use at least 10 characters.</small>
+                  </div>
+                  <div className="student-field">
+                    <label htmlFor="register-admin-confirm-password">Confirm password</label>
+                    <input id="register-admin-confirm-password" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Enter your password again" required />
+                  </div>
+                </>
+              )}
             )}
 
             {accountType === 'student' && (
@@ -347,8 +384,8 @@ const AccountRegistrationPage = () => {
                 submitting ||
                 schoolsLoading ||
                 availableSchools.length === 0 ||
-                (accountType === 'school_admin' && !googleCredential) ||
-                (accountType === 'student' && (!password || password !== confirmPassword || password.length < 10))
+                (accountType === 'school_admin' && schoolAdminAuthMethod === 'google' && !googleCredential) ||
+                ((accountType === 'student' || (accountType === 'school_admin' && schoolAdminAuthMethod === 'kids_tech')) && (!password || password !== confirmPassword || password.length < 10))
               }
             >
               {submitting ? 'Submitting…' : accountType === 'student' ? 'Create account' : 'Submit application'}
