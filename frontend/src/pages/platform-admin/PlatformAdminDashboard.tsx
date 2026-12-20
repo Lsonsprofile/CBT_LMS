@@ -3,18 +3,17 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import './PlatformAdminDashboard.css'
 
 type AdminProfile = { id: string; email: string }
-type SchoolStatus = 'pending_approval' | 'active' | 'rejected'
+type SchoolStatus = 'suspended' | 'active' | 'deactivated'
 type School = {
   id: string
   name: string
   registrationEnabled: boolean
-  approvalStatus: SchoolStatus
+  status: SchoolStatus
   createdAt: string
-  approvedAt: string | null
 }
 const DEFAULT_SCHOOLS_PAGE_SIZE = 25
 const SCHOOL_PAGE_SIZES = [25, 50, 100] as const
-const SCHOOL_STATUSES: SchoolStatus[] = ['pending_approval', 'active', 'rejected']
+const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
   | 'Administrators' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
@@ -364,7 +363,7 @@ const PlatformAdminDashboard = () => {
                 <div>
                   <p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p>
                   <h1 id="schools-title">Schools Management</h1>
-                  <p>Review registered schools and monitor their approval and registration status.</p>
+                  <p>Kids Tech creates schools as Suspended and activates them when ready.</p>
                 </div>
                 <div className="platform-admin__schools-total">
                   <span>Total matching schools</span>
@@ -380,19 +379,19 @@ const PlatformAdminDashboard = () => {
                       type="search"
                       value={schoolSearch}
                       onChange={(event) => updateSchoolQuery({ q: event.target.value, page: 1 })}
-                      placeholder="Enter a school name"
+                      placeholder="Search by school name or slug"
                     />
                   </label>
                   <label className="platform-admin__school-filter">
-                    <span>Approval status</span>
+                    <span>School status</span>
                     <select
                       value={schoolStatus}
                       onChange={(event) => updateSchoolQuery({ status: event.target.value as 'all' | SchoolStatus, page: 1 })}
                     >
                       <option value="all">All schools</option>
-                      <option value="pending_approval">Pending approval</option>
+                      <option value="suspended">Suspended</option>
                       <option value="active">Active</option>
-                      <option value="rejected">Rejected</option>
+                      <option value="deactivated">Deactivated</option>
                     </select>
                   </label>
                   <label className="platform-admin__school-filter">
@@ -421,7 +420,7 @@ const PlatformAdminDashboard = () => {
                         <th scope="col">Approval status</th>
                         <th scope="col">Student registration</th>
                         <th scope="col">Date registered</th>
-                        <th scope="col">Date approved</th>
+                        <th scope="col">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -432,22 +431,22 @@ const PlatformAdminDashboard = () => {
                       ) : schools.length === 0 ? (
                         <tr>
                           <td colSpan={5} className="platform-admin__schools-empty">
-                            {schoolStatus === 'pending_approval'
-                              ? 'No schools are currently awaiting approval.'
+                            {schoolStatus === 'suspended'
+                              ? 'No suspended schools match these search criteria.'
                               : schoolStatus === 'active'
                                 ? 'No active schools match these search criteria.'
-                                : schoolStatus === 'rejected'
-                                  ? 'No rejected schools match these search criteria.'
+                                : schoolStatus === 'deactivated'
+                                  ? 'No deactivated schools match these search criteria.'
                                   : 'No schools match these search criteria.'}
                           </td>
                         </tr>
                       ) : schools.map((school) => (
                         <tr key={school.id}>
                           <td><strong className="platform-admin__school-name">{school.name}</strong></td>
-                          <td><span className={`platform-admin__status platform-admin__status--${school.approvalStatus}`}>{school.approvalStatus.replace('_', ' ')}</span></td>
+                          <td><span className={`platform-admin__status platform-admin__status--${school.status}`}>{school.approvalStatus.replace('_', ' ')}</span></td>
                           <td><span className={`platform-admin__registration ${school.registrationEnabled ? 'is-enabled' : 'is-disabled'}`}>{school.registrationEnabled ? 'Enabled' : 'Disabled'}</span></td>
                           <td>{new Date(school.createdAt).toLocaleDateString()}</td>
-                          <td>{school.approvedAt ? new Date(school.approvedAt).toLocaleDateString() : '—'}</td>
+                          <td>{school.status === 'active' ? 'Active' : '—'}</td>
                         </tr>
                       ))}
                     </tbody>
