@@ -190,6 +190,8 @@ test('School Admin registration options expose active schools only and invalid s
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => error ? reject(error) : resolve())
       })
+      const database = await import('../src/config/database.js')
+      await Promise.all([database.pool.end(), database.platformPool?.end()])
     }
     await cleanFixture(activeFixture)
     await cleanFixture(suspendedFixture)
