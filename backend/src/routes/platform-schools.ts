@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { platformPool } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
@@ -21,7 +22,7 @@ function createSchoolSlug(name: string): string {
   const base = name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70)
     .replace(/-+$/g, '') || 'school'
-  return `${base}-${crypto.randomUUID().slice(0, 8)}`
+  return `${base}-${randomUUID().slice(0, 8)}`
 }
 
 router.get('/', requirePlatformAdmin, async (request, response, next) => {
