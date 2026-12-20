@@ -990,7 +990,7 @@
 }
 
 .student-auth__form-panel {
-  align-items: center;
+  align-items: flex-start;
   padding-block: clamp(1.5rem, 4vw, 3.5rem);
 }
 
