@@ -59,7 +59,7 @@ const schoolAdminRegistrationSchema = z.object({
   middleName: optionalMiddleName,
   lastName: personName('Last name'),
   phoneNumber: z.string().trim().min(7).max(32)
-    .regex(/^\\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
+    .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   googleCredential: z.string().min(1).max(10_000),
   agreeTerms: z.literal(true),
