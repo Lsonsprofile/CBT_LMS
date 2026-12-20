@@ -1549,3 +1549,298 @@
   background: linear-gradient(135deg, rgb(241 250 245 / 88%), rgb(255 255 255 / 74%));
 }
 
+/* Premium authentication form system — shared by login and registration pages. */
+.student-auth__form-panel {
+  align-items: center;
+  padding: clamp(2rem, 5vw, 4.5rem) clamp(1.25rem, 4vw, 3.5rem);
+  background:
+    radial-gradient(circle at 82% 12%, rgb(16 185 129 / 10%), transparent 27rem),
+    radial-gradient(circle at 10% 90%, rgb(14 116 144 / 7%), transparent 25rem),
+    #f3f7f6;
+}
+
+.student-auth__form-container {
+  width: min(100%, 39rem);
+  max-width: 39rem;
+  padding: clamp(1.5rem, 3.8vw, 2.75rem);
+  border: 1px solid #e1eae5;
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow:
+    0 32px 80px rgb(20 48 39 / 10%),
+    0 8px 22px rgb(20 48 39 / 5%);
+}
+
+.student-auth__form-header {
+  position: relative;
+  gap: 0.55rem;
+  margin-bottom: 1.8rem;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid #edf2ef;
+}
+
+.student-auth__form-header::before {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 3.25rem;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #087b5b, #38b889);
+  content: "";
+}
+
+.student-auth__form-header h2 {
+  color: #122b24;
+  font-size: clamp(1.85rem, 3vw, 2.25rem);
+  letter-spacing: -0.06em;
+}
+
+.student-auth__form-header > p:last-child {
+  margin: 0;
+  color: #718078;
+  font-size: 0.91rem;
+  line-height: 1.65;
+}
+
+.student-auth .student-register-form {
+  gap: 1.15rem;
+}
+
+.student-auth .student-field {
+  gap: 0.48rem;
+}
+
+.student-auth .student-field label,
+.student-auth .account-type-choice legend {
+  color: #34483f;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.student-auth .student-field input,
+.student-auth .student-field select {
+  min-height: 3.35rem;
+  padding: 0.82rem 1rem;
+  border: 1px solid #dce6e0;
+  border-radius: 12px;
+  color: #20372e;
+  background: #f9fbfa;
+  box-shadow: 0 1px 2px rgb(16 40 30 / 3%);
+  font-size: 0.9rem;
+}
+
+.student-auth .student-field input::placeholder {
+  color: #9aa9a1;
+}
+
+.student-auth .student-field input:hover,
+.student-auth .student-field select:hover {
+  border-color: #a8c8b8;
+  background: #ffffff;
+}
+
+.student-auth .student-field input:focus-visible,
+.student-auth .student-field select:focus-visible {
+  border-color: #0b8b68;
+  outline: 3px solid rgb(11 139 104 / 14%);
+  outline-offset: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(11 139 104 / 8%);
+}
+
+.student-auth .student-field small {
+  color: #819087;
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.student-auth .student-field-row {
+  gap: 1rem;
+}
+
+.student-auth .account-type-choice {
+  gap: 0.7rem;
+  margin-bottom: 0.25rem;
+}
+
+.student-auth .account-type-choice legend {
+  margin-bottom: 0.7rem;
+}
+
+.student-auth .account-type-choice label {
+  min-height: 3.5rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #e0e9e4;
+  border-radius: 13px;
+  color: #53665c;
+  background: #f9fbfa;
+  font-size: 0.83rem;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.student-auth .account-type-choice label:hover {
+  border-color: #9bc6b0;
+  background: #f4faf6;
+}
+
+.student-auth .account-type-choice label:has(input:checked) {
+  border-color: #15966e;
+  color: #086044;
+  background: #effaf4;
+  box-shadow: inset 0 0 0 1px rgb(21 150 110 / 12%);
+}
+
+.student-auth .account-type-choice input {
+  accent-color: #087b5b;
+}
+
+.student-auth .student-password-wrap button {
+  right: 0.75rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #d7e9df;
+  border-radius: 8px;
+  color: #087b5b;
+  background: #eff8f2;
+  font-size: 0.75rem;
+}
+
+.student-auth .student-password-wrap button:hover {
+  background: #e3f3e9;
+}
+
+.student-auth .student-terms {
+  align-items: flex-start;
+  gap: 0.7rem;
+  color: #66776e;
+  font-size: 0.8rem;
+}
+
+.student-auth .student-terms input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.12rem;
+  accent-color: #087b5b;
+}
+
+.student-auth .student-submit {
+  min-height: 3.45rem;
+  margin-top: 0.25rem;
+  border-radius: 12px;
+  color: #ffffff;
+  background: linear-gradient(110deg, #087653 0%, #0c9a70 100%);
+  box-shadow: 0 9px 20px rgb(8 123 91 / 20%);
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.student-auth .student-submit:hover:not(:disabled) {
+  background: linear-gradient(110deg, #066044 0%, #087b5b 100%);
+  box-shadow: 0 12px 24px rgb(8 123 91 / 24%);
+}
+
+.student-auth .student-submit:focus-visible,
+.student-auth .account-type-choice label:focus-within,
+.student-auth .student-password-wrap button:focus-visible {
+  outline: 3px solid rgb(14 165 120 / 25%);
+  outline-offset: 3px;
+}
+
+.student-auth .student-info-note {
+  margin-top: 1.25rem;
+  padding: 1rem 1.05rem;
+  border: 1px solid #d9eee1;
+  border-radius: 13px;
+  color: #4d6b5a;
+  background: #f3faf5;
+  font-size: 0.79rem;
+  line-height: 1.65;
+}
+
+.student-auth .google-signin-section,
+.student-auth .google-verification {
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid #e1eae5;
+  border-radius: 15px;
+  background: #f8fbf9;
+  box-shadow: none;
+}
+
+.student-auth .google-signin-section__label {
+  color: #34483f;
+  font-size: 0.9rem;
+}
+
+.student-auth .student-form-notice {
+  padding: 0.9rem 1rem;
+  border-radius: 11px;
+  font-size: 0.82rem;
+}
+
+.student-auth .student-signin,
+.student-auth .student-back-home {
+  margin-top: 1.15rem;
+  color: #7b8982;
+  font-size: 0.81rem;
+  text-align: center;
+}
+
+.student-auth .student-signin a,
+.student-auth .student-back-home a {
+  color: #087b5b;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.student-auth .student-signin a:hover,
+.student-auth .student-back-home a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .student-auth__form-panel {
+    align-items: flex-start;
+    padding: 2rem 1.25rem 3rem;
+  }
+
+  .student-auth__form-container {
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .student-auth__form-panel {
+    padding: 1.25rem 0.75rem 2rem;
+  }
+
+  .student-auth__form-container {
+    padding: 1.25rem;
+    border-radius: 19px;
+  }
+
+  .student-auth .student-field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .student-auth .account-type-choice {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-auth .account-type-choice label,
+  .student-auth .student-field input,
+  .student-auth .student-field select,
+  .student-auth .student-submit {
+    transition: none;
+  }
+
+  .student-auth .student-submit:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
