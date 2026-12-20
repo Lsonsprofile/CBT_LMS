@@ -11,15 +11,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   }
 
   try {
-    const result = await platformPool.query(`
-      SELECT
-        (SELECT COUNT(*)::int FROM schools) AS total_schools,
-        (SELECT COUNT(*)::int FROM schools WHERE status = 'active') AS active_schools,
-        (SELECT COUNT(*)::int FROM users WHERE role = 'student') AS total_students,
-        (SELECT COUNT(*)::int FROM users WHERE role = 'teacher') AS total_teachers,
-        (SELECT COUNT(*)::int FROM users
-          WHERE role = 'school_admin' AND status = 'pending_approval') AS pending_school_admin_applications
-    `)
+    const result = await platformPool.query('SELECT * FROM get_platform_dashboard_statistics()')
     response.setHeader('Cache-Control', 'no-store')
     response.json({ statistics: result.rows[0] })
   } catch (error) {
