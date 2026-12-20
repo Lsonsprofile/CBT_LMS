@@ -288,6 +288,7 @@ const AccountRegistrationPage = () => {
             )}
 
             {accountType === 'school_admin' && (
+              <>
               <fieldset className="account-type-choice">
                 <legend>Registration method</legend>
                 <label>
@@ -351,6 +352,7 @@ const AccountRegistrationPage = () => {
                   </div>
                 </>
               )}
+              </>
             )}
 
             {accountType === 'student' && (
