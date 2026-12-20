@@ -96,7 +96,7 @@ const AccountRegistrationPage = () => {
     const firstName = String(data.get('firstName') ?? '').trim()
     const middleName = String(data.get('middleName') ?? '').trim()
     const lastName = String(data.get('lastName') ?? '').trim()
-    if ([firstName, middleName, lastName].some((name) => /[\\s-]/.test(name))) {
+    if ([firstName, middleName, lastName].some((name) => /[\s-]/.test(name))) {
       setNotice('Enter one word only in each name field. Do not include spaces.')
       return
     }
@@ -244,15 +244,15 @@ const AccountRegistrationPage = () => {
 
             <div className="student-field">
               <label htmlFor="register-first-name">First name</label>
-              <input id="register-first-name" name="firstName" type="text" autoComplete="given-name" minLength={1} maxLength={80} pattern="[^\\s-]+" title="Enter one word only." placeholder="Enter your first name" required />
+              <input id="register-first-name" name="firstName" type="text" autoComplete="given-name" minLength={1} maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your first name" required />
             </div>
             <div className="student-field">
               <label htmlFor="register-middle-name">Middle name <span>(optional)</span></label>
-              <input id="register-middle-name" name="middleName" type="text" autoComplete="additional-name" maxLength={80} pattern="[^\\s-]+" title="Enter one word only." placeholder="Enter your middle name" />
+              <input id="register-middle-name" name="middleName" type="text" autoComplete="additional-name" maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your middle name" />
             </div>
             <div className="student-field">
               <label htmlFor="register-last-name">Last name</label>
-              <input id="register-last-name" name="lastName" type="text" autoComplete="family-name" minLength={1} maxLength={80} pattern="[^\\s-]+" title="Enter one word only." placeholder="Enter your last name" required />
+              <input id="register-last-name" name="lastName" type="text" autoComplete="family-name" minLength={1} maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your last name" required />
             </div>
 
             {accountType === 'student' ? (
@@ -270,7 +270,7 @@ const AccountRegistrationPage = () => {
             ) : (
               <div className="student-field">
                 <label htmlFor="register-phone">Phone number</label>
-                <input id="register-phone" name="phoneNumber" type="tel" autoComplete="tel" minLength={7} maxLength={32} pattern="\\+?[0-9 ()-]{7,32}" placeholder="e.g. +234 800 000 0000" required />
+                <input id="register-phone" name="phoneNumber" type="tel" autoComplete="tel" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" placeholder="e.g. +234 800 000 0000" required />
               </div>
             )}
 
