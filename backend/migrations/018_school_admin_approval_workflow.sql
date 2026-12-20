@@ -1,9 +1,6 @@
 -- Retire the former school-application workflow. It created a school and
 -- its first administrator together, which is no longer an allowed operation.
-DROP FUNCTION IF EXISTS submit_school_application(
-  VARCHAR(160), VARCHAR(80), VARCHAR(80), VARCHAR(80), VARCHAR(80),
-  VARCHAR(254), VARCHAR(32), TEXT, VARCHAR(255)
-);
+-- The former submit_school_application() function was already retired in migration 017.
 DROP FUNCTION IF EXISTS review_school_application(UUID, UUID, BOOLEAN, VARCHAR(500));
 DROP FUNCTION IF EXISTS list_pending_school_applications();
 DROP FUNCTION IF EXISTS create_school_with_admin(
