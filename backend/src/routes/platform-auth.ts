@@ -9,6 +9,14 @@ import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
+
+type PlatformAdminRecord = {
+  id: string
+  username: string
+  email: string | null
+  password_hash: string
+  google_sub: string | null
+}
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -37,7 +45,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   try {
     let googleIdentity: VerifiedGoogleIdentity | null = null
-    let result: QueryResult<any>
+    let result: QueryResult<PlatformAdminRecord>
     if (parsed.data.googleCredential) {
       try {
         googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
