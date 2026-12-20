@@ -24,7 +24,7 @@ app.use(helmet({
     },
   },
 }))
-app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] }))
+app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] }))
 app.use(express.json({ limit: '20kb', strict: true }))
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
