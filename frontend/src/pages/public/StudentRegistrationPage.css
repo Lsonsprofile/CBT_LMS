@@ -598,6 +598,8 @@
 .google-signin-control {
   display: grid;
   width: 100%;
+  min-height: 3.5rem;
+  align-content: center;
   justify-items: center;
 }
 
