@@ -40,7 +40,7 @@ async function createFixture(status = 'active'): Promise<Fixture> {
 async function addSchoolAdmin(
   fixture: Fixture,
   index: number,
-  status: 'pending_approval' | 'active' = 'pending_approval',
+  status: 'pending_approval' | 'active' | 'locked' | 'deactivated' = 'pending_approval',
 ): Promise<string> {
   if (!pool) throw new Error('TEST_DATABASE_URL is required.')
   const email = `${fixture.emailPrefix}-${index}@example.test`
@@ -51,7 +51,7 @@ async function addSchoolAdmin(
      )
      VALUES ($1, 'Test', 'Administrator', $2, $2, '+2348000000000',
              NULL, 'school_admin', $3, NOW(),
-             CASE WHEN $3 = 'active' THEN NOW() ELSE NULL END)
+             CASE WHEN $3 = 'pending_approval' THEN NULL ELSE NOW() END)
      RETURNING id`,
     [fixture.schoolId, email, status],
   )
@@ -99,7 +99,7 @@ test('concurrent approvals cannot exceed three approved School Admins', {
   const fixture = await createFixture()
   try {
     await addSchoolAdmin(fixture, 1, 'active')
-    await addSchoolAdmin(fixture, 2, 'active')
+    await addSchoolAdmin(fixture, 2, 'deactivated')
     const pendingOne = await addSchoolAdmin(fixture, 3)
     const pendingTwo = await addSchoolAdmin(fixture, 4)
 
@@ -114,7 +114,7 @@ test('concurrent approvals cannot exceed three approved School Admins', {
 
     const count = await pool!.query<{ total: number }>(
       `SELECT COUNT(*)::int AS total FROM users
-       WHERE school_id = $1 AND role = 'school_admin' AND status = 'active'`,
+       WHERE school_id = $1 AND role = 'school_admin' AND approved_at IS NOT NULL`,
       [fixture.schoolId],
     )
     assert.equal(count.rows[0].total, 3)
