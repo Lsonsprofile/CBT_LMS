@@ -2,6 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
+import type { QueryResult } from 'pg'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
@@ -36,7 +37,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   try {
     let googleIdentity: VerifiedGoogleIdentity | null = null
-    let result
+    let result: QueryResult<any>
     if (parsed.data.googleCredential) {
       try {
         googleIdentity = await verifyGoogleIdentity(parsed.data.googleCredential)
