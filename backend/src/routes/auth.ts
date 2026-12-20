@@ -42,9 +42,11 @@ const loginSchema = z.object({
   googleCredential: z.string().max(10_000).optional(),
 }).strict().refine(
   (value) => value.role === 'student'
-    ? Boolean(value.schoolId && value.identity && value.password)
-    : Boolean(value.googleCredential),
-  { message: 'Provide the required account credentials.' },
+    ? Boolean(value.schoolId && value.identity && value.password) && !value.googleCredential
+    : value.role === 'teacher'
+      ? Boolean(value.googleCredential) && !value.password && !value.identity
+      : Boolean(value.googleCredential) !== Boolean(value.identity && value.password),
+  { message: 'Provide credentials for exactly one permitted sign-in method.' },
 )
 
 router.post('/login', loginLimiter, async (request, response, next) => {
@@ -52,7 +54,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   if (!parsed.success) {
     response.status(400).json({
-      message: 'Students must enter their school, username and password. Staff must continue with Google.',
+      message: 'Students use their school username and password. Teachers use Google. School Admins use their registered Google account or Kids Tech email and password.',
     })
     return
   }
@@ -194,9 +196,9 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       return
     }
 
-    // Students use passwords. Staff accounts must authenticate through Google.
-    if (role === 'student') {
-      if (!account.password_hash || !password) {
+    // Students and Kids Tech School Admin accounts use password authentication.
+    if (role === 'student' || (role === 'school_admin' && password)) {
+      if (!account.password_hash || !password || (role === 'school_admin' && account.google_sub)) {
         response.status(401).json({ message: 'Invalid school or sign-in details.' })
         return
       }
@@ -224,8 +226,17 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         return
       }
 
-      // LINK GOOGLE IDENTITY IF NOT ALREADY LINKED
-      if (!account.google_sub) {
+      // Teachers may link a Google identity on first sign-in.
+      // School Admin Google identities must already be linked at registration;
+      // do not allow switching a Kids Tech password account to Google.
+      if (!account.google_sub && role === 'school_admin') {
+        response.status(401).json({
+          message: 'This School Admin account uses Kids Tech email and password sign-in.',
+        })
+        return
+      }
+
+      if (!account.google_sub && role === 'teacher') {
         try {
           const linked = await withSchoolTransaction(
             schoolId!,
