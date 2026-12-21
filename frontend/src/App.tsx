@@ -7,19 +7,19 @@ import SchoolAdminDashboard from './pages/school-admin/SchoolAdminDashboard'
 import PlatformAdminDashboard from './pages/platform-admin/PlatformAdminDashboard'
 import PlatformAdminLoginPage from './pages/platform-admin/PlatformAdminLoginPage'
 
-const App = () => {
-  return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/register" element={<AccountRegistrationPage />} />
-      <Route path="/register/student" element={<Navigate to="/register" replace />} />
-      <Route path="/school-admin" element={<SchoolAdminDashboard />} />
-      <Route path="/ktg-control-room" element={<PlatformAdminLoginPage />} />
-      <Route path="/ktg-control-room/dashboard" element={<PlatformAdminDashboard />} />
-    </Routes>
-  )
-}
+const App = () => (
+  <Routes>
+    <Route path='/' element={<HomePage />} />
+    <Route path='/login' element={<LoginPage />} />
+    <Route path='/forgot-password' element={<ForgotPasswordPage />} />
+    <Route path='/register' element={<Navigate to='/register/student' replace />} />
+    <Route path='/register/:accountType' element={<AccountRegistrationPage />} />
+    <Route path='/schools/:schoolId/admin' element={<SchoolAdminDashboard />} />
+    <Route path='/school-admin' element={<SchoolAdminDashboard />} />
+    <Route path='/ktg-control-room' element={<PlatformAdminLoginPage />} />
+    <Route path='/ktg-control-room/dashboard' element={<PlatformAdminDashboard />} />
+    <Route path='*' element={<Navigate to='/' replace />} />
+  </Routes>
+)
 
 export default App
