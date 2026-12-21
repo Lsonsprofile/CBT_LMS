@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
+import { getPrototypeSchools, registerStudent } from '../../services/authService'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
@@ -40,6 +41,14 @@ const AccountRegistrationPage = () => {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
+    if (accountType === 'student') {
+      const sampleSchools = getPrototypeSchools()
+      setSchools(sampleSchools)
+      setSchoolsError(sampleSchools.length ? '' : 'No sample schools are configured.')
+      setSchoolsLoading(false)
+      return
+    }
+
     const controller = new AbortController()
     const loadSchools = async () => {
       try {
@@ -70,7 +79,7 @@ const AccountRegistrationPage = () => {
     }
     void loadSchools()
     return () => controller.abort()
-  }, [])
+  }, [accountType])
 
   const availableStudentSchools = schools.filter((school) => school.registrationEnabled)
 
@@ -182,28 +191,22 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
 
     setSubmitting(true)
     try {
-      const response = await fetch('/api/students', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          schoolId, firstName, middleName, lastName, username,
-          confirmUsername, password, confirmPassword, agreeTerms: true,
-        }),
+      const result = await registerStudent({
+        schoolId,
+        firstName,
+        middleName,
+        lastName,
+        username,
+        password,
       })
-      const result: unknown = await response.json()
-      const message = response.status >= 500
-        ? 'We couldn’t create your account. Please try again later.'
-        : typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
-          ? result.message
-          : response.ok ? 'Account created successfully.' : 'Registration could not be completed.'
-      setNotice(message)
-      if (response.ok) {
+      setNotice(result.message)
+      if (result.ok) {
         form.reset()
         setPassword('')
         setConfirmPassword('')
       }
     } catch {
-      setNotice('The registration service is unavailable. Please try again later.')
+      setNotice('The sample account could not be saved in this browser. Check browser storage and try again.')
     } finally {
       setSubmitting(false)
     }
