@@ -1,5 +1,3 @@
-import sampleSchools from '../data/schools.json'
-
 export type PrototypeSchool = {
   id: string
   name: string
@@ -53,8 +51,22 @@ const ACCOUNTS_STORAGE_KEY = 'kidstech.prototype.students'
 const SESSION_STORAGE_KEY = 'kidstech.prototype.session'
 const PASSWORD_ITERATIONS = 210_000
 
-export const getPrototypeSchools = (): PrototypeSchool[] =>
-  sampleSchools.filter((school) => school.registrationEnabled)
+const loadPrototypeSchools = async (): Promise<PrototypeSchool[]> => {
+  const response = await fetch('/data/schools.json', { headers: { Accept: 'application/json' } })
+  if (!response.ok) throw new Error('Sample school data could not be loaded.')
+  const data: unknown = await response.json()
+  if (!Array.isArray(data)) throw new Error('Sample school data has an invalid format.')
+  return data.filter(
+    (school): school is PrototypeSchool =>
+      typeof school === 'object' && school !== null
+      && 'id' in school && typeof school.id === 'string'
+      && 'name' in school && typeof school.name === 'string'
+      && 'registrationEnabled' in school && typeof school.registrationEnabled === 'boolean',
+  )
+}
+
+export const getPrototypeSchools = async (): Promise<PrototypeSchool[]> =>
+  (await loadPrototypeSchools()).filter((school) => school.registrationEnabled)
 
 const readAccounts = (): StoredStudentAccount[] => {
   const stored = localStorage.getItem(ACCOUNTS_STORAGE_KEY)
@@ -90,7 +102,8 @@ const hashPassword = async (password: string, salt: Uint8Array): Promise<string>
 export const registerStudent = async (
   input: StudentRegistrationInput,
 ): Promise<{ ok: boolean; message: string }> => {
-  const school = sampleSchools.find(
+  const schools = await loadPrototypeSchools()
+  const school = schools.find(
     (item) => item.id === input.schoolId && item.registrationEnabled,
   )
   if (!school) return { ok: false, message: 'Select an available school.' }
@@ -128,7 +141,8 @@ export const registerStudent = async (
 export const loginStudent = async (
   input: StudentLoginInput,
 ): Promise<{ ok: boolean; message: string; session?: PrototypeStudentSession }> => {
-  const school = sampleSchools.find((item) => item.id === input.schoolId)
+  const schools = await loadPrototypeSchools()
+  const school = schools.find((item) => item.id === input.schoolId)
   if (!school) return { ok: false, message: 'Invalid school or sign-in details.' }
 
   const account = readAccounts().find(
