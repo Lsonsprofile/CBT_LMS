@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './StudentRegistrationPage.css'
 
@@ -30,7 +30,10 @@ const getGoogleEmailForDisplay = (credential: string) => {
 }
 
 const AccountRegistrationPage = () => {
-  const [accountType, setAccountType] = useState<AccountType>('student')
+  const { accountType: routeAccountType } = useParams<{ accountType: string }>()
+  const navigate = useNavigate()
+  const accountType: AccountType = routeAccountType === 'school-admin' ? 'school_admin' : 'student'
+  const isValidAccountType = routeAccountType === 'student' || routeAccountType === 'school-admin'
   const [schools, setSchools] = useState<SchoolOption[]>([])
   const [schoolsLoading, setSchoolsLoading] = useState(true)
   const [schoolsError, setSchoolsError] = useState('')
@@ -71,6 +74,8 @@ const AccountRegistrationPage = () => {
 
   const availableStudentSchools = schools.filter((school) => school.registrationEnabled)
 
+  if (!isValidAccountType) return <Navigate to="/register/student" replace />
+
   return (
     <main className="student-auth">
       <section className="student-auth__brand" aria-labelledby="register-brand-heading">
@@ -100,11 +105,11 @@ const AccountRegistrationPage = () => {
           <fieldset className="account-type-choice">
             <legend>Account type</legend>
             <label>
-              <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => setAccountType('student')} />
+              <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setNotice(''); navigate('/register/student') }} />
               <span>Student</span>
             </label>
             <label>
-              <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setAccountType('school_admin'); setNotice('') }} />
+              <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setNotice(''); navigate('/register/school-admin') }} />
               <span>School Admin</span>
             </label>
           </fieldset>
