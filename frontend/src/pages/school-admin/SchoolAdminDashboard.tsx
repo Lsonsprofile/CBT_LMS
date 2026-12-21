@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import './SchoolAdminDashboard.css'
 
 type DashboardSection =
@@ -38,6 +38,7 @@ type SchoolAdminProfile = {
 }
 
 const SchoolAdminDashboard = () => {
+  const { schoolId: routeSchoolId } = useParams<{ schoolId: string }>()
   const [activeSection, setActiveSection] = useState<DashboardSection>('Dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [administrator, setAdministrator] = useState<SchoolAdminProfile | null>(null)
@@ -129,6 +130,9 @@ const SchoolAdminDashboard = () => {
           lastName: profileData.user.lastName,
           role: profileData.user.role,
         })
+        if (routeSchoolId && (!('id' in schoolData.school) || schoolData.school.id !== routeSchoolId)) {
+          throw new Error('This URL does not match the school assigned to your administrator account.')
+        }
         setSchoolName(schoolData.school.name)
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
@@ -140,7 +144,7 @@ const SchoolAdminDashboard = () => {
 
     void loadAdministratorProfile()
     return () => controller.abort()
-  }, [])
+  }, [routeSchoolId])
 
   useEffect(() => {
     if (activeSection !== 'Students') return
