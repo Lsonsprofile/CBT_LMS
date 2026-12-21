@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
+import { getPrototypeSchools, loginStudent } from '../../services/authService'
 import './StudentRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string }
@@ -11,45 +12,13 @@ type SchoolAdminLoginMethod = 'google' | 'kids_tech'
 const LoginPage = () => {
   const [role, setRole] = useState<LoginRole>('student')
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
-  const [schools, setSchools] = useState<SchoolOption[]>([])
-  const [schoolsLoading, setSchoolsLoading] = useState(true)
-  const [schoolError, setSchoolError] = useState('')
+  const [schools] = useState<SchoolOption[]>(() => getPrototypeSchools())
+  const [schoolsLoading] = useState(false)
+  const [schoolError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [googleNotice, setGoogleNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const loadSchools = async () => {
-      try {
-        const response = await fetch('/api/schools/registration-options', {
-          headers: { Accept: 'application/json' },
-          signal: controller.signal,
-        })
-        if (!response.ok) throw new Error('School list unavailable.')
-        const data: unknown = await response.json()
-        if (typeof data !== 'object' || data === null || !('schools' in data) || !Array.isArray(data.schools)) {
-          throw new Error('Invalid school list.')
-        }
-        const options = data.schools.filter(
-          (item): item is SchoolOption =>
-            typeof item === 'object' && item !== null &&
-            'id' in item && typeof item.id === 'string' &&
-            'name' in item && typeof item.name === 'string',
-        )
-        setSchools(options)
-        setSchoolError(options.length ? '' : 'No schools are available.')
-      } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') return
-        setSchoolError('The school list is unavailable. Please try again later.')
-      } finally {
-        if (!controller.signal.aborted) setSchoolsLoading(false)
-      }
-    }
-    void loadSchools()
-    return () => controller.abort()
-  }, [])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -70,6 +39,12 @@ const LoginPage = () => {
 
     setSubmitting(true)
     try {
+      if (role === 'student') {
+        const result = await loginStudent({ schoolId, username: identity, password })
+        setNotice(result.message)
+        return
+      }
+
       const payload = role === 'student'
         ? { schoolId, role, identity, password }
         : { role, identity, password }
