@@ -62,9 +62,7 @@ const LoginPage = () => {
         return
       }
 
-      const payload = role === 'student'
-        ? { schoolId, role, identity, password }
-        : { role, identity, password }
+      const payload = { role, identity, password }
 
       const response = await fetch('/api/auth/login', {
         method: 'POST',
