@@ -42,11 +42,20 @@ const AccountRegistrationPage = () => {
 
   useEffect(() => {
     if (accountType === 'student') {
-      const sampleSchools = getPrototypeSchools()
-      setSchools(sampleSchools)
-      setSchoolsError(sampleSchools.length ? '' : 'No sample schools are configured.')
-      setSchoolsLoading(false)
-      return
+      let active = true
+      void getPrototypeSchools()
+        .then((sampleSchools) => {
+          if (!active) return
+          setSchools(sampleSchools)
+          setSchoolsError(sampleSchools.length ? '' : 'No sample schools are configured.')
+        })
+        .catch(() => {
+          if (active) setSchoolsError('Sample school data could not be loaded. Please refresh the page.')
+        })
+        .finally(() => {
+          if (active) setSchoolsLoading(false)
+        })
+      return () => { active = false }
     }
 
     const controller = new AbortController()
