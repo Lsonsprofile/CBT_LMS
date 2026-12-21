@@ -80,8 +80,13 @@ const readAccounts = (): StoredStudentAccount[] => {
 const toHex = (bytes: Uint8Array): string =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 
-const fromHex = (value: string): Uint8Array =>
-  new Uint8Array(value.match(/.{1,2}/g)?.map((part) => Number.parseInt(part, 16)) ?? [])
+const fromHex = (value: string): Uint8Array<ArrayBuffer> => {
+  const bytes = new Uint8Array(value.length / 2)
+  for (let index = 0; index < bytes.length; index += 1) {
+    bytes[index] = Number.parseInt(value.slice(index * 2, index * 2 + 2), 16)
+  }
+  return bytes
+}
 
 const hashPassword = async (password: string, salt: Uint8Array<ArrayBuffer>): Promise<string> => {
   const key = await crypto.subtle.importKey(
