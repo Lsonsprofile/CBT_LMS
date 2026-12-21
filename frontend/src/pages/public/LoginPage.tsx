@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
@@ -12,13 +12,30 @@ type SchoolAdminLoginMethod = 'google' | 'kids_tech'
 const LoginPage = () => {
   const [role, setRole] = useState<LoginRole>('student')
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
-  const [schools] = useState<SchoolOption[]>(() => getPrototypeSchools())
-  const [schoolsLoading] = useState(false)
-  const [schoolError] = useState('')
+  const [schools, setSchools] = useState<SchoolOption[]>([])
+  const [schoolsLoading, setSchoolsLoading] = useState(true)
+  const [schoolError, setSchoolError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [googleNotice, setGoogleNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void getPrototypeSchools()
+      .then((options) => {
+        if (!active) return
+        setSchools(options)
+        setSchoolError(options.length ? '' : 'No sample schools are configured.')
+      })
+      .catch(() => {
+        if (active) setSchoolError('Sample school data could not be loaded. Please refresh the page.')
+      })
+      .finally(() => {
+        if (active) setSchoolsLoading(false)
+      })
+    return () => { active = false }
+  }, [])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
