@@ -83,7 +83,7 @@ const toHex = (bytes: Uint8Array): string =>
 const fromHex = (value: string): Uint8Array =>
   new Uint8Array(value.match(/.{1,2}/g)?.map((part) => Number.parseInt(part, 16)) ?? [])
 
-const hashPassword = async (password: string, salt: Uint8Array): Promise<string> => {
+const hashPassword = async (password: string, salt: Uint8Array<ArrayBuffer>): Promise<string> => {
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(password),
