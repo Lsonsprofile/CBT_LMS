@@ -12,17 +12,17 @@ import {
 
 const router = Router()
 
-const personName = (label: string) => z.string().trim().min(1, `${label} is required.`)
+const personName = (label: string) => z.string().trim().min(1, \`\${label} is required.\`)
   .max(80)
-  .refine((value) => !/[\\s-]/.test(value), 'Enter one word only. Spaces and hyphens are not allowed.')
+  .refine((value) => !/[\s-]/.test(value), 'Enter one word only. Spaces and hyphens are not allowed.')
   // eslint-disable-next-line no-control-regex
-  .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid name.')
+  .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const registrationSchema = z.object({
   schoolId: z.string().uuid(),
   firstName: personName('First name'),
   middleName: z.string().trim().max(80)
-    .refine((value) => value === '' || !/[\\s-]/.test(value), 'Enter one word only.')
+    .refine((value) => value === '' || !/[\s-]/.test(value), 'Enter one word only.')
     .optional()
     .transform((value) => value || null),
   lastName: personName('Last name'),
