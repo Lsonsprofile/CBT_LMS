@@ -24,20 +24,34 @@ export type PrototypeStudent = {
 const dataDirectory = fileURLToPath(new URL('../../data/', import.meta.url))
 const schoolsFile = fileURLToPath(new URL('../../data/schools.json', import.meta.url))
 const studentsFile = fileURLToPath(new URL('../../data/students.json', import.meta.url))
+const studentsSeedFile = fileURLToPath(new URL('../../data/students.example.json', import.meta.url))
 
 let writeQueue: Promise<void> = Promise.resolve()
 
 const readArray = async <T,>(filePath: string, label: string): Promise<T[]> => {
   const content = await readFile(filePath, 'utf8')
   const parsed: unknown = JSON.parse(content)
-  if (!Array.isArray(parsed)) throw new Error(`The ${label} JSON file must contain an array.`)
+  if (!Array.isArray(parsed)) throw new Error(\`The \${label} JSON file must contain an array.\`)
   return parsed as T[]
+}
+
+const ensureStudentsFile = async (): Promise<void> => {
+  try {
+    await readFile(studentsFile, 'utf8')
+  } catch (error) {
+    if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') {
+      throw error
+    }
+    await mkdir(dataDirectory, { recursive: true })
+    const seed = await readFile(studentsSeedFile, 'utf8')
+    await writeFile(studentsFile, seed, 'utf8')
+  }
 }
 
 const writeStudents = async (students: PrototypeStudent[]): Promise<void> => {
   await mkdir(dataDirectory, { recursive: true })
-  const temporaryFile = `${studentsFile}.${randomUUID()}.tmp`
-  await writeFile(temporaryFile, `${JSON.stringify(students, null, 2)}\n`, 'utf8')
+  const temporaryFile = \`\${studentsFile}.\${randomUUID()}.tmp\`
+  await writeFile(temporaryFile, \`\${JSON.stringify(students, null, 2)}\\n\`, 'utf8')
   await rename(temporaryFile, studentsFile)
 }
 
@@ -53,6 +67,7 @@ export const getPrototypeSchools = async (): Promise<PrototypeSchool[]> =>
 export const createPrototypeStudent = async (
   student: PrototypeStudent,
 ): Promise<'created' | 'duplicate'> => withWriteLock(async () => {
+  await ensureStudentsFile()
   const students = await readArray<PrototypeStudent>(studentsFile, 'students')
   const usernameExists = students.some(
     (item) => item.schoolId === student.schoolId
@@ -70,6 +85,7 @@ export const findPrototypeStudent = async (
   username: string,
 ): Promise<PrototypeStudent | null> => {
   await writeQueue
+  await ensureStudentsFile()
   const students = await readArray<PrototypeStudent>(studentsFile, 'students')
   return students.find(
     (item) => item.schoolId === schoolId
