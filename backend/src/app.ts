@@ -3,6 +3,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 import registrationRoutes from './routes/registration.js'
+import prototypeRoutes from './routes/prototype.js'
 import platformAuthRoutes from './routes/platform-auth.js'
 import platformSchoolRoutes from './routes/platform-schools.js'
 import platformSchoolAdminRoutes from './routes/platform-school-admins.js'
@@ -35,6 +36,7 @@ app.use(rateLimit({
   legacyHeaders: false,
 }))
 app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
+app.use('/api/prototype', prototypeRoutes)
 app.use('/api', registrationRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/platform/auth', platformAuthRoutes)
