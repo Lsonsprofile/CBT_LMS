@@ -215,7 +215,7 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
         setConfirmPassword('')
       }
     } catch {
-      setNotice('The sample account could not be saved in this browser. Check browser storage and try again.')
+      setNotice('The registration service could not save your account. Please check that the backend is running and try again.')
     } finally {
       setSubmitting(false)
     }
