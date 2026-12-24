@@ -323,12 +323,9 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
 
         {notice && <p className="student-form-notice" role="alert">{notice}</p>}
         <div className="registration-step-actions">
-          <div className={`registration-previous-control ${step === 1 ? 'is-first-step' : ''}`}>
-            <button className="student-submit student-submit--secondary" type="button" onClick={() => { setNotice(''); setStep((current) => Math.max(1, current - 1) as 1 | 2 | 3) }} disabled={step === 1 || submitting} aria-describedby={step === 1 ? 'registration-previous-hint' : undefined}>
-              <span aria-hidden="true">←</span> Previous
-            </button>
-            {step === 1 && <span className="registration-previous-hint" id="registration-previous-hint" role="status">You’re already on the first step</span>}
-          </div>
+          <button className="student-submit" type="button" onClick={() => { setNotice(''); setStep((current) => Math.max(1, current - 1) as 1 | 2 | 3) }} disabled={step === 1 || submitting}>
+            <span aria-hidden="true">←</span> Previous
+          </button>
           {step < 3 ? (
             <button className="student-submit" type="button" onClick={goNext} disabled={submitting || (step === 1 && (schoolsLoading || schools.length === 0))}>Next</button>
           ) : (
