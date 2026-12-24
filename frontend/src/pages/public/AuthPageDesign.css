@@ -643,3 +643,74 @@
     text-align: center;
   }
 }
+
+
+/* Registration keeps one card height while its two pages change. */
+.student-auth--register .student-auth__form-container {
+  display: flex;
+  height: 46rem;
+  flex-direction: column;
+}
+
+.student-auth--register .student-auth__form-header,
+.student-auth--register > .student-auth__form-panel .account-type-choice {
+  flex: 0 0 auto;
+}
+
+.student-auth--register .student-register-form--paged,
+.student-auth--register .school-admin-registration-form {
+  flex: 1;
+}
+
+.student-auth--register .registration-stepper--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.student-auth--register .registration-stepper--two .registration-stepper__track {
+  left: 25%;
+  right: 25%;
+}
+
+.student-auth--register .registration-step-panel--credentials {
+  min-height: 0;
+}
+
+.student-auth--register .registration-step-actions {
+  margin-top: auto;
+}
+
+.student-auth--register .student-info-note {
+  flex: 0 0 auto;
+  margin-top: 0.7rem;
+}
+
+.student-auth--register > .student-auth__form-panel .student-auth__form-container > .student-signin {
+  margin: auto 0 0;
+  padding-top: 0.75rem;
+  text-align: center;
+}
+
+.student-auth--register > .student-auth__form-panel .student-auth__form-container > .student-back-home {
+  margin: 0.4rem 0 0;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .student-auth--register .student-auth__form-container {
+    height: 46rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .student-auth--register .student-auth__form-container {
+    height: 49rem;
+  }
+
+  .student-auth--register .registration-step-panel--credentials {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-auth--register .registration-step-panel--credentials > * {
+    grid-column: 1;
+  }
+}
