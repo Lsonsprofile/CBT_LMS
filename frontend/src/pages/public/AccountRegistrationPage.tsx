@@ -118,7 +118,7 @@ const AccountRegistrationPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="register-heading">{accountType === 'student' ? 'Create your account' : 'School Admin application'}</h2>
-            <p>{accountType === 'student' ? 'Complete your personal details first. You will set up your login in step 2.' : 'Add your school and contact details first. Account setup comes in step 2.'}</p>
+            <p>{accountType === 'student' ? 'Complete each page to create your student account.' : 'Add your school and contact details first. Account setup comes in step 2.'}</p>
           </header>
 
           <fieldset className="account-type-choice registration-account-switch">
@@ -164,7 +164,7 @@ type StudentRegistrationFormProps = {
 }
 
 const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: StudentRegistrationFormProps) => {
-  const [step, setStep] = useState<1 | 2>(1)
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [details, setDetails] = useState({
     schoolId: '',
     firstName: '',
@@ -189,18 +189,22 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step === 1) setStep(2)
+    if (step === 3 && details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()) {
+      setNotice('Usernames do not match.')
+      return
+    }
+    if (step < 4) setStep((current) => (current + 1) as 1 | 2 | 3 | 4)
+  }
+
+  const goPrevious = () => {
+    setNotice('')
+    if (step > 1) setStep((current) => (current - 1) as 1 | 2 | 3 | 4)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()) {
-      setStep(2)
-      setNotice('Usernames do not match.')
-      return
-    }
     if (details.password.length < 10 || details.password.length > 128 || details.password !== details.confirmPassword) {
       setNotice('Use a password of 10–128 characters and make sure both password fields match.')
       return
@@ -232,83 +236,92 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
   }
 
   return (
-    <>
-      <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
-        {step === 1 && (
-          <div className="registration-step-panel">
-            <div className="student-field">
-              <label htmlFor="register-school">School</label>
-              <select id="register-school" name="schoolId" value={details.schoolId} onChange={(event) => updateDetail('schoolId', event.target.value)} required disabled={schoolsLoading || schools.length === 0}>
-                <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
-                {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
-              </select>
-              <small role="status">{schoolsError || 'Choose your school. It must have student registration enabled.'}</small>
-            </div>
-            <div className="student-field">
-              <label htmlFor="register-first-name">First name</label>
-              <input id="register-first-name" name="firstName" type="text" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" minLength={1} maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your first name" required />
-            </div>
-            <div className="student-field">
-              <label htmlFor="register-middle-name">Middle name <span>(optional)</span></label>
-              <input id="register-middle-name" name="middleName" type="text" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your middle name" />
-            </div>
-            <div className="student-field">
-              <label htmlFor="register-last-name">Last name</label>
-              <input id="register-last-name" name="lastName" type="text" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" minLength={1} maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your last name" required />
-            </div>
+    <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
+      {step === 1 && (
+        <div className="registration-step-panel registration-step-panel--single">
+          <div className="student-field">
+            <label htmlFor="register-school">School</label>
+            <select id="register-school" name="schoolId" value={details.schoolId} onChange={(event) => updateDetail('schoolId', event.target.value)} required disabled={schoolsLoading || schools.length === 0}>
+              <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
+              {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
+            </select>
+            <small role="status">{schoolsError || 'Choose your school to continue.'}</small>
           </div>
-        )}
-
-        {step === 2 && (
-          <div className="registration-step-panel registration-step-panel--credentials">
-            <div className="student-field">
-              <label htmlFor="register-username">Username</label>
-              <input id="register-username" name="username" type="text" value={details.username} onChange={(event) => updateDetail('username', event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
-              <small>Use 3–64 letters, numbers, dots, underscores or hyphens. You do not need an email address or invitation code.</small>
-            </div>
-            <div className="student-field">
-              <label htmlFor="register-confirm-username">Confirm username</label>
-              <input id="register-confirm-username" name="confirmUsername" type="text" value={details.confirmUsername} onChange={(event) => updateDetail('confirmUsername', event.target.value)} autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Enter your username again" required />
-            </div>
-            <div className="student-field">
-              <label htmlFor="register-password">Password</label>
-              <div className="student-password-wrap">
-                <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={details.password} onChange={(event) => updateDetail('password', event.target.value)} placeholder="Create a password" required />
-                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
-              </div>
-              <small>Use at least 10 characters. Avoid common or reused passwords.</small>
-            </div>
-            <div className="student-field">
-              <label htmlFor="register-confirm-password">Confirm password</label>
-              <input id="register-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={details.confirmPassword} onChange={(event) => updateDetail('confirmPassword', event.target.value)} placeholder="Enter your password again" required />
-            </div>
-            <label className="student-terms">
-              <input type="checkbox" name="agreeTerms" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
-              <span>I agree to the account terms and acceptable use policy.</span>
-            </label>
+          <div className="student-field">
+            <label htmlFor="register-first-name">First name</label>
+            <input id="register-first-name" name="firstName" type="text" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" minLength={1} maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your first name" required />
           </div>
-        )}
+        </div>
+      )}
 
-        {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-        {step === 1 ? (
-          <button className="student-submit registration-next" type="button" onClick={goNext} disabled={submitting || schoolsLoading || schools.length === 0}>Next <span aria-hidden="true">→</span></button>
-        ) : (
-          <>
-            <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms || details.password.length < 10 || details.password !== details.confirmPassword || details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()}>
-              {submitting ? 'Creating account…' : 'Create student account'}
-            </button>
-            <div className="registration-login-footer">
-              <button className="student-submit student-submit--secondary" type="button" onClick={() => { setNotice(''); setStep(1) }} disabled={submitting}>
-                <span aria-hidden="true">←</span> Previous
-              </button>
+      {step === 2 && (
+        <div className="registration-step-panel registration-step-panel--single">
+          <div className="student-field">
+            <label htmlFor="register-middle-name">Middle name <span>(optional)</span></label>
+            <input id="register-middle-name" name="middleName" type="text" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your middle name" />
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-last-name">Last name</label>
+            <input id="register-last-name" name="lastName" type="text" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" minLength={1} maxLength={80} pattern="[^\s-]+" title="Enter one word only." placeholder="Enter your last name" required />
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="registration-step-panel registration-step-panel--single">
+          <div className="student-field">
+            <label htmlFor="register-username">Username</label>
+            <input id="register-username" name="username" type="text" value={details.username} onChange={(event) => updateDetail('username', event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
+            <small>Use 3–64 letters, numbers, dots, underscores or hyphens.</small>
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-confirm-username">Confirm username</label>
+            <input id="register-confirm-username" name="confirmUsername" type="text" value={details.confirmUsername} onChange={(event) => updateDetail('confirmUsername', event.target.value)} autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Enter your username again" required />
+          </div>
+        </div>
+      )}
+
+      {step === 4 && (
+        <div className="registration-step-panel registration-step-panel--single registration-step-panel--credentials">
+          <div className="student-field">
+            <label htmlFor="register-password">Password</label>
+            <div className="student-password-wrap">
+              <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={details.password} onChange={(event) => updateDetail('password', event.target.value)} placeholder="Create a password" required />
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
             </div>
-          </>
-        )}
-      </form>
-    </>
+            <small>Use at least 10 characters.</small>
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-confirm-password">Confirm password</label>
+            <input id="register-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={details.confirmPassword} onChange={(event) => updateDetail('confirmPassword', event.target.value)} placeholder="Enter your password again" required />
+          </div>
+          <label className="student-terms">
+            <input type="checkbox" name="agreeTerms" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
+            <span>I agree to the account terms and acceptable use policy.</span>
+          </label>
+        </div>
+      )}
+
+      {notice && <p className="student-form-notice" role="alert">{notice}</p>}
+      {step < 4 ? (
+        <button className="student-submit registration-next" type="button" onClick={goNext} disabled={submitting || (step === 1 && (schoolsLoading || schools.length === 0))}>
+          Next <span aria-hidden="true">→</span>
+        </button>
+      ) : (
+        <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms}>
+          {submitting ? 'Creating account…' : 'Create Account'}
+        </button>
+      )}
+      {step > 1 && (
+        <div className="registration-login-footer">
+          <button className="student-submit student-submit--secondary" type="button" onClick={goPrevious} disabled={submitting}>
+            <span aria-hidden="true">←</span> Previous
+          </button>
+        </div>
+      )}
+    </form>
   )
 }
-
 type SchoolAdminRegistrationFlowProps = {
   schools: SchoolOption[]
   schoolsLoading: boolean
