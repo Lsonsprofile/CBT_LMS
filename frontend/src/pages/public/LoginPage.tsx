@@ -397,6 +397,10 @@ const LoginPage = () => {
           )}
         </div>
       </section>
+      <footer className="student-auth__footer">
+        <p>© 2026 Kids Tech Global. All rights reserved.</p>
+        <span>Empowering learning through technology.</span>
+      </footer>
     </main>
   )
 }
