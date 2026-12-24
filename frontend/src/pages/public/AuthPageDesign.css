@@ -343,3 +343,10 @@
     transition: none;
   }
 }
+
+
+/* Keep the paginated form as a vertical flow even when conditional fields are mounted. */
+.student-auth__form-container:has(.student-register-form--paged) .student-register-form--paged {
+  display: flex;
+  flex-direction: column;
+}
