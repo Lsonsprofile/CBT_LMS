@@ -73,6 +73,37 @@ router.get('/students', async (_request, response, next) => {
   }
 })
 
+router.get('/students/:studentId', async (request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  const studentId = z.string().uuid().safeParse(request.params.studentId)
+  if (!studentId.success) {
+    response.status(400).json({ message: 'Invalid student identifier.' })
+    return
+  }
+
+  try {
+    const result = await withSchoolTransaction(user.schoolId, (client) =>
+      client.query(
+        `SELECT id, first_name AS "firstName", middle_name AS "middleName",
+                last_name AS "lastName", username, status,
+                created_at AS "createdAt"
+         FROM users
+         WHERE id = $1 AND school_id = $2 AND role = 'student'
+         LIMIT 1`,
+        [studentId.data, user.schoolId],
+      ),
+    )
+    if (result.rowCount !== 1) {
+      response.status(404).json({ message: 'Student not found in your school.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ student: result.rows[0] })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.post('/students/:studentId/password-reset', issueStudentResetLimiter, async (request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   const studentId = z.string().uuid().safeParse(request.params.studentId)
