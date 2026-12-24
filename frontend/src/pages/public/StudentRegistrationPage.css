@@ -2005,3 +2005,59 @@
   background: #e7f1eb;
   box-shadow: none;
 }
+
+
+/* Six-digit school code entry used on the student registration page. */
+.student-auth--register .school-code-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.student-auth--register .school-code-inputs input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 3.6rem;
+  padding: 0.5rem 0.15rem;
+  border: 1px solid #dce6e0;
+  border-radius: 12px;
+  color: #173b30;
+  background: #f9fbfa;
+  font-size: 1.25rem;
+  font-weight: 750;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.student-auth--register .school-code-inputs input:hover {
+  border-color: #a8c8b8;
+  background: #ffffff;
+}
+
+.student-auth--register .school-code-inputs input:focus-visible {
+  border-color: #0b8b68;
+  outline: 3px solid rgb(11 139 104 / 14%);
+  outline-offset: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(11 139 104 / 8%);
+}
+
+.student-auth--register .student-field .school-code-verified {
+  color: #087653;
+  font-weight: 700;
+}
+
+@media (max-width: 420px) {
+  .student-auth--register .school-code-inputs {
+    gap: 0.4rem;
+  }
+
+  .student-auth--register .school-code-inputs input {
+    min-height: 3.25rem;
+    font-size: 1.1rem;
+  }
+}
