@@ -1992,3 +1992,16 @@
     font-size: 0.72rem;
   }
 }
+
+/* Keep the login footer anchored to the bottom of the existing brand panel. */
+@media (min-width: 901px) {
+  .student-auth--login .student-auth__footer {
+    margin-top: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .student-auth--login .student-auth__footer {
+    margin-top: 1rem;
+  }
+}
