@@ -147,6 +147,10 @@ const LoginPage = () => {
           <p>Sign in to access student learning or manage your school.</p>
         </div>
         <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers use Google. School Admins can use Google or their Kids Tech username and password.</p>
+      <footer className="student-auth__footer">
+        <p>© 2026 Kids Tech Global. All rights reserved.</p>
+        <span>Empowering learning through technology.</span>
+      </footer>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
@@ -397,10 +401,6 @@ const LoginPage = () => {
           )}
         </div>
       </section>
-      <footer className="student-auth__footer">
-        <p>© 2026 Kids Tech Global. All rights reserved.</p>
-        <span>Empowering learning through technology.</span>
-      </footer>
     </main>
   )
 }
