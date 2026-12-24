@@ -2061,3 +2061,40 @@
     font-size: 1.1rem;
   }
 }
+
+
+/* Student registration detail fields */
+.student-auth .registration-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 22rem;
+}
+.student-auth .registration-step-panel .student-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.student-auth .registration-step-panel .student-field input[type="date"] {
+  min-width: 0;
+}
+.student-auth .registration-step-panel select {
+  width: 100%;
+  min-height: 3.35rem;
+  padding: 0.82rem 1rem;
+  border: 1px solid #dce6e0;
+  border-radius: 12px;
+  color: #20372e;
+  background: #f9fbfa;
+  font: inherit;
+  font-size: 0.9rem;
+}
+.student-auth .registration-step-panel select:focus-visible {
+  border-color: #0b8b68;
+  outline: 3px solid rgb(11 139 104 / 14%);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .student-auth .registration-step-panel { min-height: 0; }
+  .student-auth .registration-step-panel .student-field-row { grid-template-columns: 1fr; }
+}
