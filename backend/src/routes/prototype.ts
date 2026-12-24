@@ -19,7 +19,7 @@ const personName = (label: string) => z.string().trim().min(1, `${label} is requ
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const registrationSchema = z.object({
-  schoolId: z.string().uuid(),
+  schoolCode: z.string().regex(/^\\d{6}$/, 'Enter the six-digit school code.'),
   firstName: personName('First name'),
   middleName: z.string().trim().max(80)
     .refine((value) => value === '' || !/[\s-]/.test(value), 'Enter one word only.')
@@ -55,6 +55,14 @@ const registrationLimiter = rateLimit({
   legacyHeaders: false,
 })
 
+const schoolCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { message: 'Too many school code attempts. Try again later.' },
+})
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -75,6 +83,27 @@ router.get('/schools', async (_request, response, next) => {
   }
 })
 
+router.post('/schools/verify-code', schoolCodeLimiter, async (request, response, next) => {
+  const parsed = z.object({ schoolCode: z.string().regex(/^\\d{6}$/) }).strict().safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Enter a valid six-digit school code.' })
+    return
+  }
+  try {
+    const school = (await getPrototypeSchools()).find(
+      (item) => item.schoolCode === parsed.data.schoolCode && item.registrationEnabled,
+    )
+    if (!school) {
+      response.status(404).json({ message: 'That school code is invalid or registration is currently closed.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ message: 'School code verified.', school: { name: school.name } })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.post('/students/register', registrationLimiter, async (request, response, next) => {
   try {
     const parsed = registrationSchema.safeParse(request.body)
@@ -88,7 +117,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
 
     const schools = await getPrototypeSchools()
     const school = schools.find(
-      (item) => item.id === parsed.data.schoolId && item.registrationEnabled,
+      (item) => item.schoolCode === parsed.data.schoolCode && item.registrationEnabled,
     )
     if (!school) {
       response.status(400).json({ message: 'This school is not currently accepting student registrations.' })
@@ -98,7 +127,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
     const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
     const student: PrototypeStudent = {
       id: randomUUID(),
-      schoolId: parsed.data.schoolId,
+      schoolId: school.id,
       firstName: parsed.data.firstName,
       middleName: parsed.data.middleName,
       lastName: parsed.data.lastName,
