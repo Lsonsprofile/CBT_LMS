@@ -28,7 +28,7 @@ const registrationSchema = z.object({
   lastName: personName('Last name'),
   className: z.string().trim().min(1, 'Class name is required.').max(80),
   gender: z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
-  dateOfBirth: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/, 'Enter a valid date of birth.')
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date of birth.')
     .refine((value) => {
       const date = new Date(`${value}T00:00:00.000Z`)
       return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
@@ -38,11 +38,11 @@ const registrationSchema = z.object({
   city: z.string().trim().min(2).max(80),
   state: z.string().trim().max(80).optional().default(''),
   zipCode: z.string().trim().min(3).max(12).regex(/^[A-Za-z0-9 -]+$/),
-  mobileNumber: z.string().trim().min(7).max(32).regex(/^\\+?[0-9 ()-]{7,32}$/)
+  mobileNumber: z.string().trim().min(7).max(32).regex(/^\+?[0-9 ()-]{7,32}$/)
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
-  alternateMobileNumber: z.string().trim().min(7).max(32).regex(/^\\+?[0-9 ()-]{7,32}$/)
+  alternateMobileNumber: z.string().trim().min(7).max(32).regex(/^\+?[0-9 ()-]{7,32}$/)
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
-  phone: z.string().trim().min(7).max(32).regex(/^\\+?[0-9 ()-]{7,32}$/)
+  phone: z.string().trim().min(7).max(32).regex(/^\+?[0-9 ()-]{7,32}$/)
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
   email: z.string().trim().email().max(254),
   username: z.string().trim().min(3).max(64)
