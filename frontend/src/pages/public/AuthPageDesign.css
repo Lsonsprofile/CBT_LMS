@@ -1959,49 +1959,37 @@
 }
 
 
-/* Footer copy sits inside the existing dark brand panel; no separate footer band. */
-.student-auth__brand .student-auth__footer {
+/* Full-width footer below the authentication page content. */
+.student-auth > .student-auth__footer {
   display: flex;
+  grid-column: 1 / -1;
   flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 0.15rem;
-  margin-top: 1rem;
-  padding: 0;
-  border: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  margin: 0;
+  padding: 1.1rem clamp(1.25rem, 3vw, 2.75rem);
   color: rgb(255 255 255 / 82%);
-  background: transparent;
-  font-size: 0.76rem;
+  background: #0f172a;
+  font-size: 0.78rem;
   line-height: 1.5;
-  text-align: left;
+  text-align: center;
 }
 
-.student-auth__brand .student-auth__footer p {
+.student-auth > .student-auth__footer p {
   margin: 0;
   color: #fff;
   font-weight: 650;
 }
 
-.student-auth__brand .student-auth__footer span {
-  color: rgb(255 255 255 / 72%);
+.student-auth > .student-auth__footer span {
+  color: rgb(255 255 255 / 74%);
 }
 
 @media (max-width: 560px) {
-  .student-auth__brand .student-auth__footer {
-    margin-top: 0.85rem;
+  .student-auth > .student-auth__footer {
+    padding: 1rem 1.25rem;
     font-size: 0.72rem;
-  }
-}
-
-/* Keep the login footer anchored to the bottom of the existing brand panel. */
-@media (min-width: 901px) {
-  .student-auth--login .student-auth__footer {
-    margin-top: auto;
-  }
-}
-
-@media (max-width: 900px) {
-  .student-auth--login .student-auth__footer {
-    margin-top: 1rem;
   }
 }
