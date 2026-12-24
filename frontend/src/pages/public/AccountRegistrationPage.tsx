@@ -431,7 +431,7 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
 
   return (
     <>
-      <form className="student-register-form" onSubmit={handleSubmit}>
+      <form className="student-register-form school-admin-registration-form" onSubmit={handleSubmit}>
         {step === 1 ? (
           <>
             <div className="student-field">
