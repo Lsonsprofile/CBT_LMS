@@ -1561,3 +1561,53 @@
     overflow-y: auto;
   }
 }
+
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.8rem;
+  overflow-y: auto;
+  align-content: stretch;
+  padding: 0.15rem 0.15rem 0.35rem 0;
+  scrollbar-gutter: stable;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup .registration-auth-method {
+  flex: 0 0 auto;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup .google-verification {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup > .student-field {
+  flex: 0 0 auto;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup > .student-terms {
+  flex: 0 0 auto;
+  margin-top: 0.2rem;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup > .student-field-row {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.8rem;
+  margin-top: auto;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup > .student-field-row .student-submit {
+  flex: 1;
+  min-height: 3.15rem;
+  margin: 0;
+}
+
+@media (max-width: 620px) {
+  .student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup {
+    overflow-y: auto;
+  }
+}
