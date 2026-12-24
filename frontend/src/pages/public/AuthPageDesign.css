@@ -1957,3 +1957,39 @@
     padding-left: 0.65rem;
   }
 }
+
+
+/* Shared page footer for desktop and mobile authentication screens. */
+.student-auth__footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #dce9e2;
+  color: #60746a;
+  background: #f3f7f6;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.student-auth__footer p {
+  margin: 0;
+  font-weight: 650;
+}
+
+.student-auth__footer span {
+  color: #718279;
+}
+
+@media (max-width: 560px) {
+  .student-auth__footer {
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.9rem 1rem;
+    font-size: 0.72rem;
+  }
+}
