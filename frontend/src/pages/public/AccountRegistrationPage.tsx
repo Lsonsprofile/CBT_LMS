@@ -303,22 +303,22 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
       )}
 
       {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-      {step < 4 ? (
-        <button className="student-submit registration-next" type="button" onClick={goNext} disabled={submitting || (step === 1 && (schoolsLoading || schools.length === 0))}>
-          Next <span aria-hidden="true">→</span>
-        </button>
-      ) : (
-        <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms}>
-          {submitting ? 'Creating account…' : 'Create Account'}
-        </button>
-      )}
-      {step > 1 && (
-        <div className="registration-login-footer">
-          <button className="student-submit student-submit--secondary" type="button" onClick={goPrevious} disabled={submitting}>
+      <div className={'registration-navigation' + (step === 1 ? ' registration-navigation--first' : '')}>
+        {step > 1 && (
+          <button className="student-submit student-submit--secondary registration-previous" type="button" onClick={goPrevious} disabled={submitting}>
             <span aria-hidden="true">←</span> Previous
           </button>
-        </div>
-      )}
+        )}
+        {step < 4 ? (
+          <button className="student-submit registration-next" type="button" onClick={goNext} disabled={submitting || (step === 1 && (schoolsLoading || schools.length === 0))}>
+            Next <span aria-hidden="true">→</span>
+          </button>
+        ) : (
+          <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms}>
+            {submitting ? 'Creating account…' : 'Create Account'}
+          </button>
+        )}
+      </div>
     </form>
   )
 }
