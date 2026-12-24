@@ -31,7 +31,7 @@ let writeQueue: Promise<void> = Promise.resolve()
 const readArray = async <T,>(filePath: string, label: string): Promise<T[]> => {
   const content = await readFile(filePath, 'utf8')
   const parsed: unknown = JSON.parse(content)
-  if (!Array.isArray(parsed)) throw new Error(\`The \${label} JSON file must contain an array.\`)
+  if (!Array.isArray(parsed)) throw new Error(`The ${label} JSON file must contain an array.`)
   return parsed as T[]
 }
 
@@ -50,8 +50,8 @@ const ensureStudentsFile = async (): Promise<void> => {
 
 const writeStudents = async (students: PrototypeStudent[]): Promise<void> => {
   await mkdir(dataDirectory, { recursive: true })
-  const temporaryFile = \`\${studentsFile}.\${randomUUID()}.tmp\`
-  await writeFile(temporaryFile, \`\${JSON.stringify(students, null, 2)}\\n\`, 'utf8')
+  const temporaryFile = `${studentsFile}.${randomUUID()}.tmp`
+  await writeFile(temporaryFile, `${JSON.stringify(students, null, 2)}\n`, 'utf8')
   await rename(temporaryFile, studentsFile)
 }
 
