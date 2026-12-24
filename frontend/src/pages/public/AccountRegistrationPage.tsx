@@ -121,15 +121,15 @@ const AccountRegistrationPage = () => {
             <p>{accountType === 'student' ? 'Choose the account type that best describes you.' : 'Submit your details, then choose how to create your account.'}</p>
           </header>
 
-          <fieldset className="account-type-choice">
-            <legend>Account type</legend>
+          <fieldset className="account-type-choice registration-account-switch">
+            <legend>Register as</legend>
             <label>
               <input type="radio" name="accountType" value="student" checked={accountType === 'student'} onChange={() => { setNotice(''); navigate('/register/student') }} />
               <span>Student</span>
             </label>
             <label>
               <input type="radio" name="accountType" value="school_admin" checked={accountType === 'school_admin'} onChange={() => { setNotice(''); navigate('/register/school-admin') }} />
-              <span>School Admin</span>
+              <span>School Administrator</span>
             </label>
           </fieldset>
 
@@ -251,9 +251,6 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
             </div>
           ))}
         </div>
-        <div className="registration-progress" role="progressbar" aria-label="Registration progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={step * 50}>
-          <span style={{ width: `${step * 50}%` }} />
-        </div>
         <p className="registration-step-caption">Step {step} of 2 <span>·</span> {steps[step - 1].title}</p>
 
         {step === 1 && (
@@ -325,7 +322,6 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
           )}
         </div>
       </form>
-      <aside className="student-info-note">Student accounts are linked to a school and use a username and password. A middle name is optional; no invitation code is required.</aside>
     </>
   )
 }
@@ -432,7 +428,24 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
   return (
     <>
       <form className="student-register-form school-admin-registration-form" onSubmit={handleSubmit}>
+        <div className="registration-stepper registration-stepper--two" aria-label={`Registration progress, step ${step} of 2`}>
+          <div className="registration-stepper__track" aria-hidden="true">
+            <span style={{ width: `${(step - 1) * 100}%` }} />
+          </div>
+          <div className={`registration-stepper__step ${step === 1 ? 'is-active is-current' : 'is-active'}`} aria-current={step === 1 ? 'step' : undefined}>
+            <span className="registration-stepper__number">{step > 1 ? '✓' : '1'}</span>
+            <strong>Personal details</strong>
+            <small>School and contact</small>
+          </div>
+          <div className={`registration-stepper__step ${step === 2 ? 'is-active is-current' : ''}`} aria-current={step === 2 ? 'step' : undefined}>
+            <span className="registration-stepper__number">2</span>
+            <strong>Account setup</strong>
+            <small>Choose sign-in method</small>
+          </div>
+        </div>
+        <p className="registration-step-caption">Step {step} of 2 <span>·</span> {step === 1 ? 'Personal details' : 'Account setup'}</p>
         {step === 1 ? (
+          <div className="registration-step-panel registration-step-panel--admin-details">
           <>
             <div className="student-field">
               <label htmlFor="admin-register-school">School</label>
@@ -458,23 +471,19 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
               <label htmlFor="admin-register-phone">Phone number</label>
               <input id="admin-register-phone" value={details.phoneNumber} onChange={(event) => updateDetail('phoneNumber', event.target.value)} type="tel" autoComplete="tel" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" placeholder="e.g. +234 800 000 0000" required />
             </div>
-            <label className="student-terms">
+            <label className="student-terms registration-full-width">
               <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
               <span>I agree to the account terms and acceptable use policy.</span>
             </label>
-            {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="button" disabled={!detailsValid || schoolsLoading || submitting} onClick={() => { setNotice(''); setStep(2) }}>
+            {notice && <p className="student-form-notice registration-full-width" role="alert">{notice}</p>}
+            <button className="student-submit registration-full-width" type="button" disabled={!detailsValid || schoolsLoading || submitting} onClick={() => { setNotice(''); setStep(2) }}>
               Next
             </button>
-          </>
+          </div>
         ) : (
           <>
-            <p className="student-info-note">Step 2 of 2 — Your personal details are saved. Choose how you want to create your account.</p>
-            <header className="student-auth__form-header">
-              <h2>Create your account</h2>
-              <p>Select one method to continue.</p>
-            </header>
-            <fieldset className="account-type-choice">
+            <p className="registration-intro-note">Your personal details are saved. Choose how you want to sign in.</p>
+            <fieldset className="account-type-choice registration-auth-method">
               <legend>Account creation method</legend>
               <label>
                 <input type="radio" name="adminAuthMethod" value="google" checked={authMethod === 'google'} onChange={() => { setAuthMethod('google'); setUsername(''); setPassword(''); setConfirmPassword(''); setNotice('') }} />
@@ -537,7 +546,6 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
           </>
         )}
       </form>
-      {step === 1 && <aside className="student-info-note">Your School Admin application will be reviewed by Kids Tech Global. You can sign in only after your account is approved.</aside>}
     </>
   )
 }
