@@ -239,20 +239,6 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
   return (
     <>
       <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
-        <div className="registration-stepper registration-stepper--two" aria-label={`Registration progress, step ${step} of 2`}>
-          <div className="registration-stepper__track" aria-hidden="true">
-            <span style={{ width: `${(step - 1) * 100}%` }} />
-          </div>
-          {steps.map((item) => (
-            <div className={`registration-stepper__step ${step >= item.number ? 'is-active' : ''} ${step === item.number ? 'is-current' : ''}`} key={item.number} aria-current={step === item.number ? 'step' : undefined}>
-              <span className="registration-stepper__number">{step > item.number ? '✓' : item.number}</span>
-              <strong>{item.title}</strong>
-              <small>{item.description}</small>
-            </div>
-          ))}
-        </div>
-        <p className="registration-step-caption">Step {step} of 2 <span>·</span> {steps[step - 1].title}</p>
-
         {step === 1 && (
           <div className="registration-step-panel">
             <div className="student-field">
@@ -309,20 +295,20 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
         )}
 
         {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-        <div className="registration-step-actions">
-          {step === 2 && (
-            <button className="student-submit student-submit--secondary" type="button" onClick={() => { setNotice(''); setStep(1) }} disabled={submitting}>
-              <span aria-hidden="true">←</span> Previous
-            </button>
-          )}
-          {step === 1 ? (
-            <button className="student-submit" type="button" onClick={goNext} disabled={submitting || (step === 1 && (schoolsLoading || schools.length === 0))}>Next</button>
-          ) : (
-            <button className="student-submit" type="submit" disabled={submitting || !details.agreeTerms || details.password.length < 10 || details.password !== details.confirmPassword || details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()}>
+        {step === 1 ? (
+          <button className="student-submit registration-next" type="button" onClick={goNext} disabled={submitting || schoolsLoading || schools.length === 0}>Next <span aria-hidden="true">→</span></button>
+        ) : (
+          <>
+            <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms || details.password.length < 10 || details.password !== details.confirmPassword || details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()}>
               {submitting ? 'Creating account…' : 'Create student account'}
             </button>
-          )}
-        </div>
+            <div className="registration-login-footer">
+              <button className="student-submit student-submit--secondary" type="button" onClick={() => { setNotice(''); setStep(1) }} disabled={submitting}>
+                <span aria-hidden="true">←</span> Previous
+              </button>
+            </div>
+          </>
+        )}
       </form>
     </>
   )
@@ -433,22 +419,6 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
   return (
     <>
       <form className="student-register-form school-admin-registration-form" onSubmit={handleSubmit}>
-        <div className="registration-stepper registration-stepper--two" aria-label={`Registration progress, step ${step} of 2`}>
-          <div className="registration-stepper__track" aria-hidden="true">
-            <span style={{ width: `${(step - 1) * 100}%` }} />
-          </div>
-          <div className={`registration-stepper__step ${step === 1 ? 'is-active is-current' : 'is-active'}`} aria-current={step === 1 ? 'step' : undefined}>
-            <span className="registration-stepper__number">{step > 1 ? '✓' : '1'}</span>
-            <strong>Personal details</strong>
-            <small>School and contact</small>
-          </div>
-          <div className={`registration-stepper__step ${step === 2 ? 'is-active is-current' : ''}`} aria-current={step === 2 ? 'step' : undefined}>
-            <span className="registration-stepper__number">2</span>
-            <strong>Account setup</strong>
-            <small>Choose sign-in method</small>
-          </div>
-        </div>
-        <p className="registration-step-caption">Step {step} of 2 <span>·</span> {step === 1 ? 'Personal details' : 'Account setup'}</p>
         {step === 1 ? (
           <div className="registration-step-panel registration-step-panel--admin-details">
             <div className="student-field">
@@ -540,18 +510,20 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
           </div>
         )}
         {step === 1 && notice && <p className="student-form-notice" role="alert">{notice}</p>}
-        <div className="registration-step-actions">
-          {step === 2 && (
-            <button className="student-submit student-submit--secondary" type="button" disabled={submitting} onClick={() => { setStep(1); setNotice('') }}>Previous</button>
-          )}
-          {step === 1 ? (
-            <button className="student-submit" type="button" disabled={!personalDetailsValid || schoolsLoading || submitting} onClick={() => { setNotice(''); setStep(2) }}>Next</button>
-          ) : (
-            <button className="student-submit" type="submit" disabled={submitting || !details.agreeTerms || (authMethod === 'google' ? !googleCredential : !/^[A-Za-z0-9._-]{3,64}$/.test(username) || password.length < 10 || password.length > 128 || password !== confirmPassword)}>
+        {step === 1 ? (
+          <button className="student-submit registration-next" type="button" disabled={!personalDetailsValid || schoolsLoading || submitting} onClick={() => { setNotice(''); setStep(2) }}>Next <span aria-hidden="true">→</span></button>
+        ) : (
+          <>
+            <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms || (authMethod === 'google' ? !googleCredential : !/^[A-Za-z0-9._-]{3,64}$/.test(username) || password.length < 10 || password.length > 128 || password !== confirmPassword)}>
               {submitting ? 'Submitting…' : 'Submit application'}
             </button>
-          )}
-        </div>
+            <div className="registration-login-footer">
+              <button className="student-submit student-submit--secondary" type="button" disabled={submitting} onClick={() => { setStep(1); setNotice('') }}>
+                <span aria-hidden="true">←</span> Previous
+              </button>
+            </div>
+          </>
+        )}
       </form>
     </>
   )
