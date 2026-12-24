@@ -6,6 +6,7 @@ import AccountRegistrationPage from './pages/public/AccountRegistrationPage'
 import SchoolAdminDashboard from './pages/school-admin/SchoolAdminDashboard'
 import PlatformAdminDashboard from './pages/platform-admin/PlatformAdminDashboard'
 import PlatformAdminLoginPage from './pages/platform-admin/PlatformAdminLoginPage'
+import StudentDetailPage from './pages/school-admin/StudentDetailPage'
 
 const App = () => (
   <Routes>
@@ -15,6 +16,7 @@ const App = () => (
     <Route path='/register' element={<Navigate to='/register/student' replace />} />
     <Route path='/register/:accountType' element={<AccountRegistrationPage />} />
     <Route path='/schools/:schoolId/admin' element={<SchoolAdminDashboard />} />
+    <Route path='/students/:id' element={<StudentDetailPage />} />
     <Route path='/school-admin' element={<SchoolAdminDashboard />} />
     <Route path='/ktg-control-room' element={<PlatformAdminLoginPage />} />
     <Route path='/ktg-control-room/dashboard' element={<PlatformAdminDashboard />} />
