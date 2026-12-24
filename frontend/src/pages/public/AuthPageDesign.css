@@ -475,36 +475,3 @@
     overflow: visible;
   }
 }
-
-
-/* Make the unavailable Previous action understandable on the first step. */
-.registration-previous-control {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-}
-
-.registration-previous-control .student-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-}
-
-.registration-previous-control.is-first-step .student-submit:disabled {
-  cursor: not-allowed;
-  border-color: #d5e1da;
-  color: #65766d;
-  background: #edf2ef;
-  opacity: 1;
-  box-shadow: none;
-}
-
-.registration-previous-hint {
-  color: #65766d;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
