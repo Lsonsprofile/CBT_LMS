@@ -130,7 +130,7 @@ const LoginPage = () => {
   const identityPlaceholder = role === 'student' ? 'Enter your school username' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter your Kids Tech username' : 'name@example.com'
 
   return (
-    <main className="student-auth">
+    <main className="student-auth student-auth--login">
       <section className="student-auth__brand" aria-labelledby="login-brand-heading">
         <Link className="student-auth__brand-link" to="/" aria-label="Kids Tech Global home">
           <svg className="student-auth__brand-logo" viewBox="0 0 170 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kids Tech Global">
