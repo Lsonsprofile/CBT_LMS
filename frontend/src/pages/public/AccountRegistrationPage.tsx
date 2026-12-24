@@ -478,7 +478,7 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
           </div>
         ) : (
           <div className="registration-step-panel registration-step-panel--admin-setup">
-            <p className="registration-intro-note">Your personal details are saved. Choose how you want to sign in.</p>
+            <p className="registration-intro-note registration-admin-intro">Your personal details are saved. Choose how you want to sign in.</p>
             <fieldset className="account-type-choice registration-auth-method">
               <legend>Account creation method</legend>
               <label>
@@ -514,7 +514,7 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
                 )}
               </section>
             ) : (
-              <>
+              <div className="registration-admin-credentials">
                 <div className="student-field">
                   <label htmlFor="admin-register-username">Username</label>
                   <input id="admin-register-username" type="text" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
@@ -529,14 +529,14 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
                   <label htmlFor="admin-register-confirm-password">Confirm password</label>
                   <input id="admin-register-confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={128} placeholder="Enter your password again" required />
                 </div>
-              </>
+              </div>
             )}
 
-            <label className="student-terms registration-full-width">
+            <label className="student-terms registration-full-width registration-admin-terms">
               <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
               <span>I agree to the account terms and acceptable use policy.</span>
             </label>
-            {notice && <p className="student-form-notice registration-full-width" role="alert">{notice}</p>}
+            {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
           </div>
         )}
         {step === 1 && notice && <p className="student-form-notice" role="alert">{notice}</p>}
