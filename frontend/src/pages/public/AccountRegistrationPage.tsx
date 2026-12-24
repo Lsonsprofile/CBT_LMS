@@ -356,7 +356,6 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
     (!details.middleName || validName(details.middleName)) &&
     validName(details.lastName) &&
     validPhone
-  const detailsValid = personalDetailsValid && details.agreeTerms
 
   const updateDetail = <Field extends keyof SchoolAdminDetails,>(field: Field, value: SchoolAdminDetails[Field]) => {
     setDetails((current) => ({ ...current, [field]: value }))
