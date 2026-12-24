@@ -115,25 +115,6 @@
   background: #f7faf8;
 }
 
-/* A two-column field layout reduces vertical length without changing form fields. */
-.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  column-gap: 1rem;
-  row-gap: 0.85rem;
-}
-
-.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > .student-field:first-child,
-.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > .student-terms,
-.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > .student-form-notice,
-.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > .student-submit {
-  grid-column: 1 / -1;
-}
-
-.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form .student-field {
-  min-width: 0;
-}
 
 @media (max-width: 900px) {
   .student-auth__form-panel {
@@ -155,13 +136,6 @@
     border-radius: 16px;
   }
 
-  .student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > * {
-    grid-column: 1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
