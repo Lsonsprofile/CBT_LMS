@@ -475,10 +475,6 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
               <label htmlFor="admin-register-phone">Phone number</label>
               <input id="admin-register-phone" value={details.phoneNumber} onChange={(event) => updateDetail('phoneNumber', event.target.value)} type="tel" autoComplete="tel" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" placeholder="e.g. +234 800 000 0000" required />
             </div>
-            {notice && <p className="student-form-notice registration-full-width" role="alert">{notice}</p>}
-            <button className="student-submit registration-full-width" type="button" disabled={!personalDetailsValid || schoolsLoading || submitting} onClick={() => { setNotice(''); setStep(2) }}>
-              Next
-            </button>
           </div>
         ) : (
           <div className="registration-step-panel registration-step-panel--admin-setup">
@@ -541,14 +537,21 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
               <span>I agree to the account terms and acceptable use policy.</span>
             </label>
             {notice && <p className="student-form-notice registration-full-width" role="alert">{notice}</p>}
-            <div className="student-field-row">
-              <button className="student-submit student-submit--secondary" type="button" disabled={submitting} onClick={() => { setStep(1); setNotice('') }}>Back</button>
-              <button className="student-submit" type="submit" disabled={submitting || (authMethod === 'google' ? !googleCredential : !/^[A-Za-z0-9._-]{3,64}$/.test(username) || password.length < 10 || password.length > 128 || password !== confirmPassword)}>
-                {submitting ? 'Submitting…' : 'Submit application'}
-              </button>
-            </div>
           </div>
         )}
+        {step === 1 && notice && <p className="student-form-notice" role="alert">{notice}</p>}
+        <div className="registration-step-actions">
+          {step === 2 && (
+            <button className="student-submit student-submit--secondary" type="button" disabled={submitting} onClick={() => { setStep(1); setNotice('') }}>Previous</button>
+          )}
+          {step === 1 ? (
+            <button className="student-submit" type="button" disabled={!personalDetailsValid || schoolsLoading || submitting} onClick={() => { setNotice(''); setStep(2) }}>Next</button>
+          ) : (
+            <button className="student-submit" type="submit" disabled={submitting || !details.agreeTerms || (authMethod === 'google' ? !googleCredential : !/^[A-Za-z0-9._-]{3,64}$/.test(username) || password.length < 10 || password.length > 128 || password !== confirmPassword)}>
+              {submitting ? 'Submitting…' : 'Submit application'}
+            </button>
+          )}
+        </div>
       </form>
     </>
   )
