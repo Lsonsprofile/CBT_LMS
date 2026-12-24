@@ -15,6 +15,17 @@ export type PrototypeStudent = {
   firstName: string
   middleName: string | null
   lastName: string
+  className: string
+  gender: 'Male' | 'Female' | 'Other' | 'Prefer not to say'
+  dateOfBirth: string
+  address: string
+  city: string
+  state: string
+  zipCode: string
+  mobileNumber: string
+  alternateMobileNumber: string
+  phone: string
+  email: string
   username: string
   passwordHash: string
   role: 'student'
