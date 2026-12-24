@@ -172,3 +172,174 @@
     transition-duration: 0.01ms;
   }
 }
+
+
+/* Numbered pagination used by the student registration flow. */
+.student-auth .student-register-form--paged {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.registration-stepper {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.15rem 0 0;
+}
+
+.registration-stepper__track {
+  position: absolute;
+  top: 1.05rem;
+  left: 16.5%;
+  right: 16.5%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #dce6e0;
+}
+
+.registration-stepper__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #087b5b, #38b889);
+  transition: width 220ms ease;
+}
+
+.registration-stepper__step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  color: #78877f;
+  text-align: center;
+}
+
+.registration-stepper__number {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  place-items: center;
+  border: 2px solid #d5e1da;
+  border-radius: 50%;
+  color: #75847c;
+  background: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.registration-stepper__step.is-active .registration-stepper__number {
+  border-color: #087b5b;
+  color: #fff;
+  background: #087b5b;
+}
+
+.registration-stepper__step strong {
+  color: #354b40;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.registration-stepper__step small {
+  color: #75847c;
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.registration-progress {
+  height: 0.48rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e5ece8;
+}
+
+.registration-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #087b5b, #38b889);
+  transition: width 220ms ease;
+}
+
+.registration-step-caption {
+  margin: -0.35rem 0 0;
+  color: #66786e;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.registration-step-caption span {
+  padding-inline: 0.25rem;
+  color: #0b8b68;
+}
+
+.registration-step-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 1rem;
+  min-height: 13rem;
+}
+
+.registration-step-panel > .student-field:first-child:has(select),
+.registration-step-panel > .student-terms {
+  grid-column: 1 / -1;
+}
+
+.registration-step-panel .student-field {
+  min-width: 0;
+}
+
+.registration-step-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.2rem;
+}
+
+.registration-step-actions .student-submit {
+  width: min(48%, 13rem);
+  margin-top: 0;
+}
+
+.registration-step-actions .student-submit:only-child {
+  margin-left: auto;
+}
+
+@media (max-width: 560px) {
+  .registration-stepper__step small {
+    display: none;
+  }
+
+  .registration-stepper__step strong {
+    font-size: 0.68rem;
+  }
+
+  .registration-step-panel {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .registration-step-panel > * {
+    grid-column: 1;
+  }
+
+  .registration-step-actions .student-submit {
+    width: 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .registration-stepper__track span,
+  .registration-stepper__number,
+  .registration-progress span {
+    transition: none;
+  }
+}
