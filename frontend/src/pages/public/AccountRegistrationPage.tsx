@@ -113,10 +113,6 @@ const AccountRegistrationPage = () => {
           <p>Create a student account or apply to administer an existing school.</p>
         </div>
         <p className="student-auth__footnote">School Admin applications are reviewed by Kids Tech Global. Registration does not create a school.</p>
-      <footer className="student-auth__footer">
-        <p>© 2026 Kids Tech Global. All rights reserved.</p>
-        <span>Empowering learning through technology.</span>
-      </footer>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="register-heading">
@@ -158,6 +154,11 @@ const AccountRegistrationPage = () => {
           <p className="student-back-home"><Link to="/">Back to home page</Link></p>
         </div>
       </section>
+
+      <footer className="student-auth__footer">
+        <p>© 2026 Kids Tech Global. All rights reserved.</p>
+        <span>Empowering learning through technology.</span>
+      </footer>
     </main>
   )
 }
