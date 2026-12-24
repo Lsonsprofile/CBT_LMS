@@ -12,7 +12,7 @@ import {
 
 const router = Router()
 
-const personName = (label: string) => z.string().trim().min(1, \`\${label} is required.\`)
+const personName = (label: string) => z.string().trim().min(1, `${label} is required.`)
   .max(80)
   .refine((value) => !/[\s-]/.test(value), 'Enter one word only. Spaces and hyphens are not allowed.')
   // eslint-disable-next-line no-control-regex
