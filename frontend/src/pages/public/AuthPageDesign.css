@@ -1881,3 +1881,44 @@
     width: 100%;
   }
 }
+
+
+/* Student registration uses four fixed-height pages with two fields per page. */
+.student-auth--register .student-register-form--paged {
+  gap: 1rem;
+}
+
+.student-auth--register .registration-step-panel--single {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 1.25rem;
+  overflow: visible;
+  padding: 0.15rem 0.15rem 0.35rem 0;
+}
+
+.student-auth--register .registration-step-panel--single .student-field {
+  width: 100%;
+}
+
+.student-auth--register .registration-step-panel--single .student-terms {
+  margin-top: 0.15rem;
+}
+
+.student-auth--register .student-register-form--paged .registration-next,
+.student-auth--register .student-register-form--paged .registration-create-submit {
+  width: 100%;
+  margin-top: auto;
+}
+
+.student-auth--register .student-register-form--paged .registration-login-footer {
+  margin-top: 0;
+  padding-top: 0.9rem;
+}
+
+@media (max-width: 620px) {
+  .student-auth--register .registration-step-panel--single {
+    gap: 1rem;
+  }
+}
