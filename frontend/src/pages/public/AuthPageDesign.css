@@ -734,3 +734,434 @@
 .student-auth--register .school-admin-registration-form > .student-field {
   margin: 0;
 }
+
+
+/* Registration page refresh: independent from the login page styles. */
+.student-auth--register {
+  min-height: 100svh;
+  color: #173b32;
+  background: #f4f8f6;
+}
+
+.student-auth--register .student-auth__brand {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 82%, rgb(52 211 153 / 18%), transparent 34%),
+    radial-gradient(circle at 100% 0%, rgb(45 212 191 / 15%), transparent 30%),
+    linear-gradient(150deg, #082d26 0%, #075341 58%, #0d5960 100%);
+}
+
+.student-auth--register .student-auth__brand::after {
+  position: absolute;
+  z-index: -1;
+  right: -7rem;
+  bottom: -9rem;
+  width: 24rem;
+  height: 24rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5rem rgb(255 255 255 / 3%), 0 0 0 5rem rgb(255 255 255 / 2%);
+  content: "";
+}
+
+.student-auth--register .student-auth__intro {
+  max-width: 31rem;
+}
+
+.student-auth--register .student-auth__intro h1 {
+  max-width: 29rem;
+  font-size: clamp(2.1rem, 3.4vw, 3.15rem);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+}
+
+.student-auth--register .student-auth__intro > p:last-child {
+  max-width: 27rem;
+  color: #d0e5dc;
+  font-size: 0.98rem;
+}
+
+.student-auth--register .student-auth__footnote {
+  max-width: 28rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+  color: #c2ddd2;
+  line-height: 1.65;
+}
+
+.student-auth--register .student-auth__form-panel {
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.25rem, 3vw, 3rem);
+  background:
+    radial-gradient(circle at 90% 8%, rgb(16 185 129 / 8%), transparent 24rem),
+    #f4f8f6;
+}
+
+.student-auth--register .student-auth__form-container {
+  display: flex;
+  width: min(100%, 42rem);
+  max-width: 42rem;
+  height: auto;
+  min-height: 43rem;
+  flex-direction: column;
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  border: 1px solid #e0ebe5;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 22px 60px rgb(15 55 43 / 9%);
+}
+
+.student-auth--register .student-auth__form-header {
+  margin: 0 0 1.4rem;
+  padding: 0 0 1.2rem;
+  border-bottom: 1px solid #edf2ef;
+}
+
+.student-auth--register .student-auth__form-header h2 {
+  margin: 0 0 0.45rem;
+  color: #123d30;
+  font-size: clamp(1.65rem, 2.5vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.student-auth--register .student-auth__form-header > p:last-child {
+  margin: 0;
+  color: #687d73;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.student-auth--register .account-type-choice {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0 0 1.35rem;
+}
+
+.student-auth--register .account-type-choice legend {
+  margin-bottom: 0.55rem;
+  color: #29483d;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.student-auth--register .account-type-choice label {
+  min-height: 3.15rem;
+  justify-content: flex-start;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #dce8e1;
+  border-radius: 11px;
+  color: #3e5c50;
+  background: #fbfdfc;
+  font-size: 0.86rem;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.student-auth--register .account-type-choice label:has(input:checked) {
+  border-color: #138567;
+  color: #075b42;
+  background: #eff9f4;
+  box-shadow: inset 0 0 0 1px rgb(19 133 103 / 12%);
+}
+
+.student-auth--register .student-register-form--paged,
+.student-auth--register .school-admin-registration-form {
+  display: flex;
+  min-height: 0;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.student-auth--register .registration-stepper {
+  padding-top: 0.1rem;
+}
+
+.student-auth--register .registration-stepper__number {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-width: 1px;
+  border-color: #d5e3db;
+  color: #73867b;
+  background: #fff;
+}
+
+.student-auth--register .registration-stepper__step strong {
+  color: #365548;
+  font-size: 0.78rem;
+}
+
+.student-auth--register .registration-stepper__step small {
+  color: #819187;
+  font-size: 0.7rem;
+}
+
+.student-auth--register .registration-stepper__step.is-active .registration-stepper__number {
+  border-color: #087b5b;
+  background: #087b5b;
+}
+
+.student-auth--register .registration-step-caption {
+  margin-top: -0.4rem;
+  color: #72847a;
+  font-size: 0.75rem;
+}
+
+.student-auth--register .registration-step-panel {
+  min-height: 16rem;
+  align-content: start;
+  gap: 1.05rem 1rem;
+}
+
+.student-auth--register .registration-step-panel--credentials {
+  min-height: 18rem;
+}
+
+.student-auth--register .student-field {
+  gap: 0.42rem;
+  margin: 0;
+}
+
+.student-auth--register .student-field label {
+  color: #29483d;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.student-auth--register .student-field label span {
+  color: #8a9a91;
+  font-weight: 500;
+}
+
+.student-auth--register .student-field input,
+.student-auth--register .student-field select {
+  min-height: 3.1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #d8e5dd;
+  border-radius: 10px;
+  color: #193b30;
+  background: #fbfdfc;
+  font-size: 0.87rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.student-auth--register .student-field input::placeholder {
+  color: #9aa9a1;
+}
+
+.student-auth--register .student-field input:hover,
+.student-auth--register .student-field select:hover {
+  border-color: #a8c8b8;
+}
+
+.student-auth--register .student-field input:focus-visible,
+.student-auth--register .student-field select:focus-visible {
+  border-color: #138567;
+  outline: 3px solid rgb(19 133 103 / 13%);
+  outline-offset: 1px;
+  background: #fff;
+}
+
+.student-auth--register .student-field small {
+  color: #788a80;
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.student-auth--register .student-terms {
+  align-items: flex-start;
+  gap: 0.65rem;
+  color: #52695e;
+  font-size: 0.78rem;
+}
+
+.student-auth--register .student-terms input {
+  margin-top: 0.18rem;
+}
+
+.student-auth--register .student-password-wrap button {
+  color: #087653;
+  font-size: 0.76rem;
+}
+
+.student-auth--register .registration-step-actions {
+  gap: 0.8rem;
+  margin-top: auto;
+  padding-top: 0.9rem;
+  border-top: 1px solid #edf2ef;
+}
+
+.student-auth--register .registration-step-actions .student-submit {
+  width: min(48%, 13rem);
+  min-height: 3.1rem;
+  margin: 0;
+  border-radius: 10px;
+  font-size: 0.87rem;
+}
+
+.student-auth--register .registration-step-actions .student-submit:disabled {
+  box-shadow: none;
+}
+
+.student-auth--register .registration-step-actions .student-submit:first-child {
+  border: 1px solid #dce8e1;
+  color: #36594b;
+  background: #f7faf8;
+  box-shadow: none;
+}
+
+.student-auth--register .registration-step-actions .student-submit:first-child:hover:not(:disabled) {
+  border-color: #bfd6c9;
+  background: #eef5f0;
+}
+
+.student-auth--register .school-admin-registration-form {
+  gap: 0.9rem;
+}
+
+.student-auth--register .school-admin-registration-form > .student-field {
+  margin: 0;
+}
+
+.student-auth--register .school-admin-registration-form > .student-terms {
+  margin-top: 0.15rem;
+}
+
+.student-auth--register .school-admin-registration-form > .student-submit:last-child,
+.student-auth--register .school-admin-registration-form > .student-field-row {
+  margin-top: auto;
+}
+
+.student-auth--register .school-admin-registration-form > .student-submit:last-child,
+.student-auth--register .school-admin-registration-form .student-field-row .student-submit {
+  min-height: 3.1rem;
+  border-radius: 10px;
+}
+
+.student-auth--register .student-form-notice {
+  margin: 0;
+  border-radius: 10px;
+  font-size: 0.78rem;
+}
+
+.student-auth--register .student-info-note {
+  margin-top: 0.9rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid #dcece2;
+  border-radius: 10px;
+  color: #49685a;
+  background: #f4faf6;
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.student-auth--register > .student-auth__form-panel .student-auth__form-container > .student-signin {
+  margin: auto 0 0;
+  padding-top: 1.2rem;
+  color: #73847b;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.student-auth--register > .student-auth__form-panel .student-auth__form-container > .student-back-home {
+  margin: 0.45rem 0 0;
+  color: #84948b;
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+.student-auth--register .student-signin a,
+.student-auth--register .student-back-home a {
+  color: #087653;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.student-auth--register .student-signin a:hover,
+.student-auth--register .student-back-home a:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 901px) {
+  .student-auth--register .student-auth__form-container {
+    max-width: 42rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .student-auth--register .student-auth__brand {
+    min-height: 21rem;
+  }
+
+  .student-auth--register .student-auth__form-panel {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+
+  .student-auth--register .student-auth__form-container {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .student-auth--register .student-auth__brand {
+    min-height: 17rem;
+    padding: 1.4rem 1.25rem;
+  }
+
+  .student-auth--register .student-auth__intro {
+    margin-block: 1.5rem 0.5rem;
+  }
+
+  .student-auth--register .student-auth__intro h1 {
+    font-size: 2rem;
+  }
+
+  .student-auth--register .student-auth__footnote {
+    font-size: 0.73rem;
+  }
+
+  .student-auth--register .student-auth__form-panel {
+    padding: 1rem 0.75rem 2rem;
+  }
+
+  .student-auth--register .student-auth__form-container {
+    padding: 1.2rem 1rem;
+    border-radius: 15px;
+  }
+
+  .student-auth--register .account-type-choice {
+    gap: 0.5rem;
+  }
+
+  .student-auth--register .account-type-choice label {
+    min-height: 2.9rem;
+    padding: 0.65rem 0.55rem;
+    font-size: 0.77rem;
+  }
+
+  .student-auth--register .registration-step-panel,
+  .student-auth--register .registration-step-panel--credentials {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 0.9rem;
+  }
+
+  .student-auth--register .registration-step-panel > * {
+    grid-column: 1;
+  }
+
+  .student-auth--register .registration-step-actions .student-submit {
+    width: 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-auth--register .account-type-choice label,
+  .student-auth--register .student-field input,
+  .student-auth--register .student-field select {
+    transition: none;
+  }
+}
