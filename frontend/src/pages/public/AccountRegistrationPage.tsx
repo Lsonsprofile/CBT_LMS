@@ -108,8 +108,8 @@ const AccountRegistrationPage = () => {
           </svg>
         </Link>
         <div className="student-auth__intro">
-          <h1 id="register-brand-heading">Learning and assessment, connected.</h1>
-          <p>A central platform for students, teachers and schools.</p>
+          <h1 id="register-brand-heading">Register. Prepare. Take your CBT.</h1>
+          <p>From creating an account to completing your examinations, everything you need for a seamless CBT experience is brought together in one platform.</p>
         </div>
         <p className="student-auth__footnote">School Admin applications are reviewed by Kids Tech Global. Registration does not create a school.</p>
       </section>
