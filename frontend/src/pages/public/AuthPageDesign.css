@@ -475,3 +475,70 @@
     overflow: visible;
   }
 }
+
+/* Compact, naturally sized login card; registration layout remains unchanged. */
+.student-auth--login .student-auth__form-panel {
+  justify-content: center;
+}
+
+.student-auth--login .student-auth__form-container {
+  width: 100%;
+  max-width: 35rem;
+  padding: clamp(1.25rem, 2vw, 1.8rem);
+}
+
+.student-auth--login .student-auth__form-header {
+  margin-bottom: 0.9rem;
+}
+
+.student-auth--login .account-type-choice {
+  margin: 0 0 0.9rem;
+}
+
+.student-auth--login .student-register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin: 0;
+}
+
+.student-auth--login .student-register-form .student-field {
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.student-auth--login .student-register-form > .student-signin {
+  margin: -0.1rem 0 0;
+  text-align: right;
+}
+
+.student-auth--login .student-register-form > .student-submit {
+  width: 100%;
+  margin: 0;
+}
+
+.student-auth--login > .student-auth__form-panel .student-auth__form-container > .student-signin {
+  margin: 0.9rem 0 0;
+  text-align: center;
+}
+
+.student-auth--login .student-back-home {
+  margin: 0.45rem 0 0;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .student-auth--login .student-auth__form-panel {
+    justify-content: flex-start;
+  }
+
+  .student-auth--login .student-auth__form-container {
+    max-width: 35rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .student-auth--login .student-auth__form-container {
+    padding: 1.15rem;
+  }
+}
