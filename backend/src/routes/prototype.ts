@@ -26,6 +26,25 @@ const registrationSchema = z.object({
     .optional()
     .transform((value) => value || null),
   lastName: personName('Last name'),
+  className: z.string().trim().min(1, 'Class name is required.').max(80),
+  gender: z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
+  dateOfBirth: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/, 'Enter a valid date of birth.')
+    .refine((value) => {
+      const date = new Date(`${value}T00:00:00.000Z`)
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+        && value <= new Date().toISOString().slice(0, 10)
+    }, 'Date of birth cannot be in the future.'),
+  address: z.string().trim().min(3).max(200),
+  city: z.string().trim().min(2).max(80),
+  state: z.string().trim().max(80).optional().default(''),
+  zipCode: z.string().trim().min(3).max(12).regex(/^[A-Za-z0-9 -]+$/),
+  mobileNumber: z.string().trim().min(7).max(32).regex(/^\\+?[0-9 ()-]{7,32}$/)
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
+  alternateMobileNumber: z.string().trim().min(7).max(32).regex(/^\\+?[0-9 ()-]{7,32}$/)
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
+  phone: z.string().trim().min(7).max(32).regex(/^\\+?[0-9 ()-]{7,32}$/)
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
+  email: z.string().trim().email().max(254),
   username: z.string().trim().min(3).max(64)
     .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, numbers, dots, underscores or hyphens.'),
   confirmUsername: z.string().trim().min(3).max(64),
@@ -131,6 +150,17 @@ router.post('/students/register', registrationLimiter, async (request, response,
       firstName: parsed.data.firstName,
       middleName: parsed.data.middleName,
       lastName: parsed.data.lastName,
+      className: parsed.data.className,
+      gender: parsed.data.gender,
+      dateOfBirth: parsed.data.dateOfBirth,
+      address: parsed.data.address,
+      city: parsed.data.city,
+      state: parsed.data.state,
+      zipCode: parsed.data.zipCode,
+      mobileNumber: parsed.data.mobileNumber,
+      alternateMobileNumber: parsed.data.alternateMobileNumber,
+      phone: parsed.data.phone,
+      email: parsed.data.email.toLowerCase(),
       username: parsed.data.username.toLowerCase(),
       passwordHash,
       role: 'student',
