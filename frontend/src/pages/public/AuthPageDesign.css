@@ -1,0 +1,174 @@
+/* Shared visual system for KidsTech registration and login pages. */
+.student-auth {
+  min-height: 100svh;
+  background: #f3f7f6;
+}
+
+.student-auth__brand {
+  background:
+    radial-gradient(circle at 12% 82%, rgb(16 185 129 / 18%), transparent 30%),
+    linear-gradient(145deg, #082b25 0%, #064e3b 58%, #0e5260 100%);
+}
+
+.student-auth__form-panel {
+  align-items: center;
+  padding: clamp(1.25rem, 3vw, 2.75rem);
+  background:
+    radial-gradient(circle at 90% 10%, rgb(16 185 129 / 12%), transparent 25rem),
+    linear-gradient(145deg, #edf5f1 0%, #f7faf9 55%, #eaf3f3 100%);
+}
+
+.student-auth__form-container {
+  width: min(100%, 42rem);
+  max-width: 42rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border: 1px solid #dce9e2;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgb(6 46 35 / 12%);
+}
+
+.student-auth__form-header {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e8f0eb;
+}
+
+.student-auth__form-header h2 {
+  color: #123b2d;
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+}
+
+.student-auth__form-header > p:last-child {
+  color: #60746a;
+}
+
+.student-auth .account-type-choice label {
+  border-color: #d8e7de;
+  border-radius: 11px;
+  color: #385548;
+  background: #f8fbf9;
+}
+
+.student-auth .account-type-choice label:has(input:checked) {
+  border-color: #0b8b68;
+  color: #075b40;
+  background: #edf8f1;
+  box-shadow: inset 0 0 0 1px rgb(11 139 104 / 10%);
+}
+
+.student-auth .account-type-choice input,
+.student-auth .student-terms input {
+  accent-color: #087b5b;
+}
+
+.student-auth .student-field input,
+.student-auth .student-field select {
+  border-color: #d6e3dc;
+  border-radius: 10px;
+  color: #20392e;
+  background: #fbfdfc;
+}
+
+.student-auth .student-field input:focus-visible,
+.student-auth .student-field select:focus-visible {
+  border-color: #0b8b68;
+  outline: 3px solid rgb(11 139 104 / 15%);
+}
+
+.student-auth .student-submit {
+  border-radius: 10px;
+  background: linear-gradient(110deg, #087653, #0b9670);
+  box-shadow: 0 7px 16px rgb(8 123 91 / 17%);
+}
+
+.student-auth .student-submit:hover:not(:disabled) {
+  background: linear-gradient(110deg, #066044, #087b5b);
+}
+
+.student-auth .student-submit--secondary {
+  border: 1px solid #cfe0d7;
+  color: #245344;
+  background: #f2f8f4;
+  box-shadow: none;
+}
+
+.student-auth .student-submit--secondary:hover:not(:disabled) {
+  color: #173f31;
+  background: #e6f2ea;
+}
+
+.student-auth .student-signin a,
+.student-auth .student-back-home a {
+  color: #087653;
+}
+
+.student-auth .student-info-note {
+  border-color: #d6eadf;
+  color: #315b43;
+  background: #f1f9f4;
+}
+
+.student-auth .google-signin-section,
+.student-auth .google-verification {
+  border-color: #dce9e2;
+  background: #f7faf8;
+}
+
+/* A two-column field layout reduces vertical length without changing form fields. */
+.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 1rem;
+  row-gap: 0.85rem;
+}
+
+.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > .student-field:first-child,
+.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > .student-terms,
+.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > .student-form-notice,
+.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > .student-submit {
+  grid-column: 1 / -1;
+}
+
+.student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form .student-field {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .student-auth__form-panel {
+    align-items: flex-start;
+  }
+
+  .student-auth__form-container {
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .student-auth__form-panel {
+    padding: 1rem 0.75rem 1.5rem;
+  }
+
+  .student-auth__form-container {
+    padding: 1.15rem;
+    border-radius: 16px;
+  }
+
+  .student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-auth__form-container:has(input[name="confirmUsername"]) .student-register-form > * {
+    grid-column: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-auth *,
+  .student-auth *::before,
+  .student-auth *::after {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms;
+  }
+}
