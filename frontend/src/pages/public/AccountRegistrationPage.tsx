@@ -118,7 +118,7 @@ const AccountRegistrationPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="register-heading">{accountType === 'student' ? 'Create your account' : 'School Admin application'}</h2>
-            <p>{accountType === 'student' ? 'Choose the account type that best describes you.' : 'Submit your details, then choose how to create your account.'}</p>
+            <p>{accountType === 'student' ? 'Complete your personal details first. You will set up your login in step 2.' : 'Add your school and contact details first. Account setup comes in step 2.'}</p>
           </header>
 
           <fieldset className="account-type-choice registration-account-switch">
