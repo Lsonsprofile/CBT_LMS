@@ -1959,37 +1959,36 @@
 }
 
 
-/* Shared page footer for desktop and mobile authentication screens. */
-.student-auth__footer {
-  grid-column: 1 / -1;
+/* Footer copy sits inside the existing dark brand panel; no separate footer band. */
+.student-auth__brand .student-auth__footer {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.65rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid #dce9e2;
-  color: #60746a;
-  background: #f3f7f6;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  margin-top: 1rem;
+  padding: 0;
+  border: 0;
+  color: rgb(255 255 255 / 82%);
+  background: transparent;
   font-size: 0.76rem;
   line-height: 1.5;
-  text-align: center;
+  text-align: left;
 }
 
-.student-auth__footer p {
+.student-auth__brand .student-auth__footer p {
   margin: 0;
+  color: #fff;
   font-weight: 650;
 }
 
-.student-auth__footer span {
-  color: #718279;
+.student-auth__brand .student-auth__footer span {
+  color: rgb(255 255 255 / 72%);
 }
 
 @media (max-width: 560px) {
-  .student-auth__footer {
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.9rem 1rem;
+  .student-auth__brand .student-auth__footer {
+    margin-top: 0.85rem;
     font-size: 0.72rem;
   }
 }
