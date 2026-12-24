@@ -986,9 +986,14 @@
 
 .student-auth__brand-link,
 .student-auth__intro,
-.student-auth__footnote {
+.student-auth__footnote,
+.student-auth__footer {
   position: relative;
   z-index: 1;
+}
+
+.student-auth__footer {
+  flex: 0 0 auto;
 }
 
 .student-auth__form-panel {
