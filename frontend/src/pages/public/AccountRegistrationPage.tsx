@@ -482,7 +482,7 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
             </button>
           </div>
         ) : (
-          <>
+          <div className="registration-step-panel registration-step-panel--admin-setup">
             <p className="registration-intro-note">Your personal details are saved. Choose how you want to sign in.</p>
             <fieldset className="account-type-choice registration-auth-method">
               <legend>Account creation method</legend>
@@ -548,7 +548,7 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
                 {submitting ? 'Submitting…' : 'Submit application'}
               </button>
             </div>
-          </>
+          </div>
         )}
       </form>
     </>
