@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import './SchoolAdminDashboard.css'
 
 type DashboardSection =
@@ -497,7 +497,7 @@ const SchoolAdminDashboard = () => {
                       <thead><tr><th scope="col">Student</th><th scope="col">Username</th><th scope="col">Status</th><th scope="col">Password recovery</th></tr></thead>
                       <tbody>{students.map((student) => (
                         <tr key={student.id}>
-                          <td>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</td>
+                          <td><Link className="school-admin__student-detail-link" to={`/students/${student.id}`}>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</Link></td>
                           <td>{student.username}</td>
                           <td><span className={'school-admin__student-status school-admin__student-status--' + student.status}>{student.status.replaceAll('_', ' ')}</span></td>
                           <td><button className="school-admin__reset-button" type="button" onClick={() => void handleIssueResetCode(student)} disabled={student.status !== 'active' || Boolean(resettingStudentId)}>{resettingStudentId === student.id ? 'Generating…' : 'Generate reset code'}</button></td>
