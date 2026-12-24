@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import { getPrototypeSchools, loginStudent } from '../../services/authService'
 import './StudentRegistrationPage.css'
+import './AuthPageDesign.css'
 
 type SchoolOption = { id: string; name: string }
 type LoginRole = 'student' | 'teacher' | 'school_admin'
