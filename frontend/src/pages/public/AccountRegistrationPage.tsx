@@ -96,7 +96,7 @@ const AccountRegistrationPage = () => {
   if (!isValidAccountType) return <Navigate to="/register/student" replace />
 
   return (
-    <main className="student-auth">
+    <main className="student-auth student-auth--register">
       <section className="student-auth__brand" aria-labelledby="register-brand-heading">
         <Link className="student-auth__brand-link" to="/" aria-label="Kids Tech Global home">
           <svg className="student-auth__brand-logo" viewBox="0 0 170 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kids Tech Global">
@@ -164,7 +164,7 @@ type StudentRegistrationFormProps = {
 }
 
 const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: StudentRegistrationFormProps) => {
-  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [step, setStep] = useState<1 | 2>(1)
   const [details, setDetails] = useState({
     schoolId: '',
     firstName: '',
@@ -189,11 +189,7 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step === 2 && details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()) {
-      setNotice('Usernames do not match.')
-      return
-    }
-    if (step < 3) setStep((current) => (current + 1) as 2 | 3)
+    if (step === 1) setStep(2)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -237,16 +233,15 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
 
   const steps = [
     { number: 1, title: 'Personal details', description: 'School and your name' },
-    { number: 2, title: 'Username', description: 'Create your login identity' },
-    { number: 3, title: 'Security', description: 'Set your password' },
+    { number: 2, title: 'Login details', description: 'Username and password' },
   ]
 
   return (
     <>
       <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
-        <div className="registration-stepper" aria-label={`Registration progress, step ${step} of 3`}>
+        <div className="registration-stepper registration-stepper--two" aria-label={`Registration progress, step ${step} of 2`}>
           <div className="registration-stepper__track" aria-hidden="true">
-            <span style={{ width: `${((step - 1) / 2) * 100}%` }} />
+            <span style={{ width: `${(step - 1) * 100}%` }} />
           </div>
           {steps.map((item) => (
             <div className={`registration-stepper__step ${step >= item.number ? 'is-active' : ''} ${step === item.number ? 'is-current' : ''}`} key={item.number} aria-current={step === item.number ? 'step' : undefined}>
@@ -256,10 +251,10 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
             </div>
           ))}
         </div>
-        <div className="registration-progress" role="progressbar" aria-label="Registration progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((step / 3) * 100)}>
-          <span style={{ width: `${Math.round((step / 3) * 100)}%` }} />
+        <div className="registration-progress" role="progressbar" aria-label="Registration progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={step * 50}>
+          <span style={{ width: `${step * 50}%` }} />
         </div>
-        <p className="registration-step-caption">Step {step} of 3 <span>·</span> {steps[step - 1].title}</p>
+        <p className="registration-step-caption">Step {step} of 2 <span>·</span> {steps[step - 1].title}</p>
 
         {step === 1 && (
           <div className="registration-step-panel">
@@ -287,7 +282,7 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
         )}
 
         {step === 2 && (
-          <div className="registration-step-panel">
+          <div className="registration-step-panel registration-step-panel--credentials">
             <div className="student-field">
               <label htmlFor="register-username">Username</label>
               <input id="register-username" name="username" type="text" value={details.username} onChange={(event) => updateDetail('username', event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
@@ -297,11 +292,6 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
               <label htmlFor="register-confirm-username">Confirm username</label>
               <input id="register-confirm-username" name="confirmUsername" type="text" value={details.confirmUsername} onChange={(event) => updateDetail('confirmUsername', event.target.value)} autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Enter your username again" required />
             </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="registration-step-panel">
             <div className="student-field">
               <label htmlFor="register-password">Password</label>
               <div className="student-password-wrap">
@@ -323,13 +313,13 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
 
         {notice && <p className="student-form-notice" role="alert">{notice}</p>}
         <div className="registration-step-actions">
-          <button className="student-submit" type="button" onClick={() => { setNotice(''); setStep((current) => Math.max(1, current - 1) as 1 | 2 | 3) }} disabled={step === 1 || submitting}>
+          <button className="student-submit" type="button" onClick={() => { setNotice(''); setStep(1) }} disabled={step === 1 || submitting}>
             <span aria-hidden="true">←</span> Previous
           </button>
-          {step < 3 ? (
+          {step === 1 ? (
             <button className="student-submit" type="button" onClick={goNext} disabled={submitting || (step === 1 && (schoolsLoading || schools.length === 0))}>Next</button>
           ) : (
-            <button className="student-submit" type="submit" disabled={submitting || !details.agreeTerms || details.password.length < 10 || details.password !== details.confirmPassword}>
+            <button className="student-submit" type="submit" disabled={submitting || !details.agreeTerms || details.password.length < 10 || details.password !== details.confirmPassword || details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()}>
               {submitting ? 'Creating account…' : 'Create student account'}
             </button>
           )}
