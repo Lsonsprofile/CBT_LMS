@@ -231,11 +231,6 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
     }
   }
 
-  const steps = [
-    { number: 1, title: 'Personal details', description: 'School and your name' },
-    { number: 2, title: 'Login details', description: 'Username and password' },
-  ]
-
   return (
     <>
       <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
