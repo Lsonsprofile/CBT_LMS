@@ -446,7 +446,6 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
         <p className="registration-step-caption">Step {step} of 2 <span>·</span> {step === 1 ? 'Personal details' : 'Account setup'}</p>
         {step === 1 ? (
           <div className="registration-step-panel registration-step-panel--admin-details">
-          <>
             <div className="student-field">
               <label htmlFor="admin-register-school">School</label>
               <select id="admin-register-school" value={details.schoolId} onChange={(event) => updateDetail('schoolId', event.target.value)} required disabled={schoolsLoading || schools.length === 0}>
