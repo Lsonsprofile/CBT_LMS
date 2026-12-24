@@ -198,7 +198,7 @@ const StudentRegistrationForm = () => {
   }
 
   const updateSchoolCodeDigit = (index: number, rawValue: string) => {
-    const digit = rawValue.replace(/\\D/g, '').slice(-1)
+    const digit = rawValue.replace(/\D/g, '').slice(-1)
     const nextCode = details.schoolCode.split('')
     nextCode[index] = digit
     updateDetail('schoolCode', nextCode.join('').slice(0, 6))
@@ -208,7 +208,7 @@ const StudentRegistrationForm = () => {
 
   const handleSchoolCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault()
-    const pasted = event.clipboardData.getData('text').replace(/\\D/g, '').slice(0, 6)
+    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
     updateDetail('schoolCode', pasted)
     setVerifiedSchoolName('')
     schoolCodeInputs.current[Math.min(pasted.length, 5)]?.focus()
