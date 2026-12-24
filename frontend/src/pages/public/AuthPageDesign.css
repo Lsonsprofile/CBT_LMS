@@ -714,3 +714,23 @@
     grid-column: 1;
   }
 }
+
+
+.student-auth--register .school-admin-registration-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-height: 0;
+}
+
+.student-auth--register .school-admin-registration-form > .student-submit:last-child {
+  margin-top: auto;
+}
+
+.student-auth--register .school-admin-registration-form > .student-field-row {
+  margin-top: auto;
+}
+
+.student-auth--register .school-admin-registration-form > .student-field {
+  margin: 0;
+}
