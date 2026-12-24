@@ -19,7 +19,7 @@ const personName = (label: string) => z.string().trim().min(1, `${label} is requ
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const registrationSchema = z.object({
-  schoolCode: z.string().regex(/^\\d{6}$/, 'Enter the six-digit school code.'),
+  schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
   firstName: personName('First name'),
   middleName: z.string().trim().max(80)
     .refine((value) => value === '' || !/[\s-]/.test(value), 'Enter one word only.')
@@ -84,7 +84,7 @@ router.get('/schools', async (_request, response, next) => {
 })
 
 router.post('/schools/verify-code', schoolCodeLimiter, async (request, response, next) => {
-  const parsed = z.object({ schoolCode: z.string().regex(/^\\d{6}$/) }).strict().safeParse(request.body)
+  const parsed = z.object({ schoolCode: z.string().regex(/^\d{6}$/) }).strict().safeParse(request.body)
   if (!parsed.success) {
     response.status(400).json({ message: 'Enter a valid six-digit school code.' })
     return
