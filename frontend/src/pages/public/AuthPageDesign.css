@@ -542,3 +542,104 @@
     padding: 1.15rem;
   }
 }
+
+
+/* Login uses two pages inside one consistently sized card. */
+.student-auth--login .student-auth__form-container {
+  display: flex;
+  min-height: 36rem;
+  flex-direction: column;
+}
+
+.student-auth--login .student-auth__form-header {
+  flex: 0 0 auto;
+}
+
+.student-auth--login .login-step-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.student-auth--login .login-step-panel > .account-type-choice {
+  margin: 0;
+}
+
+.student-auth--login .login-step-panel > .student-field {
+  margin: 0;
+}
+
+.student-auth--login .login-step-next {
+  width: 100%;
+  margin-top: auto;
+}
+
+.student-auth--login .login-credentials-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+}
+
+.student-auth--login .login-credentials-form .student-field {
+  margin: 0;
+}
+
+.student-auth--login .login-forgot-password {
+  margin: -0.35rem 0 0;
+  text-align: right;
+}
+
+.student-auth--login .login-credentials-form > .student-submit {
+  width: 100%;
+  margin: 0;
+}
+
+.student-auth--login .login-step-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 1.25rem;
+}
+
+.student-auth--login .login-step-footer > .student-submit {
+  width: min(42%, 12rem);
+  margin: 0;
+}
+
+.student-auth--login .login-step-footer__links {
+  min-width: 0;
+  text-align: right;
+}
+
+.student-auth--login .login-step-footer__links .student-signin,
+.student-auth--login .login-step-footer__links .student-back-home {
+  margin: 0.35rem 0 0;
+}
+
+.student-auth--login .login-admin-method {
+  padding-top: 0.85rem;
+  border-top: 1px solid #e8f0eb;
+}
+
+@media (max-width: 560px) {
+  .student-auth--login .student-auth__form-container {
+    min-height: 36rem;
+  }
+
+  .student-auth--login .login-step-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .student-auth--login .login-step-footer > .student-submit {
+    width: 100%;
+  }
+
+  .student-auth--login .login-step-footer__links {
+    text-align: center;
+  }
+}
