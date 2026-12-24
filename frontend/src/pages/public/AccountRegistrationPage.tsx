@@ -5,6 +5,7 @@ import GoogleSignInButton from '../../components/GoogleSignInButton'
 import { getPrototypeSchools, registerStudent } from '../../services/authService'
 import './StudentRegistrationPage.css'
 import './AuthPageDesign.css'
+import './AccountRegistrationPage.css'
 
 type SchoolOption = { id: string; name: string; registrationEnabled: boolean }
 type AccountType = 'student' | 'school_admin'
