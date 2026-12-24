@@ -310,9 +310,11 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
 
         {notice && <p className="student-form-notice" role="alert">{notice}</p>}
         <div className="registration-step-actions">
-          <button className="student-submit" type="button" onClick={() => { setNotice(''); setStep(1) }} disabled={step === 1 || submitting}>
-            <span aria-hidden="true">←</span> Previous
-          </button>
+          {step === 2 && (
+            <button className="student-submit student-submit--secondary" type="button" onClick={() => { setNotice(''); setStep(1) }} disabled={submitting}>
+              <span aria-hidden="true">←</span> Previous
+            </button>
+          )}
           {step === 1 ? (
             <button className="student-submit" type="button" onClick={goNext} disabled={submitting || (step === 1 && (schoolsLoading || schools.length === 0))}>Next</button>
           ) : (
@@ -349,12 +351,12 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
 
   const validName = (value: string) => value.trim().length > 0 && !/[\s-]/.test(value.trim())
   const validPhone = /^\+?[0-9 ()-]{7,32}$/.test(details.phoneNumber) && (details.phoneNumber.match(/[0-9]/g) ?? []).length >= 7
-  const detailsValid = Boolean(details.schoolId) &&
+  const personalDetailsValid = Boolean(details.schoolId) &&
     validName(details.firstName) &&
     (!details.middleName || validName(details.middleName)) &&
     validName(details.lastName) &&
-    validPhone &&
-    details.agreeTerms
+    validPhone
+  const detailsValid = personalDetailsValid && details.agreeTerms
 
   const updateDetail = <Field extends keyof SchoolAdminDetails,>(field: Field, value: SchoolAdminDetails[Field]) => {
     setDetails((current) => ({ ...current, [field]: value }))
@@ -364,9 +366,13 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setNotice('')
-    if (!detailsValid) {
+    if (!personalDetailsValid) {
       setStep(1)
-      setNotice('Complete all required details before continuing.')
+      setNotice('Complete all required personal details before continuing.')
+      return
+    }
+    if (!details.agreeTerms) {
+      setNotice('Please accept the account terms and acceptable use policy.')
       return
     }
     if (authMethod === 'google' && !googleCredential) {
@@ -470,12 +476,8 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
               <label htmlFor="admin-register-phone">Phone number</label>
               <input id="admin-register-phone" value={details.phoneNumber} onChange={(event) => updateDetail('phoneNumber', event.target.value)} type="tel" autoComplete="tel" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" placeholder="e.g. +234 800 000 0000" required />
             </div>
-            <label className="student-terms registration-full-width">
-              <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
-              <span>I agree to the account terms and acceptable use policy.</span>
-            </label>
             {notice && <p className="student-form-notice registration-full-width" role="alert">{notice}</p>}
-            <button className="student-submit registration-full-width" type="button" disabled={!detailsValid || schoolsLoading || submitting} onClick={() => { setNotice(''); setStep(2) }}>
+            <button className="student-submit registration-full-width" type="button" disabled={!personalDetailsValid || schoolsLoading || submitting} onClick={() => { setNotice(''); setStep(2) }}>
               Next
             </button>
           </div>
@@ -535,7 +537,11 @@ const SchoolAdminRegistrationFlow = ({ schools, schoolsLoading, schoolsError, no
               </>
             )}
 
-            {notice && <p className="student-form-notice" role="alert">{notice}</p>}
+            <label className="student-terms registration-full-width">
+              <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
+              <span>I agree to the account terms and acceptable use policy.</span>
+            </label>
+            {notice && <p className="student-form-notice registration-full-width" role="alert">{notice}</p>}
             <div className="student-field-row">
               <button className="student-submit student-submit--secondary" type="button" disabled={submitting} onClick={() => { setStep(1); setNotice('') }}>Back</button>
               <button className="student-submit" type="submit" disabled={submitting || (authMethod === 'google' ? !googleCredential : !/^[A-Za-z0-9._-]{3,64}$/.test(username) || password.length < 10 || password.length > 128 || password !== confirmPassword)}>
