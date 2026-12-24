@@ -244,12 +244,12 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
   return (
     <>
       <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
-        <div className="registration-stepper" aria-label={\`Registration progress, step \${step} of 3\`}>
+        <div className="registration-stepper" aria-label={`Registration progress, step ${step} of 3`}>
           <div className="registration-stepper__track" aria-hidden="true">
-            <span style={{ width: \`\${((step - 1) / 2) * 100}%\` }} />
+            <span style={{ width: `${((step - 1) / 2) * 100}%` }} />
           </div>
           {steps.map((item) => (
-            <div className={\`registration-stepper__step \${step >= item.number ? 'is-active' : ''} \${step === item.number ? 'is-current' : ''}\`} key={item.number} aria-current={step === item.number ? 'step' : undefined}>
+            <div className={`registration-stepper__step ${step >= item.number ? 'is-active' : ''} ${step === item.number ? 'is-current' : ''}`} key={item.number} aria-current={step === item.number ? 'step' : undefined}>
               <span className="registration-stepper__number">{step > item.number ? '✓' : item.number}</span>
               <strong>{item.title}</strong>
               <small>{item.description}</small>
@@ -257,7 +257,7 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
           ))}
         </div>
         <div className="registration-progress" role="progressbar" aria-label="Registration progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((step / 3) * 100)}>
-          <span style={{ width: \`\${Math.round((step / 3) * 100)}%\` }} />
+          <span style={{ width: `${Math.round((step / 3) * 100)}%` }} />
         </div>
         <p className="registration-step-caption">Step {step} of 3 <span>·</span> {steps[step - 1].title}</p>
 
