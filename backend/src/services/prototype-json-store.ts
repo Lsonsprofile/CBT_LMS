@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 export type PrototypeSchool = {
   id: string
   name: string
+  schoolCode: string
   registrationEnabled: boolean
 }
 
