@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ClipboardEvent, FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
-import { getPrototypeSchools, registerStudent } from '../../services/authService'
+import { getPrototypeSchools, registerStudent, verifySchoolCode } from '../../services/authService'
 import './StudentRegistrationPage.css'
 import './AuthPageDesign.css'
 import './AccountRegistrationPage.css'
@@ -44,22 +44,11 @@ const AccountRegistrationPage = () => {
 
   useEffect(() => {
     if (accountType === 'student') {
-      let active = true
-      void getPrototypeSchools()
-        .then((sampleSchools) => {
-          if (!active) return
-          setSchools(sampleSchools)
-          setSchoolsError(sampleSchools.length ? '' : 'No sample schools are configured.')
-        })
-        .catch(() => {
-          if (active) setSchoolsError('Sample school data could not be loaded. Please refresh the page.')
-        })
-        .finally(() => {
-          if (active) setSchoolsLoading(false)
-        })
-      return () => { active = false }
+      setSchoolsLoading(false)
+      return
     }
 
+    setSchoolsLoading(true)
     const controller = new AbortController()
     const loadSchools = async () => {
       try {
@@ -91,8 +80,6 @@ const AccountRegistrationPage = () => {
     void loadSchools()
     return () => controller.abort()
   }, [accountType])
-
-  const availableStudentSchools = schools.filter((school) => school.registrationEnabled)
 
   if (!isValidAccountType) return <Navigate to="/register/student" replace />
 
@@ -134,11 +121,7 @@ const AccountRegistrationPage = () => {
           </fieldset>
 
           {accountType === 'student' ? (
-            <StudentRegistrationForm
-              schools={availableStudentSchools}
-              schoolsLoading={schoolsLoading}
-              schoolsError={schoolsError}
-            />
+            <StudentRegistrationForm />
           ) : (
             <SchoolAdminRegistrationFlow
               schools={schools}
@@ -161,16 +144,10 @@ const AccountRegistrationPage = () => {
   )
 }
 
-type StudentRegistrationFormProps = {
-  schools: SchoolOption[]
-  schoolsLoading: boolean
-  schoolsError: string
-}
-
-const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: StudentRegistrationFormProps) => {
+const StudentRegistrationForm = () => {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [details, setDetails] = useState({
-    schoolId: '',
+    schoolCode: '',
     firstName: '',
     middleName: '',
     lastName: '',
@@ -182,22 +159,59 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
   })
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
+  const [verifiedSchoolName, setVerifiedSchoolName] = useState('')
+  const [verifyingSchool, setVerifyingSchool] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  const schoolCodeInputs = useRef<Array<HTMLInputElement | null>>([])
 
   const updateDetail = (field: keyof typeof details, value: string | boolean) => {
     setDetails((current) => ({ ...current, [field]: value }))
     setNotice('')
   }
 
-  const goNext = () => {
+  const goNext = async () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
+    if (step === 1) {
+      setVerifyingSchool(true)
+      try {
+        const result = await verifySchoolCode(details.schoolCode)
+        if (!result.ok || !result.schoolName) {
+          setVerifiedSchoolName('')
+          setNotice(result.message)
+          return
+        }
+        setVerifiedSchoolName(result.schoolName)
+      } catch {
+        setNotice('The school code could not be verified. Please try again.')
+        return
+      } finally {
+        setVerifyingSchool(false)
+      }
+    }
     if (step === 3 && details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()) {
       setNotice('Usernames do not match.')
       return
     }
     if (step < 4) setStep((current) => (current + 1) as 1 | 2 | 3 | 4)
+  }
+
+  const updateSchoolCodeDigit = (index: number, rawValue: string) => {
+    const digit = rawValue.replace(/\\D/g, '').slice(-1)
+    const nextCode = details.schoolCode.split('')
+    nextCode[index] = digit
+    updateDetail('schoolCode', nextCode.join('').slice(0, 6))
+    setVerifiedSchoolName('')
+    if (digit && index < 5) schoolCodeInputs.current[index + 1]?.focus()
+  }
+
+  const handleSchoolCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    event.preventDefault()
+    const pasted = event.clipboardData.getData('text').replace(/\\D/g, '').slice(0, 6)
+    updateDetail('schoolCode', pasted)
+    setVerifiedSchoolName('')
+    schoolCodeInputs.current[Math.min(pasted.length, 5)]?.focus()
   }
 
   const goPrevious = () => {
@@ -217,7 +231,7 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
     setSubmitting(true)
     try {
       const result = await registerStudent({
-        schoolId: details.schoolId,
+        schoolCode: details.schoolCode,
         firstName: details.firstName.trim(),
         middleName: details.middleName.trim(),
         lastName: details.lastName.trim(),
@@ -227,7 +241,7 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
       setNotice(result.message)
       if (result.ok) {
         setDetails({
-          schoolId: '', firstName: '', middleName: '', lastName: '',
+          schoolCode: '', firstName: '', middleName: '', lastName: '',
           username: '', confirmUsername: '', password: '', confirmPassword: '', agreeTerms: false,
         })
         setStep(1)
@@ -243,13 +257,36 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
     <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
       {step === 1 && (
         <div className="registration-step-panel registration-step-panel--single">
-          <div className="student-field">
-            <label htmlFor="register-school">School</label>
-            <select id="register-school" name="schoolId" value={details.schoolId} onChange={(event) => updateDetail('schoolId', event.target.value)} required disabled={schoolsLoading || schools.length === 0}>
-              <option value="" disabled>{schoolsLoading ? 'Loading schools…' : 'Select your school'}</option>
-              {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
-            </select>
-            <small role="status">{schoolsError || 'Choose your school to continue.'}</small>
+          <div className="student-field student-school-code-field">
+            <label htmlFor="register-school-code-0">School Code</label>
+            <div className="school-code-inputs" role="group" aria-label="Enter your six-digit school code">
+              {Array.from({ length: 6 }, (_, index) => (
+                <input
+                  key={index}
+                  ref={(element) => { schoolCodeInputs.current[index] = element }}
+                  id={`register-school-code-${index}`}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                  pattern="[0-9]"
+                  maxLength={1}
+                  value={details.schoolCode[index] ?? ''}
+                  onChange={(event) => updateSchoolCodeDigit(index, event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Backspace' && !details.schoolCode[index] && index > 0) {
+                      schoolCodeInputs.current[index - 1]?.focus()
+                    }
+                    if (event.key === 'ArrowLeft' && index > 0) schoolCodeInputs.current[index - 1]?.focus()
+                    if (event.key === 'ArrowRight' && index < 5) schoolCodeInputs.current[index + 1]?.focus()
+                  }}
+                  onPaste={handleSchoolCodePaste}
+                  aria-label={`School code digit ${index + 1}`}
+                  required
+                />
+              ))}
+            </div>
+            <small>Enter the six-digit code provided by your school administrator.</small>
+            {verifiedSchoolName && <small className="school-code-verified" role="status">Verified school: {verifiedSchoolName}</small>}
           </div>
           <div className="student-field">
             <label htmlFor="register-first-name">First name</label>
@@ -314,8 +351,8 @@ const StudentRegistrationForm = ({ schools, schoolsLoading, schoolsError }: Stud
           </button>
         )}
         {step < 4 ? (
-          <button className="student-submit registration-next" type="button" onClick={goNext} disabled={submitting || (step === 1 && (schoolsLoading || schools.length === 0))}>
-            Next <span aria-hidden="true">→</span>
+          <button className="student-submit registration-next" type="button" onClick={goNext} disabled={submitting || verifyingSchool}>
+            {verifyingSchool ? 'Verifying…' : <>Next <span aria-hidden="true">→</span></>}
           </button>
         ) : (
           <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms}>
