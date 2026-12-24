@@ -5,7 +5,7 @@ export type PrototypeSchool = {
 }
 
 export type StudentRegistrationInput = {
-  schoolId: string
+  schoolCode: string
   firstName: string
   middleName: string
   lastName: string
@@ -57,6 +57,23 @@ export const getPrototypeSchools = async (): Promise<PrototypeSchool[]> => {
       && 'name' in school && typeof school.name === 'string'
       && 'registrationEnabled' in school && typeof school.registrationEnabled === 'boolean',
   )
+}
+
+export const verifySchoolCode = async (
+  schoolCode: string,
+): Promise<{ ok: boolean; message: string; schoolName?: string }> => {
+  const response = await fetch('/api/prototype/schools/verify-code', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ schoolCode }),
+  })
+  const data: unknown = await response.json()
+  if (!response.ok || typeof data !== 'object' || data === null) {
+    return { ok: false, message: readMessage(data, 'Enter a valid six-digit school code.') }
+  }
+  const schoolName = 'school' in data && typeof data.school === 'object' && data.school !== null
+    && 'name' in data.school && typeof data.school.name === 'string' ? data.school.name : undefined
+  return { ok: Boolean(schoolName), message: readMessage(data, 'School code verified.'), schoolName }
 }
 
 export const registerStudent = async (
