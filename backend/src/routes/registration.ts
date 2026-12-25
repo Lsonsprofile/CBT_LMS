@@ -59,7 +59,6 @@ const teacherRegistrationSchema = z.object({
 }).strict()
 
 const schoolAdminRegistrationSchema = z.object({
-  schoolType: z.string().trim().max(80).optional().default(''),
   country: z.string().trim().min(2).max(80),
   state: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80),
