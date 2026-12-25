@@ -1437,3 +1437,30 @@
 .student-auth .student-field input:placeholder-shown {
   color: #172b22;
 }
+
+
+/* Page 8 is content-height on mobile so Google verification and consent never clip. */
+@media (max-width: 620px) {
+  .student-auth--register .student-auth__form-container:has(.school-admin-registration-form .registration-step-panel--admin-verification) {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .student-auth--register .student-auth__form-container:has(.school-admin-registration-form .registration-step-panel--admin-verification) .school-admin-registration-form {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .student-auth--register .student-auth__form-container:has(.school-admin-registration-form .registration-step-panel--admin-verification) .registration-step-panel--admin-verification {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .student-auth--register .student-auth__form-container:has(.school-admin-registration-form .registration-step-panel--admin-verification) .registration-navigation {
+    margin-top: 0;
+  }
+}
