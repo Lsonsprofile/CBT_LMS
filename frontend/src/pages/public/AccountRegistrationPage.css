@@ -346,7 +346,7 @@
 .student-auth--register .school-admin-registration-form .registration-step-panel--admin-verification {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   align-content: start;
   gap: 0.8rem;
   min-height: 0;
@@ -358,6 +358,7 @@
 
 .student-auth--register .school-admin-registration-form .registration-step-panel--admin-verification .google-verification {
   min-width: 0;
+  grid-column: 1 / -1;
 }
 
 .student-auth--register .school-admin-registration-form .registration-admin-step-grid .student-field input,
@@ -424,12 +425,14 @@
 }
 
 .student-auth--register .school-admin-registration-form .school-website-field {
-  width: 100%;
+  min-width: 0;
 }
 
 .student-auth--register .school-admin-registration-form .school-website-input {
   display: block;
+  box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
   min-height: 3.1rem;
   padding: 0.72rem 0.9rem;
   border: 1px solid #d4d4d4;
