@@ -161,7 +161,6 @@ const StudentRegistrationForm = () => {
     mobileNumber: '',
     alternateMobileNumber: '',
     phone: '',
-    email: '',
     username: '',
     confirmUsername: '',
     password: '',
@@ -256,7 +255,6 @@ const StudentRegistrationForm = () => {
         mobileNumber: details.mobileNumber.trim(),
         alternateMobileNumber: details.alternateMobileNumber.trim(),
         phone: details.phone.trim(),
-        email: details.email.trim(),
         username: details.username.trim(),
         password: details.password,
       })
@@ -265,7 +263,7 @@ const StudentRegistrationForm = () => {
         setDetails({
           schoolCode: '', className: '', firstName: '', middleName: '', lastName: '',
           gender: '', dateOfBirth: '', address: '', city: '', state: '', zipCode: '',
-          mobileNumber: '', alternateMobileNumber: '', phone: '', email: '',
+          mobileNumber: '', alternateMobileNumber: '', phone: '',
           username: '', confirmUsername: '', password: '', confirmPassword: '', agreeTerms: false,
         })
         setVerifiedSchoolName('')
@@ -387,10 +385,6 @@ const StudentRegistrationForm = () => {
           <div className="student-field">
             <label htmlFor="register-phone">Phone</label>
             <input id="register-phone" type="tel" value={details.phone} onChange={(event) => updateDetail('phone', event.target.value)} minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="register-email">Email</label>
-            <input id="register-email" type="email" value={details.email} onChange={(event) => updateDetail('email', event.target.value)} autoComplete="email" maxLength={254} required />
           </div>
         </div>
       )}
