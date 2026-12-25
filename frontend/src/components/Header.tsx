@@ -13,7 +13,7 @@ const Header = () => {
 
   const navigationLinks = [
     { href: '/#home', label: 'Home' },
-    { href: '/#portal-updates', label: 'Portal' },
+    { href: '/#portal', label: 'Portal' },
     { href: '/#what-we-do', label: 'Courses' },
     { href: '/#contact', label: 'Contact' },
   ]
