@@ -73,7 +73,7 @@
 .kt-resources-layout { display: grid; grid-template-columns: 255px minmax(0,1fr); align-items: start; gap: clamp(1.6rem, 3vw, 2.8rem); }
 .kt-resource-sidebar {
   position: sticky;
-  top: 1.5rem;
+  top: 88px;
   padding: 1.35rem;
   border: 1px solid #e0e8df;
   border-radius: 16px;
