@@ -62,6 +62,7 @@ const GoogleSignInButton = ({ onCredential }: GoogleSignInButtonProps) => {
     if (!container || !GOOGLE_CLIENT_ID) return
 
     let active = true
+    let lastRenderedWidth = 0
 
     const renderGoogleButton = () => {
       const googleIdentity = window.google?.accounts?.id
@@ -82,17 +83,29 @@ const GoogleSignInButton = ({ onCredential }: GoogleSignInButtonProps) => {
         initializedClientId = GOOGLE_CLIENT_ID
       }
 
+      const availableWidth = Math.floor(container.clientWidth)
+      const buttonWidth = Math.min(320, Math.max(120, availableWidth))
+      if (buttonWidth === lastRenderedWidth) return
+
+      lastRenderedWidth = buttonWidth
       container.replaceChildren()
       googleIdentity.renderButton(container, {
         theme: 'outline',
         size: 'large',
         text: 'signin_with',
         shape: 'rect',
-        width: 320,
+        width: buttonWidth,
         logo_alignment: 'left',
       })
       setLoadError('')
     }
+
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => renderGoogleButton())
+      : null
+    resizeObserver?.observe(container)
+    const handleWindowResize = () => renderGoogleButton()
+    window.addEventListener('resize', handleWindowResize)
 
     const handleScriptLoad = () => {
       const script = document.getElementById(GOOGLE_SCRIPT_ID)
@@ -127,6 +140,8 @@ const GoogleSignInButton = ({ onCredential }: GoogleSignInButtonProps) => {
 
     return () => {
       active = false
+      resizeObserver?.disconnect()
+      window.removeEventListener('resize', handleWindowResize)
       const script = document.getElementById(GOOGLE_SCRIPT_ID)
       script?.removeEventListener('load', handleScriptLoad)
       script?.removeEventListener('error', handleScriptError)
