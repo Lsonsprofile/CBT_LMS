@@ -138,7 +138,7 @@ const HeroCarousel = () => {
 
               <div className="hero-actions anim anim--actions">
                 <a href="#what-we-do" className="btn btn-primary">
-                  Explore ICT Programmes
+                  About KidsTech
                 </a>
 
                 <a href="#platform" className="btn btn-ghost">
