@@ -595,26 +595,28 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
       {step === 8 && (
         <div className="registration-step-panel registration-step-panel--admin-verification">
-          <section className="google-verification" aria-label="Google account verification">
-            <p className="google-verification__instruction">Select the Google account you want to associate with this application.</p>
-            <GoogleSignInButton onCredential={(credential) => {
-              setGoogleCredential(credential)
-              setGoogleEmail(getGoogleEmailForDisplay(credential))
-              setNotice('')
-            }} />
-            {googleEmail ? (
-              <div className="google-verification__result is-matched" role="status" aria-live="polite">
-                <span className="google-verification__result-icon" aria-hidden="true">✓</span>
-                <span><strong>{googleEmail}</strong> is verified for this application.</span>
-              </div>
-            ) : (
-              <p className="google-verification__waiting" role="status">Google account not yet verified.</p>
-            )}
-          </section>
-          <label className="student-terms registration-full-width registration-admin-terms">
-            <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
-            <span>I have read and agree to the account terms and acceptable use policy.</span>
-          </label>
+          <div className="registration-admin-verification-content">
+            <section className="google-verification" aria-label="Google account verification">
+              <p className="google-verification__instruction">Select the Google account you want to associate with this application.</p>
+              <GoogleSignInButton onCredential={(credential) => {
+                setGoogleCredential(credential)
+                setGoogleEmail(getGoogleEmailForDisplay(credential))
+                setNotice('')
+              }} />
+              {googleEmail ? (
+                <div className="google-verification__result is-matched" role="status" aria-live="polite">
+                  <span className="google-verification__result-icon" aria-hidden="true">✓</span>
+                  <span><strong>{googleEmail}</strong> is verified for this application.</span>
+                </div>
+              ) : (
+                <p className="google-verification__waiting" role="status">Google account not yet verified.</p>
+              )}
+            </section>
+            <label className="student-terms registration-full-width registration-admin-terms">
+              <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
+              <span>I have read and agree to the account terms and acceptable use policy.</span>
+            </label>
+          </div>
         </div>
       )}
 
