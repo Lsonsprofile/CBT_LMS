@@ -38,8 +38,6 @@ export type PrototypeSchoolAdminApplication = {
   city: string
   address: string
   postalCode: string
-  schoolPhone: string
-  schoolEmail: string
   website: string | null
   firstName: string
   middleName: string
