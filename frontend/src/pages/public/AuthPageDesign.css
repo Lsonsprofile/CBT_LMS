@@ -1993,3 +1993,22 @@
     font-size: 0.72rem;
   }
 }
+
+
+/* Clear supporting text and input guidance across registration forms. */
+.student-auth .student-field small,
+.student-auth .student-field .registration-help-text {
+  color: #40564a;
+  font-size: 0.8rem;
+  font-weight: 550;
+  line-height: 1.6;
+}
+
+.student-auth .student-field input::placeholder {
+  color: #52685c;
+  opacity: 1;
+}
+
+.student-auth .student-field input:placeholder-shown {
+  color: #172b22;
+}
