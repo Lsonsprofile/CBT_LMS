@@ -778,7 +778,7 @@ const PlatformAdminDashboard = () => {
                     <thead>
                       <tr>
                         <th scope="col">Applicant</th>
-                        <th scope="col">School</th>
+                        <th scope="col">Applicant school details &amp; assignment</th>
                         <th scope="col">Email</th>
                         <th scope="col">Phone</th>
                         <th scope="col">Submitted</th>
