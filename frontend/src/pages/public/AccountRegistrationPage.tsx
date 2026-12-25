@@ -494,6 +494,11 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
   return (
     <form ref={formRef} className="student-register-form school-admin-registration-form" onSubmit={handleSubmit}>
+      <div className="registration-step-heading">
+        <span>STEP {step} OF 2</span>
+        <h3>{step === 1 ? 'School Information' : 'Administrator Information'}</h3>
+        <p>{step === 1 ? 'Enter the details of the school you represent.' : 'Enter your details and verify your Google account.'}</p>
+      </div>
       {step === 1 ? (
         <div className="registration-step-panel registration-step-panel--admin-details">
           <div className="student-field">
