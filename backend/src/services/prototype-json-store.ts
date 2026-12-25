@@ -12,6 +12,7 @@ export type PrototypeSchool = {
 export type PrototypeStudent = {
   id: string
   schoolId: string
+  className: string
   firstName: string
   middleName: string | null
   lastName: string
@@ -23,7 +24,6 @@ export type PrototypeStudent = {
   zipCode: string
   mobileNumber: string
   alternateMobileNumber: string
-  phone: string
   username: string
   passwordHash: string
   role: 'student'
