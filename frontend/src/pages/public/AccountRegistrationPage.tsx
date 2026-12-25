@@ -210,7 +210,10 @@ const StudentRegistrationForm = () => {
         alternateMobileNumber: details.alternateMobileNumber.trim(),
         schoolCode: details.schoolCode,
         username: details.username.trim(),
+        confirmUsername: details.confirmUsername.trim(),
         password: details.password,
+        confirmPassword: details.confirmPassword,
+        agreeTerms: details.agreeTerms,
       })
       setNotice(result.message)
       if (result.ok) {
