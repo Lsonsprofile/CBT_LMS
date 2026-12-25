@@ -33,3 +33,6 @@ ON CONFLICT (id) DO UPDATE
 SET name = EXCLUDED.name,
     registration_enabled = TRUE,
     status = 'active';
+
+GRANT INSERT ON school_admin_application_details TO kidstech_app;
+GRANT SELECT ON school_admin_application_details TO kidstech_platform;
