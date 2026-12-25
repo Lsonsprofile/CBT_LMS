@@ -157,7 +157,7 @@
 @media (max-width: 900px) {
   .kt-resources-layout { grid-template-columns: 220px minmax(0,1fr); gap: 1.2rem; }
   .kt-resource-grid { grid-template-columns: 1fr; }
-  .kt-resource-hero__ornament { right: 2%; opacity: .6; }
+  .kt-resources-hero__ornament { right: 2%; opacity: .6; }
   .kt-resources-cta__inner { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 680px) {
