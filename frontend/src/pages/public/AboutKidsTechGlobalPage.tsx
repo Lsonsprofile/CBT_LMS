@@ -168,7 +168,7 @@ const AboutKidsTechGlobalPage = () => {
           </div>
         </section>
 
-        <section className="kt-about-stories kt-about-section" aria-labelledby="kt-about-stories-title">
+        <section className="kt-about-stories kt-about-section" id="programmes" aria-labelledby="kt-about-stories-title">
           <div className="kt-about-container">
             <div className="kt-about-stories__heading">
               <span />
