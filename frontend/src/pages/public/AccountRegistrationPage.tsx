@@ -25,7 +25,6 @@ type SchoolAdminDetails = {
   jobTitle: string
   mobileNumber: string
   alternateMobileNumber: string
-  schoolCode: string
   agreeTerms: boolean
 }
 
@@ -396,44 +395,27 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   notice: string
   setNotice: (message: string) => void
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1)
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
     country: '', state: '', city: '', address: '',
     postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
     firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
-    mobileNumber: '', alternateMobileNumber: '', schoolCode: '', agreeTerms: false,
+    mobileNumber: '', alternateMobileNumber: '', agreeTerms: false,
   })
   const [googleCredential, setGoogleCredential] = useState('')
   const [googleEmail, setGoogleEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const schoolCodeInputs = useRef<Array<HTMLInputElement | null>>([])
   const formRef = useRef<HTMLFormElement>(null)
 
   const updateDetail = <Field extends keyof SchoolAdminDetails,>(field: Field, value: SchoolAdminDetails[Field]) => {
     setDetails((current) => ({ ...current, [field]: value }))
     setNotice('')
-    if (field === 'schoolCode') setGoogleCredential('')
-  }
-
-  const updateSchoolCodeDigit = (index: number, rawValue: string) => {
-    const digit = rawValue.replace(/\D/g, '').slice(-1)
-    const nextCode = details.schoolCode.split('')
-    nextCode[index] = digit
-    updateDetail('schoolCode', nextCode.join('').slice(0, 6))
-    if (digit && index < 5) schoolCodeInputs.current[index + 1]?.focus()
-  }
-
-  const handleSchoolCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault()
-    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
-    updateDetail('schoolCode', pasted)
-    schoolCodeInputs.current[Math.min(pasted.length, 5)]?.focus()
   }
 
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step < 9) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)
+    if (step < 8) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)
   }
 
   const goPrevious = () => {
@@ -489,7 +471,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     'Administrator Name',
     'Personal Information',
     'Administrator Contact',
-    'School Code & Alternate Contact',
+    'Alternate Contact',
     'School Location',
     'School Address',
     'School Contact',
@@ -551,36 +533,8 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       {step === 4 && (
         <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
           <div className="student-field">
-            <label htmlFor="admin-alternate-mobile">Alternate Mobile Number</label>
-            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number (if available)" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
-          </div>
-          <div className="student-field student-school-code-field">
-            <label htmlFor="admin-school-code-0">School Code</label>
-            <div className="school-code-inputs" role="group" aria-label="Enter your six-digit school code">
-              {Array.from({ length: 6 }, (_, index) => (
-                <input
-                  key={index}
-                  ref={(element) => { schoolCodeInputs.current[index] = element }}
-                  id={`admin-school-code-${index}`}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                  pattern="[0-9]"
-                  maxLength={1}
-                  value={details.schoolCode[index] ?? ''}
-                  onChange={(event) => updateSchoolCodeDigit(index, event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Backspace' && !details.schoolCode[index] && index > 0) schoolCodeInputs.current[index - 1]?.focus()
-                    if (event.key === 'ArrowLeft' && index > 0) schoolCodeInputs.current[index - 1]?.focus()
-                    if (event.key === 'ArrowRight' && index < 5) schoolCodeInputs.current[index + 1]?.focus()
-                  }}
-                  onPaste={handleSchoolCodePaste}
-                  aria-label={`School code digit ${index + 1}`}
-                  required
-                />
-              ))}
-            </div>
-            <small>Enter the same six-digit code used by students at your school.</small>
+            <label htmlFor="admin-alternate-mobile">Alternate Mobile Number <span>(optional)</span></label>
+            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number (if available)" maxLength={32} pattern="\\+?[0-9 ()-]{7,32}" />
           </div>
         </div>
       )}
@@ -637,7 +591,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         </div>
       )}
 
-      {step === 9 && (
+      {step === 8 && (
         <div className="registration-step-panel registration-step-panel--admin-verification">
           <section className="google-verification" aria-labelledby="admin-google-heading">
             <div className="google-verification__heading">
@@ -668,7 +622,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
-      {step < 9 ? (
+      {step < 8 ? (
         <div className={'registration-navigation' + (step === 1 ? ' registration-navigation--first' : '')}>
           {step > 1 && (
             <button className="student-submit registration-previous" type="button" onClick={goPrevious}>
