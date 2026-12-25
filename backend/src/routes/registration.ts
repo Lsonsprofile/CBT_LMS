@@ -62,10 +62,8 @@ const schoolAdminRegistrationSchema = z.object({
   country: z.string().trim().min(2).max(80),
   state: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80),
-  address: z.string().trim().min(5).max(200),
-  postalCode: z.string().trim().min(3).max(10).regex(/^[A-Za-z0-9 -]{3,10}$/),
-  schoolPhone: z.string().trim().min(7).max(32).regex(/^\+?[0-9 ()-]{7,32}$/),
-  schoolEmail: z.string().trim().email().max(254),
+  address: z.string().trim().max(200).optional().default(''),
+  postalCode: z.string().trim().max(10).regex(/^[A-Za-z0-9 -]{0,10}$/).optional().default(''),
   website: z.union([z.string().trim().url().max(255), z.literal('')]).optional().default(''),
   firstName: personName('First name'),
   middleName: z.string().trim().max(80).optional().default(''),
@@ -73,10 +71,10 @@ const schoolAdminRegistrationSchema = z.object({
   gender: z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
   jobTitle: z.string().trim().min(2).max(100),
   mobileNumber: z.string().trim().min(7).max(32)
-    .regex(/^\+?[0-9 ()-]{7,32}$/)
+    .regex(/^\\+?[0-9 ()-]{7,32}$/)
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   alternateMobileNumber: z.string().trim().max(32)
-    .refine((value) => value === '' || /^\+?[0-9 ()-]{7,32}$/.test(value), 'Enter a valid alternate phone number.')
+    .refine((value) => value === '' || /^\\+?[0-9 ()-]{7,32}$/.test(value), 'Enter a valid alternate phone number.')
     .refine((value) => value === '' || (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.')
     .optional().default(''),
   googleCredential: z.string().min(1).max(10_000),
@@ -240,8 +238,6 @@ router.post(
         city: data.city,
         address: data.address,
         postalCode: data.postalCode,
-        schoolPhone: data.schoolPhone,
-        schoolEmail: data.schoolEmail,
         website: data.website || null,
         firstName: data.firstName,
         middleName: data.middleName,
