@@ -19,3 +19,17 @@ CREATE TABLE IF NOT EXISTS school_admin_application_details (
 
 CREATE INDEX IF NOT EXISTS school_admin_application_details_school_id_idx
   ON school_admin_application_details (school_id);
+
+-- Keep the existing prototype school code linked to its PostgreSQL school record.
+INSERT INTO schools (id, name, slug, registration_enabled, status)
+VALUES (
+  '11111111-1111-4111-8111-111111111111',
+  'KidsTech Global',
+  'kidstech-global-prototype',
+  TRUE,
+  'active'
+)
+ON CONFLICT (id) DO UPDATE
+SET name = EXCLUDED.name,
+    registration_enabled = TRUE,
+    status = 'active';
