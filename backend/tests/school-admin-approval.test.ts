@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFile, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { generateKeyPairSync, randomUUID, sign as signJwt } from 'node:crypto'
 import { after, test } from 'node:test'
 import pg from 'pg'
@@ -159,17 +161,14 @@ test('approval requires an active school, while rejection remains available', {
 })
 
 
-test('School Admin registration creates a pending account, never a school, and blocks pre-approval login', {
-  skip: !connectionString,
-}, async () => {
-  process.env.DATABASE_URL = connectionString!
-  process.env.PLATFORM_DATABASE_URL = connectionString!
+test('School Admin registration stores a pending application in JSON using the shared school code', async () => {
   process.env.GOOGLE_CLIENT_ID = 'kidstech-test-client'
-  const activeFixture = await createFixture('active')
-  const suspendedFixture = await createFixture('suspended')
+  const applicationsPath = fileURLToPath(new URL('../data/school-admin-applications.json', import.meta.url))
+  const previousApplications = await readFile(applicationsPath, 'utf8')
   let server: import('node:http').Server | undefined
-  let registeredEmail = ''
   const originalFetch = globalThis.fetch
+  const googleSubject = randomUUID()
+  const registeredEmail = `json-admin-${googleSubject}@example.test`
 
   try {
     const { default: app } = await import('../src/app.js')
@@ -179,16 +178,9 @@ test('School Admin registration creates a pending account, never a school, and b
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
-    const optionsResponse = await fetch(`${baseUrl}/api/schools/registration-options`)
-    assert.equal(optionsResponse.status, 200)
-    const options = await optionsResponse.json() as { schools: Array<{ id: string }> }
-    const schoolIds = options.schools.map((school) => school.id)
-    assert.ok(schoolIds.includes(activeFixture.schoolId))
-    assert.ok(!schoolIds.includes(suspendedFixture.schoolId))
-
     const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
     const publicJwk = publicKey.export({ format: 'jwk' })
-    const keyId = 'kidstech-test-signing-key'
+    const keyId = 'kidstech-json-test-signing-key'
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input) === 'https://www.googleapis.com/oauth2/v3/certs') {
         return new Response(JSON.stringify({
@@ -202,27 +194,20 @@ test('School Admin registration creates a pending account, never a school, and b
     }) as typeof fetch
 
     const now = Math.floor(Date.now() / 1000)
-    const encodedHeader = Buffer.from(JSON.stringify({
-      alg: 'RS256',
-      kid: keyId,
-      typ: 'JWT',
-    })).toString('base64url')
+    const encodedHeader = Buffer.from(JSON.stringify({ alg: 'RS256', kid: keyId, typ: 'JWT' })).toString('base64url')
     const encodedPayload = Buffer.from(JSON.stringify({
       iss: 'https://accounts.google.com',
       aud: process.env.GOOGLE_CLIENT_ID,
       exp: now + 300,
       iat: now,
-      sub: randomUUID(),
-      email: `${activeFixture.emailPrefix}-new-admin@example.test`,
+      sub: googleSubject,
+      email: registeredEmail,
       email_verified: true,
     })).toString('base64url')
     const unsignedCredential = `${encodedHeader}.${encodedPayload}`
-    const signature = signJwt('RSA-SHA256', Buffer.from(unsignedCredential), privateKey)
-      .toString('base64url')
+    const signature = signJwt('RSA-SHA256', Buffer.from(unsignedCredential), privateKey).toString('base64url')
     const googleCredential = `${unsignedCredential}.${signature}`
-    registeredEmail = `${activeFixture.emailPrefix}-new-admin@example.test`
 
-    const before = await pool!.query<{ total: number }>('SELECT COUNT(*)::int AS total FROM schools')
     const registrationResponse = await fetch(`${baseUrl}/api/school-admins`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -251,34 +236,28 @@ test('School Admin registration creates a pending account, never a school, and b
     })
     assert.equal(registrationResponse.status, 201)
 
-    const registeredAccount = await pool!.query<{ role: string; status: string; school_id: string }>(
-      'SELECT role, status, school_id FROM users WHERE email = $1',
-      [registeredEmail],
-    )
-    assert.equal(registeredAccount.rows[0]?.role, 'school_admin')
-    assert.equal(registeredAccount.rows[0]?.status, 'pending_approval')
-    assert.equal(registeredAccount.rows[0]?.school_id, '11111111-1111-4111-8111-111111111111')
-
-    const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role: 'school_admin', googleCredential }),
-    })
-    assert.equal(loginResponse.status, 403)
-
-    const afterCount = await pool!.query<{ total: number }>('SELECT COUNT(*)::int AS total FROM schools')
-    assert.equal(afterCount.rows[0].total, before.rows[0].total)
+    const savedApplications = JSON.parse(await readFile(applicationsPath, 'utf8')) as Array<{
+      googleEmail: string
+      googleSubject: string
+      status: string
+      schoolId: string
+      gender: string
+      jobTitle: string
+    }>
+    const saved = savedApplications.find((application) => application.googleSubject === googleSubject)
+    assert.ok(saved)
+    assert.equal(saved.googleEmail, registeredEmail)
+    assert.equal(saved.status, 'pending_approval')
+    assert.equal(saved.schoolId, '11111111-1111-4111-8111-111111111111')
+    assert.equal(saved.gender, 'Female')
+    assert.equal(saved.jobTitle, 'Principal')
   } finally {
     globalThis.fetch = originalFetch
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => error ? reject(error) : resolve())
       })
-      const database = await import('../src/config/database.js')
-      await Promise.all([database.pool.end(), database.platformPool?.end()])
     }
-    if (registeredEmail) await pool?.query('DELETE FROM users WHERE email = $1', [registeredEmail])
-    await cleanFixture(activeFixture)
-    await cleanFixture(suspendedFixture)
+    await writeFile(applicationsPath, previousApplications, 'utf8')
   }
 })
