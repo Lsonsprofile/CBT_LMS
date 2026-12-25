@@ -242,15 +242,6 @@ const ExploreResourcesPage = () => {
           </div>
         </section>
 
-        <section className="kt-resources-cta">
-          <div className="kt-resources-shell kt-resources-cta__inner">
-            <div><p className="kt-resources-eyebrow">Keep learning with us</p><h2>Your next step starts here.</h2><p>Create an account to access your Kids Tech Global learning experience.</p></div>
-            <div className="kt-resources-cta__actions">
-              <Link to="/register" className="kt-resources-button kt-resources-button--gold">Create an account</Link>
-              <Link to="/login" className="kt-resources-button kt-resources-button--outline">Log in to your account</Link>
-            </div>
-          </div>
-        </section>
       </main>
       <Footer />
     </>
