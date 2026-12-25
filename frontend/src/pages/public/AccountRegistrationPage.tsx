@@ -480,7 +480,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       </div>
 
       {step === 1 && (
-        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+        <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-first-name">First Name</label>
             <input id="admin-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
@@ -493,7 +493,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {step === 2 && (
-        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+        <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-last-name">Last Name</label>
             <input id="admin-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" placeholder="Enter your last name" minLength={1} maxLength={80} required />
@@ -520,7 +520,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {step === 3 && (
-        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+        <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-job-title">Job Title / Position</label>
             <input id="admin-job-title" value={details.jobTitle} onChange={(event) => updateDetail('jobTitle', event.target.value)} placeholder="e.g. Principal, Head Teacher, Proprietor" minLength={2} maxLength={100} required />
@@ -533,7 +533,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {step === 4 && (
-        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+        <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-alternate-mobile">Alternate Mobile Number <span>(optional)</span></label>
             <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number (if available)" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
@@ -546,7 +546,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {step === 5 && (
-        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+        <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-school-state">State / Region</label>
             <input id="admin-school-state" value={details.state} onChange={(event) => updateDetail('state', event.target.value)} placeholder="Enter state or region" minLength={2} maxLength={80} required />
@@ -559,7 +559,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {step === 6 && (
-        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+        <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-school-address">School Address <span>(optional)</span></label>
             <input id="admin-school-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} placeholder="Street address and area (optional)" maxLength={200} />
