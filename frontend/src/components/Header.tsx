@@ -12,10 +12,10 @@ const Header = () => {
   }, [pathname])
 
   const navigationLinks = [
-    { href: '/#home', label: 'Home' },
-    { href: '/#portal', label: 'Portal' },
-    { href: '/#what-we-do', label: 'Courses' },
-    { href: '/#contact', label: 'Contact' },
+    { to: { pathname: '/', hash: '#home' }, label: 'Home' },
+    { to: { pathname: '/', hash: '#portal' }, label: 'Portal' },
+    { to: { pathname: '/', hash: '#what-we-do' }, label: 'Courses' },
+    { to: { pathname: '/', hash: '#contact' }, label: 'Contact' },
   ]
 
   return (
@@ -30,8 +30,8 @@ const Header = () => {
           </svg>
         </Link>
         <nav className={`kt-nav__menu${menuOpen ? ' is-open' : ''}`} id="primaryNav" aria-label="Primary navigation">
-          {navigationLinks.map(({ href, label }) => (
-            <a key={href} href={href} className="kt-nav__link" onClick={() => setMenuOpen(false)}>{label}</a>
+          {navigationLinks.map(({ to, label }) => (
+            <Link key={label} to={to} className="kt-nav__link" onClick={() => setMenuOpen(false)}>{label}</Link>
           ))}
         </nav>
         <div className="kt-nav__actions">
