@@ -61,7 +61,6 @@ const teacherRegistrationSchema = z.object({
 
 const schoolAdminRegistrationSchema = z.object({
   schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
-  schoolName: z.string().trim().min(2).max(160),
   schoolType: z.string().trim().min(2).max(80),
   country: z.string().trim().min(2).max(80),
   state: z.string().trim().min(2).max(80),
@@ -232,11 +231,6 @@ router.post(
         response.status(400).json({ message: 'That school code is invalid or registration is currently closed.' })
         return
       }
-      if (prototypeSchool.name.trim().toLowerCase() !== data.schoolName.trim().toLowerCase()) {
-        response.status(400).json({ message: 'The school name does not match the school code entered.' })
-        return
-      }
-
       let googleIdentity: VerifiedGoogleIdentity
       try {
         googleIdentity = await verifyGoogleIdentity(data.googleCredential)
@@ -248,7 +242,7 @@ router.post(
       const application: PrototypeSchoolAdminApplication = {
         id: randomUUID(),
         schoolId: prototypeSchool.id,
-        schoolName: data.schoolName,
+        schoolName: prototypeSchool.name,
         schoolType: data.schoolType,
         country: data.country,
         state: data.state,
