@@ -108,12 +108,12 @@ const Footer = () => {
 
           <address className="kt-footer__column kt-footer__contact">
             <h3>Get in touch</h3>
-            <a className="kt-footer__contact-link" href="mailto:hello@kidstechglobal.org">
+            <a className="kt-footer__contact-link" href="mailto:kidstechgobal@gmail.com">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
                 <path d="m4 7 8 6 8-6" />
               </svg>
-              hello@kidstechglobal.org
+              kidstechgobal@gmail.com
             </a>
             <p className="kt-footer__location">
               <svg viewBox="0 0 24 24" aria-hidden="true">
