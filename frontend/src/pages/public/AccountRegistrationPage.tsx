@@ -515,8 +515,8 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
             <input id="admin-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
           </div>
           <div className="student-field">
-            <label htmlFor="admin-middle-name">Middle Name</label>
-            <input id="admin-middle-name" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" placeholder="Enter your middle name" minLength={1} maxLength={80} required />
+            <label htmlFor="admin-middle-name">Middle Name <span>(optional)</span></label>
+            <input id="admin-middle-name" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" placeholder="Enter your middle name (if applicable)" maxLength={80} />
           </div>
         </div>
       )}
