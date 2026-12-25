@@ -211,3 +211,51 @@
   .kt-resource-card, .kt-resources-button { transition: none; }
   .kt-resource-card:hover, .kt-resources-button:hover { transform: none; }
 }
+
+.kt-resource-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  margin: 1.6rem 0 .3rem;
+}
+.kt-resource-pagination__pages { display: flex; align-items: center; gap: .4rem; }
+.kt-resource-pagination button {
+  display: inline-flex;
+  min-width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: .55rem .8rem;
+  border: 1px solid #d5e1d5;
+  border-radius: 9px;
+  color: #254b36;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 800;
+  transition: color .18s ease, background .18s ease, border-color .18s ease;
+}
+.kt-resource-pagination button:hover:not(:disabled) {
+  border-color: #2f7654;
+  color: #fff;
+  background: #2f7654;
+}
+.kt-resource-pagination button.is-active {
+  border-color: #123b2d;
+  color: #fff;
+  background: #123b2d;
+}
+.kt-resource-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: .42;
+}
+.kt-resource-pagination button:focus-visible {
+  outline: 3px solid #c6a65d;
+  outline-offset: 3px;
+}
+@media (max-width: 420px) {
+  .kt-resource-pagination { gap: .35rem; }
+  .kt-resource-pagination button { min-width: 36px; min-height: 38px; padding: .45rem .58rem; }
+}
