@@ -25,7 +25,6 @@ export type PrototypeStudent = {
   mobileNumber: string
   alternateMobileNumber: string
   phone: string
-  email: string
   username: string
   passwordHash: string
   role: 'student'
