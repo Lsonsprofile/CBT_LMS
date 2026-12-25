@@ -44,7 +44,6 @@ const registrationSchema = z.object({
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
   phone: z.string().trim().min(7).max(32).regex(/^\+?[0-9 ()-]{7,32}$/)
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
-  email: z.string().trim().email().max(254),
   username: z.string().trim().min(3).max(64)
     .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, numbers, dots, underscores or hyphens.'),
   confirmUsername: z.string().trim().min(3).max(64),
@@ -160,7 +159,6 @@ router.post('/students/register', registrationLimiter, async (request, response,
       mobileNumber: parsed.data.mobileNumber,
       alternateMobileNumber: parsed.data.alternateMobileNumber,
       phone: parsed.data.phone,
-      email: parsed.data.email.toLowerCase(),
       username: parsed.data.username.toLowerCase(),
       passwordHash,
       role: 'student',
