@@ -222,9 +222,10 @@
 }
 
 .hero-watch-video:hover {
-  background: #fff;
-  border-color: #fff;
+  background: #fbbf24;
+  border-color: #fbbf24;
   color: #18202b;
+  box-shadow: 0 8px 22px rgba(251, 191, 36, 0.24);
 }
 
 .hero-watch-video__icon {
