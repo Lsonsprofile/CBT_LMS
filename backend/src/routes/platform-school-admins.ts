@@ -1,6 +1,9 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { platformPool } from '../config/database.js'
+import {
+  getSchoolAdminApplications,
+  reviewSchoolAdminApplication,
+} from '../services/prototype-json-store.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 
 const router = Router()
@@ -14,52 +17,47 @@ const reviewSchema = z.object({
 )
 
 router.get('/', requirePlatformAdmin, async (_request, response, next) => {
-  if (!platformPool) {
-    response.status(503).json({ message: 'Platform administration is not configured.' })
-    return
-  }
-
   try {
-    const result = await platformPool.query(
-      'SELECT * FROM list_pending_school_admin_applications()',
-    )
-    const userIds = result.rows
-      .map((row) => row.user_id)
-      .filter((id): id is string => typeof id === 'string')
-    const details = userIds.length
-      ? await platformPool.query(
-        `SELECT user_id, school_name AS "schoolName", school_type AS "schoolType",
-                country, state, city, address, postal_code AS "postalCode",
-                school_phone AS "schoolPhone", school_email AS "schoolEmail",
-                website, gender, job_title AS "jobTitle",
-                alternate_mobile_number AS "alternateMobileNumber"
-         FROM school_admin_application_details
-         WHERE user_id = ANY($1::uuid[])`,
-        [userIds],
-      )
-      : { rows: [] }
-    const detailsByUser = new Map(details.rows.map((row) => [String(row.user_id), row] as const))
+    const applications = (await getSchoolAdminApplications())
+      .filter((application) => application.status === 'pending_approval')
+      .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))
+      .map((application) => ({
+        user_id: application.id,
+        school_id: application.schoolId,
+        school_name: application.schoolName,
+        first_name: application.firstName,
+        middle_name: application.middleName,
+        last_name: application.lastName,
+        email: application.googleEmail,
+        phone_number: application.mobileNumber,
+        submitted_at: application.submittedAt,
+        applicationDetails: {
+          schoolName: application.schoolName,
+          schoolType: application.schoolType,
+          country: application.country,
+          state: application.state,
+          city: application.city,
+          address: application.address,
+          postalCode: application.postalCode,
+          schoolPhone: application.schoolPhone,
+          schoolEmail: application.schoolEmail,
+          website: application.website,
+          gender: application.gender,
+          jobTitle: application.jobTitle,
+          alternateMobileNumber: application.alternateMobileNumber,
+        },
+      }))
     response.setHeader('Cache-Control', 'no-store')
-    response.json({
-      applications: result.rows.map((row) => ({
-        ...row,
-        applicationDetails: detailsByUser.get(String(row.user_id)) ?? null,
-      })),
-    })
+    response.json({ applications })
   } catch (error) {
     next(error)
   }
 })
 
 router.post('/:userId/review', requirePlatformAdmin, async (request, response, next) => {
-  if (!platformPool) {
-    response.status(503).json({ message: 'Platform administration is not configured.' })
-    return
-  }
-
-  const userId = z.string().uuid().safeParse(request.params.userId)
+  const applicationId = z.string().uuid().safeParse(request.params.userId)
   const parsed = reviewSchema.safeParse(request.body)
-  if (!userId.success || !parsed.success) {
+  if (!applicationId.success || !parsed.success) {
     response.status(400).json({
       message: 'Provide a valid application ID and review decision.',
       errors: parsed.success ? undefined : parsed.error.flatten().fieldErrors,
@@ -67,37 +65,20 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
     return
   }
 
-  const platformAdmin = response.locals.platformAdmin as { id: string }
-  const { action, rejectionReason } = parsed.data
-
   try {
-    const result = await platformPool.query<{ review_school_admin_application: string }>(
-      'SELECT review_school_admin_application($1, $2, $3, $4)',
-      [userId.data, platformAdmin.id, action === 'approve', rejectionReason ?? null],
+    const outcome = await reviewSchoolAdminApplication(
+      applicationId.data,
+      parsed.data.action,
+      parsed.data.action === 'reject' ? parsed.data.rejectionReason ?? null : null,
     )
-    const outcome = result.rows[0]?.review_school_admin_application
-
     if (outcome === 'not_found') {
       response.status(404).json({ message: 'Pending School Admin application not found.' })
       return
     }
-    if (outcome === 'school_inactive') {
-      response.status(409).json({ message: 'The school must be active before its School Admin can be approved.' })
-      return
-    }
-    if (outcome === 'limit_reached') {
-      response.status(409).json({ message: 'This school already has three approved School Admin accounts.' })
-      return
-    }
-    if (outcome !== 'approved' && outcome !== 'rejected') {
-      response.status(500).json({ message: 'The application review could not be completed.' })
-      return
-    }
-
     response.setHeader('Cache-Control', 'no-store')
     response.json({
       message: outcome === 'approved'
-        ? 'School Admin account approved. School status was not changed.'
+        ? 'School Admin application approved in the JSON prototype store.'
         : 'School Admin application rejected.',
       status: outcome,
     })
