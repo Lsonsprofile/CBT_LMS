@@ -219,14 +219,16 @@
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  transform: translateY(1px);
+  margin: 0;
+  transform: none;
 }
 
 .hero-watch-video__label {
   display: inline-block;
-  position: relative;
-  top: -1px;
-  font-weight: 600;
+  position: static;
+  top: auto;
+  margin: 0;
+  font: inherit;
   line-height: 1;
 }
 
