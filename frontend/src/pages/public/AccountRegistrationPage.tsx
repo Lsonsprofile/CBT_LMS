@@ -326,8 +326,9 @@ const StudentRegistrationForm = () => {
             <input id="register-state" value={details.state} onChange={(event) => updateDetail('state', event.target.value)} autoComplete="address-level1" placeholder="Enter your state" minLength={2} maxLength={80} required />
           </div>
           <div className="student-field">
-            <label htmlFor="register-zip-code">Zip Code</label>
-            <input id="register-zip-code" value={details.zipCode} onChange={(event) => updateDetail('zipCode', event.target.value)} autoComplete="postal-code" placeholder="Enter your postal or ZIP code" minLength={3} maxLength={12} required />
+            <label htmlFor="register-zip-code">Postal Code</label>
+            <input id="register-zip-code" type="text" value={details.zipCode} onChange={(event) => updateDetail('zipCode', event.target.value)} autoComplete="postal-code" placeholder="Enter your postal code" minLength={3} maxLength={10} pattern="[A-Za-z0-9 -]{3,10}" title="Enter 3–10 letters or numbers. Spaces and hyphens are allowed." aria-describedby="register-postal-code-help" required />
+            <small id="register-postal-code-help">Enter 3–10 characters. Formats vary by country; Nigerian postal codes contain 6 digits.</small>
           </div>
         </div>
       )}
