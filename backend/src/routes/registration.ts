@@ -7,7 +7,6 @@ import { pool } from '../config/database.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 import {
   createSchoolAdminApplication,
-  getPrototypeSchools,
   type PrototypeSchoolAdminApplication,
 } from '../services/prototype-json-store.js'
 
@@ -60,7 +59,6 @@ const teacherRegistrationSchema = z.object({
 }).strict()
 
 const schoolAdminRegistrationSchema = z.object({
-  schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
   schoolType: z.string().trim().max(80).optional().default(''),
   country: z.string().trim().min(2).max(80),
   state: z.string().trim().min(2).max(80),
@@ -225,13 +223,6 @@ router.post(
       }
 
       const data = parsed.data
-      const prototypeSchool = (await getPrototypeSchools()).find(
-        (school) => school.schoolCode === data.schoolCode && school.registrationEnabled,
-      )
-      if (!prototypeSchool) {
-        response.status(400).json({ message: 'That school code is invalid or registration is currently closed.' })
-        return
-      }
       let googleIdentity: VerifiedGoogleIdentity
       try {
         googleIdentity = await verifyGoogleIdentity(data.googleCredential)
@@ -242,9 +233,9 @@ router.post(
 
       const application: PrototypeSchoolAdminApplication = {
         id: randomUUID(),
-        schoolId: prototypeSchool.id,
-        schoolName: prototypeSchool.name,
-        schoolType: data.schoolType,
+        schoolId: null,
+        schoolName: null,
+        permissions: null,
         country: data.country,
         state: data.state,
         city: data.city,
