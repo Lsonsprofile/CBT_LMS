@@ -141,13 +141,22 @@ const HeroCarousel = () => {
                   About KidsTech
                 </a>
 
-                <a
-                  href="https://wa.me/2347033390869"
-                  className="btn btn-ghost"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Contact KidsTech
+                <a href="#watch-video" className="btn btn-ghost">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none" />
+                  </svg>
+                  Watch Video
                 </a>
               </div>
             </div>
