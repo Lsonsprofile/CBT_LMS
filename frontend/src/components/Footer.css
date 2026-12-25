@@ -1,14 +1,14 @@
 .kt-footer {
-  --footer-blue: #0ea5e9;
-  --footer-green: #10b981;
-  --footer-yellow: #fbbf24;
+  --footer-blue: #8cae87;
+  --footer-green: #477c57;
+  --footer-yellow: #d6b46d;
   --footer-heading: #f8fafc;
   --footer-body: #e2e8f0;
   --footer-muted: #cbd5e1;
   position: relative;
   overflow: hidden;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0f172a;
+  background: #102f25;
   color: var(--footer-body);
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
   line-height: 1.65;
@@ -47,7 +47,7 @@
   width: 38rem;
   height: 30rem;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(14, 165, 233, 0.18), rgba(16, 185, 129, 0.07) 52%, transparent 74%);
+  background: radial-gradient(circle, rgba(140, 174, 135, 0.18), rgba(71, 124, 87, 0.07) 52%, transparent 74%);
   pointer-events: none;
 }
 
@@ -147,7 +147,7 @@
 .kt-footer__button--primary {
   background: var(--footer-blue);
   box-shadow: 0 10px 26px -8px rgba(14, 165, 233, 0.28);
-  color: #0f172a;
+  color: #102f25;
 }
 
 .kt-footer__button--primary:hover {
@@ -296,7 +296,7 @@
   position: relative;
   z-index: 1;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0b1220;
+  background: #0b241c;
 }
 
 .kt-footer__bottom-inner {
@@ -334,8 +334,8 @@
 
 .kt-footer__top-button:hover {
   transform: translateY(-2px);
-  border-color: #10b981;
-  background: #10b981;
+  border-color: #8cae87;
+  background: #477c57;
   color: #052e2b;
 }
 
@@ -415,7 +415,7 @@
 /* Refined footer typography and spacing to match the redesigned home sections. */
 .kt-footer__cta h2,
 .kt-footer__column h3 {
-  font-family: 'Manrope', 'DM Sans', sans-serif;
+  font-family: 'Cormorant Garamond', Georgia, serif;
 }
 
 .kt-footer__cta {
@@ -425,9 +425,9 @@
 
 .kt-footer__cta h2 {
   max-width: 620px;
-  font-size: clamp(1.65rem, 3vw, 2.25rem);
-  letter-spacing: -0.045em;
-  line-height: 1.2;
+  font-size: clamp(1.9rem, 3.4vw, 2.8rem);
+  letter-spacing: -0.02em;
+  line-height: 1.08;
 }
 
 .kt-footer__brand-note {
