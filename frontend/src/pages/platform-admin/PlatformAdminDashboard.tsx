@@ -54,8 +54,6 @@ type SchoolAdminApplication = {
     city: string
     address: string
     postalCode: string
-    schoolPhone: string
-    schoolEmail: string
     website: string | null
     gender: string
     jobTitle: string
