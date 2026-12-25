@@ -359,7 +359,7 @@ const StudentRegistrationForm = () => {
                 <input
                   key={index}
                   ref={(element) => { schoolCodeInputs.current[index] = element }}
-                  id={\`register-school-code-\${index}\`}
+                  id={`register-school-code-\${index}`}
                   type="text"
                   inputMode="numeric"
                   autoComplete={index === 0 ? 'one-time-code' : 'off'}
@@ -373,7 +373,7 @@ const StudentRegistrationForm = () => {
                     if (event.key === 'ArrowRight' && index < 5) schoolCodeInputs.current[index + 1]?.focus()
                   }}
                   onPaste={handleSchoolCodePaste}
-                  aria-label={\`School code digit \${index + 1}\`}
+                  aria-label={`School code digit \${index + 1}`}
                   required
                 />
               ))}
