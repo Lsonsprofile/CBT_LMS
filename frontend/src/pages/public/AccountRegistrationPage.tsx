@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ClipboardEvent, FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
@@ -418,7 +418,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   }
 
   const updateSchoolCodeDigit = (index: number, rawValue: string) => {
-    const digit = rawValue.replace(/\\D/g, '').slice(-1)
+    const digit = rawValue.replace(/\D/g, '').slice(-1)
     const nextCode = details.schoolCode.split('')
     nextCode[index] = digit
     updateDetail('schoolCode', nextCode.join('').slice(0, 6))
@@ -427,7 +427,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
   const handleSchoolCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault()
-    const pasted = event.clipboardData.getData('text').replace(/\\D/g, '').slice(0, 6)
+    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
     updateDetail('schoolCode', pasted)
     schoolCodeInputs.current[Math.min(pasted.length, 5)]?.focus()
   }
@@ -447,7 +447,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     event.preventDefault()
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (!/^\\d{6}$/.test(details.schoolCode)) {
+    if (!/^\d{6}$/.test(details.schoolCode)) {
       setNotice('Enter the six-digit school code provided by your school.')
       return
     }
@@ -535,7 +535,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
           </div>
           <div className="student-field">
             <label htmlFor="admin-school-phone">School phone number</label>
-            <input id="admin-school-phone" type="tel" value={details.schoolPhone} onChange={(event) => updateDetail('schoolPhone', event.target.value)} placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\\+?[0-9 ()-]{7,32}" required />
+            <input id="admin-school-phone" type="tel" value={details.schoolPhone} onChange={(event) => updateDetail('schoolPhone', event.target.value)} placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
           </div>
           <div className="student-field">
             <label htmlFor="admin-school-email">School email</label>
@@ -576,11 +576,11 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
           </div>
           <div className="student-field">
             <label htmlFor="admin-mobile-number">Mobile number</label>
-            <input id="admin-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\\+?[0-9 ()-]{7,32}" required />
+            <input id="admin-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
           </div>
           <div className="student-field">
             <label htmlFor="admin-alternate-mobile">Alternate mobile number</label>
-            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number" minLength={7} maxLength={32} pattern="\\+?[0-9 ()-]{7,32}" required />
+            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
           </div>
           <div className="student-field student-school-code-field">
             <label htmlFor="admin-school-code-0">School code</label>
