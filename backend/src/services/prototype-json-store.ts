@@ -9,6 +9,35 @@ export type PrototypeSchool = {
   registrationEnabled: boolean
 }
 
+
+export type PrototypeSchoolAdminApplication = {
+  id: string
+  schoolId: string
+  schoolName: string
+  schoolType: string
+  country: string
+  state: string
+  city: string
+  address: string
+  postalCode: string
+  schoolPhone: string
+  schoolEmail: string
+  website: string | null
+  firstName: string
+  middleName: string
+  lastName: string
+  gender: 'Male' | 'Female' | 'Other' | 'Prefer not to say'
+  jobTitle: string
+  mobileNumber: string
+  alternateMobileNumber: string
+  googleEmail: string
+  googleSubject: string
+  status: 'pending_approval' | 'approved' | 'rejected'
+  rejectionReason: string | null
+  submittedAt: string
+  reviewedAt: string | null
+}
+
 export type PrototypeStudent = {
   id: string
   schoolId: string
@@ -34,6 +63,7 @@ const dataDirectory = fileURLToPath(new URL('../../data/', import.meta.url))
 const schoolsFile = fileURLToPath(new URL('../../data/schools.json', import.meta.url))
 const studentsFile = fileURLToPath(new URL('../../data/students.json', import.meta.url))
 const studentsSeedFile = fileURLToPath(new URL('../../data/students.example.json', import.meta.url))
+const schoolAdminApplicationsFile = fileURLToPath(new URL('../../data/school-admin-applications.json', import.meta.url))
 
 let writeQueue: Promise<void> = Promise.resolve()
 
@@ -42,6 +72,23 @@ const readArray = async <T,>(filePath: string, label: string): Promise<T[]> => {
   const parsed: unknown = JSON.parse(content)
   if (!Array.isArray(parsed)) throw new Error(`The ${label} JSON file must contain an array.`)
   return parsed as T[]
+}
+
+const ensureJsonArrayFile = async (filePath: string): Promise<void> => {
+  try {
+    await readFile(filePath, 'utf8')
+  } catch (error) {
+    if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') throw error
+    await mkdir(dataDirectory, { recursive: true })
+    await writeFile(filePath, '[]\\n', 'utf8')
+  }
+}
+
+const writeJsonArray = async <T,>(filePath: string, items: T[]): Promise<void> => {
+  await mkdir(dataDirectory, { recursive: true })
+  const temporaryFile = `${filePath}.${randomUUID()}.tmp`
+  await writeFile(temporaryFile, `${JSON.stringify(items, null, 2)}\\n`, 'utf8')
+  await rename(temporaryFile, filePath)
 }
 
 const ensureStudentsFile = async (): Promise<void> => {
@@ -101,3 +148,45 @@ export const findPrototypeStudent = async (
       && item.username.toLowerCase() === username.toLowerCase(),
   ) ?? null
 }
+
+export const createSchoolAdminApplication = async (
+  application: PrototypeSchoolAdminApplication,
+): Promise<'created' | 'duplicate'> => withWriteLock(async () => {
+  await ensureJsonArrayFile(schoolAdminApplicationsFile)
+  const applications = await readArray<PrototypeSchoolAdminApplication>(
+    schoolAdminApplicationsFile,
+    'school admin applications',
+  )
+  const duplicate = applications.some((item) =>
+    item.googleSubject === application.googleSubject && item.status !== 'rejected',
+  )
+  if (duplicate) return 'duplicate'
+  applications.push(application)
+  await writeJsonArray(schoolAdminApplicationsFile, applications)
+  return 'created'
+})
+
+export const getSchoolAdminApplications = async (): Promise<PrototypeSchoolAdminApplication[]> => {
+  await writeQueue
+  await ensureJsonArrayFile(schoolAdminApplicationsFile)
+  return readArray<PrototypeSchoolAdminApplication>(schoolAdminApplicationsFile, 'school admin applications')
+}
+
+export const reviewSchoolAdminApplication = async (
+  applicationId: string,
+  action: 'approve' | 'reject',
+  rejectionReason: string | null,
+): Promise<'approved' | 'rejected' | 'not_found'> => withWriteLock(async () => {
+  await ensureJsonArrayFile(schoolAdminApplicationsFile)
+  const applications = await readArray<PrototypeSchoolAdminApplication>(
+    schoolAdminApplicationsFile,
+    'school admin applications',
+  )
+  const application = applications.find((item) => item.id === applicationId && item.status === 'pending_approval')
+  if (!application) return 'not_found'
+  application.status = action === 'approve' ? 'approved' : 'rejected'
+  application.rejectionReason = action === 'reject' ? rejectionReason : null
+  application.reviewedAt = new Date().toISOString()
+  await writeJsonArray(schoolAdminApplicationsFile, applications)
+  return application.status
+})
