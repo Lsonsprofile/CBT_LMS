@@ -47,7 +47,7 @@ const Footer = () => {
           <div className="kt-footer__cta-actions">
             <a
               className="kt-footer__button kt-footer__button--primary"
-              href="#what-we-do"
+              href="/about-kidstech#programmes"
             >
               ICT Courses
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -98,19 +98,19 @@ const Footer = () => {
           <nav className="kt-footer__column" aria-label="Programs">
             <h3>Programs</h3>
             <ul>
-              <li><a href="#what-we-do">Mobile ICT Program</a></li>
-              <li><a href="#what-we-do">Coding &amp; Graphics Design</a></li>
-              <li><a href="#what-we-do">Scratch Programming</a></li>
-              <li><a href="#what-we-do">AI &amp; Automation</a></li>
+              <li><a href="/about-kidstech#programmes">Mobile ICT Program</a></li>
+              <li><a href="/about-kidstech#programmes">Coding &amp; Graphics Design</a></li>
+              <li><a href="/about-kidstech#programmes">Scratch Programming</a></li>
+              <li><a href="/about-kidstech#programmes">AI &amp; Automation</a></li>
             </ul>
           </nav>
 
           <nav className="kt-footer__column" aria-label="Explore Kids Tech Global">
             <h3>Explore</h3>
             <ul>
-              <li><a href="#what-we-do">What We Do</a></li>
+              <li><a href="/about-kidstech#programmes">What We Do</a></li>
               <li>
-                <a href="mailto:hello@kidstechglobal.org">Contact the team</a>
+                <a href="/about-kidstech#contact-kidstech">Contact the team</a>
               </li>
             </ul>
           </nav>
