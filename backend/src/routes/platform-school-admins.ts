@@ -5,16 +5,40 @@ import {
   reviewSchoolAdminApplication,
 } from '../services/prototype-json-store.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { platformPool } from '../config/database.js'
+import { type PrototypeSchoolAdminPermissions } from '../services/prototype-json-store.js'
 
 const router = Router()
+
+const permissionsSchema = z.object({
+  viewDashboard: z.boolean(),
+  viewStudents: z.boolean(),
+  registerStudents: z.boolean(),
+  editStudents: z.boolean(),
+  deleteStudents: z.boolean(),
+  resetStudentPasswords: z.boolean(),
+  viewTeachers: z.boolean(),
+  approveTeachers: z.boolean(),
+  rejectTeachers: z.boolean(),
+  manageClasses: z.boolean(),
+  manageExaminations: z.boolean(),
+  viewResults: z.boolean(),
+  manageSchoolSettings: z.boolean(),
+}).strict()
 
 const reviewSchema = z.object({
   action: z.enum(['approve', 'reject']),
   rejectionReason: z.string().trim().max(500).optional(),
-}).strict().refine(
-  (value) => value.action !== 'approve' || value.rejectionReason === undefined,
-  { message: 'A rejection reason cannot be supplied when approving an application.' },
-)
+  schoolId: z.string().uuid().optional(),
+  permissions: permissionsSchema.optional(),
+}).strict().superRefine((value, context) => {
+  if (value.action === 'approve' && (!value.schoolId || !value.permissions)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'Select a school and set the administrator permissions before approval.' })
+  }
+  if (value.action === 'reject' && (value.schoolId || value.permissions)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'School assignment and permissions are only valid when approving.' })
+  }
+})
 
 router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   try {
@@ -24,7 +48,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
       .map((application) => ({
         user_id: application.id,
         school_id: application.schoolId,
-        school_name: application.schoolName,
+        school_name: application.schoolName ?? null,
         first_name: application.firstName,
         middle_name: application.middleName,
         last_name: application.lastName,
@@ -32,8 +56,6 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
         phone_number: application.mobileNumber,
         submitted_at: application.submittedAt,
         applicationDetails: {
-          schoolName: application.schoolName,
-          schoolType: application.schoolType,
           country: application.country,
           state: application.state,
           city: application.city,
@@ -45,6 +67,8 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
           gender: application.gender,
           jobTitle: application.jobTitle,
           alternateMobileNumber: application.alternateMobileNumber,
+          assignedSchoolId: application.schoolId,
+          permissions: application.permissions,
         },
       }))
     response.setHeader('Cache-Control', 'no-store')
@@ -66,10 +90,32 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
   }
 
   try {
+    let assignment: { schoolId: string; schoolName: string; permissions: PrototypeSchoolAdminPermissions } | undefined
+    if (parsed.data.action === 'approve') {
+      if (!platformPool) {
+        response.status(503).json({ message: 'Platform administration is not configured.' })
+        return
+      }
+      const schoolResult = await platformPool.query<{ id: string; name: string }>(
+        "SELECT id, name FROM schools WHERE id = $1 AND status = 'active' LIMIT 1",
+        [parsed.data.schoolId],
+      )
+      if (schoolResult.rowCount !== 1) {
+        response.status(400).json({ message: 'Select an active school for this administrator.' })
+        return
+      }
+      assignment = {
+        schoolId: schoolResult.rows[0].id,
+        schoolName: schoolResult.rows[0].name,
+        permissions: parsed.data.permissions as PrototypeSchoolAdminPermissions,
+      }
+    }
+
     const outcome = await reviewSchoolAdminApplication(
       applicationId.data,
       parsed.data.action,
       parsed.data.action === 'reject' ? parsed.data.rejectionReason ?? null : null,
+      assignment,
     )
     if (outcome === 'not_found') {
       response.status(404).json({ message: 'Pending School Admin application not found.' })
@@ -78,7 +124,7 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
     response.setHeader('Cache-Control', 'no-store')
     response.json({
       message: outcome === 'approved'
-        ? 'School Admin application approved in the JSON prototype store.'
+        ? 'School Admin application approved. School assignment and permissions were saved in JSON.'
         : 'School Admin application rejected.',
       status: outcome,
     })
