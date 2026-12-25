@@ -501,3 +501,42 @@
   justify-content: flex-start;
   margin-inline: 0;
 }
+
+/* Rebuilt School Admin Page 8: Google verification first, terms underneath. */
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-verification {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.student-auth--register .school-admin-registration-form .registration-admin-verification-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.student-auth--register .school-admin-registration-form .registration-admin-verification-content > .google-verification,
+.student-auth--register .school-admin-registration-form .registration-admin-verification-content > .registration-admin-terms {
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.student-auth--register .school-admin-registration-form .registration-admin-verification-content > .google-verification {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.student-auth--register .school-admin-registration-form .registration-admin-verification-content > .registration-admin-terms {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.7rem;
+}
