@@ -8,7 +8,7 @@ const SLIDES = [
   {
     id: 1,
     image:
-      'https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=1600&auto=format&fit=crop',
+      '/images/classroom.png',
     alt: 'Students collaborating in a modern classroom',
     badge: 'Practical ICT Education — Built for Every Learner',
     title: 'Learn technology.',
@@ -19,7 +19,7 @@ const SLIDES = [
   {
     id: 2,
     image:
-      'https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=1600&auto=format&fit=crop',
+      '/images/classroom.png',
     alt: 'Teacher guiding students through a digital lesson',
     badge: 'One Connected Education Platform',
     title: 'Every school.',
