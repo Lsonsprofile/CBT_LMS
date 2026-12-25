@@ -12,18 +12,37 @@ import {
 
 const router = Router()
 
-const personName = (label: string) => z.string().trim().min(1, `${label} is required.`)
+const personNamePattern = /^[\p{L}\p{M}][\p{L}\p{M}'’.-]*(?:[ \t]+[\p{L}\p{M}][\p{L}\p{M}'’.-]*)*$/u
+const locationPattern = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,'’()/-]*$/u
+
+const personName = (label: string) => z.string().trim().min(1, label + ' is required.')
   .max(80)
-  .refine((value) => !/[\s-]/.test(value), 'Enter one word only. Spaces and hyphens are not allowed.')
+  .regex(personNamePattern, 'Use letters and valid name separators such as spaces, hyphens or apostrophes.')
   // eslint-disable-next-line no-control-regex
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const optionalMiddleName = z.string().trim().max(80)
-  .refine((value) => value === '' || !/[\s-]/.test(value), 'Enter one word only. Spaces and hyphens are not allowed.')
+  .refine((value) => value === '' || personNamePattern.test(value), 'Enter a valid middle name.')
   // eslint-disable-next-line no-control-regex
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
   .optional()
   .transform((value) => value || null)
+
+const locationField = (label: string) => z.string().trim().min(2, label + ' must contain at least 2 characters.')
+  .max(80, label + ' cannot exceed 80 characters.')
+  .regex(locationPattern, 'Enter a valid ' + label.toLowerCase() + '.')
+
+const optionalAddress = z.string().trim().max(200)
+  // eslint-disable-next-line no-control-regex
+  .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid address.')
+  .optional().default('')
+
+const optionalPostalCode = z.string().trim().max(10)
+  .regex(/^[A-Za-z0-9 -]{0,10}$/, 'Enter a valid postal code.')
+  .optional().default('')
+
+const optionalPhone = z.string().trim().max(32)
+  .refine((value) => value === '' || (/^\+?[0-9 ()-]{7,32}$/.test(value) && (value.match(/[0-9]/g) ?? []).length >= 7), 'Enter a valid phone number with at least 7 digits.')
 
 const studentRegistrationSchema = z.object({
   schoolId: z.string().uuid(),
@@ -59,26 +78,40 @@ const teacherRegistrationSchema = z.object({
 }).strict()
 
 const schoolAdminRegistrationSchema = z.object({
-  country: z.string().trim().min(2).max(80),
-  state: z.string().trim().min(2).max(80),
-  city: z.string().trim().min(2).max(80),
-  address: z.string().trim().max(200).optional().default(''),
-  postalCode: z.string().trim().max(10).regex(/^[A-Za-z0-9 -]{0,10}$/).optional().default(''),
-  website: z.union([z.string().trim().url().max(255), z.literal('')]).optional().default(''),
-  firstName: personName('First name'),
-  middleName: z.string().trim().max(80).optional().default(''),
-  lastName: personName('Last name'),
-  gender: z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
-  jobTitle: z.string().trim().min(2).max(100),
-  mobileNumber: z.string().trim().min(7).max(32)
-    .regex(/^\+?[0-9 ()-]{7,32}$/)
-    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
-  alternateMobileNumber: z.string().trim().max(32)
-    .refine((value) => value === '' || /^\+?[0-9 ()-]{7,32}$/.test(value), 'Enter a valid alternate phone number.')
-    .refine((value) => value === '' || (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.')
+  country: locationField('Country'),
+  state: locationField('State / Region'),
+  city: locationField('City'),
+  address: optionalAddress,
+  postalCode: optionalPostalCode,
+  website: z.string().trim().max(255, 'Website URL cannot exceed 255 characters.')
+    .refine((value) => {
+      if (!value) return true
+      try {
+        const url = new URL(value)
+        return (url.protocol === 'https:' || url.protocol === 'http:') && Boolean(url.hostname)
+      } catch {
+        return false
+      }
+    }, 'Enter a valid website address beginning with http:// or https://.')
     .optional().default(''),
-  googleCredential: z.string().min(1).max(10_000),
-  agreeTerms: z.literal(true),
+  firstName: personName('First name'),
+  middleName: z.string().trim().max(80)
+    .refine((value) => value === '' || personNamePattern.test(value), 'Enter a valid middle name.')
+    // eslint-disable-next-line no-control-regex
+    .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
+    .optional().default(''),
+  lastName: personName('Last name'),
+  gender: z.enum(['Male', 'Female', 'Other']),
+  jobTitle: z.string().trim().min(2, 'Job title must contain at least 2 characters.')
+    .max(100, 'Job title cannot exceed 100 characters.')
+    // eslint-disable-next-line no-control-regex
+    .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid job title.'),
+  mobileNumber: z.string().trim().min(7).max(32)
+    .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid mobile number.')
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
+  alternateMobileNumber: optionalPhone.optional().default(''),
+  googleCredential: z.string().trim().min(1).max(10_000),
+  agreeTerms: z.literal(true, { errorMap: () => ({ message: 'You must accept the account terms.' }) }),
 }).strict()
 
 router.get('/schools/registration-options', async (_request, response, next) => {
