@@ -346,7 +346,7 @@
 .student-auth--register .school-admin-registration-form .registration-step-panel--admin-verification {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 0.8rem;
   min-height: 0;
