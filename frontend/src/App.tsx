@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import HomePage from './pages/public/HomePage'
+import ExploreResourcesPage from './pages/public/ExploreResourcesPage'
 import LoginPage from './pages/public/LoginPage'
 import ForgotPasswordPage from './pages/public/ForgotPasswordPage'
 import AccountRegistrationPage from './pages/public/AccountRegistrationPage'
@@ -11,6 +12,7 @@ import StudentDetailPage from './pages/school-admin/StudentDetailPage'
 const App = () => (
   <Routes>
     <Route path='/' element={<HomePage />} />
+    <Route path='/explore-resources' element={<ExploreResourcesPage />} />
     <Route path='/login' element={<LoginPage />} />
     <Route path='/forgot-password' element={<ForgotPasswordPage />} />
     <Route path='/register' element={<Navigate to='/register/student' replace />} />
