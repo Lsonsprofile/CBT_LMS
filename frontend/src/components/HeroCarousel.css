@@ -206,6 +206,21 @@
   box-shadow: 0 14px 36px rgba(37, 99, 235, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
+.hero-watch-video {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  line-height: 1;
+}
+
+.hero-watch-video__icon {
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+
 .btn-ghost {
   background: var(--glass);
   border: 1px solid var(--glass-border);
