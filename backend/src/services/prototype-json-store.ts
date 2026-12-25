@@ -10,11 +10,29 @@ export type PrototypeSchool = {
 }
 
 
+export const SCHOOL_ADMIN_PERMISSION_KEYS = [
+  'viewDashboard',
+  'viewStudents',
+  'registerStudents',
+  'editStudents',
+  'deleteStudents',
+  'resetStudentPasswords',
+  'viewTeachers',
+  'approveTeachers',
+  'rejectTeachers',
+  'manageClasses',
+  'manageExaminations',
+  'viewResults',
+  'manageSchoolSettings',
+] as const
+
+export type SchoolAdminPermissionKey = typeof SCHOOL_ADMIN_PERMISSION_KEYS[number]
+export type PrototypeSchoolAdminPermissions = Record<SchoolAdminPermissionKey, boolean>
+
 export type PrototypeSchoolAdminApplication = {
   id: string
-  schoolId: string
-  schoolName: string
-  schoolType: string
+  schoolId: string | null
+  schoolName?: string | null
   country: string
   state: string
   city: string
@@ -32,6 +50,7 @@ export type PrototypeSchoolAdminApplication = {
   alternateMobileNumber: string
   googleEmail: string
   googleSubject: string
+  permissions: PrototypeSchoolAdminPermissions | null
   status: 'pending_approval' | 'approved' | 'rejected'
   rejectionReason: string | null
   submittedAt: string
@@ -176,6 +195,7 @@ export const reviewSchoolAdminApplication = async (
   applicationId: string,
   action: 'approve' | 'reject',
   rejectionReason: string | null,
+  assignment?: { schoolId: string; schoolName: string; permissions: PrototypeSchoolAdminPermissions },
 ): Promise<'approved' | 'rejected' | 'not_found'> => withWriteLock(async () => {
   await ensureJsonArrayFile(schoolAdminApplicationsFile)
   const applications = await readArray<PrototypeSchoolAdminApplication>(
@@ -184,7 +204,18 @@ export const reviewSchoolAdminApplication = async (
   )
   const application = applications.find((item) => item.id === applicationId && item.status === 'pending_approval')
   if (!application) return 'not_found'
+  if (action === 'approve' && !assignment) throw new Error('An assigned school and permissions are required for approval.')
   application.status = action === 'approve' ? 'approved' : 'rejected'
+  if (action === 'approve' && assignment) {
+    application.schoolId = assignment.schoolId
+    application.schoolName = assignment.schoolName
+    application.permissions = assignment.permissions
+  }
+  if (action === 'reject') {
+    application.schoolId = null
+    application.schoolName = null
+    application.permissions = null
+  }
   application.rejectionReason = action === 'reject' ? rejectionReason : null
   application.reviewedAt = new Date().toISOString()
   await writeJsonArray(schoolAdminApplicationsFile, applications)
