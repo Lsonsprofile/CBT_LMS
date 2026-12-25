@@ -12,10 +12,36 @@ type School = {
   status: SchoolStatus
   createdAt: string
 }
+const SCHOOL_ADMIN_PERMISSIONS = [
+  { key: 'viewDashboard', label: 'View dashboard' },
+  { key: 'viewStudents', label: 'View students' },
+  { key: 'registerStudents', label: 'Register students' },
+  { key: 'editStudents', label: 'Edit student records' },
+  { key: 'deleteStudents', label: 'Delete student records' },
+  { key: 'resetStudentPasswords', label: 'Reset student passwords' },
+  { key: 'viewTeachers', label: 'View teachers' },
+  { key: 'approveTeachers', label: 'Approve teachers' },
+  { key: 'rejectTeachers', label: 'Reject teachers' },
+  { key: 'manageClasses', label: 'Manage classes' },
+  { key: 'manageExaminations', label: 'Manage examinations' },
+  { key: 'viewResults', label: 'View results' },
+  { key: 'manageSchoolSettings', label: 'Manage school settings' },
+] as const
+
+type SchoolAdminPermissionKey = typeof SCHOOL_ADMIN_PERMISSIONS[number]['key']
+type SchoolAdminPermissionSet = Record<SchoolAdminPermissionKey, boolean>
+const EMPTY_SCHOOL_ADMIN_PERMISSIONS: SchoolAdminPermissionSet = {
+  viewDashboard: false, viewStudents: false, registerStudents: false,
+  editStudents: false, deleteStudents: false, resetStudentPasswords: false,
+  viewTeachers: false, approveTeachers: false, rejectTeachers: false,
+  manageClasses: false, manageExaminations: false, viewResults: false,
+  manageSchoolSettings: false,
+}
+
 type SchoolAdminApplication = {
   user_id: string
-  school_id: string
-  school_name: string
+  school_id: string | null
+  school_name: string | null
   first_name: string
   middle_name: string | null
   last_name: string
@@ -23,8 +49,6 @@ type SchoolAdminApplication = {
   phone_number: string | null
   submitted_at: string
   applicationDetails?: {
-    schoolName: string
-    schoolType: string
     country: string
     state: string
     city: string
@@ -76,6 +100,8 @@ const PlatformAdminDashboard = () => {
   const [schoolsReload, setSchoolsReload] = useState(0)
   const [schoolActionError, setSchoolActionError] = useState('')
   const [schoolAdminApplications, setSchoolAdminApplications] = useState<SchoolAdminApplication[]>([])
+  const [applicationSchools, setApplicationSchools] = useState<School[]>([])
+  const [applicationAssignments, setApplicationAssignments] = useState<Record<string, { schoolId: string; permissions: SchoolAdminPermissionSet }>>({})
   const [applicationsLoading, setApplicationsLoading] = useState(false)
   const [applicationsError, setApplicationsError] = useState('')
   const [applicationsReload, setApplicationsReload] = useState(0)
@@ -292,13 +318,20 @@ const PlatformAdminDashboard = () => {
       }
 
       try {
-        const response = await fetch('/api/platform/school-admin-applications', {
-          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-          signal: controller.signal,
-          cache: 'no-store',
-        })
+        const [response, schoolsResponse] = await Promise.all([
+          fetch('/api/platform/school-admin-applications', {
+            headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+            cache: 'no-store',
+          }),
+          fetch('/api/platform/schools?limit=100&offset=0&status=active', {
+            headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+            cache: 'no-store',
+          }),
+        ])
 
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 401 || response.status === 403 || schoolsResponse.status === 401 || schoolsResponse.status === 403) {
           sessionStorage.removeItem('kidstech.platform.session')
           sessionStorage.removeItem('kidstech.platform.session.expiresAt')
           setRedirect(true)
@@ -308,15 +341,19 @@ const PlatformAdminDashboard = () => {
           throw new Error('School Admin applications could not be loaded. Please try again.')
         }
 
-        const result: unknown = await response.json()
+        if (!schoolsResponse.ok) throw new Error('Available schools could not be loaded for administrator assignment.')
+        const [result, schoolResult]: [unknown, unknown] = await Promise.all([response.json(), schoolsResponse.json()])
         if (
           typeof result !== 'object' || result === null ||
-          !('applications' in result) || !Array.isArray(result.applications)
+          !('applications' in result) || !Array.isArray(result.applications) ||
+          typeof schoolResult !== 'object' || schoolResult === null ||
+          !('schools' in schoolResult) || !Array.isArray(schoolResult.schools)
         ) {
-          throw new Error('The School Admin applications response is invalid.')
+          throw new Error('The School Admin applications or school list response is invalid.')
         }
 
         setSchoolAdminApplications(result.applications as SchoolAdminApplication[])
+        setApplicationSchools((schoolResult.schools as School[]).filter((school) => school.status === 'active'))
       } catch (cause) {
         if (cause instanceof Error && cause.name === 'AbortError') return
         setApplicationsError(cause instanceof Error ? cause.message : 'Unable to load applications.')
@@ -329,8 +366,26 @@ const PlatformAdminDashboard = () => {
     return () => controller.abort()
   }, [activeSection, applicationsReload])
 
+  const updateApplicationAssignment = (
+    applicationId: string,
+    update: Partial<{ schoolId: string; permissions: SchoolAdminPermissionSet }>,
+  ) => {
+    setApplicationAssignments((current) => {
+      const previous = current[applicationId] ?? {
+        schoolId: '',
+        permissions: { ...EMPTY_SCHOOL_ADMIN_PERMISSIONS },
+      }
+      return { ...current, [applicationId]: { ...previous, ...update } }
+    })
+  }
+
   const reviewSchoolAdminApplication = async (application: SchoolAdminApplication, action: 'approve' | 'reject') => {
     let rejectionReason: string | undefined
+    const assignment = applicationAssignments[application.user_id]
+    if (action === 'approve' && (!assignment?.schoolId || !assignment.permissions)) {
+      setApplicationsError('Select an active school and assign permissions before approving this application.')
+      return
+    }
     if (action === 'reject') {
       const enteredReason = window.prompt('Enter a rejection reason (optional):')
       if (enteredReason === null) return
@@ -358,6 +413,7 @@ const PlatformAdminDashboard = () => {
         body: JSON.stringify({
           action,
           ...(action === 'reject' && rejectionReason ? { rejectionReason } : {}),
+          ...(action === 'approve' && assignment ? { schoolId: assignment.schoolId, permissions: assignment.permissions } : {}),
         }),
       })
 
@@ -376,7 +432,7 @@ const PlatformAdminDashboard = () => {
       }
 
       setApplicationsNotice(action === 'approve'
-        ? `${application.first_name} ${application.last_name}'s School Admin account was approved.`
+        ? `${application.first_name} ${application.last_name}'s application was approved with the selected school and permissions.`
         : `${application.first_name} ${application.last_name}'s application was rejected.`)
       setApplicationsReload((count) => count + 1)
     } catch (cause) {
@@ -631,7 +687,7 @@ const PlatformAdminDashboard = () => {
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">School</th>
+                        <th scope="col">Applicant school details & assignment</th>
                         <th scope="col">School status</th>
                         <th scope="col">Student registration</th>
                         <th scope="col">Date registered</th>
@@ -686,7 +742,7 @@ const PlatformAdminDashboard = () => {
                 <div>
                   <p className="platform-admin__eyebrow">USER MANAGEMENT</p>
                   <h1 id="school-admin-applications-title">School Admin Applications</h1>
-                  <p>Review account requests submitted by applicants from active schools.</p>
+                  <p>Review applicants, assign each approved administrator to a school, and select their permissions.</p>
                 </div>
                 <div className="platform-admin__schools-total">
                   <span>Pending applications</span>
@@ -752,19 +808,57 @@ const PlatformAdminDashboard = () => {
                               )}
                             </td>
                             <td>
-                              {application.school_name}
                               {application.applicationDetails && (
                                 <small className="platform-admin__application-detail">
-                                  {application.applicationDetails.schoolType} · {application.applicationDetails.city}, {application.applicationDetails.state}, {application.applicationDetails.country}
+                                  {application.applicationDetails.city}, {application.applicationDetails.state}, {application.applicationDetails.country}
                                   <br />
                                   {application.applicationDetails.address} · {application.applicationDetails.postalCode}
                                   <br />
                                   {application.applicationDetails.schoolPhone} · {application.applicationDetails.schoolEmail}
                                   {application.applicationDetails.website ? <><br />{application.applicationDetails.website}</> : null}
                                   <br />
-                                  Alternate mobile: {application.applicationDetails.alternateMobileNumber}
+                                  Alternate mobile: {application.applicationDetails.alternateMobileNumber || '—'}
                                 </small>
                               )}
+                              <div className="platform-admin__application-assignment">
+                                <label>
+                                  <span>Assign to school</span>
+                                  <select
+                                    value={applicationAssignments[application.user_id]?.schoolId ?? ''}
+                                    onChange={(event) => updateApplicationAssignment(application.user_id, { schoolId: event.target.value })}
+                                    disabled={reviewingApplicationId !== null}
+                                  >
+                                    <option value="">Select an active school</option>
+                                    {applicationSchools.map((school) => (
+                                      <option key={school.id} value={school.id}>{school.name}</option>
+                                    ))}
+                                  </select>
+                                </label>
+                                <fieldset>
+                                  <legend>Administrator permissions</legend>
+                                  <div className="platform-admin__permission-grid">
+                                    {SCHOOL_ADMIN_PERMISSIONS.map((permission) => (
+                                      <label key={permission.key}>
+                                        <input
+                                          type="checkbox"
+                                          checked={applicationAssignments[application.user_id]?.permissions[permission.key] ?? false}
+                                          onChange={(event) => {
+                                            const current = applicationAssignments[application.user_id] ?? {
+                                              schoolId: '',
+                                              permissions: { ...EMPTY_SCHOOL_ADMIN_PERMISSIONS },
+                                            }
+                                            updateApplicationAssignment(application.user_id, {
+                                              permissions: { ...current.permissions, [permission.key]: event.target.checked },
+                                            })
+                                          }}
+                                          disabled={reviewingApplicationId !== null}
+                                        />
+                                        <span>{permission.label}</span>
+                                      </label>
+                                    ))}
+                                  </div>
+                                </fieldset>
+                              </div>
                             </td>
                             <td><a href={`mailto:${application.email}`}>{application.email}</a></td>
                             <td>{application.phone_number || '—'}</td>
@@ -775,7 +869,7 @@ const PlatformAdminDashboard = () => {
                                   className="is-approve"
                                   type="button"
                                   onClick={() => void reviewSchoolAdminApplication(application, 'approve')}
-                                  disabled={reviewingApplicationId !== null}
+                                  disabled={reviewingApplicationId !== null || !applicationAssignments[application.user_id]?.schoolId}
                                 >
                                   {isReviewing ? 'Processing…' : 'Approve'}
                                 </button>
