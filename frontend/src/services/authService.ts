@@ -5,6 +5,7 @@ export type PrototypeSchool = {
 }
 
 export type StudentRegistrationInput = {
+  className: string
   schoolCode: string
   firstName: string
   middleName: string
@@ -17,7 +18,6 @@ export type StudentRegistrationInput = {
   zipCode: string
   mobileNumber: string
   alternateMobileNumber: string
-  phone: string
   username: string
   password: string
 }
