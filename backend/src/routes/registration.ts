@@ -71,10 +71,10 @@ const schoolAdminRegistrationSchema = z.object({
   gender: z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
   jobTitle: z.string().trim().min(2).max(100),
   mobileNumber: z.string().trim().min(7).max(32)
-    .regex(/^\\+?[0-9 ()-]{7,32}$/)
+    .regex(/^\+?[0-9 ()-]{7,32}$/)
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   alternateMobileNumber: z.string().trim().max(32)
-    .refine((value) => value === '' || /^\\+?[0-9 ()-]{7,32}$/.test(value), 'Enter a valid alternate phone number.')
+    .refine((value) => value === '' || /^\+?[0-9 ()-]{7,32}$/.test(value), 'Enter a valid alternate phone number.')
     .refine((value) => value === '' || (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.')
     .optional().default(''),
   googleCredential: z.string().min(1).max(10_000),
