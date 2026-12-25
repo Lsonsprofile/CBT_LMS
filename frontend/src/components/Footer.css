@@ -10,7 +10,7 @@
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: #0f172a;
   color: var(--footer-body);
-  font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
   line-height: 1.65;
 }
 
@@ -408,5 +408,56 @@
   .kt-footer__top-button:hover,
   .kt-footer__logo:hover {
     transform: none;
+  }
+}
+
+
+/* Refined footer typography and spacing to match the redesigned home sections. */
+.kt-footer__cta h2,
+.kt-footer__column h3 {
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+}
+
+.kt-footer__cta {
+  border-radius: 26px;
+  box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.72);
+}
+
+.kt-footer__cta h2 {
+  max-width: 620px;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+.kt-footer__brand-note {
+  max-width: 290px;
+  line-height: 1.8;
+}
+
+.kt-footer__column li a,
+.kt-footer__contact-link,
+.kt-footer__location {
+  line-height: 1.75;
+}
+
+.kt-footer__column li a:hover,
+.kt-footer__contact-link:hover {
+  transform: translateX(3px);
+}
+
+@media (max-width: 620px) {
+  .kt-footer__cta {
+    padding: 1.4rem;
+    border-radius: 20px;
+  }
+
+  .kt-footer__cta h2 {
+    font-size: clamp(1.55rem, 7vw, 1.9rem);
+  }
+
+  .kt-footer__main {
+    gap: 2.25rem;
+    padding-block: 2.6rem;
   }
 }
