@@ -521,3 +521,77 @@
     min-width: 850px;
   }
 }
+
+
+.platform-admin__application-assignment {
+  display: grid;
+  gap: 12px;
+  min-width: 260px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #e3ebe5;
+  border-radius: 8px;
+  background: #fbfcfb;
+}
+.platform-admin__application-assignment > label {
+  display: grid;
+  gap: 6px;
+  color: #53685b;
+  font-size: 9px;
+  font-weight: 700;
+}
+.platform-admin__application-assignment select {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid #dfe7e1;
+  border-radius: 6px;
+  color: #34483c;
+  background: #fff;
+  font: inherit;
+  font-size: 10px;
+}
+.platform-admin__application-assignment fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 9px;
+  border: 1px solid #e3ebe5;
+  border-radius: 6px;
+}
+.platform-admin__application-assignment legend {
+  padding: 0 4px;
+  color: #53685b;
+  font-size: 9px;
+  font-weight: 800;
+}
+.platform-admin__permission-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.platform-admin__permission-grid label {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #64746a;
+  font-size: 9px;
+  line-height: 1.4;
+}
+.platform-admin__permission-grid input {
+  flex: 0 0 auto;
+  margin: 1px 0 0;
+  accent-color: var(--pa-action);
+}
+.platform-admin__application-assignment select:focus-visible,
+.platform-admin__permission-grid input:focus-visible {
+  outline: 2px solid var(--pa-action);
+  outline-offset: 2px;
+}
+.platform-admin__applications-table table {
+  min-width: 1050px;
+}
+@media (max-width: 520px) {
+  .platform-admin__permission-grid {
+    grid-template-columns: 1fr;
+  }
+}
