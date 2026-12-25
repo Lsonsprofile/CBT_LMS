@@ -278,15 +278,15 @@ const StudentRegistrationForm = () => {
         <div className="registration-step-panel registration-step-panel--single">
           <div className="student-field">
             <label htmlFor="register-first-name">First Name</label>
-            <input id="register-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" minLength={1} maxLength={80} required />
+            <input id="register-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
           </div>
           <div className="student-field">
             <label htmlFor="register-middle-name">Middle Name <span>(optional)</span></label>
-            <input id="register-middle-name" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" maxLength={80} />
+            <input id="register-middle-name" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" placeholder="Enter your middle name (if applicable)" maxLength={80} />
           </div>
           <div className="student-field">
             <label htmlFor="register-last-name">Last Name</label>
-            <input id="register-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" minLength={1} maxLength={80} required />
+            <input id="register-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" placeholder="Enter your last name" minLength={1} maxLength={80} required />
           </div>
         </div>
       )}
@@ -296,7 +296,7 @@ const StudentRegistrationForm = () => {
           <div className="student-field">
             <label htmlFor="register-gender">Gender</label>
             <select id="register-gender" value={details.gender} onChange={(event) => updateDetail('gender', event.target.value)} required>
-              <option value="" disabled>Select gender</option>
+              <option value="" disabled>Select your gender</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
               <option value="Other">Other</option>
@@ -314,19 +314,19 @@ const StudentRegistrationForm = () => {
         <div className="registration-step-panel registration-step-panel--single">
           <div className="student-field">
             <label htmlFor="register-address">Address <span>(optional)</span></label>
-            <input id="register-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} autoComplete="street-address" maxLength={200} />
+            <input id="register-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} autoComplete="street-address" placeholder="House number, street name, area" maxLength={200} />
           </div>
           <div className="student-field">
             <label htmlFor="register-city">City</label>
-            <input id="register-city" value={details.city} onChange={(event) => updateDetail('city', event.target.value)} autoComplete="address-level2" minLength={2} maxLength={80} required />
+            <input id="register-city" value={details.city} onChange={(event) => updateDetail('city', event.target.value)} autoComplete="address-level2" placeholder="Enter your city or town" minLength={2} maxLength={80} required />
           </div>
           <div className="student-field">
             <label htmlFor="register-state">State</label>
-            <input id="register-state" value={details.state} onChange={(event) => updateDetail('state', event.target.value)} autoComplete="address-level1" minLength={2} maxLength={80} required />
+            <input id="register-state" value={details.state} onChange={(event) => updateDetail('state', event.target.value)} autoComplete="address-level1" placeholder="Enter your state" minLength={2} maxLength={80} required />
           </div>
           <div className="student-field">
             <label htmlFor="register-zip-code">Zip Code</label>
-            <input id="register-zip-code" value={details.zipCode} onChange={(event) => updateDetail('zipCode', event.target.value)} autoComplete="postal-code" minLength={3} maxLength={12} required />
+            <input id="register-zip-code" value={details.zipCode} onChange={(event) => updateDetail('zipCode', event.target.value)} autoComplete="postal-code" placeholder="Enter your postal or ZIP code" minLength={3} maxLength={12} required />
           </div>
         </div>
       )}
@@ -335,7 +335,7 @@ const StudentRegistrationForm = () => {
         <div className="registration-step-panel registration-step-panel--single">
           <div className="student-field">
             <label htmlFor="register-mobile-number">Mobile Number <span>(optional)</span></label>
-            <input id="register-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
+            <input id="register-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. 08012345678 or +2348012345678" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
           </div>
           <div className="student-field">
             <label htmlFor="register-alternate-mobile-number">Alternate Mobile Number <span>(optional)</span></label>
@@ -372,7 +372,7 @@ const StudentRegistrationForm = () => {
                 />
               ))}
             </div>
-            <small>Enter the six-digit code provided by your school administrator.</small>
+            <small className="registration-help-text">Enter the 6-digit code supplied by your school. Type one digit in each box.</small>
             {verifiedSchoolName && <small className="school-code-verified" role="status">Verified school: {verifiedSchoolName}</small>}
           </div>
         </div>
@@ -382,24 +382,24 @@ const StudentRegistrationForm = () => {
         <div className="registration-step-panel registration-step-panel--single registration-step-panel--credentials">
           <div className="student-field">
             <label htmlFor="register-username">Username</label>
-            <input id="register-username" value={details.username} onChange={(event) => updateDetail('username', event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" required />
+            <input id="register-username" value={details.username} onChange={(event) => updateDetail('username', event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Choose a username" minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" required />
             <small>Use 3–64 letters, numbers, dots, underscores or hyphens.</small>
           </div>
           <div className="student-field">
             <label htmlFor="register-confirm-username">Confirm Username</label>
-            <input id="register-confirm-username" value={details.confirmUsername} onChange={(event) => updateDetail('confirmUsername', event.target.value)} autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" required />
+            <input id="register-confirm-username" value={details.confirmUsername} onChange={(event) => updateDetail('confirmUsername', event.target.value)} autoCapitalize="none" spellCheck={false} placeholder="Enter the same username again" minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" required />
           </div>
           <div className="student-field">
             <label htmlFor="register-password">Password</label>
             <div className="student-password-wrap">
-              <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={details.password} onChange={(event) => updateDetail('password', event.target.value)} placeholder="Create a password" required />
+              <input id="register-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} maxLength={128} value={details.password} onChange={(event) => updateDetail('password', event.target.value)} placeholder="Create a password (10 characters or more)" required />
               <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
             </div>
             <small>Use at least 10 characters.</small>
           </div>
           <div className="student-field">
             <label htmlFor="register-confirm-password">Confirm Password</label>
-            <input id="register-confirm-password" type="password" autoComplete="new-password" minLength={10} maxLength={128} value={details.confirmPassword} onChange={(event) => updateDetail('confirmPassword', event.target.value)} required />
+            <input id="register-confirm-password" type="password" autoComplete="new-password" minLength={10} maxLength={128} placeholder="Re-enter your password" value={details.confirmPassword} onChange={(event) => updateDetail('confirmPassword', event.target.value)} required />
           </div>
           <label className="student-terms">
             <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
