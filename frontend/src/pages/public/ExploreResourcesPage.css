@@ -23,9 +23,9 @@
   padding: clamp(4.8rem, 9vw, 7.8rem) 0 clamp(4.5rem, 7.5vw, 6.6rem);
   color: #fff;
   background:
-    radial-gradient(ellipse at 12% 0%, rgba(111, 157, 111, .26), transparent 34%),
-    radial-gradient(ellipse at 88% 82%, rgba(190, 159, 91, .17), transparent 30%),
-    linear-gradient(112deg, #09271e 0%, #103c2c 48%, #1b5138 100%);
+    radial-gradient(ellipse at 12% 0%, rgba(78, 119, 81, .17), transparent 34%),
+    radial-gradient(ellipse at 88% 82%, rgba(151, 119, 61, .11), transparent 30%),
+    linear-gradient(112deg, #061b15 0%, #0a2b20 48%, #103b29 100%);
 }
 .kt-resources-hero::before {
   position: absolute;
