@@ -1,10 +1,15 @@
 import { Router } from 'express'
+import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool } from '../config/database.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
-import { getPrototypeSchools } from '../services/prototype-json-store.js'
+import {
+  createSchoolAdminApplication,
+  getPrototypeSchools,
+  type PrototypeSchoolAdminApplication,
+} from '../services/prototype-json-store.js'
 
 const router = Router()
 
@@ -240,76 +245,45 @@ router.post(
         return
       }
 
-      const school = await pool.query(
-        "SELECT id FROM schools WHERE id = $1 AND status = 'active'",
-        [prototypeSchool.id],
-      )
-      if (school.rowCount !== 1) {
-        response.status(400).json({ message: 'This school is not active for School Admin applications.' })
+      const application: PrototypeSchoolAdminApplication = {
+        id: randomUUID(),
+        schoolId: prototypeSchool.id,
+        schoolName: data.schoolName,
+        schoolType: data.schoolType,
+        country: data.country,
+        state: data.state,
+        city: data.city,
+        address: data.address,
+        postalCode: data.postalCode,
+        schoolPhone: data.schoolPhone,
+        schoolEmail: data.schoolEmail,
+        website: data.website || null,
+        firstName: data.firstName,
+        middleName: data.middleName,
+        lastName: data.lastName,
+        gender: data.gender,
+        jobTitle: data.jobTitle,
+        mobileNumber: data.mobileNumber,
+        alternateMobileNumber: data.alternateMobileNumber,
+        googleEmail: googleIdentity.email,
+        googleSubject: googleIdentity.subject,
+        status: 'pending_approval',
+        rejectionReason: null,
+        submittedAt: new Date().toISOString(),
+        reviewedAt: null,
+      }
+
+      const saved = await createSchoolAdminApplication(application)
+      if (saved === 'duplicate') {
+        response.status(409).json({
+          message: 'This Google account already has a pending or approved School Admin application.',
+        })
         return
       }
 
-      const client = await pool.connect()
-      try {
-        await client.query('BEGIN')
-        await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [prototypeSchool.id])
-        const created = await client.query(
-          `INSERT INTO users
-            (school_id, first_name, middle_name, last_name, username, email, phone_number,
-             password_hash, role, status, password_changed_at, google_sub)
-           VALUES ($1, $2, $3, $4, $5, $5, $6, NULL, 'school_admin', 'pending_approval', NOW(), $7)
-           RETURNING id`,
-          [
-            prototypeSchool.id,
-            data.firstName,
-            data.middleName,
-            data.lastName,
-            googleIdentity.email,
-            data.mobileNumber,
-            googleIdentity.subject,
-          ],
-        )
-
-        await client.query(
-          `INSERT INTO school_admin_application_details
-            (user_id, school_id, school_name, school_type, country, state, city, address,
-             postal_code, school_phone, school_email, website, gender, job_title, alternate_mobile_number)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
-          [
-            created.rows[0].id,
-            prototypeSchool.id,
-            data.schoolName,
-            data.schoolType,
-            data.country,
-            data.state,
-            data.city,
-            data.address,
-            data.postalCode,
-            data.schoolPhone,
-            data.schoolEmail,
-            data.website || null,
-            data.gender,
-            data.jobTitle,
-            data.alternateMobileNumber,
-          ],
-        )
-
-        await client.query('COMMIT')
-        response.status(201).json({
-          message: 'Your School Admin application has been submitted. It will remain pending until Kids Tech Global reviews and approves it.',
-        })
-      } catch (error) {
-        await client.query('ROLLBACK')
-        if (error instanceof Error && 'code' in error && error.code === '23505') {
-          response.status(409).json({
-            message: 'This Google account already has a School Admin application on Kids Tech Global.',
-          })
-          return
-        }
-        throw error
-      } finally {
-        client.release()
-      }
+      response.status(201).json({
+        message: 'Your School Admin application has been saved. It will remain pending until Kids Tech Global reviews and approves it.',
+      })
     } catch (error) {
       next(error)
     }
