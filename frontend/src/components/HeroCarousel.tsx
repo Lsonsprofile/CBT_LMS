@@ -157,7 +157,7 @@ const HeroCarousel = () => {
                     <circle cx="12" cy="12" r="9" />
                     <path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none" />
                   </svg>
-                  Watch Video
+<span className="hero-watch-video__label">Watch Video</span>
                 </a>
               </div>
             </div>
