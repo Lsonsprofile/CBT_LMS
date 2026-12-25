@@ -814,7 +814,6 @@ const PlatformAdminDashboard = () => {
                                   <br />
                                   {application.applicationDetails.address} · {application.applicationDetails.postalCode}
                                   <br />
-                                  {application.applicationDetails.schoolPhone} · {application.applicationDetails.schoolEmail}
                                   {application.applicationDetails.website ? <><br />{application.applicationDetails.website}</> : null}
                                   <br />
                                   Alternate mobile: {application.applicationDetails.alternateMobileNumber || '—'}
