@@ -557,7 +557,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-alternate-mobile">Alternate Mobile Number</label>
-            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
+            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number (if available)" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
           </div>
           <div className="student-field student-school-code-field">
             <label htmlFor="admin-school-code-0">School Code</label>
