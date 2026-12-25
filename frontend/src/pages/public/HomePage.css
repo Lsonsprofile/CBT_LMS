@@ -1,13 +1,13 @@
 :root {
-  --kt-ink: #142d27;
-  --kt-muted: #60716b;
-  --kt-navy: #102b25;
-  --kt-green: #087f5b;
-  --kt-blue: #2477a7;
-  --kt-yellow: #f4c95d;
-  --kt-light: #f5f8f6;
-  --kt-cream: #f6f8f3;
-  --kt-border: #e1e9e4;
+  --kt-ink: #18372d;
+  --kt-muted: #65766b;
+  --kt-navy: #102f25;
+  --kt-green: #1d6849;
+  --kt-blue: #547d70;
+  --kt-yellow: #c9a45b;
+  --kt-light: #f2f4ec;
+  --kt-cream: #f5f2e8;
+  --kt-border: #dce4d9;
 }
 
 .kt-home {
@@ -40,7 +40,7 @@
   align-items: center;
   gap: 0.6rem;
   margin: 0 0 0.85rem;
-  color: #087f5b;
+  color: #356c4e;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -59,11 +59,11 @@
   max-width: 790px;
   margin: 0;
   color: #12352b;
-  font-family: 'Manrope', 'DM Sans', sans-serif;
-  font-size: clamp(2rem, 4.2vw, 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.055em;
-  line-height: 1.12;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.45rem, 5vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
 }
 
 .kt-home-section__intro {
@@ -77,8 +77,11 @@
 .kt-home-programmes {
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 95% 0%, rgba(8, 127, 91, 0.09), transparent 35%),
-    linear-gradient(180deg, #f5f8f3 0%, #fbfcfa 100%);
+    linear-gradient(rgba(37, 76, 53, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 76, 53, 0.035) 1px, transparent 1px),
+    radial-gradient(ellipse at 95% 0%, rgba(53, 108, 78, 0.12), transparent 38%),
+    #f3f4eb;
+  background-size: 36px 36px, 36px 36px, auto, auto;
 }
 
 .kt-programme-grid {
@@ -168,7 +171,7 @@
 
 .kt-home-platform {
   overflow: hidden;
-  background: #fff;
+  background: #fbfaf5;
 }
 
 .kt-home-platform::before {
@@ -243,8 +246,11 @@
 .kt-home-portal {
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 0% 100%, rgba(36, 119, 167, 0.07), transparent 35%),
-    #f4f7f8;
+    linear-gradient(rgba(37, 76, 53, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 76, 53, 0.035) 1px, transparent 1px),
+    radial-gradient(ellipse at 0% 100%, rgba(53, 108, 78, 0.10), transparent 38%),
+    #eef1e9;
+  background-size: 36px 36px, 36px 36px, auto, auto;
 }
 
 .kt-home-section__heading-row {
@@ -396,8 +402,11 @@
   overflow: hidden;
   padding: clamp(3rem, 5.5vw, 4.5rem) 0;
   background:
-    radial-gradient(ellipse at 100% 0%, rgba(70, 190, 143, 0.24), transparent 40%),
-    linear-gradient(120deg, #103b30 0%, #0d5943 55%, #124d40 100%);
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse at 100% 0%, rgba(130, 169, 111, 0.22), transparent 42%),
+    linear-gradient(120deg, #102f25 0%, #174b35 56%, #1b4935 100%);
+  background-size: 40px 40px, 40px 40px, auto, auto;
   color: #fff;
 }
 
@@ -427,11 +436,11 @@
 
 .kt-home-register h2 {
   margin: 0 0 0.7rem;
-  font-family: 'Manrope', sans-serif;
-  font-size: clamp(1.65rem, 3vw, 2.4rem);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.2;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
 }
 
 .kt-home-register p {
