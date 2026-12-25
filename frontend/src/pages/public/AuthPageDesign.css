@@ -1643,10 +1643,6 @@
   margin: 0;
 }
 
-.student-auth--register .school-admin-registration-form .registration-admin-credentials .student-field:last-child {
-  grid-column: 1 / -1;
-  max-width: calc(50% - 0.5rem);
-}
 
 .student-auth--register .school-admin-registration-form .google-verification {
   grid-area: credentials;
@@ -1684,11 +1680,6 @@
   .student-auth--register .school-admin-registration-form .registration-admin-credentials {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
-  }
-
-  .student-auth--register .school-admin-registration-form .registration-admin-credentials .student-field:last-child {
-    grid-column: auto;
-    max-width: none;
   }
 
   .student-auth--register .school-admin-registration-form .google-verification {
