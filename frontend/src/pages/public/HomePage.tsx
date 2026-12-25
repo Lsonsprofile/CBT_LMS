@@ -173,9 +173,9 @@ const HomePage = () => {
                   Latest from the portal
                 </h2>
               </div>
-              <a className="kt-home-button kt-home-button--light" href="#portal-updates">
+              <Link className="kt-home-button kt-home-button--light" to="/explore-resources">
                 Explore resources
-              </a>
+              </Link>
             </div>
             <div className="kt-portal-grid" id="portal-updates">
               {portalUpdates.map((update) => (
