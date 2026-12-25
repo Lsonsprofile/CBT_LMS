@@ -1,14 +1,23 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import './Header.css'
 
-const navigationLinks = [
-  { href: '#home', label: 'Home' },
-  { href: '#portal', label: 'Portal' },
-  { href: '#what-we-do', label: 'Courses' },
-  { href: '#contact', label: 'Contact' },
-]
-
 const Header = () => {
+  const { pathname } = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const isHomePage = pathname === '/'
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  const navigationLinks = [
+    { href: isHomePage ? '#home' : '/#home', label: 'Home' },
+    { href: isHomePage ? '#portal' : '/#portal', label: 'Portal' },
+    { href: isHomePage ? '#what-we-do' : '/#what-we-do', label: 'Courses' },
+    { href: isHomePage ? '#contact' : '/#contact', label: 'Contact' },
+  ]
+
   return (
     <header className="kt-nav">
       <div className="kt-nav__inner">
@@ -20,9 +29,9 @@ const Header = () => {
             <text x="16" y="48" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#1E3A5F">GLOBAL</text>
           </svg>
         </Link>
-        <nav className="kt-nav__menu" id="primaryNav" aria-label="Primary navigation">
+        <nav className={`kt-nav__menu${menuOpen ? ' is-open' : ''}`} id="primaryNav" aria-label="Primary navigation">
           {navigationLinks.map(({ href, label }) => (
-            <a key={href} href={href} className="kt-nav__link">{label}</a>
+            <a key={href} href={href} className="kt-nav__link" onClick={() => setMenuOpen(false)}>{label}</a>
           ))}
         </nav>
         <div className="kt-nav__actions">
@@ -31,15 +40,10 @@ const Header = () => {
           <button
             type="button"
             className="kt-nav__toggle"
-            aria-label="Open navigation menu"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-controls="primaryNav"
-            aria-expanded="false"
-            onClick={(event) => {
-              const nav = document.getElementById('primaryNav')
-              const isOpen = nav?.classList.toggle('is-open') ?? false
-              event.currentTarget.setAttribute('aria-expanded', String(isOpen))
-              event.currentTarget.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu')
-            }}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
           >
             <span /><span /><span />
           </button>
