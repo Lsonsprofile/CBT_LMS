@@ -35,6 +35,9 @@ const reviewSchema = z.object({
   if (value.action === 'approve' && (!value.schoolId || !value.permissions)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: 'Select a school and set the administrator permissions before approval.' })
   }
+  if (value.action === 'approve' && value.rejectionReason !== undefined) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'A rejection reason cannot be supplied when approving an application.' })
+  }
   if (value.action === 'reject' && (value.schoolId || value.permissions)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: 'School assignment and permissions are only valid when approving.' })
   }
