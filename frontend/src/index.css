@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 /* ---------------------------------
@@ -5,7 +6,7 @@
 ---------------------------------- */
 
 :root {
-  font-family: Inter, Arial, sans-serif;
+  font-family: 'DM Sans', Inter, Arial, sans-serif;
   color: #f8fafc;
   background: #080f1f;
 
