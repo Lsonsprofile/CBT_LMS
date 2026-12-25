@@ -19,6 +19,7 @@ const personName = (label: string) => z.string().trim().min(1, `${label} is requ
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const registrationSchema = z.object({
+  className: z.string().trim().min(1, 'Class name is required.').max(80),
   schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
   firstName: personName('First name'),
   middleName: z.string().trim().max(80)
@@ -33,16 +34,12 @@ const registrationSchema = z.object({
       return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
         && value <= new Date().toISOString().slice(0, 10)
     }, 'Date of birth cannot be in the future.'),
-  address: z.string().trim().min(3).max(200),
+  address: z.string().trim().max(200).optional().default(''),
   city: z.string().trim().min(2).max(80),
-  state: z.string().trim().max(80).optional().default(''),
+  state: z.string().trim().min(2).max(80),
   zipCode: z.string().trim().min(3).max(12).regex(/^[A-Za-z0-9 -]+$/),
-  mobileNumber: z.string().trim().min(7).max(32).regex(/^\+?[0-9 ()-]{7,32}$/)
-    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
-  alternateMobileNumber: z.string().trim().min(7).max(32).regex(/^\+?[0-9 ()-]{7,32}$/)
-    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
-  phone: z.string().trim().min(7).max(32).regex(/^\+?[0-9 ()-]{7,32}$/)
-    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
+  mobileNumber: z.string().trim().max(32).optional().default('').refine((value) => value === '' || (/^\+?[0-9 ()-]{7,32}$/.test(value) && (value.match(/[0-9]/g) ?? []).length >= 7)),
+  alternateMobileNumber: z.string().trim().max(32).optional().default('').refine((value) => value === '' || (/^\+?[0-9 ()-]{7,32}$/.test(value) && (value.match(/[0-9]/g) ?? []).length >= 7)),
   username: z.string().trim().min(3).max(64)
     .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, numbers, dots, underscores or hyphens.'),
   confirmUsername: z.string().trim().min(3).max(64),
@@ -145,6 +142,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
     const student: PrototypeStudent = {
       id: randomUUID(),
       schoolId: school.id,
+      className: parsed.data.className,
       firstName: parsed.data.firstName,
       middleName: parsed.data.middleName,
       lastName: parsed.data.lastName,
@@ -156,7 +154,6 @@ router.post('/students/register', registrationLimiter, async (request, response,
       zipCode: parsed.data.zipCode,
       mobileNumber: parsed.data.mobileNumber,
       alternateMobileNumber: parsed.data.alternateMobileNumber,
-      phone: parsed.data.phone,
       username: parsed.data.username.toLowerCase(),
       passwordHash,
       role: 'student',
