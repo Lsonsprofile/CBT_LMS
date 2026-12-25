@@ -9,7 +9,6 @@ export type StudentRegistrationInput = {
   firstName: string
   middleName: string
   lastName: string
-  className: string
   gender: string
   dateOfBirth: string
   address: string
