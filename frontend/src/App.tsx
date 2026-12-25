@@ -12,13 +12,21 @@ import PlatformAdminLoginPage from './pages/platform-admin/PlatformAdminLoginPag
 import StudentDetailPage from './pages/school-admin/StudentDetailPage'
 
 const ScrollToTop = () => {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
 
   useLayoutEffect(() => {
+    if (hash) {
+      const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+    }
+
     document.documentElement.scrollTop = 0
     document.body.scrollTop = 0
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-  }, [pathname])
+  }, [pathname, hash])
 
   return null
 }
