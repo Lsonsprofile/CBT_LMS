@@ -70,9 +70,9 @@
   inset: 0;
   z-index: 2;
   background:
-    linear-gradient(90deg, rgba(15, 56, 46, 0.78) 0%, rgba(15, 56, 46, 0.62) 38%, rgba(15, 56, 46, 0.22) 68%, rgba(15, 56, 46, 0.08) 100%),
-    linear-gradient(0deg, rgba(15, 56, 46, 0.76) 0%, rgba(15, 56, 46, 0) 42%),
-    radial-gradient(60% 80% at 78% 18%, rgba(130, 169, 111, 0.10) 0%, transparent 60%);
+    linear-gradient(90deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.68) 38%, rgba(0, 0, 0, 0.28) 68%, rgba(0, 0, 0, 0.10) 100%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0) 42%),
+    radial-gradient(60% 80% at 78% 18%, rgba(0, 0, 0, 0.12) 0%, transparent 60%);
 }
 
 .hero-slide__noise {
