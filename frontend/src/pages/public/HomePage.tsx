@@ -215,12 +215,6 @@ const HomePage = () => {
                 Log in
               </Link>
               <a
-                className="kt-home-button kt-home-button--white"
-                href="mailto:hello@kidstechglobal.org?subject=Register%20your%20school"
-              >
-                Register your school
-              </a>
-              <a
                 className="kt-home-button kt-home-button--contact"
                 href="tel:+2348000000000"
                 aria-label="Call Kids Tech Global at the temporary placeholder number"
