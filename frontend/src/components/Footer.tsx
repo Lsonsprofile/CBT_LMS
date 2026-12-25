@@ -47,7 +47,7 @@ const Footer = () => {
           <div className="kt-footer__cta-actions">
             <a
               className="kt-footer__button kt-footer__button--secondary"
-              href="mailto:hello@kidstechglobal.org?subject=Contact%20Kids%20Tech%20Global"
+              href="https://chat.whatsapp.com/ED98t4NynoQH52YuD427HE" target="_blank" rel="noopener noreferrer"
             >
               Message Our Team
             </a>
