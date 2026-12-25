@@ -147,7 +147,6 @@ const AccountRegistrationPage = () => {
 const StudentRegistrationForm = () => {
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1)
   const [details, setDetails] = useState({
-    className: '',
     firstName: '',
     middleName: '',
     lastName: '',
@@ -240,7 +239,6 @@ const StudentRegistrationForm = () => {
     setSubmitting(true)
     try {
       const result = await registerStudent({
-        className: details.className.trim(),
         firstName: details.firstName.trim(),
         middleName: details.middleName.trim(),
         lastName: details.lastName.trim(),
@@ -259,7 +257,7 @@ const StudentRegistrationForm = () => {
       setNotice(result.message)
       if (result.ok) {
         setDetails({
-          className: '', firstName: '', middleName: '', lastName: '',
+          firstName: '', middleName: '', lastName: '',
           gender: '', dateOfBirth: '', address: '', city: '', state: '', zipCode: '',
           mobileNumber: '', alternateMobileNumber: '', schoolCode: '',
           username: '', confirmUsername: '', password: '', confirmPassword: '', agreeTerms: false,
@@ -278,10 +276,6 @@ const StudentRegistrationForm = () => {
     <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
       {step === 1 && (
         <div className="registration-step-panel registration-step-panel--single">
-          <div className="student-field">
-            <label htmlFor="register-class-name">Class Name</label>
-            <input id="register-class-name" value={details.className} onChange={(event) => updateDetail('className', event.target.value)} placeholder="e.g. Class 1" maxLength={80} required />
-          </div>
           <div className="student-field">
             <label htmlFor="register-first-name">First Name</label>
             <input id="register-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" minLength={1} maxLength={80} required />
