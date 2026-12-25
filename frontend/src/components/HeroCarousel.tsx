@@ -141,8 +141,9 @@ const HeroCarousel = () => {
                   About KidsTech
                 </a>
 
-                <a href="#watch-video" className="btn btn-ghost">
+                <a href="#watch-video" className="btn btn-ghost hero-watch-video">
                   <svg
+                    className="hero-watch-video__icon"
                     viewBox="0 0 24 24"
                     width="18"
                     height="18"
