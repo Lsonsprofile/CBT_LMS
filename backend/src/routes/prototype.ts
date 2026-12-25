@@ -12,19 +12,31 @@ import {
 
 const router = Router()
 
-const personName = (label: string) => z.string().trim().min(1, `${label} is required.`)
+const personNamePattern = /^[\p{L}\p{M}][\p{L}\p{M}'’.-]*(?:[ \t]+[\p{L}\p{M}][\p{L}\p{M}'’.-]*)*$/u
+const locationPattern = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,'’()/-]*$/u
+
+const personName = (label: string) => z.string().trim().min(1, label + ' is required.')
   .max(80)
-  .refine((value) => !/[\s-]/.test(value), 'Enter one word only. Spaces and hyphens are not allowed.')
+  .regex(personNamePattern, 'Use letters and valid name separators such as spaces, hyphens or apostrophes.')
   // eslint-disable-next-line no-control-regex
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
+
+const optionalPersonName = z.string().trim().max(80)
+  .refine((value) => value === '' || personNamePattern.test(value), 'Enter a valid middle name.')
+  // eslint-disable-next-line no-control-regex
+  .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
+
+const locationField = (label: string) => z.string().trim().min(2, label + ' must contain at least 2 characters.')
+  .max(80, label + ' cannot exceed 80 characters.')
+  .regex(locationPattern, 'Enter a valid ' + label.toLowerCase() + '.')
+
+const optionalPhone = z.string().trim().max(32)
+  .refine((value) => value === '' || (/^\+?[0-9 ()-]{7,32}$/.test(value) && (value.match(/[0-9]/g) ?? []).length >= 7), 'Enter a valid phone number with at least 7 digits.')
 
 const registrationSchema = z.object({
   schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
   firstName: personName('First name'),
-  middleName: z.string().trim().max(80)
-    .refine((value) => value === '' || !/[\s-]/.test(value), 'Enter one word only.')
-    .optional()
-    .transform((value) => value || null),
+  middleName: optionalPersonName.optional().default('').transform((value) => value || null),
   lastName: personName('Last name'),
   gender: z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
   dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date of birth.')
@@ -33,18 +45,22 @@ const registrationSchema = z.object({
       return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
         && value <= new Date().toISOString().slice(0, 10)
     }, 'Date of birth cannot be in the future.'),
-  address: z.string().trim().max(200).optional().default(''),
-  city: z.string().trim().min(2).max(80),
-  state: z.string().trim().min(2).max(80),
+  address: z.string().trim().max(200)
+    // eslint-disable-next-line no-control-regex
+    .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid address.')
+    .optional().default(''),
+  city: locationField('City'),
+  state: locationField('State'),
   zipCode: z.string().trim().min(3, 'Enter a postal code with at least 3 characters.').max(10, 'Postal code cannot exceed 10 characters.').regex(/^[A-Za-z0-9 -]{3,10}$/, 'Enter 3–10 letters or numbers. Spaces and hyphens are allowed.'),
-  mobileNumber: z.string().trim().max(32).optional().default('').refine((value) => value === '' || (/^\+?[0-9 ()-]{7,32}$/.test(value) && (value.match(/[0-9]/g) ?? []).length >= 7)),
-  alternateMobileNumber: z.string().trim().max(32).optional().default('').refine((value) => value === '' || (/^\+?[0-9 ()-]{7,32}$/.test(value) && (value.match(/[0-9]/g) ?? []).length >= 7)),
-  username: z.string().trim().min(3).max(64)
+  mobileNumber: optionalPhone.optional().default(''),
+  alternateMobileNumber: optionalPhone.optional().default(''),
+  username: z.string().trim().min(3, 'Username must contain at least 3 characters.').max(64, 'Username cannot exceed 64 characters.')
     .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, numbers, dots, underscores or hyphens.'),
-  confirmUsername: z.string().trim().min(3).max(64),
-  password: z.string().min(10).max(128),
+  confirmUsername: z.string().trim().min(3).max(64)
+    .regex(/^[A-Za-z0-9._-]+$/, 'Enter the same valid username again.'),
+  password: z.string().min(10, 'Password must contain at least 10 characters.').max(128, 'Password cannot exceed 128 characters.'),
   confirmPassword: z.string().min(10).max(128),
-  agreeTerms: z.literal(true),
+  agreeTerms: z.literal(true, { errorMap: () => ({ message: 'You must accept the account terms.' }) }),
 }).strict()
   .refine((data) => data.username.toLowerCase() === data.confirmUsername.toLowerCase(), {
     path: ['confirmUsername'],
