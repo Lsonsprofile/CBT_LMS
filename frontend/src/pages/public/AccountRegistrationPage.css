@@ -1,3 +1,30 @@
+
+.student-auth--register .school-admin-registration-form .registration-step-heading {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-heading > span {
+  color: #527364;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-heading h3 {
+  margin: 0.2rem 0 0;
+  color: #183b30;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-heading p {
+  margin: 0.2rem 0 0;
+  color: #61756c;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
 /* Registration layout follows the Login page structure.
    All selectors are scoped to registration; LoginPage is not affected. */
 
