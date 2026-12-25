@@ -10,7 +10,6 @@ import './AccountRegistrationPage.css'
 type AccountType = 'student' | 'school_admin'
 
 type SchoolAdminDetails = {
-  schoolName: string
   schoolType: string
   country: string
   state: string
@@ -400,7 +399,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 }) => {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
-    schoolName: '', schoolType: '', country: '', state: '', city: '', address: '',
+    schoolType: '', country: '', state: '', city: '', address: '',
     postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
     firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
     mobileNumber: '', alternateMobileNumber: '', schoolCode: '', agreeTerms: false,
@@ -476,7 +475,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       setNotice(message)
       if (response.ok) {
         setDetails({
-          schoolName: '', schoolType: '', country: '', state: '', city: '', address: '',
+          schoolType: '', country: '', state: '', city: '', address: '',
           postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
           firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
           mobileNumber: '', alternateMobileNumber: '', schoolCode: '', agreeTerms: false,
@@ -502,10 +501,6 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       {step === 1 && (
         <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
 
-          <div className="student-field">
-            <label htmlFor="admin-school-name">School name</label>
-            <input id="admin-school-name" value={details.schoolName} onChange={(event) => updateDetail('schoolName', event.target.value)} placeholder="Enter the registered school name" minLength={2} maxLength={160} required />
-          </div>
           <div className="student-field">
             <label htmlFor="admin-school-type">School type</label>
             <select id="admin-school-type" value={details.schoolType} onChange={(event) => updateDetail('schoolType', event.target.value)} required>
