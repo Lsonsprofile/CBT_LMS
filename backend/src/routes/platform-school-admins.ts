@@ -23,8 +23,29 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
     const result = await platformPool.query(
       'SELECT * FROM list_pending_school_admin_applications()',
     )
+    const userIds = result.rows
+      .map((row) => row.user_id)
+      .filter((id): id is string => typeof id === 'string')
+    const details = userIds.length
+      ? await platformPool.query(
+        `SELECT user_id, school_name AS "schoolName", school_type AS "schoolType",
+                country, state, city, address, postal_code AS "postalCode",
+                school_phone AS "schoolPhone", school_email AS "schoolEmail",
+                website, gender, job_title AS "jobTitle",
+                alternate_mobile_number AS "alternateMobileNumber"
+         FROM school_admin_application_details
+         WHERE user_id = ANY($1::uuid[])`,
+        [userIds],
+      )
+      : { rows: [] }
+    const detailsByUser = new Map(details.rows.map((row) => [row.user_id, row]))
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ applications: result.rows })
+    response.json({
+      applications: result.rows.map((row) => ({
+        ...row,
+        applicationDetails: detailsByUser.get(row.user_id) ?? null,
+      })),
+    })
   } catch (error) {
     next(error)
   }
