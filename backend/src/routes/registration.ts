@@ -61,7 +61,7 @@ const teacherRegistrationSchema = z.object({
 
 const schoolAdminRegistrationSchema = z.object({
   schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
-  schoolType: z.string().trim().min(2).max(80),
+  schoolType: z.string().trim().max(80).optional().default(''),
   country: z.string().trim().min(2).max(80),
   state: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80),
