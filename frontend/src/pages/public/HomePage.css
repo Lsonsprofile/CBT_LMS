@@ -12,6 +12,7 @@
 
 .kt-home {
   width: 100%;
+  background-color: #0F382E;
   min-width: 0;
   color: var(--kt-ink);
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
