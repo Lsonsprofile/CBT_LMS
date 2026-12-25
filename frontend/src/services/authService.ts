@@ -18,7 +18,10 @@ export type StudentRegistrationInput = {
   mobileNumber: string
   alternateMobileNumber: string
   username: string
+  confirmUsername: string
   password: string
+  confirmPassword: string
+  agreeTerms: boolean
 }
 
 export type StudentLoginInput = {
@@ -90,12 +93,7 @@ export const registerStudent = async (
   const response = await fetch('/api/prototype/students/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({
-      ...input,
-      confirmUsername: input.username,
-      confirmPassword: input.password,
-      agreeTerms: true,
-    }),
+    body: JSON.stringify(input),
   })
   const data: unknown = await response.json()
   return {
