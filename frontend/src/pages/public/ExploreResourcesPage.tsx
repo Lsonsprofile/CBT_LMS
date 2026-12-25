@@ -122,6 +122,16 @@ const ExploreResourcesPage = () => {
               <span><i /> Keep moving forward</span>
             </div>
           </div>
+          <div className="kt-resources-cube" aria-hidden="true">
+            <div className="kt-resources-cube__rotation">
+              <span className="kt-resources-cube__face kt-resources-cube__face--front" />
+              <span className="kt-resources-cube__face kt-resources-cube__face--back" />
+              <span className="kt-resources-cube__face kt-resources-cube__face--right" />
+              <span className="kt-resources-cube__face kt-resources-cube__face--left" />
+              <span className="kt-resources-cube__face kt-resources-cube__face--top" />
+              <span className="kt-resources-cube__face kt-resources-cube__face--bottom" />
+            </div>
+          </div>
           <div className="kt-resources-hero__ornament" aria-hidden="true"><span /><span /><span /></div>
         </section>
 
