@@ -71,7 +71,7 @@ const schoolAdminRegistrationSchema = z.object({
   schoolEmail: z.string().trim().email().max(254),
   website: z.union([z.string().trim().url().max(255), z.literal('')]).optional().default(''),
   firstName: personName('First name'),
-  middleName: personName('Middle name'),
+  middleName: z.string().trim().max(80).optional().default(''),
   lastName: personName('Last name'),
   gender: z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
   jobTitle: z.string().trim().min(2).max(100),
