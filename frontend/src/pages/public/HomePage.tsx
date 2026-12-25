@@ -95,7 +95,7 @@ const HomePage = () => {
     <>
       <Header />
 
-      <main className="kt-home">
+      <main className="kt-home" id="home">
         <HeroCarousel />
 
         <section
