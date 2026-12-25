@@ -111,7 +111,7 @@ const schoolAdminRegistrationSchema = z.object({
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   alternateMobileNumber: optionalPhone.optional().default(''),
   googleCredential: z.string().trim().min(1).max(10_000),
-  agreeTerms: z.literal(true, { errorMap: () => ({ message: 'You must accept the account terms.' }) }),
+  agreeTerms: z.literal(true, { error: 'You must accept the account terms.' }),
 }).strict()
 
 router.get('/schools/registration-options', async (_request, response, next) => {
