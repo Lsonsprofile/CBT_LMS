@@ -220,7 +220,7 @@ const AboutKidsTechGlobalPage = () => {
               <p>For school partnerships, programme enquiries and general information, contact Kids Tech Global.</p>
             </div>
             <div className="kt-about-contact__details">
-              <a href="mailto:hello@kidstechglobal.org">hello@kidstechglobal.org</a>
+              <a href="mailto:kidstechgobal@gmail.com">kidstechgobal@gmail.com</a>
               <span>Lagos, Nigeria</span>
               <a className="kt-about-button kt-about-button--gold" href="https://chat.whatsapp.com/ED98t4NynoQH52YuD427HE" target="_blank" rel="noopener noreferrer">Message our team <span aria-hidden="true">↗</span></a>
               <Link className="kt-about-back" to="/">Return to homepage</Link>
