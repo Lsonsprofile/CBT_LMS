@@ -70,8 +70,8 @@
   inset: 0;
   z-index: 2;
   background:
-    linear-gradient(90deg, rgba(4, 7, 15, 0.94) 0%, rgba(4, 7, 15, 0.72) 38%, rgba(4, 7, 15, 0.18) 68%, rgba(4, 7, 15, 0.05) 100%),
-    linear-gradient(0deg, rgba(4, 7, 15, 0.88) 0%, rgba(4, 7, 15, 0) 38%),
+    linear-gradient(90deg, rgba(4, 7, 15, 0.96) 0%, rgba(4, 7, 15, 0.80) 38%, rgba(4, 7, 15, 0.24) 68%, rgba(4, 7, 15, 0.08) 100%),
+    linear-gradient(0deg, rgba(4, 7, 15, 0.92) 0%, rgba(4, 7, 15, 0) 38%),
     radial-gradient(60% 80% at 78% 18%, rgba(37, 99, 235, 0.22) 0%, transparent 60%);
 }
 
