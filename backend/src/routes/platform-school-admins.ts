@@ -38,12 +38,12 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
         [userIds],
       )
       : { rows: [] }
-    const detailsByUser = new Map(details.rows.map((row) => [row.user_id, row]))
+    const detailsByUser = new Map(details.rows.map((row) => [String(row.user_id), row] as const))
     response.setHeader('Cache-Control', 'no-store')
     response.json({
       applications: result.rows.map((row) => ({
         ...row,
-        applicationDetails: detailsByUser.get(row.user_id) ?? null,
+        applicationDetails: detailsByUser.get(String(row.user_id)) ?? null,
       })),
     })
   } catch (error) {
