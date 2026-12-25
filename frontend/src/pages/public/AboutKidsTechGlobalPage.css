@@ -59,6 +59,8 @@
 .kt-about-activity-card__body > span, .kt-about-story-card__category { color: #477653; font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .kt-about-activity-card h3, .kt-about-story-card h3 { margin: .55rem 0 .5rem; color: #1a3528; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.75rem; font-weight: 650; line-height: 1.08; }
 .kt-about-activity-card p, .kt-about-story-card p { margin: 0; color: var(--about-muted); font-size: .88rem; line-height: 1.75; }
+.kt-about-story-card__focus { margin-top: .85rem !important; padding-top: .8rem; border-top: 1px solid #e4eae1; font-size: .82rem !important; }
+.kt-about-story-card__focus strong { color: #294b37; }
 .kt-about-activity-card a, .kt-about-story-card a { display: inline-flex; gap: .5rem; margin-top: 1.1rem; color: #315d3e; font-size: .82rem; font-weight: 800; text-decoration: none; }
 .kt-about-activity-card a:hover, .kt-about-story-card a:hover { color: #8a692e; }
 
