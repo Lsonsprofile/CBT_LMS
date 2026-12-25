@@ -12,10 +12,10 @@ const Header = () => {
   }, [pathname])
 
   const navigationLinks = [
-    { href: '/', label: 'Home' },
-    { href: '/explore-resources', label: 'Portal' },
-    { href: '/about-kidstech#programmes', label: 'Courses' },
-    { href: '/about-kidstech#contact-kidstech', label: 'Contact' },
+    { href: '/#home', label: 'Home' },
+    { href: '/#portal-updates', label: 'Portal' },
+    { href: '/#what-we-do', label: 'Courses' },
+    { href: '/#contact', label: 'Contact' },
   ]
 
   return (
@@ -31,7 +31,7 @@ const Header = () => {
         </Link>
         <nav className={`kt-nav__menu${menuOpen ? ' is-open' : ''}`} id="primaryNav" aria-label="Primary navigation">
           {navigationLinks.map(({ href, label }) => (
-            <Link key={href} to={href} className="kt-nav__link" onClick={() => setMenuOpen(false)}>{label}</Link>
+            <a key={href} href={href} className="kt-nav__link" onClick={() => setMenuOpen(false)}>{label}</a>
           ))}
         </nav>
         <div className="kt-nav__actions">
