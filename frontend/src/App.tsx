@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import HomePage from './pages/public/HomePage'
 import ExploreResourcesPage from './pages/public/ExploreResourcesPage'
+import AboutKidsTechGlobalPage from './pages/public/AboutKidsTechGlobalPage'
 import LoginPage from './pages/public/LoginPage'
 import ForgotPasswordPage from './pages/public/ForgotPasswordPage'
 import AccountRegistrationPage from './pages/public/AccountRegistrationPage'
@@ -28,6 +29,7 @@ const App = () => (
     <Routes>
     <Route path='/' element={<HomePage />} />
     <Route path='/explore-resources' element={<ExploreResourcesPage />} />
+    <Route path='/about-kidstech' element={<AboutKidsTechGlobalPage />} />
     <Route path='/login' element={<LoginPage />} />
     <Route path='/forgot-password' element={<ForgotPasswordPage />} />
     <Route path='/register' element={<Navigate to='/register/student' replace />} />
