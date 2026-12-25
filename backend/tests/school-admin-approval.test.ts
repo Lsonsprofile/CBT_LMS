@@ -168,6 +168,7 @@ test('School Admin registration creates a pending account, never a school, and b
   const activeFixture = await createFixture('active')
   const suspendedFixture = await createFixture('suspended')
   let server: import('node:http').Server | undefined
+  let registeredEmail = ''
   const originalFetch = globalThis.fetch
 
   try {
@@ -219,18 +220,31 @@ test('School Admin registration creates a pending account, never a school, and b
     const signature = signJwt('RSA-SHA256', Buffer.from(unsignedCredential), privateKey)
       .toString('base64url')
     const googleCredential = `${unsignedCredential}.${signature}`
-    const registeredEmail = `${activeFixture.emailPrefix}-new-admin@example.test`
+    registeredEmail = `${activeFixture.emailPrefix}-new-admin@example.test`
 
     const before = await pool!.query<{ total: number }>('SELECT COUNT(*)::int AS total FROM schools')
     const registrationResponse = await fetch(`${baseUrl}/api/school-admins`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        schoolId: activeFixture.schoolId,
+        schoolCode: '482716',
+        schoolName: 'KidsTech Global',
+        schoolType: 'Secondary',
+        country: 'Nigeria',
+        state: 'Lagos',
+        city: 'Lagos',
+        address: '1 Test Street',
+        postalCode: '100001',
+        schoolPhone: '+2348000000001',
+        schoolEmail: 'office@kidstech.example',
+        website: '',
         firstName: 'Ada',
-        middleName: '',
+        middleName: 'Augusta',
         lastName: 'Lovelace',
-        phoneNumber: '+2348000000000',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: '+2348000000000',
+        alternateMobileNumber: '+2348000000002',
         googleCredential,
         agreeTerms: true,
       }),
@@ -243,7 +257,7 @@ test('School Admin registration creates a pending account, never a school, and b
     )
     assert.equal(registeredAccount.rows[0]?.role, 'school_admin')
     assert.equal(registeredAccount.rows[0]?.status, 'pending_approval')
-    assert.equal(registeredAccount.rows[0]?.school_id, activeFixture.schoolId)
+    assert.equal(registeredAccount.rows[0]?.school_id, '11111111-1111-4111-8111-111111111111')
 
     const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
@@ -263,6 +277,7 @@ test('School Admin registration creates a pending account, never a school, and b
       const database = await import('../src/config/database.js')
       await Promise.all([database.pool.end(), database.platformPool?.end()])
     }
+    if (registeredEmail) await pool?.query('DELETE FROM users WHERE email = $1', [registeredEmail])
     await cleanFixture(activeFixture)
     await cleanFixture(suspendedFixture)
   }
