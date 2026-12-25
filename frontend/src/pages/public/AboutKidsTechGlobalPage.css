@@ -1,0 +1,599 @@
+.kt-about {
+  --about-ink: #172c22;
+  --about-muted: #526457;
+  --about-green: #173c2d;
+  --about-deep: #071c15;
+  --about-sage: #dce7d9;
+  --about-gold: #d7b66f;
+  color: var(--about-ink);
+  background: #f7f8f3;
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+}
+
+.kt-about *,
+.kt-about *::before,
+.kt-about *::after {
+  box-sizing: border-box;
+}
+
+.kt-about-container {
+  width: min(100% - 3rem, 1160px);
+  margin-inline: auto;
+}
+
+.kt-about-section {
+  padding-block: clamp(4.5rem, 8vw, 7.5rem);
+}
+
+.kt-about-eyebrow {
+  margin: 0 0 1rem;
+  color: #d9bd7c;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .17em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.kt-about-eyebrow--green {
+  color: #477653;
+}
+
+.kt-about-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 570px;
+  display: flex;
+  align-items: center;
+  padding-block: clamp(5rem, 10vw, 8rem);
+  background:
+    radial-gradient(ellipse at 12% 12%, rgba(88, 132, 91, .2), transparent 34%),
+    radial-gradient(ellipse at 88% 82%, rgba(175, 137, 69, .12), transparent 32%),
+    linear-gradient(118deg, #061a13 0%, #0a2b20 52%, #123c2a 100%);
+  color: #f7f8f3;
+}
+
+.kt-about-hero__grid {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: .18;
+  background-image:
+    linear-gradient(rgba(226, 237, 220, .15) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(226, 237, 220, .15) 1px, transparent 1px);
+  background-size: 58px 58px;
+  mask-image: linear-gradient(90deg, black, transparent 88%);
+}
+
+.kt-about-hero::after {
+  position: absolute;
+  z-index: -1;
+  top: 9%;
+  right: -8rem;
+  width: min(48vw, 610px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(220, 231, 217, .14);
+  border-radius: 50%;
+  box-shadow: 0 0 0 42px rgba(220, 231, 217, .025), 0 0 0 90px rgba(220, 231, 217, .02);
+  content: '';
+}
+
+.kt-about-hero__inner {
+  position: relative;
+}
+
+.kt-about-hero h1,
+.kt-about-intro h2,
+.kt-about-section-heading h2,
+.kt-about-audience h2,
+.kt-about-contact h2 {
+  margin: 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+
+.kt-about-hero h1 {
+  max-width: 850px;
+  font-size: clamp(3.25rem, 7.3vw, 6.4rem);
+  line-height: .98;
+}
+
+.kt-about-hero h1 em {
+  color: #d8bd7b;
+  font-weight: 500;
+}
+
+.kt-about-hero__intro {
+  max-width: 650px;
+  margin: 1.7rem 0 0;
+  color: #e3ebe3;
+  font-size: clamp(1rem, 1.5vw, 1.13rem);
+  line-height: 1.85;
+}
+
+.kt-about-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .85rem;
+  margin-top: 2rem;
+}
+
+.kt-about-button {
+  display: inline-flex;
+  min-height: 49px;
+  align-items: center;
+  justify-content: center;
+  gap: .8rem;
+  padding: .8rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: .88rem;
+  font-weight: 750;
+  text-decoration: none;
+  transition: transform .2s ease, background-color .2s ease, border-color .2s ease;
+}
+
+.kt-about-button:hover {
+  transform: translateY(-2px);
+}
+
+.kt-about-button--gold {
+  background: #d8bd7b;
+  color: #172c22;
+}
+
+.kt-about-button--gold:hover {
+  background: #e7cf94;
+}
+
+.kt-about-button--outline {
+  border-color: rgba(239, 245, 237, .45);
+  color: #f7f8f3;
+}
+
+.kt-about-button--outline:hover {
+  border-color: #d8bd7b;
+  background: rgba(255, 255, 255, .06);
+}
+
+.kt-about-hero__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem 2rem;
+  margin-top: 4.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(255, 255, 255, .16);
+  color: #d5e0d5;
+  font-size: .78rem;
+  font-weight: 650;
+  letter-spacing: .035em;
+}
+
+.kt-about-intro {
+  background: #f7f8f3;
+}
+
+.kt-about-intro__layout,
+.kt-about-audience__layout {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(2rem, 7vw, 7rem);
+  align-items: start;
+}
+
+.kt-about-intro h2,
+.kt-about-audience h2 {
+  max-width: 520px;
+  font-size: clamp(2.5rem, 5vw, 4.35rem);
+  line-height: 1.02;
+}
+
+.kt-about-intro__copy {
+  padding-top: 1.5rem;
+}
+
+.kt-about-intro__copy p {
+  margin: 0 0 1rem;
+  color: var(--about-muted);
+  font-size: 1rem;
+  line-height: 1.9;
+}
+
+.kt-about-programmes {
+  background: #edf1e9;
+}
+
+.kt-about-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 2.5rem;
+}
+
+.kt-about-section-heading h2 {
+  max-width: 670px;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  line-height: 1.02;
+}
+
+.kt-about-section-heading > p {
+  max-width: 390px;
+  margin: 0 0 .35rem;
+  color: var(--about-muted);
+  font-size: .96rem;
+  line-height: 1.8;
+}
+
+.kt-about-programme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.kt-about-programme-card {
+  position: relative;
+  min-height: 270px;
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border: 1px solid #dce4d8;
+  border-radius: 20px;
+  background: #fbfcf8;
+  box-shadow: 0 12px 34px rgba(28, 53, 36, .045);
+}
+
+.kt-about-card-number {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e3ecdf;
+  color: #315d3e;
+  font-size: .76rem;
+  font-weight: 800;
+}
+
+.kt-about-programme-card h3,
+.kt-about-school-visits h3,
+.kt-about-feature-card h3,
+.kt-about-audience__cards h3 {
+  margin: 1.4rem 0 .6rem;
+  color: #1a3528;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+  font-weight: 650;
+  line-height: 1.08;
+}
+
+.kt-about-programme-card p,
+.kt-about-school-visits p,
+.kt-about-feature-card p,
+.kt-about-audience__cards p {
+  margin: 0;
+  color: var(--about-muted);
+  font-size: .92rem;
+  line-height: 1.8;
+}
+
+.kt-about-card-detail {
+  display: inline-block;
+  margin-top: 1.2rem;
+  color: #477653;
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+.kt-about-school-visits {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 2rem;
+  margin-top: 1rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border-radius: 22px;
+  background: #173c2d;
+  color: #f7f8f3;
+}
+
+.kt-about-school-visits__mark {
+  display: grid;
+  width: 132px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgba(220, 231, 217, .32);
+  border-radius: 50%;
+  color: #dfc27d;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 3.6rem;
+  font-weight: 600;
+}
+
+.kt-about-school-visits .kt-about-eyebrow {
+  margin-bottom: .4rem;
+}
+
+.kt-about-school-visits h3 {
+  margin: 0 0 .55rem;
+  color: #fff;
+}
+
+.kt-about-school-visits p:last-child {
+  max-width: 750px;
+  color: #dce7dc;
+}
+
+.kt-about-platform {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(73, 116, 79, .19), transparent 36%),
+    #0b241a;
+  color: #f7f8f3;
+}
+
+.kt-about-platform::before {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(230, 239, 225, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(230, 239, 225, .045) 1px, transparent 1px);
+  background-size: 52px 52px;
+  content: '';
+  pointer-events: none;
+}
+
+.kt-about-platform .kt-about-container {
+  position: relative;
+}
+
+.kt-about-section-heading--light h2 {
+  color: #f7f8f3;
+}
+
+.kt-about-section-heading--light > p {
+  color: #d3dfd3;
+}
+
+.kt-about-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .9rem;
+}
+
+.kt-about-feature-card {
+  min-height: 360px;
+  padding: 1.5rem;
+  border: 1px solid rgba(230, 239, 225, .16);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .055);
+}
+
+.kt-about-feature-card__number {
+  color: #d8bd7b;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.kt-about-feature-card h3 {
+  margin-top: 1.2rem;
+  color: #f7f8f3;
+  font-size: 1.8rem;
+}
+
+.kt-about-feature-card p {
+  min-height: 132px;
+  color: #d3dfd3;
+  font-size: .86rem;
+}
+
+.kt-about-feature-card ul {
+  display: grid;
+  gap: .55rem;
+  margin: 1.1rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid rgba(230, 239, 225, .15);
+  list-style: none;
+}
+
+.kt-about-feature-card li {
+  position: relative;
+  padding-left: 1rem;
+  color: #e4ece3;
+  font-size: .78rem;
+  line-height: 1.5;
+}
+
+.kt-about-feature-card li::before {
+  position: absolute;
+  top: .55em;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d8bd7b;
+  content: '';
+}
+
+.kt-about-audience {
+  background: #f7f8f3;
+}
+
+.kt-about-audience__cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .8rem;
+}
+
+.kt-about-audience__cards article {
+  display: grid;
+  grid-template-columns: 42px minmax(120px, .55fr) 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid #dce4d8;
+}
+
+.kt-about-audience__cards article > span {
+  color: #66836b;
+  font-size: .75rem;
+  font-weight: 800;
+}
+
+.kt-about-audience__cards h3 {
+  margin: 0;
+  font-size: 1.55rem;
+}
+
+.kt-about-audience__cards p {
+  font-size: .86rem;
+}
+
+.kt-about-contact {
+  padding-block: clamp(3.5rem, 7vw, 6rem);
+  background: #173c2d;
+  color: #f7f8f3;
+}
+
+.kt-about-contact__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr);
+  gap: 3rem;
+  align-items: center;
+}
+
+.kt-about-contact h2 {
+  max-width: 650px;
+  font-size: clamp(2.6rem, 5.5vw, 4.7rem);
+  line-height: 1;
+}
+
+.kt-about-contact__inner > div:first-child > p:last-child {
+  max-width: 520px;
+  margin: 1.2rem 0 0;
+  color: #dce7dc;
+  line-height: 1.8;
+}
+
+.kt-about-contact__details {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: .8rem;
+  padding: 1.6rem;
+  border: 1px solid rgba(255, 255, 255, .17);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .055);
+}
+
+.kt-about-contact__details > a:first-child {
+  color: #f1d99e;
+  font-size: 1.05rem;
+  font-weight: 750;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.kt-about-contact__details > span {
+  margin-bottom: .7rem;
+  color: #dce7dc;
+  font-size: .9rem;
+}
+
+.kt-about-back {
+  margin-top: .35rem;
+  color: #e3ebe3;
+  font-size: .83rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 900px) {
+  .kt-about-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kt-about-feature-card {
+    min-height: 0;
+  }
+
+  .kt-about-feature-card p {
+    min-height: 0;
+  }
+
+  .kt-about-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .kt-about-container {
+    width: min(100% - 2rem, 1160px);
+  }
+
+  .kt-about-hero {
+    min-height: 0;
+    padding-block: 5rem 3.5rem;
+  }
+
+  .kt-about-hero h1 {
+    font-size: clamp(3rem, 14vw, 4.5rem);
+  }
+
+  .kt-about-hero__foot {
+    gap: .7rem 1rem;
+    margin-top: 3rem;
+  }
+
+  .kt-about-intro__layout,
+  .kt-about-audience__layout,
+  .kt-about-contact__inner {
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
+  }
+
+  .kt-about-programme-grid,
+  .kt-about-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kt-about-programme-card {
+    min-height: 0;
+  }
+
+  .kt-about-school-visits {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+
+  .kt-about-school-visits__mark {
+    width: 92px;
+    font-size: 2.7rem;
+  }
+
+  .kt-about-audience__cards article {
+    grid-template-columns: 32px 1fr;
+    gap: .4rem .8rem;
+  }
+
+  .kt-about-audience__cards p {
+    grid-column: 2;
+  }
+
+  .kt-about-contact__details {
+    padding: 1.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kt-about-button {
+    transition: none;
+  }
+
+  .kt-about-button:hover {
+    transform: none;
+  }
+}
