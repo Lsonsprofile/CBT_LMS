@@ -166,18 +166,8 @@
 .student-auth--register .school-admin-registration-form .registration-step-panel--admin-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas:
-    "school school"
-    "first last"
-    "middle phone";
   align-content: start;
 }
-
-.student-auth--register .school-admin-registration-form .registration-step-panel--admin-details > .student-field:nth-child(1) { grid-area: school; }
-.student-auth--register .school-admin-registration-form .registration-step-panel--admin-details > .student-field:nth-child(2) { grid-area: first; }
-.student-auth--register .school-admin-registration-form .registration-step-panel--admin-details > .student-field:nth-child(3) { grid-area: middle; }
-.student-auth--register .school-admin-registration-form .registration-step-panel--admin-details > .student-field:nth-child(4) { grid-area: last; }
-.student-auth--register .school-admin-registration-form .registration-step-panel--admin-details > .student-field:nth-child(5) { grid-area: phone; }
 
 .student-auth--register .school-admin-registration-form .registration-step-panel--admin-setup {
   display: flex;
