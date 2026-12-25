@@ -395,7 +395,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   notice: string
   setNotice: (message: string) => void
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8>(1)
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
     country: '', state: '', city: '', address: '',
     postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
@@ -415,12 +415,12 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step < 8) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)
+    if (step < 9) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)
   }
 
   const goPrevious = () => {
     setNotice('')
-    if (step > 1) setStep((current) => (current - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)
+    if (step > 1) setStep((current) => (current - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -454,7 +454,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
           country: '', state: '', city: '', address: '',
           postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
           firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
-          mobileNumber: '', alternateMobileNumber: '', schoolCode: '', agreeTerms: false,
+          mobileNumber: '', alternateMobileNumber: '', agreeTerms: false,
         })
         setGoogleCredential('')
         setGoogleEmail('')
@@ -591,7 +591,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         </div>
       )}
 
-      {step === 8 && (
+      {step === 9 && (
         <div className="registration-step-panel registration-step-panel--admin-verification">
           <section className="google-verification" aria-labelledby="admin-google-heading">
             <div className="google-verification__heading">
@@ -622,7 +622,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
-      {step < 8 ? (
+      {step < 9 ? (
         <div className={'registration-navigation' + (step === 1 ? ' registration-navigation--first' : '')}>
           {step > 1 && (
             <button className="student-submit registration-previous" type="button" onClick={goPrevious}>
