@@ -19,7 +19,6 @@ const personName = (label: string) => z.string().trim().min(1, `${label} is requ
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
 const registrationSchema = z.object({
-  className: z.string().trim().min(1, 'Class name is required.').max(80),
   schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
   firstName: personName('First name'),
   middleName: z.string().trim().max(80)
@@ -142,7 +141,6 @@ router.post('/students/register', registrationLimiter, async (request, response,
     const student: PrototypeStudent = {
       id: randomUUID(),
       schoolId: school.id,
-      className: parsed.data.className,
       firstName: parsed.data.firstName,
       middleName: parsed.data.middleName,
       lastName: parsed.data.lastName,
