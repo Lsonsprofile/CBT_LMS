@@ -159,7 +159,11 @@ const SchoolAdminDashboard = () => {
           headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
           signal: controller.signal,
         })
-        if (response.status === 401 || response.status === 403) { setRedirectToLogin(true); return }
+        if (response.status === 401) { setRedirectToLogin(true); return }
+        if (response.status === 403) {
+          setStudentsError('The Super Admin has not granted permission to view student accounts.')
+          return
+        }
         if (!response.ok) throw new Error('Student accounts could not be loaded.')
         const data: unknown = await response.json()
         if (typeof data !== 'object' || data === null || !('students' in data) || !Array.isArray(data.students)) throw new Error('The student list response is invalid.')
