@@ -473,8 +473,8 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     'Alternate Contact & Country',
     'State / Region & City',
     'School Address',
-    'School Website & Google Authentication',
-    'Terms Acceptance',
+    'School Website',
+    'Google Authentication & Terms Acceptance',
   ]
 
   return (
@@ -594,6 +594,11 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
             />
             <small id="admin-school-website-help">Enter the full website address, including https://. Leave blank if your school does not have a website.</small>
           </div>
+        </div>
+      )}
+
+      {step === 8 && (
+        <div className="registration-step-panel registration-step-panel--admin-verification">
           <section className="google-verification" aria-labelledby="admin-google-heading">
             <div className="google-verification__heading">
               <div>
@@ -615,11 +620,6 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               <p className="google-verification__waiting" role="status">Verify your Google account to continue.</p>
             )}
           </section>
-        </div>
-      )}
-
-      {step === 8 && (
-        <div className="registration-step-panel registration-step-panel--admin-verification">
           <label className="student-terms registration-full-width registration-admin-terms">
             <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
             <span>I agree to the account terms and acceptable use policy.</span>
