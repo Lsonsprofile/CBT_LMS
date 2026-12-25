@@ -413,10 +413,6 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step === 7 && !googleCredential) {
-      setNotice('Verify your Google account before continuing.')
-      return
-    }
     if (step < 8) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)
   }
 
