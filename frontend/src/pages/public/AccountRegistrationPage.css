@@ -287,7 +287,8 @@
   padding-block: 0.62rem;
 }
 
-@media (max-width: 560px) {
+/* Keep School Admin fields in one vertical column on phones and tablets. */
+@media (max-width: 900px) {
   .student-auth--register .school-admin-registration-form .registration-admin-step-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.7rem;
