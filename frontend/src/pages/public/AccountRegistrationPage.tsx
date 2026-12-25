@@ -305,7 +305,8 @@ const StudentRegistrationForm = () => {
           </div>
           <div className="student-field">
             <label htmlFor="register-date-of-birth">Date of Birth</label>
-            <input id="register-date-of-birth" type="date" value={details.dateOfBirth} onChange={(event) => updateDetail('dateOfBirth', event.target.value)} autoComplete="bday" max={new Date().toISOString().slice(0, 10)} required />
+            <input id="register-date-of-birth" type="date" value={details.dateOfBirth} onChange={(event) => updateDetail('dateOfBirth', event.target.value)} autoComplete="bday" max={new Date().toISOString().slice(0, 10)} aria-describedby="register-date-help" required />
+            <small id="register-date-help">Select your date of birth from the calendar.</small>
           </div>
         </div>
       )}
