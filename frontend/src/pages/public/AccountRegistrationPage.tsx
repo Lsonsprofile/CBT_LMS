@@ -595,13 +595,8 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
       {step === 8 && (
         <div className="registration-step-panel registration-step-panel--admin-verification">
-          <section className="google-verification" aria-labelledby="admin-google-heading">
-            <div className="google-verification__heading">
-              <div>
-                <h3 id="admin-google-heading">Google Account Authentication</h3>
-                <p>Verify the Google account you want linked to your School Admin application.</p>
-              </div>
-            </div>
+          <section className="google-verification" aria-label="Google account verification">
+            <p className="google-verification__instruction">Select the Google account you want to associate with this application.</p>
             <GoogleSignInButton onCredential={(credential) => {
               setGoogleCredential(credential)
               setGoogleEmail(getGoogleEmailForDisplay(credential))
@@ -610,15 +605,15 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
             {googleEmail ? (
               <div className="google-verification__result is-matched" role="status" aria-live="polite">
                 <span className="google-verification__result-icon" aria-hidden="true">✓</span>
-                <span><strong>{googleEmail}</strong>{' will be used for your application.'}</span>
+                <span><strong>{googleEmail}</strong> is verified for this application.</span>
               </div>
             ) : (
-              <p className="google-verification__waiting" role="status">Verify your Google account to continue.</p>
+              <p className="google-verification__waiting" role="status">Google account not yet verified.</p>
             )}
           </section>
           <label className="student-terms registration-full-width registration-admin-terms">
             <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
-            <span>I agree to the account terms and acceptable use policy.</span>
+            <span>I have read and agree to the account terms and acceptable use policy.</span>
           </label>
         </div>
       )}
