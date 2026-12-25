@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import HomePage from './pages/public/HomePage'
 import ExploreResourcesPage from './pages/public/ExploreResourcesPage'
@@ -13,8 +13,10 @@ import StudentDetailPage from './pages/school-admin/StudentDetailPage'
 const ScrollToTop = () => {
   const { pathname } = useLocation()
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [pathname])
 
   return null
