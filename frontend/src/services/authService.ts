@@ -46,6 +46,19 @@ export type PrototypeStudentSession = {
 
 const SESSION_STORAGE_KEY = 'kidstech.prototype.session'
 
+const readValidationMessage = (data: unknown): string | undefined => {
+  if (typeof data !== 'object' || data === null || !('errors' in data)
+    || typeof data.errors !== 'object' || data.errors === null) return undefined
+
+  for (const [field, messages] of Object.entries(data.errors)) {
+    if (Array.isArray(messages) && typeof messages[0] === 'string') {
+      const label = field.replace(/([A-Z])/g, ' $1').replace(/^./, (value) => value.toUpperCase())
+      return label + ': ' + messages[0]
+    }
+  }
+  return undefined
+}
+
 const readMessage = (data: unknown, fallback: string): string => {
   if (typeof data === 'object' && data !== null && 'message' in data
     && typeof data.message === 'string') return data.message
@@ -98,9 +111,9 @@ export const registerStudent = async (
   const data: unknown = await response.json()
   return {
     ok: response.ok,
-    message: readMessage(data, response.ok
-      ? 'Student account created. You can now sign in.'
-      : 'Student registration could not be completed.'),
+    message: response.ok
+      ? readMessage(data, 'Student account created. You can now sign in.')
+      : readValidationMessage(data) ?? readMessage(data, 'Student registration could not be completed.'),
   }
 }
 
