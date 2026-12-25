@@ -5,7 +5,6 @@ export type PrototypeSchool = {
 }
 
 export type StudentRegistrationInput = {
-  className: string
   schoolCode: string
   firstName: string
   middleName: string
