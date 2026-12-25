@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 import './ExploreResourcesPage.css'
@@ -80,6 +79,8 @@ const ExploreResourcesPage = () => {
   const [search, setSearch] = useState('')
   const [activeTopic, setActiveTopic] = useState('All topics')
   const [activeType, setActiveType] = useState('All types')
+  const [currentPage, setCurrentPage] = useState(1)
+  const pageSize = 4
 
   const filteredResources = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -92,13 +93,16 @@ const ExploreResourcesPage = () => {
     })
   }, [search, activeTopic, activeType])
 
-  const featured = filteredResources.find((resource) => resource.featured)
-  const cards = filteredResources.filter((resource) => resource.id !== featured?.id)
+  const totalPages = Math.ceil(filteredResources.length / pageSize)
+  const pageResources = filteredResources.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const featured = pageResources.find((resource) => resource.featured)
+  const cards = pageResources.filter((resource) => resource.id !== featured?.id)
 
   const clearFilters = () => {
     setSearch('')
     setActiveTopic('All topics')
     setActiveType('All types')
+    setCurrentPage(1)
   }
 
   return (
@@ -136,7 +140,10 @@ const ExploreResourcesPage = () => {
                   id="resource-search"
                   type="search"
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => {
+                    setSearch(event.target.value)
+                    setCurrentPage(1)
+                  }}
                   placeholder="Search by title or keyword"
                 />
                 <span aria-hidden="true">⌕</span>
@@ -150,7 +157,10 @@ const ExploreResourcesPage = () => {
                       type="radio"
                       name="resource-topic"
                       checked={activeTopic === topic}
-                      onChange={() => setActiveTopic(topic)}
+                      onChange={() => {
+                        setActiveTopic(topic)
+                        setCurrentPage(1)
+                      }}
                     />
                     <span>{topic}</span>
                   </label>
@@ -165,7 +175,10 @@ const ExploreResourcesPage = () => {
                       type="radio"
                       name="resource-type"
                       checked={activeType === type}
-                      onChange={() => setActiveType(type)}
+                      onChange={() => {
+                        setActiveType(type)
+                        setCurrentPage(1)
+                      }}
                     />
                     <span>{type}</span>
                   </label>
@@ -233,6 +246,43 @@ const ExploreResourcesPage = () => {
                   <button type="button" onClick={clearFilters}>Clear filters</button>
                 </div>
               ) : null}
+
+              {totalPages > 1 && (
+                <nav className="kt-resource-pagination" aria-label="Resource pages">
+                  <button
+                    type="button"
+                    className="kt-resource-pagination__arrow"
+                    onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                    disabled={currentPage === 1}
+                    aria-label="Go to previous page"
+                  >
+                    Previous
+                  </button>
+                  <div className="kt-resource-pagination__pages">
+                    {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                      <button
+                        type="button"
+                        key={page}
+                        className={`kt-resource-pagination__page${currentPage === page ? ' is-active' : ''}`}
+                        onClick={() => setCurrentPage(page)}
+                        aria-label={`Go to page ${page}`}
+                        aria-current={currentPage === page ? 'page' : undefined}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="kt-resource-pagination__arrow"
+                    onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                    disabled={currentPage === totalPages}
+                    aria-label="Go to next page"
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
 
               <div className="kt-resource-library-note">
                 <span aria-hidden="true">✳</span>
