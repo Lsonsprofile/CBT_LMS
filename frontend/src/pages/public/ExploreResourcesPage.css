@@ -18,15 +18,40 @@
 .kt-resources-shell { width: min(calc(100% - 3rem), 1240px); margin-inline: auto; }
 .kt-resources-hero {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  padding: clamp(4.2rem, 8vw, 7.3rem) 0 clamp(4rem, 7vw, 6rem);
+  padding: clamp(4.8rem, 9vw, 7.8rem) 0 clamp(4.5rem, 7.5vw, 6.6rem);
   color: #fff;
   background:
-    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px),
-    radial-gradient(ellipse at 83% 12%, rgba(156,190,135,.24), transparent 32%),
-    linear-gradient(120deg, #0d2d23, #174c36 62%, #245b40);
-  background-size: 38px 38px, 38px 38px, auto, auto;
+    radial-gradient(ellipse at 12% 0%, rgba(111, 157, 111, .26), transparent 34%),
+    radial-gradient(ellipse at 88% 82%, rgba(190, 159, 91, .17), transparent 30%),
+    linear-gradient(112deg, #09271e 0%, #103c2c 48%, #1b5138 100%);
+}
+.kt-resources-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 48px, rgba(235, 244, 229, .035) 49px, transparent 50px),
+    radial-gradient(ellipse at 74% 45%, rgba(222, 235, 204, .09), transparent 36%);
+  content: '';
+  pointer-events: none;
+}
+.kt-resources-hero::after {
+  position: absolute;
+  z-index: -1;
+  top: -44%;
+  right: -8%;
+  width: min(62vw, 760px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(231, 240, 221, .13);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 34px rgba(231, 240, 221, .025),
+    0 0 0 86px rgba(231, 240, 221, .022),
+    0 0 0 150px rgba(231, 240, 221, .018);
+  content: '';
+  pointer-events: none;
 }
 .kt-resources-hero .kt-resources-shell { position: relative; z-index: 1; }
 .kt-resources-eyebrow {
