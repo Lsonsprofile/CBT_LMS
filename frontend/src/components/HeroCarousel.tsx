@@ -137,7 +137,7 @@ const HeroCarousel = () => {
               <p className="hero-subtitle anim anim--text">{slide.text}</p>
 
               <div className="hero-actions anim anim--actions">
-                <a href="#what-we-do" className="btn btn-primary">
+                <a href="/about-kidstech" className="btn btn-primary">
                   About KidsTech
                 </a>
 
