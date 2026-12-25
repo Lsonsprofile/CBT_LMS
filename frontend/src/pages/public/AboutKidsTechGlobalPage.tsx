@@ -195,7 +195,8 @@ const AboutKidsTechGlobalPage = () => {
                     <span className="kt-about-story-card__category">{story.category}</span>
                     <h3>{story.title}</h3>
                     <p>{story.description}</p>
-                    <Link to="/explore-resources">Read more <span aria-hidden="true">→</span></Link>
+                    <p className="kt-about-story-card__focus"><strong>Learning focus:</strong> {story.focus}</p>
+                    <Link to="/explore-resources">Explore resources <span aria-hidden="true">→</span></Link>
                   </div>
                 </article>
               ))}
