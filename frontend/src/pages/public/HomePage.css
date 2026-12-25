@@ -14,7 +14,7 @@
   width: 100%;
   background-color: #0F382E;
   min-width: 0;
-  color: var(--kt-ink);
+  color: #f4f6ef;
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
   line-height: 1.7;
 }
@@ -41,7 +41,7 @@
   align-items: center;
   gap: 0.6rem;
   margin: 0 0 0.85rem;
-  color: #356c4e;
+  color: #d7bd79;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -59,7 +59,7 @@
 .kt-home-section__title {
   max-width: 790px;
   margin: 0;
-  color: #12352b;
+  color: #f4f6ef;
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: clamp(2.45rem, 5vw, 4rem);
   font-weight: 600;
@@ -70,7 +70,7 @@
 .kt-home-section__intro {
   max-width: 720px;
   margin: 1.1rem 0 0;
-  color: #60716b;
+  color: rgba(244, 246, 239, 0.78);
   font-size: clamp(0.96rem, 1.4vw, 1.08rem);
   line-height: 1.85;
 }
@@ -78,10 +78,10 @@
 .kt-home-programmes {
   overflow: hidden;
   background:
-    linear-gradient(rgba(37, 76, 53, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(37, 76, 53, 0.035) 1px, transparent 1px),
-    radial-gradient(ellipse at 95% 0%, rgba(53, 108, 78, 0.12), transparent 38%),
-    #f3f4eb;
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    radial-gradient(ellipse at 95% 0%, rgba(130, 169, 111, 0.12), transparent 38%),
+    #0F382E;
   background-size: 36px 36px, 36px 36px, auto, auto;
 }
 
@@ -172,7 +172,7 @@
 
 .kt-home-platform {
   overflow: hidden;
-  background: #fbfaf5;
+  background: #123F33;
 }
 
 .kt-home-platform::before {
@@ -247,10 +247,10 @@
 .kt-home-portal {
   overflow: hidden;
   background:
-    linear-gradient(rgba(37, 76, 53, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(37, 76, 53, 0.035) 1px, transparent 1px),
-    radial-gradient(ellipse at 0% 100%, rgba(53, 108, 78, 0.10), transparent 38%),
-    #eef1e9;
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    radial-gradient(ellipse at 0% 100%, rgba(130, 169, 111, 0.12), transparent 38%),
+    #0F382E;
   background-size: 36px 36px, 36px 36px, auto, auto;
 }
 
