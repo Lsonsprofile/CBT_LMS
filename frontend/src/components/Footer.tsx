@@ -46,15 +46,6 @@ const Footer = () => {
           </div>
           <div className="kt-footer__cta-actions">
             <a
-              className="kt-footer__button kt-footer__button--primary"
-              href="/about-kidstech#programmes"
-            >
-              ICT Courses
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-            </a>
-            <a
               className="kt-footer__button kt-footer__button--secondary"
               href="mailto:hello@kidstechglobal.org?subject=Contact%20Kids%20Tech%20Global"
             >
