@@ -523,7 +523,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
           </div>
           <div className="student-field">
             <label htmlFor="admin-mobile-number">Mobile Number</label>
-            <input id="admin-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\\+?[0-9 ()-]{7,32}" required />
+            <input id="admin-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
           </div>
         </div>
       )}
@@ -532,7 +532,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-alternate-mobile">Alternate Mobile Number <span>(optional)</span></label>
-            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number (if available)" maxLength={32} pattern="\\+?[0-9 ()-]{7,32}" />
+            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number (if available)" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
           </div>
           <div className="student-field">
             <label htmlFor="admin-school-country">Country</label>
