@@ -19,7 +19,6 @@ export type StudentRegistrationInput = {
   mobileNumber: string
   alternateMobileNumber: string
   phone: string
-  email: string
   username: string
   password: string
 }
