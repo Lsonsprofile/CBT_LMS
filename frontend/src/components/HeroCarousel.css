@@ -207,11 +207,20 @@
 }
 
 .hero-watch-video {
+  background: rgba(24, 30, 38, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
   line-height: 1;
+}
+
+.hero-watch-video:hover {
+  background: rgba(38, 45, 55, 0.82);
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 .hero-watch-video__icon {
