@@ -175,10 +175,6 @@ const ExploreResourcesPage = () => {
               <button className="kt-resource-clear" type="button" onClick={clearFilters}>
                 Clear all filters <span aria-hidden="true">↗</span>
               </button>
-              <div className="kt-resource-sidebar__note">
-                <span aria-hidden="true">✳</span>
-                <p>Good learning starts with curiosity. Explore a topic and take it one step at a time.</p>
-              </div>
             </aside>
 
             <div className="kt-resource-results">
