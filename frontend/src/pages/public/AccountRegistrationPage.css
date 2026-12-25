@@ -192,7 +192,7 @@
 
 .student-auth--register .school-admin-registration-form .registration-step-panel--admin-details {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
 }
 
@@ -329,7 +329,7 @@
 .student-auth--register .school-admin-registration-form .registration-admin-step-grid {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
   align-items: start;
   gap: 0.8rem;
