@@ -12,10 +12,10 @@ const Header = () => {
   }, [pathname])
 
   const navigationLinks = [
-    { href: isHomePage ? '#home' : '/#home', label: 'Home' },
-    { href: isHomePage ? '#portal' : '/#portal', label: 'Portal' },
-    { href: isHomePage ? '#what-we-do' : '/#what-we-do', label: 'Courses' },
-    { href: isHomePage ? '#contact' : '/#contact', label: 'Contact' },
+    { href: '/', label: 'Home' },
+    { href: '/explore-resources', label: 'Portal' },
+    { href: '/about-kidstech#programmes', label: 'Courses' },
+    { href: '/about-kidstech#contact-kidstech', label: 'Contact' },
   ]
 
   return (
