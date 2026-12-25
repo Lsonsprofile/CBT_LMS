@@ -74,7 +74,7 @@ const AccountRegistrationPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="register-heading">{accountType === 'student' ? 'Create your account' : 'School Admin application'}</h2>
-            <p>{accountType === 'student' ? 'Complete each page to create your student account.' : 'Complete your school information and administrator details in two steps.'}</p>
+            <p>{accountType === 'student' ? 'Complete each page to create your student account.' : 'Complete your School Admin application in four steps.'}</p>
           </header>
 
           <fieldset className="account-type-choice registration-account-switch">
@@ -398,7 +398,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   notice: string
   setNotice: (message: string) => void
 }) => {
-  const [step, setStep] = useState<1 | 2>(1)
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
     schoolName: '', schoolType: '', country: '', state: '', city: '', address: '',
     postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
@@ -435,12 +435,12 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    setStep(2)
+    if (step < 4) setStep((current) => (current + 1) as 1 | 2 | 3 | 4)
   }
 
   const goPrevious = () => {
     setNotice('')
-    setStep(1)
+    if (step > 1) setStep((current) => (current - 1) as 1 | 2 | 3 | 4)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -495,12 +495,13 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   return (
     <form ref={formRef} className="student-register-form school-admin-registration-form" onSubmit={handleSubmit}>
       <div className="registration-step-heading">
-        <span>STEP {step} OF 2</span>
-        <h3>{step === 1 ? 'School Information' : 'Administrator Information'}</h3>
-        <p>{step === 1 ? 'Enter the details of the school you represent.' : 'Enter your details and verify your Google account.'}</p>
+        <span>STEP {step} OF 4</span>
+        <h3>{step === 1 ? 'School Information' : step === 2 ? 'School Contact' : step === 3 ? 'Administrator Information' : 'Verification & Submission'}</h3>
+        <p>{step === 1 ? 'Enter the identity and location of the school.' : step === 2 ? 'Provide the school’s contact details.' : step === 3 ? 'Enter the details of the administrator applying.' : 'Confirm the school code and verify your Google account.'}</p>
       </div>
-      {step === 1 ? (
-        <div className="registration-step-panel registration-step-panel--admin-details">
+      {step === 1 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+
           <div className="student-field">
             <label htmlFor="admin-school-name">School name</label>
             <input id="admin-school-name" value={details.schoolName} onChange={(event) => updateDetail('schoolName', event.target.value)} placeholder="Enter the registered school name" minLength={2} maxLength={160} required />
@@ -534,6 +535,10 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
             <label htmlFor="admin-school-address">School address</label>
             <input id="admin-school-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} placeholder="Street address and area" minLength={5} maxLength={200} required />
           </div>
+        </div>
+      )}
+      {step === 2 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-school-postal">Postal code</label>
             <input id="admin-school-postal" value={details.postalCode} onChange={(event) => updateDetail('postalCode', event.target.value)} placeholder="Enter postal code" minLength={3} maxLength={10} pattern="[A-Za-z0-9 -]{3,10}" required />
@@ -551,8 +556,10 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
             <input id="admin-school-website" type="url" value={details.website} onChange={(event) => updateDetail('website', event.target.value)} placeholder="https://www.school.edu" maxLength={255} />
           </div>
         </div>
-      ) : (
-        <div className="registration-step-panel registration-step-panel--admin-setup">
+      )}
+      {step === 3 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+
           <div className="student-field">
             <label htmlFor="admin-first-name">First name</label>
             <input id="admin-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
@@ -587,6 +594,10 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
             <label htmlFor="admin-alternate-mobile">Alternate mobile number</label>
             <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
           </div>
+        </div>
+      )}
+      {step === 4 && (
+        <div className="registration-step-panel registration-step-panel--admin-verification">
           <div className="student-field student-school-code-field">
             <label htmlFor="admin-school-code-0">School code</label>
             <div className="school-code-inputs" role="group" aria-label="Enter your six-digit school code">
@@ -643,7 +654,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         </div>
       )}
       {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
-      {step === 1 ? (
+      {step < 4 ? (
         <div className="registration-navigation registration-navigation--first">
           <button className="student-submit registration-next" type="button" onClick={goNext}>Next <span aria-hidden="true">→</span></button>
         </div>
