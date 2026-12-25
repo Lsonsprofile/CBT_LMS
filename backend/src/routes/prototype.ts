@@ -60,7 +60,7 @@ const registrationSchema = z.object({
     .regex(/^[A-Za-z0-9._-]+$/, 'Enter the same valid username again.'),
   password: z.string().min(10, 'Password must contain at least 10 characters.').max(128, 'Password cannot exceed 128 characters.'),
   confirmPassword: z.string().min(10).max(128),
-  agreeTerms: z.literal(true, { errorMap: () => ({ message: 'You must accept the account terms.' }) }),
+  agreeTerms: z.literal(true, { error: 'You must accept the account terms.' }),
 }).strict()
   .refine((data) => data.username.toLowerCase() === data.confirmUsername.toLowerCase(), {
     path: ['confirmUsername'],
