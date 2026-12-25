@@ -22,6 +22,21 @@ type SchoolAdminApplication = {
   email: string
   phone_number: string | null
   submitted_at: string
+  applicationDetails?: {
+    schoolName: string
+    schoolType: string
+    country: string
+    state: string
+    city: string
+    address: string
+    postalCode: string
+    schoolPhone: string
+    schoolEmail: string
+    website: string | null
+    gender: string
+    jobTitle: string
+    alternateMobileNumber: string
+  } | null
 }
 const DEFAULT_SCHOOLS_PAGE_SIZE = 25
 const SCHOOL_PAGE_SIZES = [25, 50, 100] as const
@@ -728,8 +743,29 @@ const PlatformAdminDashboard = () => {
                           .join(' ')
                         return (
                           <tr key={application.user_id}>
-                            <td><strong className="platform-admin__application-name">{applicantName}</strong></td>
-                            <td>{application.school_name}</td>
+                            <td>
+                              <strong className="platform-admin__application-name">{applicantName}</strong>
+                              {application.applicationDetails && (
+                                <small className="platform-admin__application-detail">
+                                  {application.applicationDetails.gender} · {application.applicationDetails.jobTitle}
+                                </small>
+                              )}
+                            </td>
+                            <td>
+                              {application.school_name}
+                              {application.applicationDetails && (
+                                <small className="platform-admin__application-detail">
+                                  {application.applicationDetails.schoolType} · {application.applicationDetails.city}, {application.applicationDetails.state}, {application.applicationDetails.country}
+                                  <br />
+                                  {application.applicationDetails.address} · {application.applicationDetails.postalCode}
+                                  <br />
+                                  {application.applicationDetails.schoolPhone} · {application.applicationDetails.schoolEmail}
+                                  {application.applicationDetails.website ? <><br />{application.applicationDetails.website}</> : null}
+                                  <br />
+                                  Alternate mobile: {application.applicationDetails.alternateMobileNumber}
+                                </small>
+                              )}
+                            </td>
                             <td><a href={`mailto:${application.email}`}>{application.email}</a></td>
                             <td>{application.phone_number || '—'}</td>
                             <td><time dateTime={application.submitted_at}>{new Date(application.submitted_at).toLocaleDateString()}</time></td>
