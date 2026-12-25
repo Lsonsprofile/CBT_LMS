@@ -52,6 +52,7 @@
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
+    color 0.2s ease,
     box-shadow 0.2s ease,
     transform 0.2s ease;
 }
@@ -68,8 +69,10 @@
 }
 
 .kt-nav__login:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: #174637;
+  border-color: #174637;
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(23, 70, 55, 0.18);
 }
 
 .kt-nav__register:hover {
