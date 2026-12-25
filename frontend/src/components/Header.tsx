@@ -31,7 +31,7 @@ const Header = () => {
         </Link>
         <nav className={`kt-nav__menu${menuOpen ? ' is-open' : ''}`} id="primaryNav" aria-label="Primary navigation">
           {navigationLinks.map(({ href, label }) => (
-            <a key={href} href={href} className="kt-nav__link" onClick={() => setMenuOpen(false)}>{label}</a>
+            <Link key={href} to={href} className="kt-nav__link" onClick={() => setMenuOpen(false)}>{label}</Link>
           ))}
         </nav>
         <div className="kt-nav__actions">
