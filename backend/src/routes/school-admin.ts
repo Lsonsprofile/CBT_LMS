@@ -4,6 +4,7 @@ import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { pool, withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
+import { getSchoolAdminApplications, type SchoolAdminPermissionKey } from '../services/prototype-json-store.js'
 
 const router = Router()
 
@@ -16,13 +17,36 @@ const requireSchoolAdmin: RequestHandler = (_request, response, next) => {
   next()
 }
 
+const requireSchoolAdminPermission = (permission: SchoolAdminPermissionKey): RequestHandler =>
+  async (_request, response, next) => {
+    const user = response.locals.schoolUser as SchoolUserIdentity | undefined
+    if (!user?.email) {
+      response.status(403).json({ message: 'This administrator account has no assigned platform permissions.' })
+      return
+    }
+    try {
+      const application = (await getSchoolAdminApplications()).find((item) =>
+        item.status === 'approved'
+        && item.googleEmail.toLowerCase() === user.email?.toLowerCase()
+        && item.schoolId === user.schoolId,
+      )
+      if (!application?.permissions?.[permission]) {
+        response.status(403).json({ message: 'The Super Admin has not granted this permission for your assigned school.' })
+        return
+      }
+      next()
+    } catch (error) {
+      next(error)
+    }
+  }
+
 const reviewSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 }).strict()
 
 router.use(requireSchoolUser, requireSchoolAdmin)
 
-router.get('/school', async (_request, response, next) => {
+router.get('/school', requireSchoolAdminPermission('viewDashboard'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const result = await pool.query(
@@ -51,7 +75,7 @@ const issueStudentResetLimiter = rateLimit({
   message: { message: 'Too many reset codes have been issued. Try again later.' },
 })
 
-router.get('/students', async (_request, response, next) => {
+router.get('/students', requireSchoolAdminPermission('viewStudents'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const result = await withSchoolTransaction(user.schoolId, (client) =>
@@ -73,7 +97,7 @@ router.get('/students', async (_request, response, next) => {
   }
 })
 
-router.get('/students/:studentId', async (request, response, next) => {
+router.get('/students/:studentId', requireSchoolAdminPermission('viewStudents'), async (request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   const studentId = z.string().uuid().safeParse(request.params.studentId)
   if (!studentId.success) {
@@ -104,7 +128,7 @@ router.get('/students/:studentId', async (request, response, next) => {
   }
 })
 
-router.post('/students/:studentId/password-reset', issueStudentResetLimiter, async (request, response, next) => {
+router.post('/students/:studentId/password-reset', issueStudentResetLimiter, requireSchoolAdminPermission('resetStudentPasswords'), async (request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   const studentId = z.string().uuid().safeParse(request.params.studentId)
   if (!studentId.success) {
@@ -156,7 +180,7 @@ router.post('/students/:studentId/password-reset', issueStudentResetLimiter, asy
   }
 })
 
-router.get('/teachers/pending', async (_request, response, next) => {
+router.get('/teachers/pending', requireSchoolAdminPermission('viewTeachers'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const result = await withSchoolTransaction(user.schoolId, (client) =>
@@ -178,7 +202,7 @@ router.get('/teachers/pending', async (_request, response, next) => {
   }
 })
 
-router.post('/teachers/:teacherId/approve', async (request, response, next) => {
+router.post('/teachers/:teacherId/approve', requireSchoolAdminPermission('approveTeachers'), async (request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   const teacherId = z.string().uuid().safeParse(request.params.teacherId)
   if (!teacherId.success) {
@@ -206,7 +230,7 @@ router.post('/teachers/:teacherId/approve', async (request, response, next) => {
   }
 })
 
-router.post('/teachers/:teacherId/reject', async (request, response, next) => {
+router.post('/teachers/:teacherId/reject', requireSchoolAdminPermission('rejectTeachers'), async (request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   const teacherId = z.string().uuid().safeParse(request.params.teacherId)
   const parsed = reviewSchema.safeParse(request.body ?? {})
