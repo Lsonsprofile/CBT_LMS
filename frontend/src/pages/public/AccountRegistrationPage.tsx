@@ -639,18 +639,18 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
       {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
       {step === 1 ? (
-        <button className="student-submit registration-next" type="button" onClick={goNext}>Next <span aria-hidden="true">→</span></button>
+        <div className="registration-navigation registration-navigation--first">
+          <button className="student-submit registration-next" type="button" onClick={goNext}>Next <span aria-hidden="true">→</span></button>
+        </div>
       ) : (
-        <>
+        <div className="registration-navigation">
+          <button className="student-submit registration-previous" type="button" disabled={submitting} onClick={goPrevious}>
+            <span aria-hidden="true">←</span> Previous
+          </button>
           <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms || !googleCredential}>
             {submitting ? 'Submitting…' : 'Submit application'}
           </button>
-          <div className="registration-login-footer">
-            <button className="student-submit student-submit--secondary" type="button" disabled={submitting} onClick={goPrevious}>
-              <span aria-hidden="true">←</span> Previous
-            </button>
-          </div>
-        </>
+        </div>
       )}
     </form>
   )
