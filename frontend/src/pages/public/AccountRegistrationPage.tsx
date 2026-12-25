@@ -148,7 +148,6 @@ const StudentRegistrationForm = () => {
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1)
   const [details, setDetails] = useState({
     schoolCode: '',
-    className: '',
     firstName: '',
     middleName: '',
     lastName: '',
@@ -242,7 +241,6 @@ const StudentRegistrationForm = () => {
     try {
       const result = await registerStudent({
         schoolCode: details.schoolCode,
-        className: details.className.trim(),
         firstName: details.firstName.trim(),
         middleName: details.middleName.trim(),
         lastName: details.lastName.trim(),
@@ -261,7 +259,7 @@ const StudentRegistrationForm = () => {
       setNotice(result.message)
       if (result.ok) {
         setDetails({
-          schoolCode: '', className: '', firstName: '', middleName: '', lastName: '',
+          schoolCode: '', firstName: '', middleName: '', lastName: '',
           gender: '', dateOfBirth: '', address: '', city: '', state: '', zipCode: '',
           mobileNumber: '', alternateMobileNumber: '', phone: '',
           username: '', confirmUsername: '', password: '', confirmPassword: '', agreeTerms: false,
@@ -308,10 +306,6 @@ const StudentRegistrationForm = () => {
             </div>
             <small>Enter the six-digit code provided by your school administrator.</small>
             {verifiedSchoolName && <small className="school-code-verified" role="status">Verified school: {verifiedSchoolName}</small>}
-          </div>
-          <div className="student-field">
-            <label htmlFor="register-class-name">Class Name</label>
-            <input id="register-class-name" value={details.className} onChange={(event) => updateDetail('className', event.target.value)} placeholder="e.g. Class 1" minLength={1} maxLength={80} required />
           </div>
         </div>
       )}
