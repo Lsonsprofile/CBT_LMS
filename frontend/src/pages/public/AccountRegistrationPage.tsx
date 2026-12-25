@@ -502,16 +502,24 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
             <label htmlFor="admin-last-name">Last Name</label>
             <input id="admin-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" placeholder="Enter your last name" minLength={1} maxLength={80} required />
           </div>
-          <div className="student-field">
-            <label htmlFor="admin-gender">Gender</label>
-            <select id="admin-gender" value={details.gender} onChange={(event) => updateDetail('gender', event.target.value)} required>
-              <option value="" disabled>Select your gender</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
-              <option value="Prefer not to say">Prefer not to say</option>
-            </select>
-          </div>
+          <fieldset className="student-field admin-gender-field" aria-required="true">
+            <legend>Gender</legend>
+            <div className="admin-gender-options" role="radiogroup" aria-label="Gender">
+              {['Male', 'Female', 'Others'].map((gender) => (
+                <label key={gender} className="admin-gender-option">
+                  <input
+                    type="radio"
+                    name="admin-gender"
+                    value={gender === 'Others' ? 'Other' : gender}
+                    checked={details.gender === (gender === 'Others' ? 'Other' : gender)}
+                    onChange={(event) => updateDetail('gender', event.target.value)}
+                    required
+                  />
+                  <span>{gender}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
       )}
 
@@ -569,9 +577,22 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
       {step === 7 && (
         <div className="registration-step-panel registration-step-panel--admin-verification">
-          <div className="student-field">
+          <div className="student-field school-website-field">
             <label htmlFor="admin-school-website">School Website <span>(optional)</span></label>
-            <input id="admin-school-website" type="url" value={details.website} onChange={(event) => updateDetail('website', event.target.value)} placeholder="https://www.school.edu" maxLength={255} />
+            <input
+              id="admin-school-website"
+              className="school-website-input"
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              spellCheck={false}
+              value={details.website}
+              onChange={(event) => updateDetail('website', event.target.value)}
+              placeholder="https://www.yourschool.com"
+              maxLength={255}
+              aria-describedby="admin-school-website-help"
+            />
+            <small id="admin-school-website-help">Enter the full website address, including https://. Leave blank if your school does not have a website.</small>
           </div>
           <section className="google-verification" aria-labelledby="admin-google-heading">
             <div className="google-verification__heading">
