@@ -26,7 +26,6 @@ const registrationSchema = z.object({
     .optional()
     .transform((value) => value || null),
   lastName: personName('Last name'),
-  className: z.string().trim().min(1, 'Class name is required.').max(80),
   gender: z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
   dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date of birth.')
     .refine((value) => {
@@ -149,7 +148,6 @@ router.post('/students/register', registrationLimiter, async (request, response,
       firstName: parsed.data.firstName,
       middleName: parsed.data.middleName,
       lastName: parsed.data.lastName,
-      className: parsed.data.className,
       gender: parsed.data.gender,
       dateOfBirth: parsed.data.dateOfBirth,
       address: parsed.data.address,
