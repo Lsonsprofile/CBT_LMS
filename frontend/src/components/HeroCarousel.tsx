@@ -141,8 +141,13 @@ const HeroCarousel = () => {
                   About KidsTech
                 </a>
 
-                <a href="#platform" className="btn btn-ghost">
-                  Explore the Platform
+                <a
+                  href="https://wa.me/2347033390869"
+                  className="btn btn-ghost"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Contact KidsTech
                 </a>
               </div>
             </div>
