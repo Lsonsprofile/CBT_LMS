@@ -95,8 +95,7 @@ const ExploreResourcesPage = () => {
 
   const totalPages = Math.ceil(filteredResources.length / pageSize)
   const pageResources = filteredResources.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const featured = pageResources.find((resource) => resource.featured)
-  const cards = pageResources.filter((resource) => resource.id !== featured?.id)
+  const cards = pageResources
 
   const clearFilters = () => {
     setSearch('')
@@ -201,23 +200,6 @@ const ExploreResourcesPage = () => {
                 </p>
               </div>
 
-              {featured && (
-                <article className={`kt-resource-feature kt-resource-art--${featured.tone}`}>
-                  <div className="kt-resource-feature__visual" aria-hidden="true">
-                    <span className="kt-resource-feature__seal">KTG</span>
-                    <span className="kt-resource-feature__visual-title">LEARN<br />WITH<br />PURPOSE</span>
-                    <span className="kt-resource-feature__visual-caption">A KIDS TECH GLOBAL GUIDE</span>
-                  </div>
-                  <div className="kt-resource-feature__copy">
-                    <span className="kt-resource-feature__badge">Featured resource</span>
-                    <p className="kt-resource-card__category">{featured.topic} <span>·</span> {featured.type}</p>
-                    <h3>{featured.title}</h3>
-                    <p>{featured.description}</p>
-                    <span className="kt-resource-feature__foot">{featured.label}<span aria-hidden="true">✳</span></span>
-                  </div>
-                </article>
-              )}
-
               {cards.length > 0 ? (
                 <div className="kt-resource-grid">
                   {cards.map((resource, index) => (
@@ -230,6 +212,7 @@ const ExploreResourcesPage = () => {
                         <span className="kt-resource-card__visual-title">{resource.label}</span>
                       </div>
                       <div className="kt-resource-card__body">
+                        {resource.featured && <span className="kt-resource-feature__badge">Featured resource</span>}
                         <p className="kt-resource-card__category">{resource.topic}</p>
                         <h3>{resource.title}</h3>
                         <p className="kt-resource-card__description">{resource.description}</p>
@@ -238,14 +221,14 @@ const ExploreResourcesPage = () => {
                     </article>
                   ))}
                 </div>
-              ) : !featured ? (
+              ) : (
                 <div className="kt-resource-empty">
                   <span aria-hidden="true">⌕</span>
                   <h3>No matching resources</h3>
                   <p>Try another search term or remove one of your filters.</p>
                   <button type="button" onClick={clearFilters}>Clear filters</button>
                 </div>
-              ) : null}
+              )}
 
               {totalPages > 1 && (
                 <nav className="kt-resource-pagination" aria-label="Resource pages">
