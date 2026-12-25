@@ -474,3 +474,30 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Page 8: place the Google instruction and sign-in button on separate rows. */
+.student-auth--register .school-admin-registration-form .google-verification {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.student-auth--register .school-admin-registration-form .google-verification__instruction {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+.student-auth--register .school-admin-registration-form .google-verification .google-signin-control {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+}
+
+.student-auth--register .school-admin-registration-form .google-verification .google-signin {
+  justify-content: flex-start;
+  margin-inline: 0;
+}
