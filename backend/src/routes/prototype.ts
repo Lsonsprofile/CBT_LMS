@@ -36,7 +36,7 @@ const registrationSchema = z.object({
   address: z.string().trim().max(200).optional().default(''),
   city: z.string().trim().min(2).max(80),
   state: z.string().trim().min(2).max(80),
-  zipCode: z.string().trim().min(3).max(12).regex(/^[A-Za-z0-9 -]+$/),
+  zipCode: z.string().trim().min(3, 'Enter a postal code with at least 3 characters.').max(10, 'Postal code cannot exceed 10 characters.').regex(/^[A-Za-z0-9 -]{3,10}$/, 'Enter 3–10 letters or numbers. Spaces and hyphens are allowed.'),
   mobileNumber: z.string().trim().max(32).optional().default('').refine((value) => value === '' || (/^\+?[0-9 ()-]{7,32}$/.test(value) && (value.match(/[0-9]/g) ?? []).length >= 7)),
   alternateMobileNumber: z.string().trim().max(32).optional().default('').refine((value) => value === '' || (/^\+?[0-9 ()-]{7,32}$/.test(value) && (value.match(/[0-9]/g) ?? []).length >= 7)),
   username: z.string().trim().min(3).max(64)
