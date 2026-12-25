@@ -540,3 +540,16 @@
   align-items: start;
   column-gap: 0.7rem;
 }
+
+
+/* Give the optional School Admin Middle Name field the full row width. */
+.student-auth--register .school-admin-registration-form .registration-admin-step-grid > .student-field:has(#admin-middle-name) {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.student-auth--register .school-admin-registration-form #admin-middle-name {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+}
