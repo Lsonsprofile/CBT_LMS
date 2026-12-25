@@ -438,17 +438,13 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
   const goPrevious = () => {
     setNotice('')
-    if (step > 1) setStep((current) => (current - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)
+    if (step > 1) setStep((current) => (current - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (!/^\d{6}$/.test(details.schoolCode)) {
-      setNotice('Enter the six-digit school code provided by your school.')
-      return
-    }
     if (!googleCredential) {
       setNotice('Verify your Google account before submitting your School Admin application.')
       return
@@ -461,7 +457,6 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           ...details,
-          schoolCode: details.schoolCode,
           googleCredential,
         }),
       })
