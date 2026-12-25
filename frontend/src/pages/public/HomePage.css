@@ -468,9 +468,6 @@
 }
 .kt-home-button--yellow:hover { border-color: #ffdb78; background: #ffdb78; }
 
-.kt-home-button--white { background: #fff; color: #174637; }
-.kt-home-button--white:hover { background: #edf7f1; }
-
 .kt-home-button--contact {
   border-color: rgba(255, 255, 255, 0.35);
   background: rgba(255, 255, 255, 0.08);
