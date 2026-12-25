@@ -19,7 +19,7 @@ const SLIDES = [
   {
     id: 2,
     image:
-      '/images/classroom.png',
+      '/images/Computer-Classroom.png',
     alt: 'Teacher guiding students through a digital lesson',
     badge: 'One Connected Education Platform',
     title: 'Every school.',
