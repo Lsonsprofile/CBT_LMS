@@ -189,13 +189,13 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   cursor: pointer;
-  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), background 0.25s ease, border-color 0.25s ease;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), color 0.25s ease, background 0.25s ease, border-color 0.25s ease;
 }
 
 .btn:active { transform: translateY(0) scale(0.98); }
 
 .btn-primary {
-  border: none;
+  border: 1px solid #2563eb;
   color: var(--text-white);
   background: linear-gradient(135deg, #2563eb 0%, var(--accent-deep) 100%);
   box-shadow: 0 8px 28px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
@@ -203,7 +203,10 @@
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 36px rgba(37, 99, 235, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-color: #2563eb;
+  background: #fff;
+  color: #2563eb;
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.16);
 }
 
 .hero-watch-video {
@@ -219,8 +222,9 @@
 }
 
 .hero-watch-video:hover {
-  background: rgba(38, 45, 55, 0.82);
-  border-color: rgba(255, 255, 255, 0.34);
+  background: #fff;
+  border-color: #fff;
+  color: #18202b;
 }
 
 .hero-watch-video__icon {
