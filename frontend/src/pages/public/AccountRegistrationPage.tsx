@@ -26,6 +26,19 @@ type SchoolAdminDetails = {
   agreeTerms: boolean
 }
 
+const getFirstFieldError = (data: unknown): string | undefined => {
+  if (typeof data !== 'object' || data === null || !('errors' in data)
+    || typeof data.errors !== 'object' || data.errors === null) return undefined
+
+  for (const [field, messages] of Object.entries(data.errors)) {
+    if (Array.isArray(messages) && typeof messages[0] === 'string') {
+      const label = field.replace(/([A-Z])/g, ' $1').replace(/^./, (value) => value.toUpperCase())
+      return label + ': ' + messages[0]
+    }
+  }
+  return undefined
+}
+
 const getGoogleEmailForDisplay = (credential: string) => {
   try {
     const payload = credential.split('.')[1]
@@ -443,9 +456,13 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       const result: unknown = await response.json()
       const message = response.status >= 500
         ? 'We couldn’t submit your application. Please try again later.'
-        : typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
-          ? result.message
-          : response.ok ? 'Application submitted.' : 'Registration could not be completed.'
+        : !response.ok
+          ? getFirstFieldError(result) ?? (typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
+            ? result.message
+            : 'Registration could not be completed.')
+          : typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
+            ? result.message
+            : 'Application submitted.'
       setNotice(message)
       if (response.ok) {
         setDetails({
