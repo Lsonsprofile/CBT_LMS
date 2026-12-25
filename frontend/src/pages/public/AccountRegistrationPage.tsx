@@ -147,7 +147,7 @@ const AccountRegistrationPage = () => {
 const StudentRegistrationForm = () => {
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1)
   const [details, setDetails] = useState({
-    schoolCode: '',
+    className: '',
     firstName: '',
     middleName: '',
     lastName: '',
@@ -159,7 +159,7 @@ const StudentRegistrationForm = () => {
     zipCode: '',
     mobileNumber: '',
     alternateMobileNumber: '',
-    phone: '',
+    schoolCode: '',
     username: '',
     confirmUsername: '',
     password: '',
@@ -182,7 +182,7 @@ const StudentRegistrationForm = () => {
   const goNext = async () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step === 1) {
+    if (step === 5) {
       setVerifyingSchool(true)
       try {
         const result = await verifySchoolCode(details.schoolCode)
@@ -198,10 +198,6 @@ const StudentRegistrationForm = () => {
       } finally {
         setVerifyingSchool(false)
       }
-    }
-    if (step === 5 && details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()) {
-      setNotice('Usernames do not match.')
-      return
     }
     if (step < 6) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6)
   }
@@ -232,6 +228,10 @@ const StudentRegistrationForm = () => {
     event.preventDefault()
     setNotice('')
     if (!formRef.current?.reportValidity()) return
+    if (details.username.trim().toLowerCase() !== details.confirmUsername.trim().toLowerCase()) {
+      setNotice('Usernames do not match.')
+      return
+    }
     if (details.password.length < 10 || details.password.length > 128 || details.password !== details.confirmPassword) {
       setNotice('Use a password of 10–128 characters and make sure both password fields match.')
       return
@@ -240,7 +240,7 @@ const StudentRegistrationForm = () => {
     setSubmitting(true)
     try {
       const result = await registerStudent({
-        schoolCode: details.schoolCode,
+        className: details.className.trim(),
         firstName: details.firstName.trim(),
         middleName: details.middleName.trim(),
         lastName: details.lastName.trim(),
@@ -252,16 +252,16 @@ const StudentRegistrationForm = () => {
         zipCode: details.zipCode.trim(),
         mobileNumber: details.mobileNumber.trim(),
         alternateMobileNumber: details.alternateMobileNumber.trim(),
-        phone: details.phone.trim(),
+        schoolCode: details.schoolCode,
         username: details.username.trim(),
         password: details.password,
       })
       setNotice(result.message)
       if (result.ok) {
         setDetails({
-          schoolCode: '', firstName: '', middleName: '', lastName: '',
+          className: '', firstName: '', middleName: '', lastName: '',
           gender: '', dateOfBirth: '', address: '', city: '', state: '', zipCode: '',
-          mobileNumber: '', alternateMobileNumber: '', phone: '',
+          mobileNumber: '', alternateMobileNumber: '', schoolCode: '',
           username: '', confirmUsername: '', password: '', confirmPassword: '', agreeTerms: false,
         })
         setVerifiedSchoolName('')
@@ -278,6 +278,80 @@ const StudentRegistrationForm = () => {
     <form ref={formRef} className="student-register-form student-register-form--paged" onSubmit={handleSubmit}>
       {step === 1 && (
         <div className="registration-step-panel registration-step-panel--single">
+          <div className="student-field">
+            <label htmlFor="register-class-name">Class Name</label>
+            <input id="register-class-name" value={details.className} onChange={(event) => updateDetail('className', event.target.value)} placeholder="e.g. Class 1" maxLength={80} required />
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-first-name">First Name</label>
+            <input id="register-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" minLength={1} maxLength={80} required />
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-middle-name">Middle Name <span>(optional)</span></label>
+            <input id="register-middle-name" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" maxLength={80} />
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-last-name">Last Name</label>
+            <input id="register-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" minLength={1} maxLength={80} required />
+          </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="registration-step-panel registration-step-panel--single">
+          <div className="student-field">
+            <label htmlFor="register-gender">Gender</label>
+            <select id="register-gender" value={details.gender} onChange={(event) => updateDetail('gender', event.target.value)} required>
+              <option value="" disabled>Select gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-date-of-birth">Date of Birth</label>
+            <input id="register-date-of-birth" type="date" value={details.dateOfBirth} onChange={(event) => updateDetail('dateOfBirth', event.target.value)} autoComplete="bday" max={new Date().toISOString().slice(0, 10)} required />
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="registration-step-panel registration-step-panel--single">
+          <div className="student-field">
+            <label htmlFor="register-address">Address <span>(optional)</span></label>
+            <input id="register-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} autoComplete="street-address" maxLength={200} />
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-city">City</label>
+            <input id="register-city" value={details.city} onChange={(event) => updateDetail('city', event.target.value)} autoComplete="address-level2" minLength={2} maxLength={80} required />
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-state">State</label>
+            <input id="register-state" value={details.state} onChange={(event) => updateDetail('state', event.target.value)} autoComplete="address-level1" minLength={2} maxLength={80} required />
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-zip-code">Zip Code</label>
+            <input id="register-zip-code" value={details.zipCode} onChange={(event) => updateDetail('zipCode', event.target.value)} autoComplete="postal-code" minLength={3} maxLength={12} required />
+          </div>
+        </div>
+      )}
+
+      {step === 4 && (
+        <div className="registration-step-panel registration-step-panel--single">
+          <div className="student-field">
+            <label htmlFor="register-mobile-number">Mobile Number <span>(optional)</span></label>
+            <input id="register-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
+          </div>
+          <div className="student-field">
+            <label htmlFor="register-alternate-mobile-number">Alternate Mobile Number <span>(optional)</span></label>
+            <input id="register-alternate-mobile-number" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
+          </div>
+        </div>
+      )}
+
+      {step === 5 && (
+        <div className="registration-step-panel registration-step-panel--single">
           <div className="student-field student-school-code-field">
             <label htmlFor="register-school-code-0">School Code</label>
             <div className="school-code-inputs" role="group" aria-label="Enter your six-digit school code">
@@ -285,7 +359,7 @@ const StudentRegistrationForm = () => {
                 <input
                   key={index}
                   ref={(element) => { schoolCodeInputs.current[index] = element }}
-                  id={`register-school-code-${index}`}
+                  id={\`register-school-code-\${index}\`}
                   type="text"
                   inputMode="numeric"
                   autoComplete={index === 0 ? 'one-time-code' : 'off'}
@@ -299,7 +373,7 @@ const StudentRegistrationForm = () => {
                     if (event.key === 'ArrowRight' && index < 5) schoolCodeInputs.current[index + 1]?.focus()
                   }}
                   onPaste={handleSchoolCodePaste}
-                  aria-label={`School code digit ${index + 1}`}
+                  aria-label={\`School code digit \${index + 1}\`}
                   required
                 />
               ))}
@@ -310,81 +384,8 @@ const StudentRegistrationForm = () => {
         </div>
       )}
 
-      {step === 2 && (
-        <div className="registration-step-panel registration-step-panel--single">
-          <div className="student-field">
-            <label htmlFor="register-first-name">First Name</label>
-            <input id="register-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" minLength={1} maxLength={80} required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="register-middle-name">Middle Name <span>(optional)</span></label>
-            <input id="register-middle-name" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" maxLength={80} />
-          </div>
-          <div className="student-field">
-            <label htmlFor="register-last-name">Last Name</label>
-            <input id="register-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" minLength={1} maxLength={80} required />
-          </div>
-          <div className="student-field-row">
-            <div className="student-field">
-              <label htmlFor="register-gender">Gender</label>
-              <select id="register-gender" value={details.gender} onChange={(event) => updateDetail('gender', event.target.value)} required>
-                <option value="" disabled>Select gender</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
-                <option value="Prefer not to say">Prefer not to say</option>
-              </select>
-            </div>
-            <div className="student-field">
-              <label htmlFor="register-date-of-birth">Date of Birth</label>
-              <input id="register-date-of-birth" type="date" value={details.dateOfBirth} onChange={(event) => updateDetail('dateOfBirth', event.target.value)} autoComplete="bday" max={new Date().toISOString().slice(0, 10)} required />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="registration-step-panel registration-step-panel--single">
-          <div className="student-field">
-            <label htmlFor="register-address">Address</label>
-            <input id="register-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} autoComplete="street-address" minLength={3} maxLength={200} required />
-          </div>
-          <div className="student-field-row">
-            <div className="student-field">
-              <label htmlFor="register-city">City</label>
-              <input id="register-city" value={details.city} onChange={(event) => updateDetail('city', event.target.value)} autoComplete="address-level2" minLength={2} maxLength={80} required />
-            </div>
-            <div className="student-field">
-              <label htmlFor="register-state">State <span>(optional)</span></label>
-              <input id="register-state" value={details.state} onChange={(event) => updateDetail('state', event.target.value)} autoComplete="address-level1" maxLength={80} />
-            </div>
-          </div>
-          <div className="student-field">
-            <label htmlFor="register-zip-code">Zip Code</label>
-            <input id="register-zip-code" value={details.zipCode} onChange={(event) => updateDetail('zipCode', event.target.value)} autoComplete="postal-code" minLength={3} maxLength={12} required />
-          </div>
-        </div>
-      )}
-
-      {step === 4 && (
-        <div className="registration-step-panel registration-step-panel--single">
-          <div className="student-field">
-            <label htmlFor="register-mobile-number">Mobile Number</label>
-            <input id="register-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="register-alternate-mobile-number">Alternate Mobile Number</label>
-            <input id="register-alternate-mobile-number" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="register-phone">Phone</label>
-            <input id="register-phone" type="tel" value={details.phone} onChange={(event) => updateDetail('phone', event.target.value)} minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
-          </div>
-        </div>
-      )}
-
-      {step === 5 && (
-        <div className="registration-step-panel registration-step-panel--single">
+      {step === 6 && (
+        <div className="registration-step-panel registration-step-panel--single registration-step-panel--credentials">
           <div className="student-field">
             <label htmlFor="register-username">Username</label>
             <input id="register-username" value={details.username} onChange={(event) => updateDetail('username', event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" required />
@@ -394,11 +395,6 @@ const StudentRegistrationForm = () => {
             <label htmlFor="register-confirm-username">Confirm Username</label>
             <input id="register-confirm-username" value={details.confirmUsername} onChange={(event) => updateDetail('confirmUsername', event.target.value)} autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" required />
           </div>
-        </div>
-      )}
-
-      {step === 6 && (
-        <div className="registration-step-panel registration-step-panel--single registration-step-panel--credentials">
           <div className="student-field">
             <label htmlFor="register-password">Password</label>
             <div className="student-password-wrap">
