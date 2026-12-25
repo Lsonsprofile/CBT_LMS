@@ -92,13 +92,7 @@ const AccountRegistrationPage = () => {
           {accountType === 'student' ? (
             <StudentRegistrationForm />
           ) : (
-            <SchoolAdminRegistrationFlow
-              schools={schools}
-              schoolsLoading={schoolsLoading}
-              schoolsError={schoolsError}
-              notice={notice}
-              setNotice={setNotice}
-            />
+            <SchoolAdminRegistrationFlow notice={notice} setNotice={setNotice} />
           )}
 
           <p className="student-signin">Already have an account? <Link to="/login">Sign in</Link></p>
