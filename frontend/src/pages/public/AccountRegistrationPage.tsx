@@ -10,7 +10,6 @@ import './AccountRegistrationPage.css'
 type AccountType = 'student' | 'school_admin'
 
 type SchoolAdminDetails = {
-  schoolType: string
   country: string
   state: string
   city: string
@@ -399,7 +398,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 }) => {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
-    schoolType: '', country: '', state: '', city: '', address: '',
+    country: '', state: '', city: '', address: '',
     postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
     firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
     mobileNumber: '', alternateMobileNumber: '', schoolCode: '', agreeTerms: false,
@@ -475,7 +474,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       setNotice(message)
       if (response.ok) {
         setDetails({
-          schoolType: '', country: '', state: '', city: '', address: '',
+          country: '', state: '', city: '', address: '',
           postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
           firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
           mobileNumber: '', alternateMobileNumber: '', schoolCode: '', agreeTerms: false,
@@ -501,19 +500,6 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       {step === 1 && (
         <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
 
-          <div className="student-field">
-            <label htmlFor="admin-school-type">School type</label>
-            <select id="admin-school-type" value={details.schoolType} onChange={(event) => updateDetail('schoolType', event.target.value)} required>
-              <option value="" disabled>Select school type</option>
-              <option value="Nursery">Nursery</option>
-              <option value="Primary">Primary</option>
-              <option value="Secondary">Secondary</option>
-              <option value="Nursery and Primary">Nursery and Primary</option>
-              <option value="Primary and Secondary">Primary and Secondary</option>
-              <option value="All-through">All-through</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
           <div className="student-field">
             <label htmlFor="admin-school-country">Country</label>
             <input id="admin-school-country" value={details.country} onChange={(event) => updateDetail('country', event.target.value)} autoComplete="country-name" placeholder="Enter country" minLength={2} maxLength={80} required />
