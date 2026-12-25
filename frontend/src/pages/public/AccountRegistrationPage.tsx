@@ -72,7 +72,7 @@ const AccountRegistrationPage = () => {
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
             <h2 id="register-heading">{accountType === 'student' ? 'Create your account' : 'School Admin application'}</h2>
-            <p>{accountType === 'student' ? 'Complete each page to create your student account.' : 'Complete your School Admin application in four steps.'}</p>
+            <p>{accountType === 'student' ? 'Complete each page to create your student account.' : 'Complete your School Admin application one page at a time.'}</p>
           </header>
 
           <fieldset className="account-type-choice registration-account-switch">
@@ -396,7 +396,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   notice: string
   setNotice: (message: string) => void
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
     country: '', state: '', city: '', address: '',
     postalCode: '', schoolPhone: '', schoolEmail: '', website: '',
@@ -433,12 +433,12 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step < 4) setStep((current) => (current + 1) as 1 | 2 | 3 | 4)
+    if (step < 9) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)
   }
 
   const goPrevious = () => {
     setNotice('')
-    if (step > 1) setStep((current) => (current - 1) as 1 | 2 | 3 | 4)
+    if (step > 1) setStep((current) => (current - 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -490,64 +490,41 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     }
   }
 
+  const stepHeadings = [
+    'Administrator Name',
+    'Personal Information',
+    'Administrator Contact',
+    'School Code & Alternate Contact',
+    'School Location',
+    'School Address',
+    'School Contact',
+    'School Email & Website',
+    'Verification & Submission',
+  ]
+
   return (
     <form ref={formRef} className="student-register-form school-admin-registration-form" onSubmit={handleSubmit}>
       <div className="registration-step-heading">
-        <h3>{step === 1 ? 'School Information' : step === 2 ? 'School Contact' : step === 3 ? 'Administrator Information' : 'Verification & Submission'}</h3>
+        <h3>{stepHeadings[step - 1]}</h3>
       </div>
+
       {step === 1 && (
         <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
           <div className="student-field">
-            <label htmlFor="admin-school-country">Country</label>
-            <input id="admin-school-country" value={details.country} onChange={(event) => updateDetail('country', event.target.value)} autoComplete="country-name" placeholder="Enter country" minLength={2} maxLength={80} required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="admin-school-state">State / Region</label>
-            <input id="admin-school-state" value={details.state} onChange={(event) => updateDetail('state', event.target.value)} placeholder="Enter state or region" minLength={2} maxLength={80} required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="admin-school-city">City</label>
-            <input id="admin-school-city" value={details.city} onChange={(event) => updateDetail('city', event.target.value)} placeholder="Enter city" minLength={2} maxLength={80} required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="admin-school-address">School address</label>
-            <input id="admin-school-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} placeholder="Street address and area" minLength={5} maxLength={200} required />
-          </div>
-        </div>
-      )}
-      {step === 2 && (
-        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
-          <div className="student-field">
-            <label htmlFor="admin-school-postal">Postal code</label>
-            <input id="admin-school-postal" value={details.postalCode} onChange={(event) => updateDetail('postalCode', event.target.value)} placeholder="Enter postal code" minLength={3} maxLength={10} pattern="[A-Za-z0-9 -]{3,10}" required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="admin-school-phone">School phone number</label>
-            <input id="admin-school-phone" type="tel" value={details.schoolPhone} onChange={(event) => updateDetail('schoolPhone', event.target.value)} placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="admin-school-email">School email</label>
-            <input id="admin-school-email" type="email" value={details.schoolEmail} onChange={(event) => updateDetail('schoolEmail', event.target.value)} autoComplete="email" placeholder="name@school.edu" maxLength={254} required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="admin-school-website">School website <span>(optional)</span></label>
-            <input id="admin-school-website" type="url" value={details.website} onChange={(event) => updateDetail('website', event.target.value)} placeholder="https://www.school.edu" maxLength={255} />
-          </div>
-        </div>
-      )}
-      {step === 3 && (
-        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
-
-          <div className="student-field">
-            <label htmlFor="admin-first-name">First name</label>
+            <label htmlFor="admin-first-name">First Name</label>
             <input id="admin-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
           </div>
           <div className="student-field">
-            <label htmlFor="admin-middle-name">Middle name</label>
+            <label htmlFor="admin-middle-name">Middle Name</label>
             <input id="admin-middle-name" value={details.middleName} onChange={(event) => updateDetail('middleName', event.target.value)} autoComplete="additional-name" placeholder="Enter your middle name" minLength={1} maxLength={80} required />
           </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
           <div className="student-field">
-            <label htmlFor="admin-last-name">Last name</label>
+            <label htmlFor="admin-last-name">Last Name</label>
             <input id="admin-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" placeholder="Enter your last name" minLength={1} maxLength={80} required />
           </div>
           <div className="student-field">
@@ -560,30 +537,36 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               <option value="Prefer not to say">Prefer not to say</option>
             </select>
           </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
           <div className="student-field">
-            <label htmlFor="admin-job-title">Job title / Position</label>
+            <label htmlFor="admin-job-title">Job Title / Position</label>
             <input id="admin-job-title" value={details.jobTitle} onChange={(event) => updateDetail('jobTitle', event.target.value)} placeholder="e.g. Principal, Head Teacher, Proprietor" minLength={2} maxLength={100} required />
           </div>
           <div className="student-field">
-            <label htmlFor="admin-mobile-number">Mobile number</label>
+            <label htmlFor="admin-mobile-number">Mobile Number</label>
             <input id="admin-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
-          </div>
-          <div className="student-field">
-            <label htmlFor="admin-alternate-mobile">Alternate mobile number</label>
-            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
           </div>
         </div>
       )}
+
       {step === 4 && (
-        <div className="registration-step-panel registration-step-panel--admin-verification">
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+          <div className="student-field">
+            <label htmlFor="admin-alternate-mobile">Alternate Mobile Number</label>
+            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
+          </div>
           <div className="student-field student-school-code-field">
-            <label htmlFor="admin-school-code-0">School code</label>
+            <label htmlFor="admin-school-code-0">School Code</label>
             <div className="school-code-inputs" role="group" aria-label="Enter your six-digit school code">
               {Array.from({ length: 6 }, (_, index) => (
                 <input
                   key={index}
                   ref={(element) => { schoolCodeInputs.current[index] = element }}
-                  id={`admin-school-code-${index}`}
+                  id={\`admin-school-code-\${index}\`}
                   type="text"
                   inputMode="numeric"
                   autoComplete={index === 0 ? 'one-time-code' : 'off'}
@@ -597,17 +580,74 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
                     if (event.key === 'ArrowRight' && index < 5) schoolCodeInputs.current[index + 1]?.focus()
                   }}
                   onPaste={handleSchoolCodePaste}
-                  aria-label={`School code digit ${index + 1}`}
+                  aria-label={\`School code digit \${index + 1}\`}
                   required
                 />
               ))}
             </div>
             <small>Enter the same six-digit code used by students at your school.</small>
           </div>
+        </div>
+      )}
+
+      {step === 5 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+          <div className="student-field">
+            <label htmlFor="admin-school-country">Country</label>
+            <input id="admin-school-country" value={details.country} onChange={(event) => updateDetail('country', event.target.value)} autoComplete="country-name" placeholder="Enter country" minLength={2} maxLength={80} required />
+          </div>
+          <div className="student-field">
+            <label htmlFor="admin-school-state">State / Region</label>
+            <input id="admin-school-state" value={details.state} onChange={(event) => updateDetail('state', event.target.value)} placeholder="Enter state or region" minLength={2} maxLength={80} required />
+          </div>
+        </div>
+      )}
+
+      {step === 6 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+          <div className="student-field">
+            <label htmlFor="admin-school-city">City</label>
+            <input id="admin-school-city" value={details.city} onChange={(event) => updateDetail('city', event.target.value)} placeholder="Enter city" minLength={2} maxLength={80} required />
+          </div>
+          <div className="student-field">
+            <label htmlFor="admin-school-address">School Address</label>
+            <input id="admin-school-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} placeholder="Street address and area" minLength={5} maxLength={200} required />
+          </div>
+        </div>
+      )}
+
+      {step === 7 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+          <div className="student-field">
+            <label htmlFor="admin-school-postal">Postal Code</label>
+            <input id="admin-school-postal" value={details.postalCode} onChange={(event) => updateDetail('postalCode', event.target.value)} placeholder="Enter postal code" minLength={3} maxLength={10} pattern="[A-Za-z0-9 -]{3,10}" required />
+          </div>
+          <div className="student-field">
+            <label htmlFor="admin-school-phone">School Phone Number</label>
+            <input id="admin-school-phone" type="tel" value={details.schoolPhone} onChange={(event) => updateDetail('schoolPhone', event.target.value)} placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
+          </div>
+        </div>
+      )}
+
+      {step === 8 && (
+        <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
+          <div className="student-field">
+            <label htmlFor="admin-school-email">School Email</label>
+            <input id="admin-school-email" type="email" value={details.schoolEmail} onChange={(event) => updateDetail('schoolEmail', event.target.value)} autoComplete="email" placeholder="name@school.edu" maxLength={254} required />
+          </div>
+          <div className="student-field">
+            <label htmlFor="admin-school-website">School Website <span>(optional)</span></label>
+            <input id="admin-school-website" type="url" value={details.website} onChange={(event) => updateDetail('website', event.target.value)} placeholder="https://www.school.edu" maxLength={255} />
+          </div>
+        </div>
+      )}
+
+      {step === 9 && (
+        <div className="registration-step-panel registration-step-panel--admin-verification">
           <section className="google-verification" aria-labelledby="admin-google-heading">
             <div className="google-verification__heading">
               <div>
-                <h3 id="admin-google-heading">Google account authentication</h3>
+                <h3 id="admin-google-heading">Google Account Authentication</h3>
                 <p>Verify the Google account you want linked to your School Admin application.</p>
               </div>
             </div>
@@ -631,8 +671,9 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
           </label>
         </div>
       )}
+
       {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
-      {step < 4 ? (
+      {step < 9 ? (
         <div className={'registration-navigation' + (step === 1 ? ' registration-navigation--first' : '')}>
           {step > 1 && (
             <button className="student-submit registration-previous" type="button" onClick={goPrevious}>
@@ -654,5 +695,4 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     </form>
   )
 }
-
 export default AccountRegistrationPage
