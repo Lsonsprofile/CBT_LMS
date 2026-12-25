@@ -216,8 +216,10 @@ const HomePage = () => {
               </Link>
               <a
                 className="kt-home-button kt-home-button--contact"
-                href="tel:+2348000000000"
-                aria-label="Call Kids Tech Global at the temporary placeholder number"
+                href="https://wa.me/2347033390869"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Contact Kids Tech Global on WhatsApp"
               >
                 Contact Kids Tech Global
               </a>
