@@ -448,3 +448,29 @@
   outline: 2px solid rgba(94, 80, 214, 0.14);
   outline-offset: 1px;
 }
+
+
+/* Page 8: keep the terms checkbox aligned with readable, wrapping text. */
+.student-auth--register .school-admin-registration-form .registration-admin-terms {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.7rem;
+  width: 100%;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.student-auth--register .school-admin-registration-form .registration-admin-terms input {
+  width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+  margin: 0.2rem 0 0;
+  justify-self: center;
+}
+
+.student-auth--register .school-admin-registration-form .registration-admin-terms span {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
