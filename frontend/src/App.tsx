@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import HomePage from './pages/public/HomePage'
 import ExploreResourcesPage from './pages/public/ExploreResourcesPage'
 import LoginPage from './pages/public/LoginPage'
@@ -9,8 +10,20 @@ import PlatformAdminDashboard from './pages/platform-admin/PlatformAdminDashboar
 import PlatformAdminLoginPage from './pages/platform-admin/PlatformAdminLoginPage'
 import StudentDetailPage from './pages/school-admin/StudentDetailPage'
 
+const ScrollToTop = () => {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return null
+}
+
 const App = () => (
-  <Routes>
+  <>
+    <ScrollToTop />
+    <Routes>
     <Route path='/' element={<HomePage />} />
     <Route path='/explore-resources' element={<ExploreResourcesPage />} />
     <Route path='/login' element={<LoginPage />} />
@@ -23,7 +36,8 @@ const App = () => (
     <Route path='/ktg-control-room' element={<PlatformAdminLoginPage />} />
     <Route path='/ktg-control-room/dashboard' element={<PlatformAdminDashboard />} />
     <Route path='*' element={<Navigate to='/' replace />} />
-  </Routes>
+    </Routes>
+  </>
 )
 
 export default App
