@@ -493,13 +493,10 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   return (
     <form ref={formRef} className="student-register-form school-admin-registration-form" onSubmit={handleSubmit}>
       <div className="registration-step-heading">
-        <span>STEP {step} OF 4</span>
         <h3>{step === 1 ? 'School Information' : step === 2 ? 'School Contact' : step === 3 ? 'Administrator Information' : 'Verification & Submission'}</h3>
-        <p>{step === 1 ? 'Enter the identity and location of the school.' : step === 2 ? 'Provide the school’s contact details.' : step === 3 ? 'Enter the details of the administrator applying.' : 'Confirm the school code and verify your Google account.'}</p>
       </div>
       {step === 1 && (
         <div className="registration-step-panel registration-step-panel--admin-details registration-admin-step-grid">
-
           <div className="student-field">
             <label htmlFor="admin-school-country">Country</label>
             <input id="admin-school-country" value={details.country} onChange={(event) => updateDetail('country', event.target.value)} autoComplete="country-name" placeholder="Enter country" minLength={2} maxLength={80} required />
