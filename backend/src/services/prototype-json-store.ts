@@ -80,14 +80,14 @@ const ensureJsonArrayFile = async (filePath: string): Promise<void> => {
   } catch (error) {
     if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ENOENT') throw error
     await mkdir(dataDirectory, { recursive: true })
-    await writeFile(filePath, '[]\\n', 'utf8')
+    await writeFile(filePath, '[]\n', 'utf8')
   }
 }
 
 const writeJsonArray = async <T,>(filePath: string, items: T[]): Promise<void> => {
   await mkdir(dataDirectory, { recursive: true })
   const temporaryFile = `${filePath}.${randomUUID()}.tmp`
-  await writeFile(temporaryFile, `${JSON.stringify(items, null, 2)}\\n`, 'utf8')
+  await writeFile(temporaryFile, `${JSON.stringify(items, null, 2)}\n`, 'utf8')
   await rename(temporaryFile, filePath)
 }
 
