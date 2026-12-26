@@ -18,10 +18,7 @@ const VerificationCodeInput = ({ idPrefix, length, value, onChange, label, class
     const digits = rawValue.replace(/\D/g, '')
     const next = value.split('')
     if (!digits) {
-      if (rawValue.length === 0) {
-        next[startIndex] = ''
-        onChange(next.join('').slice(0, length))
-      }
+      if (rawValue.length === 0) onChange(value.slice(0, startIndex))
       return
     }
     digits.split('').forEach((digit, offset) => {
