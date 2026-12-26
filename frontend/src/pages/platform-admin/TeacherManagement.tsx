@@ -64,7 +64,13 @@ const TeacherManagement = () => {
     } finally { setLoading(false) }
   }
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => {
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) return load()
+    })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const timer = window.setInterval(() => setCurrentTime(Date.now()), 1000)
