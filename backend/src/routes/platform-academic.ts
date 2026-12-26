@@ -27,6 +27,37 @@ router.get('/schools/:schoolId/courses', async (request, response, next) => {
   } catch (error) { next(error) }
 })
 
+const schoolCourseSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(500).optional(),
+}).strict()
+
+router.post('/schools/:schoolId/courses', async (request, response, next) => {
+  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
+  const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
+  const parsed = schoolCourseSchema.safeParse(request.body)
+  if (!schoolId.success || !parsed.success) {
+    return response.status(400).json({ message: 'Provide a valid school, course name and description of at most 500 characters.' })
+  }
+  try {
+    const result = await platformPool.query(
+      `INSERT INTO courses (school_id, name, description)
+       SELECT id, $2, $3 FROM schools WHERE id = $1 AND status = 'active'
+       RETURNING id, school_id AS "schoolId", name, course_code AS "courseCode", description`,
+      [schoolId.data, parsed.data.name, parsed.data.description ?? ''],
+    )
+    if (result.rowCount !== 1) {
+      return response.status(404).json({ message: 'The selected active school could not be found.' })
+    }
+    response.status(201).json({ course: result.rows[0], message: 'Course added to the school catalogue.' })
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
+      return response.status(409).json({ message: 'A course with this name already exists for the selected school.' })
+    }
+    next(error)
+  }
+})
+
 router.get('/schools/:schoolId/students', async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
