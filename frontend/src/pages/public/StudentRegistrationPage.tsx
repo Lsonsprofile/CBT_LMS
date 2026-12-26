@@ -19,6 +19,7 @@ const StudentRegistrationPage = () => {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [notice, setNotice] = useState('')
+  const [issuedStudentPin, setIssuedStudentPin] = useState('')
   const [schools, setSchools] = useState<SchoolOption[]>([KIDSTECH_SCHOOL])
   const [schoolsLoading, setSchoolsLoading] = useState(true)
   const [schoolsError, setSchoolsError] = useState('')
@@ -168,6 +169,9 @@ const StudentRegistrationPage = () => {
           ? result.message
           : 'Registration received. Account activation is required.'
       setNotice(successMessage)
+      if (typeof result === 'object' && result !== null && 'studentPin' in result && typeof result.studentPin === 'string') {
+        setIssuedStudentPin(result.studentPin)
+      }
       form.reset()
       setPassword('')
       setConfirmPassword('')
@@ -374,6 +378,12 @@ const StudentRegistrationPage = () => {
             </label>
 
             {notice && <p className="student-form-notice" role="alert">{notice}</p>}
+            {issuedStudentPin && (
+              <div className="student-info-note" role="status" aria-live="polite">
+                <strong>Your Student PIN: {issuedStudentPin}</strong>
+                <p>Keep this PIN private and save it somewhere secure. It is required when you sign in from a new or unrecognised device. This PIN is shown only once.</p>
+              </div>
+            )}
 
             <button className="student-submit" type="submit"
               disabled={!password || password !== confirmPassword || password.length < 10}>
