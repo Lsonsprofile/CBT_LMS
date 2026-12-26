@@ -442,6 +442,7 @@ router.post('/student-pin/verify', studentPinLimiter, async (request, response, 
          AND account.school_id = $1
          AND account.role = 'student'
          AND account.status = 'active'
+         AND EXISTS (SELECT 1 FROM schools WHERE id = $1 AND status = 'active')
          AND challenge.used_at IS NULL
          AND challenge.expires_at > NOW()
          AND challenge.attempts < 5
