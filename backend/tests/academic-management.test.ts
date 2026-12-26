@@ -76,6 +76,11 @@ test('student course assignments enforce same-school ownership and prevent dupli
       (error: unknown) => typeof error === 'object' && error !== null && 'code' in error && error.code === '23503',
     )
   } finally {
-    if (schoolIds.length) await pool!.query('DELETE FROM schools WHERE id = ANY($1::uuid[])', [schoolIds])
+    if (schoolIds.length) {
+      await pool!.query('DELETE FROM student_course_assignments WHERE school_id = ANY($1::uuid[])', [schoolIds])
+      await pool!.query('DELETE FROM users WHERE school_id = ANY($1::uuid[])', [schoolIds])
+      await pool!.query('DELETE FROM courses WHERE school_id = ANY($1::uuid[])', [schoolIds])
+      await pool!.query('DELETE FROM schools WHERE id = ANY($1::uuid[])', [schoolIds])
+    }
   }
 })
