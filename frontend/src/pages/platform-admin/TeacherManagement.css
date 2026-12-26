@@ -1,0 +1,31 @@
+.teacher-management { display: grid; gap: 20px; }
+.teacher-management__heading, .teacher-management__section-title { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.teacher-management__heading { margin-bottom:2px; }
+.teacher-management__heading h1 { margin:0; color:#173b2d; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:clamp(22px,2.2vw,29px); font-weight:800; letter-spacing:-.055em; }
+.teacher-management__heading p:last-child, .teacher-management__section-title p, .teacher-management__invite p { color:var(--pa-muted); font-size:11px; line-height:1.6; }
+.teacher-management__heading button, .teacher-management__invite button, .teacher-management td button { min-height:35px; padding:0 12px; border:0; border-radius:7px; color:#fff; background:var(--pa-action); cursor:pointer; font-size:10px; font-weight:700; }
+.teacher-management__invite { display:grid; gap:14px; }
+.teacher-management h2 { margin:0; color:#244735; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:14px; font-weight:800; }
+.teacher-management__invite p { margin:5px 0 0; }
+.teacher-management__invite form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:end; gap:12px; }
+.teacher-management__invite label { display:grid; gap:6px; color:#53685b; font-size:9px; font-weight:700; }
+.teacher-management__invite input, .teacher-management select { width:100%; min-height:36px; padding:0 9px; border:1px solid #dfe7e1; border-radius:6px; color:#34483c; background:#fff; font:inherit; font-size:10px; }
+.teacher-management__invite small, .teacher-management td small { display:block; margin-top:5px; color:#78867d; font-size:9px; }
+.teacher-management__section-title { margin-bottom:14px; }
+.teacher-management__section-title p { margin:5px 0 0; }
+.teacher-management__section-title > strong { display:grid; min-width:42px; min-height:38px; place-items:center; border-radius:8px; color:#315744; background:#edf5ef; font-size:12px; }
+.teacher-management__table-wrap { overflow-x:auto; }
+.teacher-management table { width:100%; border-collapse:collapse; min-width:780px; }
+.teacher-management th, .teacher-management td { padding:12px 10px; border-bottom:1px solid #edf1ed; color:#64746a; font-size:10px; text-align:left; vertical-align:middle; }
+.teacher-management th { color:#53685b; background:#f8faf8; font-size:9px; font-weight:800; }
+.teacher-management td strong { color:#294a38; }
+.teacher-management td button { white-space:nowrap; }
+.teacher-management td button.is-secondary { border:1px solid #f0d6d6; color:#9a4141; background:#fff5f5; }
+.teacher-management__check { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.teacher-management__check input { accent-color:var(--pa-action); }
+.teacher-management__empty { padding:24px 12px; color:#849087; font-size:10px; text-align:center; }
+.teacher-management__notice, .teacher-management__error { margin:0; padding:11px 13px; border-radius:7px; font-size:10px; line-height:1.5; }
+.teacher-management__notice { border:1px solid #cfe8d6; color:#216443; background:#f0f8f1; }
+.teacher-management__error { border:1px solid #f0d6d6; color:#8c4141; background:#fff7f7; }
+@media(max-width:850px) { .teacher-management__invite form { grid-template-columns:repeat(2,minmax(0,1fr)); } .teacher-management__invite form button { min-height:36px; } }
+@media(max-width:520px) { .teacher-management__heading { align-items:flex-start; flex-direction:column; } .teacher-management__invite form { grid-template-columns:1fr; } }
