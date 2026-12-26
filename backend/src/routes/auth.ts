@@ -133,7 +133,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
     let account: {
       id: string
-      school_id?: string
+      school_id?: string | null
       first_name: string
       middle_name: string | null
       last_name: string
@@ -146,7 +146,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       student_pin_hash?: string | null
     } | null = null
 
-    let schoolId = selectedSchoolId
+    let schoolId: string | null | undefined = selectedSchoolId
 
     // STUDENT LOGIN
     if (role === 'student') {
@@ -209,28 +209,33 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       // Step 2: Retrieve the complete account under the school's
       // RLS context.
       if (staffAccount) {
-        schoolId = staffAccount.school_id
-
-        const result = await withSchoolTransaction(
-          schoolId!,
-          async (client) => client.query(
+        schoolId = staffAccount.school_id ?? null
+        const result = schoolId
+          ? await withSchoolTransaction(
+            schoolId,
+            async (client) => client.query(
+              `SELECT id, first_name, middle_name, last_name,
+                      username, email, password_hash, google_sub, role, status
+               FROM users
+               WHERE school_id = $1 AND id = $2 AND role = $3
+               LIMIT 1`,
+              [schoolId, staffAccount.user_id, role],
+            ),
+          )
+          : await platformPool!.query(
             `SELECT id, first_name, middle_name, last_name,
                     username, email, password_hash, google_sub, role, status
              FROM users
-             WHERE school_id = $1
-               AND id = $2
-               AND role = $3
+             WHERE school_id IS NULL AND id = $1 AND role = $2
              LIMIT 1`,
-            [schoolId, staffAccount.user_id, role],
-          ),
-        )
-
+            [staffAccount.user_id, role],
+          )
         account = result.rows[0] ?? null
       }
     }
 
     // ACCOUNT VALIDATION
-    if (!account || !schoolId) {
+    if (!account || (role === 'student' && !schoolId)) {
       response.status(401).json({
         message: 'Invalid school or sign-in details.',
       })
@@ -381,18 +386,24 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       .update(token)
       .digest('hex')
 
-    const session = await withSchoolTransaction(
-      schoolId!,
-      async (client) => {
-        return client.query(
+    const session = schoolId
+      ? await withSchoolTransaction(
+        schoolId,
+        async (client) => client.query(
           `INSERT INTO school_user_sessions
              (school_id, user_id, token_hash, expires_at)
            VALUES ($1, $2, $3, NOW() + INTERVAL '8 hours')
            RETURNING expires_at`,
           [schoolId, account.id, tokenHash],
-        )
-      },
-    )
+        ),
+      )
+      : await platformPool!.query(
+        `INSERT INTO school_user_sessions
+           (school_id, user_id, token_hash, expires_at)
+         VALUES (NULL, $1, $2, NOW() + INTERVAL '8 hours')
+         RETURNING expires_at`,
+        [account.id, tokenHash],
+      )
 
     response.setHeader('Cache-Control', 'no-store')
 
