@@ -192,3 +192,6 @@ GRANT EXECUTE ON FUNCTION public.find_teacher_session(TEXT) TO kidstech_app;
 REVOKE ALL ON public.teacher_assignments FROM kidstech_app;
 REVOKE UPDATE, DELETE ON public.classes FROM kidstech_app;
 REVOKE SELECT, DELETE ON public.teacher_sessions FROM kidstech_app;
+
+GRANT SELECT (id, token_hash, revoked_at, expires_at)
+  ON public.teacher_sessions TO kidstech_app;
