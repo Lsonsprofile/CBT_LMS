@@ -68,6 +68,11 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     googleCredential,
   } = parsed.data
 
+  if (role === 'teacher') {
+    response.status(400).json({ message: 'Teachers must accept a Platform Admin invitation and use the teacher Google sign-in route.' })
+    return
+  }
+
   try {
     if (role !== 'student' && !platformPool) {
       response.status(503).json({
