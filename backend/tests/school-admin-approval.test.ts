@@ -54,7 +54,7 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
     `INSERT INTO users
       (school_id, first_name, middle_name, last_name, username, email,
        password_hash, google_sub, role, status, approved_at)
-     VALUES ('11111111-1111-4111-8111-111111111111',
+     VALUES (NULL,
              'Test', 'Admin', 'User', $1, $2, NULL, $3,
              'school_admin', 'active', NOW())
      RETURNING id`,
@@ -87,7 +87,7 @@ test('approved unassigned School Admin accounts can be found for Google sign-in'
       [account.email, 'school_admin'],
     )
     assert.equal(lookup.rows[0]?.user_id, account.userId)
-    assert.equal(lookup.rows[0]?.school_id, '11111111-1111-4111-8111-111111111111')
+    assert.equal(lookup.rows[0]?.school_id, null)
   } finally {
     await cleanFixture(fixture)
   }
@@ -102,7 +102,7 @@ test('Platform Admin assignment connects an approved account and revokes its old
     const tokenHash = randomUUID().replaceAll('-', '').padEnd(64, 'a').slice(0, 64)
     await pool!.query(
       `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
-       VALUES ('11111111-1111-4111-8111-111111111111', $1, $2, NOW() + INTERVAL '8 hours')`,
+       VALUES (NULL, $1, $2, NOW() + INTERVAL '8 hours')`,
       [account.userId, tokenHash],
     )
     const permissions = {
