@@ -14,9 +14,12 @@ test('student dashboard returns only the authenticated student profile and assig
   const suffix = randomUUID()
   let schoolId: string | undefined
   let studentId: string | undefined
+  let teacherId: string | undefined
   let server: import('node:http').Server | undefined
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
+  const teacherToken = randomBytes(32).toString('base64url')
+  const teacherTokenHash = createHash('sha256').update(teacherToken).digest('hex')
 
   try {
     const school = await pool!.query<{ id: string }>(
@@ -31,6 +34,12 @@ test('student dashboard returns only the authenticated student profile and assig
       [schoolId, `student_dashboard_${suffix}`, `student_dashboard_${suffix}@example.test`],
     )
     studentId = student.rows[0].id
+    const teacher = await pool!.query<{ id: string }>(
+      `INSERT INTO users (school_id, first_name, last_name, username, email, password_hash, role, status)
+       VALUES ($1, 'Grace', 'Teacher', $2, $3, NULL, 'teacher', 'active') RETURNING id`,
+      [schoolId, `student_dashboard_teacher_${suffix}`, `student_dashboard_teacher_${suffix}@example.test`],
+    )
+    teacherId = teacher.rows[0].id
     const course = await pool!.query<{ id: string }>(
       'INSERT INTO courses (school_id, name, description) VALUES ($1, $2, $3) RETURNING id',
       [schoolId, `Assigned Course ${suffix}`, 'A course assigned by the Platform Admin.'],
@@ -44,6 +53,11 @@ test('student dashboard returns only the authenticated student profile and assig
        VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
       [schoolId, studentId, tokenHash],
     )
+    await pool!.query(
+      `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
+      [schoolId, teacherId, teacherTokenHash],
+    )
 
     process.env.DATABASE_URL = connectionString!
     const { default: app } = await import('../src/app.js')
@@ -55,6 +69,11 @@ test('student dashboard returns only the authenticated student profile and assig
 
     const unauthorized = await fetch(`${baseUrl}/api/student/dashboard`)
     assert.equal(unauthorized.status, 401)
+
+    const wrongRoleResponse = await fetch(`${baseUrl}/api/student/dashboard`, {
+      headers: { Authorization: `Bearer ${teacherToken}`, Accept: 'application/json' },
+    })
+    assert.equal(wrongRoleResponse.status, 403)
 
     const response = await fetch(`${baseUrl}/api/student/dashboard`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
