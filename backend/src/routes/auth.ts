@@ -238,7 +238,6 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         return
       }
 
-      // Teachers may link a Google identity on first sign-in.
       // School Admin Google identities must already be linked at registration;
       // do not allow switching a Kids Tech password account to Google.
       if (!account.google_sub && role === 'school_admin') {
@@ -246,59 +245,6 @@ router.post('/login', loginLimiter, async (request, response, next) => {
           message: 'This School Admin account uses Kids Tech username and password sign-in.',
         })
         return
-      }
-
-      if (!account.google_sub && role === 'teacher') {
-        try {
-          const linked = await withSchoolTransaction(
-            schoolId!,
-            async (client) => client.query(
-              `UPDATE users
-               SET google_sub = $1
-               WHERE school_id = $2
-                 AND id = $3
-                 AND google_sub IS NULL
-               RETURNING google_sub`,
-              [googleIdentity!.subject, schoolId, account.id],
-            ),
-          )
-
-          if (linked.rowCount !== 1) {
-            const current = await withSchoolTransaction(
-              schoolId,
-              async (client) => client.query(
-                `SELECT google_sub
-                 FROM users
-                 WHERE school_id = $1
-                   AND id = $2`,
-                [schoolId!, account.id],
-              ),
-            )
-
-            if (
-              current.rows[0]?.google_sub
-              !== googleIdentity.subject
-            ) {
-              response.status(401).json({
-                message: 'This staff account is linked to a different Google account.',
-              })
-              return
-            }
-          }
-        } catch (error) {
-          if (
-            error instanceof Error
-            && 'code' in error
-            && error.code === '23505'
-          ) {
-            response.status(401).json({
-              message: 'This Google account is already linked to another school account.',
-            })
-            return
-          }
-
-          throw error
-        }
       }
     }
 
