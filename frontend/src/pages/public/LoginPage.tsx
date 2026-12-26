@@ -20,6 +20,9 @@ const LoginPage = () => {
   const schoolCodeInputs = useRef<Array<HTMLInputElement | null>>([])
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
   const [showPassword, setShowPassword] = useState(false)
+  const [showSchoolCode, setShowSchoolCode] = useState(false)
+  const [showStudentPin, setShowStudentPin] = useState(false)
+  const [showIssuedStudentPin, setShowIssuedStudentPin] = useState(false)
   const [notice, setNotice] = useState('')
   const [googleNotice, setGoogleNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -253,7 +256,7 @@ const LoginPage = () => {
                         key={index}
                         ref={(element) => { schoolCodeInputs.current[index] = element }}
                         id={index === 0 ? 'login-school-code' : undefined}
-                        type="text"
+                        type={showSchoolCode ? 'text' : 'password'}
                         inputMode="numeric"
                         autoComplete={index === 0 ? 'one-time-code' : 'off'}
                         pattern="[0-9]"
@@ -286,6 +289,16 @@ const LoginPage = () => {
                       />
                     ))}
                   </div>
+                  <button
+                    className="login-code-visibility login-school-code-toggle"
+                    type="button"
+                    onClick={() => setShowSchoolCode((visible) => !visible)}
+                    aria-label={showSchoolCode ? 'Hide school code' : 'Show school code'}
+                    aria-pressed={showSchoolCode}
+                  >
+                    <span aria-hidden="true">{showSchoolCode ? '◉' : '◎'}</span>
+                    {showSchoolCode ? 'Hide code' : 'Show code'}
+                  </button>
                   <button
                     className="student-submit"
                     type="button"
@@ -386,10 +399,11 @@ const LoginPage = () => {
                   {role === 'student' && studentPinChallenge ? (
                     <div className="student-field">
                       <label htmlFor="login-student-pin">Student PIN</label>
+                      <div className="login-secret-field">
                       <input
                         id="login-student-pin"
                         name="studentPin"
-                        type="password"
+                        type={showStudentPin ? 'text' : 'password'}
                         inputMode="numeric"
                         autoComplete="one-time-code"
                         pattern="[0-9]{6}"
@@ -399,6 +413,11 @@ const LoginPage = () => {
                         placeholder="Enter your 6-digit Student PIN"
                         required
                       />
+                      <button className="login-code-visibility" type="button" onClick={() => setShowStudentPin((visible) => !visible)} aria-label={showStudentPin ? 'Hide Student PIN' : 'Show Student PIN'} aria-pressed={showStudentPin}>
+                        <span aria-hidden="true">{showStudentPin ? '◉' : '◎'}</span>
+                        {showStudentPin ? 'Hide' : 'Show'}
+                      </button>
+                      </div>
                       <small>This device is not recognised. Enter your Student PIN to continue. A verified device will be remembered for 30 days.</small>
                     </div>
                   ) : (
@@ -459,8 +478,15 @@ const LoginPage = () => {
                   )}
 
                   {role === 'student' && issuedStudentPin && (
-                    <div className="student-form-notice" role="status">
-                      Your Student PIN was created for this account. Save it securely: <strong>{issuedStudentPin}</strong>. It will only be shown once.
+                    <div className="student-form-notice login-issued-pin" role="status">
+                      <span>Your Student PIN was created. Save it securely; it will only be shown once.</span>
+                      <div className="login-issued-pin__value">
+                        <strong>{showIssuedStudentPin ? issuedStudentPin : '••••••'}</strong>
+                        <button className="login-code-visibility" type="button" onClick={() => setShowIssuedStudentPin((visible) => !visible)} aria-label={showIssuedStudentPin ? 'Hide Student PIN' : 'Show Student PIN'} aria-pressed={showIssuedStudentPin}>
+                          <span aria-hidden="true">{showIssuedStudentPin ? '◉' : '◎'}</span>
+                          {showIssuedStudentPin ? 'Hide' : 'Show'}
+                        </button>
+                      </div>
                     </div>
                   )}
                   {role === 'student' && issuedStudentPin ? (
