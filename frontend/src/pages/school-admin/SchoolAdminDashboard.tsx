@@ -43,6 +43,7 @@ const SchoolAdminDashboard = () => {
   const [menuOpen, setMenuOpen] = useState(false)
   const [administrator, setAdministrator] = useState<SchoolAdminProfile | null>(null)
   const [schoolName, setSchoolName] = useState('')
+  const [isAssigned, setIsAssigned] = useState(true)
   const [profileLoading, setProfileLoading] = useState(true)
   const [redirectToLogin, setRedirectToLogin] = useState(false)
   const [profileError, setProfileError] = useState('')
@@ -100,6 +101,28 @@ const SchoolAdminDashboard = () => {
           return
         }
 
+        setAdministrator({
+          firstName: profileData.user.firstName,
+          middleName: 'middleName' in profileData.user && typeof profileData.user.middleName === 'string'
+            ? profileData.user.middleName
+            : null,
+          lastName: profileData.user.lastName,
+          role: profileData.user.role,
+        })
+
+        const assignmentResponse = await fetch('/api/school-admin/assignment', {
+          headers,
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (!assignmentResponse.ok) throw new Error('Your school assignment status could not be loaded.')
+        const assignmentData: unknown = await assignmentResponse.json()
+        if (typeof assignmentData !== 'object' || assignmentData === null || !('assigned' in assignmentData) || typeof assignmentData.assigned !== 'boolean') {
+          throw new Error('The school assignment response is invalid.')
+        }
+        setIsAssigned(assignmentData.assigned)
+        if (!assignmentData.assigned) return
+
         const schoolResponse = await fetch('/api/school-admin/school', {
           headers,
           signal: controller.signal,
@@ -122,14 +145,6 @@ const SchoolAdminDashboard = () => {
           throw new Error('The school profile response is invalid.')
         }
 
-        setAdministrator({
-          firstName: profileData.user.firstName,
-          middleName: 'middleName' in profileData.user && typeof profileData.user.middleName === 'string'
-            ? profileData.user.middleName
-            : null,
-          lastName: profileData.user.lastName,
-          role: profileData.user.role,
-        })
         if (routeSchoolId && (!('id' in schoolData.school) || schoolData.school.id !== routeSchoolId)) {
           throw new Error('This URL does not match the school assigned to your administrator account.')
         }
@@ -259,6 +274,22 @@ const SchoolAdminDashboard = () => {
       sessionStorage.removeItem('kidstech.school.session.expiresAt')
       window.location.replace('/login')
     }
+  }
+
+  if (!isAssigned) {
+    return (
+      <main className="school-admin__auth-state" aria-labelledby="school-admin-unassigned-title">
+        <section className="school-admin__auth-card">
+          <span className="school-admin__auth-brand" aria-hidden="true">K</span>
+          <h1 id="school-admin-unassigned-title">Your School Admin account is active</h1>
+          <p>Your account has been approved. The Platform Admin has not connected it to a school yet.</p>
+          <p>You can access this dashboard, but school records and management tools remain unavailable until a school is assigned.</p>
+          <button type="button" onClick={() => void handleSignOut()} disabled={isSigningOut}>
+            {isSigningOut ? 'Signing out…' : 'Sign out'}
+          </button>
+        </section>
+      </main>
+    )
   }
 
   const handleIssueResetCode = async (student: StudentRecord) => {
