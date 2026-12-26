@@ -6,7 +6,6 @@ export type PrototypeSchool = {
 
 export type StudentRegistrationInput = {
   schoolCode: string
-  courseCode: string
   firstName: string
   middleName: string
   lastName: string
@@ -88,24 +87,20 @@ export const getPrototypeSchools = async (): Promise<PrototypeSchool[]> => {
 
 export const verifySchoolCode = async (
   schoolCode: string,
-  courseCode: string,
-): Promise<{ ok: boolean; message: string; schoolName?: string; courseName?: string }> => {
-  const response = await fetch('/api/prototype/courses/verify-code', {
+): Promise<{ ok: boolean; message: string; schoolName?: string; schoolId?: string }> => {
+  const response = await fetch('/api/prototype/schools/verify-code', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ schoolCode, courseCode }),
+    body: JSON.stringify({ schoolCode }),
   })
   const data: unknown = await response.json()
   if (!response.ok || typeof data !== 'object' || data === null) {
-    return { ok: false, message: readMessage(data, 'Check the school and course codes supplied by your school.') }
+    return { ok: false, message: readMessage(data, 'Enter a valid six-digit school code.') }
   }
-  const registration = 'registration' in data && typeof data.registration === 'object' && data.registration !== null
-    ? data.registration : null
-  const schoolName = registration && 'schoolName' in registration && typeof registration.schoolName === 'string'
-    ? registration.schoolName : undefined
-  const courseName = registration && 'courseName' in registration && typeof registration.courseName === 'string'
-    ? registration.courseName : undefined
-  return { ok: Boolean(schoolName && courseName), message: readMessage(data, 'School and course verified.'), schoolName, courseName }
+  const school = 'school' in data && typeof data.school === 'object' && data.school !== null ? data.school : null
+  const schoolName = school && 'name' in school && typeof school.name === 'string' ? school.name : undefined
+  const schoolId = school && 'id' in school && typeof school.id === 'string' ? school.id : undefined
+  return { ok: Boolean(schoolName && schoolId), message: readMessage(data, 'School code verified.'), schoolName, schoolId }
 }
 
 export const registerStudent = async (
