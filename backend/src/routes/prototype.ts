@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { randomInt } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
@@ -145,13 +146,15 @@ router.post('/students/register', registrationLimiter, async (request, response,
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+    const studentPin = String(randomInt(100000, 1000000))
+    const studentPinHash = await bcrypt.hash(studentPin, Number(process.env.BCRYPT_ROUNDS ?? 12))
     try {
       await withSchoolTransaction(school.id, async (client) => {
         await client.query(
           `INSERT INTO users
-            (school_id, first_name, middle_name, last_name, username, password_hash,
+            (school_id, first_name, middle_name, last_name, username, password_hash, student_pin_hash,
              profile_data, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'student', 'active', NOW())`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, 'student', 'active', NOW())`,
           [
             school.id,
             parsed.data.firstName,
@@ -159,6 +162,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
             parsed.data.lastName,
             parsed.data.username.toLowerCase(),
             passwordHash,
+            studentPinHash,
             JSON.stringify({
               gender: parsed.data.gender,
               dateOfBirth: parsed.data.dateOfBirth,
@@ -180,7 +184,10 @@ router.post('/students/register', registrationLimiter, async (request, response,
       throw error
     }
 
-    response.status(201).json({ message: 'Student account created. You can now sign in.' })
+    response.status(201).json({
+      message: 'Student account created. Keep your Student PIN in a safe place; it will be required when signing in from a new device.',
+      studentPin,
+    })
   } catch (error) {
     next(error)
   }
