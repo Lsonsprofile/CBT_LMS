@@ -1,5 +1,8 @@
 -- Teacher invitations are independent of school assignment.
-ALTER TABLE public.users ALTER COLUMN school_id DROP NOT NULL;\nALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_non_teacher_requires_school;\nALTER TABLE public.users ADD CONSTRAINT users_non_teacher_requires_school\n  CHECK (role = 'teacher' OR school_id IS NOT NULL);
+ALTER TABLE public.users ALTER COLUMN school_id DROP NOT NULL;
+ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_non_teacher_requires_school;
+ALTER TABLE public.users ADD CONSTRAINT users_non_teacher_requires_school
+  CHECK (role = 'teacher' OR school_id IS NOT NULL);
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_teacher_email_global_unique
   ON public.users (LOWER(email))
@@ -25,6 +28,9 @@ CREATE TABLE IF NOT EXISTS public.teacher_invitations (
 );
 CREATE INDEX IF NOT EXISTS teacher_invitations_email_idx
   ON public.teacher_invitations (LOWER(email), created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS teacher_invitations_one_open_per_email
+  ON public.teacher_invitations (LOWER(email))
+  WHERE accepted_at IS NULL AND revoked_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS public.classes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -47,7 +53,7 @@ CREATE TABLE IF NOT EXISTS public.teacher_assignments (
     CHECK ((class_id IS NULL AND NOT is_class_teacher) OR (class_id IS NOT NULL AND is_class_teacher AND school_id IS NOT NULL)),
   CONSTRAINT teacher_assignment_class_same_school
     FOREIGN KEY (class_id, school_id) REFERENCES public.classes(id, school_id)
-    ON DELETE SET NULL
+    ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS public.teacher_sessions (
