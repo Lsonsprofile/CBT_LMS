@@ -69,7 +69,7 @@ const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
   | 'Administrators' | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
-  | 'Analytics' | 'Examination Analytics' | 'Audit Logs'
+  | 'Audit Logs'
   | 'Notifications' | 'Support' | 'Platform Settings'
 
 const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
@@ -77,7 +77,7 @@ const navigation: { group: string; items: { label: Section; icon: string; availa
   { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }, { label: 'Subscriptions', icon: '◇', available: false }, { label: 'Payments', icon: '＄', available: false }] },
   { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'Administrators', icon: '♧' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
   { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Question Bank', icon: '▧' }, { label: 'CBT & Examinations', icon: '▣' }] },
-  { group: 'MONITORING & REPORTS', items: [{ label: 'Analytics', icon: '▥' }, { label: 'Examination Analytics', icon: '◷' }, { label: 'Audit Logs', icon: '≡' }] },
+  { group: 'MONITORING & REPORTS', items: [{ label: 'Audit Logs', icon: '≡' }] },
   { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Support', icon: '?' }] },
   { group: 'SYSTEM', items: [{ label: 'Platform Settings', icon: '⚙' }] },
 ]
