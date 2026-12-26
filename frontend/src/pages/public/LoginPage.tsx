@@ -80,7 +80,10 @@ const LoginPage = () => {
           setStudentPin('')
           return
         }
-        if (result.studentPin) setIssuedStudentPin(result.studentPin)
+        if (result.studentPin) {
+          setIssuedStudentPin(result.studentPin)
+          return
+        }
         if (result.ok) navigate('/student/dashboard', { replace: true })
         return
       }
@@ -407,9 +410,15 @@ const LoginPage = () => {
                       Your Student PIN was created for this account. Save it securely: <strong>{issuedStudentPin}</strong>. It will only be shown once.
                     </div>
                   )}
-                  <button className="student-submit" type="submit" disabled={submitting || (role === 'student' && studentPinChallenge ? studentPin.length !== 6 : false)}>
-                    {submitting ? 'Please wait…' : studentPinChallenge ? 'Verify Student PIN' : 'Log in'}
-                  </button>
+                  {issuedStudentPin ? (
+                    <button className="student-submit" type="button" onClick={() => navigate('/student/dashboard', { replace: true })}>
+                      Continue to student dashboard
+                    </button>
+                  ) : (
+                    <button className="student-submit" type="submit" disabled={submitting || (role === 'student' && studentPinChallenge ? studentPin.length !== 6 : false)}>
+                      {submitting ? 'Please wait…' : studentPinChallenge ? 'Verify Student PIN' : 'Log in'}
+                    </button>
+                  )}
                 </form>
               )}
 
