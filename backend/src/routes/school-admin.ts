@@ -1,9 +1,9 @@
-import { Router, type RequestHandler } from 'express'
+import { Router } from 'express'
 import { createHash, randomInt } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { pool, withSchoolTransaction } from '../config/database.js'
-import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
+import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
 
 const router = Router()
 
@@ -12,15 +12,6 @@ type SchoolAdminPermissionKey =
   | 'deleteStudents' | 'resetStudentPasswords' | 'viewTeachers'
   | 'approveTeachers' | 'rejectTeachers' | 'manageClasses'
   | 'manageExaminations' | 'viewResults' | 'manageSchoolSettings'
-
-const requireSchoolAdmin: RequestHandler = (_request, response, next) => {
-  const user = response.locals.schoolUser as SchoolUserIdentity | undefined
-  if (!user || user.role !== 'school_admin') {
-    response.status(403).json({ message: 'School administrator access required.' })
-    return
-  }
-  next()
-}
 
 const requireSchoolAdminPermission = (permission: SchoolAdminPermissionKey): RequestHandler =>
   async (_request, response, next) => {
@@ -53,7 +44,7 @@ const reviewSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 }).strict()
 
-router.use(requireSchoolUser, requireSchoolAdmin)
+router.use(requireSchoolUser, requireSchoolRole('school_admin'))
 
 router.get('/assignment', async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
