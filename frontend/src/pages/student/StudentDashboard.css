@@ -15,7 +15,7 @@
 .student-dashboard-avatar{width:44px;height:44px;border:2px solid #fff;border-radius:50%;background:#141a29;color:#fff;font-size:.85rem;font-weight:800;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 26px -10px rgba(20,26,41,.25)}
 .student-dashboard-mobile-toggle{display:none}
 .student-dashboard-mobile-nav{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;padding:.75rem;border:1px solid var(--sd-border);border-radius:16px;background:#fff;box-shadow:0 10px 26px -10px rgba(20,26,41,.12)}
-.student-dashboard-mobile-nav button{display:flex;align-items:center;gap:.6rem;padding:.7rem .8rem;border:0;border-radius:12px;background:var(--sd-shell);color:var(--sd-muted);font:600 .8rem inherit;text-align:left;cursor:pointer}
+.student-dashboard-mobile-nav button{display:flex;align-items:center;gap:.6rem;padding:.7rem .8rem;border:0;border-radius:12px;background:var(--sd-shell);color:var(--sd-muted);font-family:inherit;font-size:.8rem;font-weight:600;text-align:left;cursor:pointer}
 .student-dashboard-mobile-nav button.is-active{background:var(--sd-ink);color:#fff}
 .student-dashboard-content{flex:1}
 .student-overview-grid{display:grid;grid-template-columns:minmax(255px,.96fr) minmax(320px,1.25fr) minmax(300px,1.38fr);gap:1.3rem;align-items:start}
@@ -77,7 +77,7 @@
 .student-settings-card{max-width:680px;display:flex;flex-direction:column;align-items:flex-start;gap:1rem}.student-settings-card p{color:var(--sd-muted);font-size:.85rem;line-height:1.6}
 .student-dashboard-notice{margin-top:1rem;color:var(--sd-muted);font-size:.82rem}
 .student-dashboard-footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding-top:1rem;border-top:1px solid var(--sd-border);color:#8b96a5;font-size:.72rem}
-.student-dashboard-footer button{border:0;background:none;color:var(--sd-muted);font:700 .75rem inherit;cursor:pointer}
+.student-dashboard-footer button{border:0;background:none;color:var(--sd-muted);font-family:inherit;font-size:.75rem;font-weight:700;cursor:pointer}
 .student-dashboard-loading{min-height:100vh;display:grid;place-items:center;background:#eaf1f8;color:#5e6a78;font:600 .9rem 'Plus Jakarta Sans',sans-serif}
 @media(max-width:1180px){.student-overview-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.student-dashboard-column--third{grid-column:span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.student-dashboard-column--third>.student-kpi-grid{align-self:start}.student-dashboard-column--third>.student-progress-card{align-self:start}}
 @media(max-width:900px){.student-dashboard-dock{display:none}.student-dashboard-mobile-toggle{display:grid}.student-dashboard-mobile-nav{display:grid}.student-overview-grid,.student-profile-grid{grid-template-columns:1fr}.student-dashboard-column--third{grid-column:span 1;grid-template-columns:1fr}}
