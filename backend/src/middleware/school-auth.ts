@@ -47,16 +47,18 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
       email: string | null
     }
 
-    await withSchoolTransaction(session.school_id, async (client) => {
-      await client.query(
-        'UPDATE school_user_sessions SET last_used_at = NOW() WHERE id = $1',
-        [session.session_id],
-      )
-    })
+    if (session.school_id) {
+      await withSchoolTransaction(session.school_id, async (client) => {
+        await client.query(
+          'UPDATE school_user_sessions SET last_used_at = NOW() WHERE id = $1',
+          [session.session_id],
+        )
+      })
+    }
 
     response.locals.schoolUser = {
       id: session.user_id,
-      schoolId: session.school_id,
+      schoolId: session.school_id ?? '',
       firstName: session.first_name,
       middleName: session.middle_name,
       lastName: session.last_name,
