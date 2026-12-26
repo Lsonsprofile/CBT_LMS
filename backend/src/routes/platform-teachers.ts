@@ -39,7 +39,7 @@ function getMailer() {
   const host = process.env.SMTP_HOST
   const user = process.env.SMTP_USER
   const pass = process.env.SMTP_PASSWORD
-  const from = process.env.SMTP_FROM
+  const from = process.env.SMTP_FROM ?? process.env.EMAIL_FROM
   if (!host || !user || !pass || !from) return null
   return {
     from,
@@ -58,7 +58,7 @@ router.post('/invitations', requirePlatformAdmin, async (request, response, next
   const parsed = inviteSchema.safeParse(request.body)
   if (!parsed.success) return response.status(400).json({ message: 'Enter the teacher name and a valid email address.' })
   const mailer = getMailer()
-  if (!mailer) return response.status(503).json({ message: 'Teacher invitation email is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM.' })
+  if (!mailer) return response.status(503).json({ message: 'Teacher invitation email is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and EMAIL_FROM or SMTP_FROM.' })
 
   const email = parsed.data.email.toLowerCase()
   const safeFirstName = escapeHtml(parsed.data.firstName)
