@@ -55,6 +55,28 @@ const reviewSchema = z.object({
 
 router.use(requireSchoolUser, requireSchoolAdmin)
 
+router.get('/assignment', async (_request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  try {
+    const result = await pool.query(
+      `SELECT assigned_school_id AS "schoolId", status
+       FROM school_admin_applications
+       WHERE LOWER(google_email) = LOWER($1)
+       LIMIT 1`,
+      [user.email],
+    )
+    const assignment = result.rows[0]
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({
+      assigned: Boolean(assignment?.schoolId),
+      schoolId: assignment?.schoolId ?? null,
+      applicationStatus: assignment?.status ?? null,
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.get('/school', requireSchoolAdminPermission('viewDashboard'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
