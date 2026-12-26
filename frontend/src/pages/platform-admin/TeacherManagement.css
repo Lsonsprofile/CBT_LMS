@@ -29,3 +29,21 @@
 .teacher-management__error { border:1px solid #f0d6d6; color:#8c4141; background:#fff7f7; }
 @media(max-width:850px) { .teacher-management__invite form { grid-template-columns:repeat(2,minmax(0,1fr)); } .teacher-management__invite form button { min-height:36px; } }
 @media(max-width:520px) { .teacher-management__heading { align-items:flex-start; flex-direction:column; } .teacher-management__invite form { grid-template-columns:1fr; } }
+
+.teacher-management__heading-actions { display:flex; align-items:center; gap:12px; }
+.teacher-management__registration-link { color:#65766b; font-size:10px; font-weight:700; text-decoration:none; border-bottom:1px dotted #9aa99e; padding:5px 0; }
+.teacher-management__registration-link:hover, .teacher-management__registration-link:focus-visible { color:#216b43; border-bottom-style:solid; }
+.teacher-management__registration-link:focus-visible { outline:2px solid #b8d9c3; outline-offset:4px; }
+@media(max-width:520px) { .teacher-management__heading-actions { width:100%; justify-content:space-between; } }
+
+.teacher-registration-page { width:min(100%,560px); text-align:left; }
+.teacher-registration-page > .platform-admin__brand { display:inline-flex; margin-bottom:18px; }
+.teacher-registration-page h1 { margin:8px 0; color:#173b2d; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:26px; font-weight:800; letter-spacing:-.045em; }
+.teacher-registration-page > p:not(.platform-admin__eyebrow) { color:#718078; font-size:12px; line-height:1.7; }
+.teacher-registration-page__form { display:grid; gap:13px; margin-top:22px; }
+.teacher-registration-page__form label { display:grid; gap:6px; color:#53685b; font-size:11px; font-weight:700; }
+.teacher-registration-page__form input { width:100%; min-height:42px; padding:0 12px; border:1px solid #dfe7e1; border-radius:8px; color:#34483c; background:#fff; font:inherit; font-size:12px; }
+.teacher-registration-page__form button { min-height:43px; margin-top:5px; border:0; border-radius:8px; color:#fff; background:#267b45; cursor:pointer; font:inherit; font-size:12px; font-weight:800; }
+.teacher-registration-page__form button:disabled { cursor:wait; opacity:.65; }
+.teacher-registration-page__note { margin-top:16px; font-size:10px!important; }
+.teacher-registration-page__back { display:inline-block; margin-top:12px; color:#267b45; font-size:11px; font-weight:700; text-decoration:none; }
