@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
+import PlatformCourseAssignments from './PlatformCourseAssignments'
 
 type AdminProfile = { id: string; username: string; email: string | null }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
@@ -927,6 +928,8 @@ const PlatformAdminDashboard = () => {
             </section>
           ) : activeSection === 'Teachers' ? (
             <TeacherManagement />
+          ) : activeSection === 'Courses' ? (
+            <PlatformCourseAssignments />
           ) : (
             <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>The {activeSection.toLowerCase()} workspace is not available yet. Its information and actions will be enabled when the secured platform service is ready.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
           )}
