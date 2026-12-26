@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { platformPool } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
@@ -41,8 +41,9 @@ router.get('/', requirePlatformAdmin, async (request, response, next) => {
     const values = [status ?? null, search]
     const [schoolsResult, countResult] = await Promise.all([
       platformPool.query(
-        `SELECT id, name, slug, registration_enabled AS "registrationEnabled",
-                status, created_at AS "createdAt"
+        `SELECT id, name, slug, school_code AS "schoolCode",
+                registration_enabled AS "registrationEnabled", status,
+                created_at AS "createdAt"
          FROM schools
          WHERE ($1::varchar IS NULL OR status = $1)
            AND ($2::varchar IS NULL OR name ILIKE '%' || $2 || '%' OR slug ILIKE '%' || $2 || '%')
@@ -75,15 +76,36 @@ router.post('/', requirePlatformAdmin, async (request, response, next) => {
   }
   try {
     const slug = createSchoolSlug(parsed.data.name)
-    const result = await platformPool.query(
-      `INSERT INTO schools (name, slug, registration_enabled, status)
-       VALUES ($1, $2, FALSE, 'suspended')
-       RETURNING id, name, slug, status, registration_enabled AS "registrationEnabled",
-                 created_at AS "createdAt"`,
-      [parsed.data.name, slug],
-    )
+    let result
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const schoolCode = String(randomInt(100000, 1000000))
+      try {
+        result = await platformPool.query(
+          `INSERT INTO schools (name, slug, school_code, registration_enabled, status)
+           VALUES ($1, $2, $3, FALSE, 'suspended')
+           RETURNING id, name, slug, school_code AS "schoolCode", status,
+                     registration_enabled AS "registrationEnabled",
+                     created_at AS "createdAt"`,
+          [parsed.data.name, slug, schoolCode],
+        )
+        break
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === '23505'
+          && 'constraint' in error && error.constraint === 'schools_school_code_unique') {
+          continue
+        }
+        throw error
+      }
+    }
+    if (!result?.rowCount) {
+      response.status(503).json({ message: 'A unique school registration code could not be generated. Please try again.' })
+      return
+    }
     response.setHeader('Cache-Control', 'no-store')
-    response.status(201).json({ message: 'School created in Suspended status. Activate it when it is ready.', school: result.rows[0] })
+    response.status(201).json({
+      message: 'School created in Suspended status. Activate it when it is ready.',
+      school: result.rows[0],
+    })
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === '23505') {
       response.status(409).json({ message: 'A school with a similar name already exists.' })
