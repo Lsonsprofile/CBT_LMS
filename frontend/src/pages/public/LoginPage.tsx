@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
@@ -305,7 +305,7 @@ const LoginPage = () => {
                             </svg>
                           </button>
                         </div>
-                      ) : <React.Fragment key={index}>{digitInput}</React.Fragment>
+                      ) : <Fragment key={index}>{digitInput}</Fragment>
                     })}
                   </div>
                   <button
