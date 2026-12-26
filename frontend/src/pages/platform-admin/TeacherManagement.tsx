@@ -10,7 +10,7 @@ type Teacher = {
 }
 type Invitation = {
   id: string; first_name: string; last_name: string; email: string
-  expires_at: string; accepted_at: string | null; revoked_at: string | null
+  created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null
 }
 type ClassOption = { id: string; name: string }
 type Assignment = { schoolId: string; isClassTeacher: boolean; classId: string }
