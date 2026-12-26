@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import './PlatformCourseAssignments.css'
 
 type School = { id: string; name: string }
 type Course = { id: string; name: string; courseCode: string }
