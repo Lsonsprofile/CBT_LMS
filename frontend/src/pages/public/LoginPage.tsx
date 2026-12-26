@@ -218,6 +218,7 @@ const LoginPage = () => {
                     checked={role === 'teacher'}
                     onChange={() => {
                       setRole('teacher')
+                      setIssuedStudentPin('')
                       setStudentPinChallenge('')
                       setStudentPin('')
                       setNotice('')
@@ -234,6 +235,7 @@ const LoginPage = () => {
                     checked={role === 'school_admin'}
                     onChange={() => {
                       setRole('school_admin')
+                      setIssuedStudentPin('')
                       setStudentPinChallenge('')
                       setStudentPin('')
                       setSchoolAdminLoginMethod('google')
@@ -406,12 +408,12 @@ const LoginPage = () => {
                     </p>
                   )}
 
-                  {issuedStudentPin && (
+                  {role === 'student' && issuedStudentPin && (
                     <div className="student-form-notice" role="status">
                       Your Student PIN was created for this account. Save it securely: <strong>{issuedStudentPin}</strong>. It will only be shown once.
                     </div>
                   )}
-                  {issuedStudentPin ? (
+                  {role === 'student' && issuedStudentPin ? (
                     <button className="student-submit" type="button" onClick={() => navigate('/student/dashboard', { replace: true })}>
                       Continue to student dashboard
                     </button>
