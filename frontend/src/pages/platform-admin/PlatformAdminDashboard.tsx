@@ -93,6 +93,7 @@ const PlatformAdminDashboard = () => {
   const [statisticsLoading, setStatisticsLoading] = useState(false)
   const [statisticsError, setStatisticsError] = useState('')
   const [schools, setSchools] = useState<School[]>([])
+  const [visibleSchoolCodes, setVisibleSchoolCodes] = useState<Record<string, boolean>>({})
   const [schoolsTotal, setSchoolsTotal] = useState(0)
   const [schoolsLoading, setSchoolsLoading] = useState(false)
   const [schoolsError, setSchoolsError] = useState('')
@@ -721,7 +722,35 @@ const PlatformAdminDashboard = () => {
                       ) : schools.map((school) => (
                         <tr key={school.id}>
                           <td><strong className="platform-admin__school-name">{school.name}</strong></td>
-                          <td><code>{school.schoolCode}</code></td>
+                          <td>
+                            <div className="platform-admin__school-code">
+                              <code>{visibleSchoolCodes[school.id] ? school.schoolCode : '••••••'}</code>
+                              <button
+                                type="button"
+                                className="platform-admin__school-code-toggle"
+                                aria-label={visibleSchoolCodes[school.id] ? 'Hide school registration code' : 'Show school registration code'}
+                                title={visibleSchoolCodes[school.id] ? 'Hide code' : 'Show code'}
+                                onClick={() => setVisibleSchoolCodes((current) => ({
+                                  ...current,
+                                  [school.id]: !current[school.id],
+                                }))}
+                              >
+                                {visibleSchoolCodes[school.id] ? (
+                                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M3 3l18 18" />
+                                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                                    <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.1-2.3 3.1" />
+                                    <path d="M6.2 6.2C3.8 7.7 2.5 10 2 12c1 2.5 4.5 7 10 7 1.1 0 2.1-.2 3-.5" />
+                                  </svg>
+                                ) : (
+                                  <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                  </svg>
+                                )}
+                              </button>
+                            </div>
+                          </td>
                           <td><span className={`platform-admin__status platform-admin__status--${school.status}`}>{school.status}</span></td>
                           <td><span className={`platform-admin__registration ${school.registrationEnabled ? 'is-enabled' : 'is-disabled'}`}>{school.registrationEnabled ? 'Enabled' : 'Disabled'}</span></td>
                           <td>{new Date(school.createdAt).toLocaleDateString()}</td>
