@@ -37,31 +37,37 @@ async function createFixture(status = 'active'): Promise<Fixture> {
   }
 }
 
-async function addSchoolAdmin(
-  fixture: Fixture,
-  index: number,
-  status: 'pending_approval' | 'active' | 'locked' | 'deactivated' = 'pending_approval',
-): Promise<string> {
+async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
   if (!pool) throw new Error('TEST_DATABASE_URL is required.')
   const email = `${fixture.emailPrefix}-${index}@example.test`
-  const username = `approval-${fixture.emailPrefix.slice(-36)}-${index}`
-  const result = await pool.query<{ id: string }>(
-    `INSERT INTO users (
-       school_id, first_name, last_name, username, email, phone_number,
-       password_hash, role, status, password_changed_at, approved_at
-     )
-     VALUES ($1, 'Test', 'Administrator', $2, $3, '+2348000000000',
-             NULL, 'school_admin', $4, NOW(),
-             CASE WHEN $4::varchar = 'pending_approval' THEN NULL ELSE NOW() END)
+  const googleSub = randomUUID()
+  const application = await pool.query<{ id: string }>(
+    `INSERT INTO school_admin_applications
+      (country, state, city, first_name, middle_name, last_name, gender,
+       job_title, mobile_number, google_email, google_sub, status)
+     VALUES ('Nigeria', 'Lagos', 'Lagos', 'Test', 'Admin', 'User', 'Other',
+             'Principal', '+2348000000000', $1, $2, 'approved')
      RETURNING id`,
-    [fixture.schoolId, username, email, status],
+    [email, googleSub],
   )
-  return result.rows[0].id
+  const user = await pool.query<{ id: string }>(
+    `INSERT INTO users
+      (school_id, first_name, middle_name, last_name, username, email,
+       password_hash, google_sub, role, status, approved_at)
+     VALUES ('11111111-1111-4111-8111-111111111111',
+             'Test', 'Admin', 'User', $1, $2, NULL, $3,
+             'school_admin', 'active', NOW())
+     RETURNING id`,
+    [`sa-test-${fixture.emailPrefix.slice(-18)}-${index}`, email, googleSub],
+  )
+  return { applicationId: application.rows[0].id, userId: user.rows[0].id, email, googleSub }
 }
 
 async function cleanFixture(fixture: Fixture) {
   if (!pool) return
-  await pool.query('DELETE FROM users WHERE school_id = $1', [fixture.schoolId])
+  await pool.query('DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
+  await pool.query('DELETE FROM users WHERE email LIKE $1', [`${fixture.emailPrefix}%`])
+  await pool.query('DELETE FROM school_admin_applications WHERE google_email LIKE $1', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM schools WHERE id = $1', [fixture.schoolId])
   await pool.query('DELETE FROM platform_admins WHERE id = $1', [fixture.platformAdminId])
 }
@@ -70,95 +76,92 @@ after(async () => {
   await pool?.end()
 })
 
-test('pending School Admin queue and staff login lookup use current school status', {
+test('approved unassigned School Admin accounts can be found for Google sign-in', {
   skip: !connectionString,
 }, async () => {
   const fixture = await createFixture()
   try {
-    const pendingId = await addSchoolAdmin(fixture, 1)
-    await addSchoolAdmin(fixture, 2, 'active')
-
-    const queue = await pool!.query<{ user_id: string }>(
-      'SELECT user_id FROM list_pending_school_admin_applications() WHERE school_id = $1',
-      [fixture.schoolId],
+    const account = await addUnassignedSchoolAdmin(fixture, 1)
+    const lookup = await pool!.query<{ user_id: string; school_id: string }>(
+      'SELECT user_id, school_id FROM find_staff_login_account($1, $2)',
+      [account.email, 'school_admin'],
     )
-    assert.deepEqual(queue.rows.map((row) => row.user_id), [pendingId])
-
-    const loginLookup = await pool!.query<{ user_id: string }>(
-      'SELECT user_id FROM find_staff_login_account($1, $2)',
-      [`${fixture.emailPrefix}-1@example.test`, 'school_admin'],
-    )
-    assert.equal(loginLookup.rows[0]?.user_id, pendingId)
+    assert.equal(lookup.rows[0]?.user_id, account.userId)
+    assert.equal(lookup.rows[0]?.school_id, '11111111-1111-4111-8111-111111111111')
   } finally {
     await cleanFixture(fixture)
   }
 })
 
-test('concurrent approvals cannot exceed three approved School Admins', {
+test('Platform Admin assignment connects an approved account and revokes its old sessions', {
   skip: !connectionString,
 }, async () => {
   const fixture = await createFixture()
   try {
-    await addSchoolAdmin(fixture, 1, 'active')
-    await addSchoolAdmin(fixture, 2, 'deactivated')
-    const pendingOne = await addSchoolAdmin(fixture, 3)
-    const pendingTwo = await addSchoolAdmin(fixture, 4)
-
-    const decisions = await Promise.all([pendingOne, pendingTwo].map((userId) =>
-      pool!.query<{ outcome: string }>(
-        'SELECT review_school_admin_application($1, $2, TRUE, NULL) AS outcome',
-        [userId, fixture.platformAdminId],
-      ),
-    ))
-    const outcomes = decisions.map((result) => result.rows[0].outcome).sort()
-    assert.deepEqual(outcomes, ['approved', 'limit_reached'])
-
-    const count = await pool!.query<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM users
-       WHERE school_id = $1 AND role = 'school_admin' AND approved_at IS NOT NULL`,
-      [fixture.schoolId],
+    const account = await addUnassignedSchoolAdmin(fixture, 2)
+    const tokenHash = randomUUID().replaceAll('-', '').padEnd(64, 'a').slice(0, 64)
+    await pool!.query(
+      `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+       VALUES ('11111111-1111-4111-8111-111111111111', $1, $2, NOW() + INTERVAL '8 hours')`,
+      [account.userId, tokenHash],
     )
-    assert.equal(count.rows[0].total, 3)
-
-    const school = await pool!.query<{ status: string }>(
-      'SELECT status FROM schools WHERE id = $1',
-      [fixture.schoolId],
+    const permissions = {
+      viewDashboard: true, viewStudents: true, registerStudents: false,
+      editStudents: false, deleteStudents: false, resetStudentPasswords: false,
+      viewTeachers: false, approveTeachers: false, rejectTeachers: false,
+      manageClasses: false, manageExaminations: false, viewResults: false,
+      manageSchoolSettings: false,
+    }
+    const assigned = await pool!.query<{ assigned: boolean }>(
+      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [account.applicationId, fixture.schoolId, JSON.stringify(permissions)],
     )
-    assert.equal(school.rows[0].status, 'active')
+    assert.equal(assigned.rows[0].assigned, true)
+
+    const user = await pool!.query<{ school_id: string }>(
+      'SELECT school_id FROM users WHERE id = $1',
+      [account.userId],
+    )
+    assert.equal(user.rows[0].school_id, fixture.schoolId)
+
+    const application = await pool!.query<{ assigned_school_id: string; permissions: Record<string, boolean> }>(
+      'SELECT assigned_school_id, permissions FROM school_admin_applications WHERE id = $1',
+      [account.applicationId],
+    )
+    assert.equal(application.rows[0].assigned_school_id, fixture.schoolId)
+    assert.equal(application.rows[0].permissions.viewDashboard, true)
+
+    const session = await pool!.query<{ revoked_at: Date | null }>(
+      'SELECT revoked_at FROM school_user_sessions WHERE token_hash = $1',
+      [tokenHash],
+    )
+    assert.ok(session.rows[0].revoked_at)
   } finally {
     await cleanFixture(fixture)
   }
 })
 
-test('approval requires an active school, while rejection remains available', {
+test('an approved School Admin cannot be assigned to an inactive school', {
   skip: !connectionString,
 }, async () => {
   const fixture = await createFixture('suspended')
   try {
-    const pendingId = await addSchoolAdmin(fixture, 1)
-    const approval = await pool!.query<{ outcome: string }>(
-      'SELECT review_school_admin_application($1, $2, TRUE, NULL) AS outcome',
-      [pendingId, fixture.platformAdminId],
+    const account = await addUnassignedSchoolAdmin(fixture, 3)
+    const permissions = { viewDashboard: true }
+    const assigned = await pool!.query<{ assigned: boolean }>(
+      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [account.applicationId, fixture.schoolId, JSON.stringify(permissions)],
     )
-    assert.equal(approval.rows[0].outcome, 'school_inactive')
-
-    const rejection = await pool!.query<{ outcome: string }>(
-      'SELECT review_school_admin_application($1, $2, FALSE, $3) AS outcome',
-      [pendingId, fixture.platformAdminId, 'Unable to verify school authority.'],
+    assert.equal(assigned.rows[0].assigned, false)
+    const application = await pool!.query<{ assigned_school_id: string | null }>(
+      'SELECT assigned_school_id FROM school_admin_applications WHERE id = $1',
+      [account.applicationId],
     )
-    assert.equal(rejection.rows[0].outcome, 'rejected')
-
-    const rejectedAccount = await pool!.query<{ status: string; rejection_reason: string }>(
-      'SELECT status, rejection_reason FROM users WHERE id = $1',
-      [pendingId],
-    )
-    assert.equal(rejectedAccount.rows[0].status, 'rejected')
-    assert.equal(rejectedAccount.rows[0].rejection_reason, 'Unable to verify school authority.')
+    assert.equal(application.rows[0].assigned_school_id, null)
   } finally {
     await cleanFixture(fixture)
   }
 })
-
 
 test('School Admin registration stores a pending application in PostgreSQL', {
   skip: !connectionString,
