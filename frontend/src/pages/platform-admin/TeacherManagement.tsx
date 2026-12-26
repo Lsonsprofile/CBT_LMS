@@ -27,6 +27,9 @@ const TeacherManagement = () => {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
+  const [classSchoolId, setClassSchoolId] = useState('')
+  const [className, setClassName] = useState('')
+  const [creatingClass, setCreatingClass] = useState(false)
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const [savingId, setSavingId] = useState('')
@@ -90,6 +93,20 @@ const TeacherManagement = () => {
     finally { setSending(false) }
   }
 
+  const createClass = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setCreatingClass(true); setError(''); setNotice('')
+    try {
+      const response = await fetch(`/api/platform/teachers/schools/${classSchoolId}/classes`, {
+        method: 'POST', headers: headers(), body: JSON.stringify({ name: className }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message ?? 'Class could not be created.')
+      setNotice(data.message); setClassName('')
+      setClasses((current) => ({ ...current, [classSchoolId]: [...(current[classSchoolId] ?? []), data.class] }))
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Class could not be created.') }
+    finally { setCreatingClass(false) }
+  }
+
   const saveAssignment = async (teacher: Teacher) => {
     const value = assignments[teacher.id] ?? { schoolId: '', isClassTeacher: false, classId: '' }
     setSavingId(teacher.id); setError(''); setNotice('')
@@ -134,6 +151,15 @@ const TeacherManagement = () => {
           <button type="submit" disabled={sending}>{sending ? 'Sending…' : 'Send invitation'}</button>
         </form>
         <small>Invitation links expire after 7 days and can only be accepted once. SMTP email settings must be configured on the backend.</small>
+      </section>
+
+      <section className="platform-admin__panel teacher-management__invite">
+        <div><h2>Create a class</h2><p>Create the school's class record before assigning a teacher as its Class Teacher.</p></div>
+        <form onSubmit={(event) => void createClass(event)}>
+          <label>School<select value={classSchoolId} onChange={(event) => setClassSchoolId(event.target.value)} required><option value="">Select an active school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label>
+          <label>Class name<input value={className} onChange={(event) => setClassName(event.target.value)} maxLength={100} placeholder="e.g. Primary 4 Blue" required /></label>
+          <button type="submit" disabled={creatingClass || !classSchoolId}>{creatingClass ? 'Creating…' : 'Create class'}</button>
+        </form>
       </section>
 
       <section className="platform-admin__panel">
