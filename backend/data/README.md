@@ -1,32 +1,23 @@
-# KidsTech JSON prototype data
+# KidsTech data directory
 
-This directory contains the prototype's JSON data sources.
+PostgreSQL is the authoritative store for student accounts. The JSON files in this directory are retained only for school-code configuration and one-time migration of existing local student accounts.
 
 ## Data files
 
-- `schools.json`: tracked sample school records. The backend reads this file when returning the available school list.
-- `students.example.json`: tracked empty seed file used to initialize a local student store.
-- `students.json`: created automatically on first student registration. It is ignored by Git because it can contain student personal information and password hashes.
+- `schools.json`: local school registration-code lookup used by the registration form. The school ID must also exist and be active in PostgreSQL.
+- `students.json`: optional legacy student export from the former prototype. It is ignored by Git because it contains personal information and bcrypt password hashes. New registrations are never written to this file.
+- `students.example.json`: empty legacy example only; it is no longer used to initialize an account store.
 
-## Student record contract
+## Importing existing student accounts
 
-A student record contains:
+After pulling the A01 changes and confirming that the local `students.json` file exists, run this from the `backend` directory:
 
-- `id`: unique student identifier.
-- `schoolId`: the school the student belongs to.
-- `firstName`, `middleName`, `lastName`: student profile names.
-- `username`: normalized username, unique within the school.
-- `passwordHash`: bcrypt hash; never store plaintext passwords.
-- `role`: `student`.
-- `status`: account status.
-- `createdAt`: ISO 8601 creation timestamp.
+```bash
+npm run import-prototype-students
+```
 
-The backend JSON service owns file reads and writes. Frontend pages call service functions and API routes; they must not edit JSON files directly.
+The importer preserves each legacy student ID and bcrypt password hash, checks for existing school/username accounts, skips duplicates, and does not delete or modify the JSON source file. It imports account identity fields into PostgreSQL `users`. Review any additional legacy profile fields separately before deleting the source file.
 
-## Adding future feature data
+## Remaining JSON data
 
-When a feature is introduced, define its TypeScript data contract and add its own JSON file only when that feature needs it. Keep related records connected by stable IDs such as `schoolId` and `studentId`. Avoid copying the same profile data into multiple files.
-
-## Prototype limitation
-
-This file-backed store is for local development and single-instance prototyping. It is not a production database and does not provide safe multi-process writes, distributed locking, backups, or database-level transactions. Review and migrate the finalized data contracts to PostgreSQL before production use.
+School Admin application workflow data is still stored in its own JSON file and is outside the A01 student-account storage change.
