@@ -1784,3 +1784,87 @@
   outline-offset: 0;
 }
 
+
+/* Professional verification-code layout: six uniform fields plus a separate visibility control. */
+.student-auth .verification-code {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: 27rem;
+}
+
+.student-auth .verification-code__cells {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.3rem, 1vw, 0.55rem);
+  min-width: 0;
+}
+
+.student-auth .verification-code--10 .verification-code__cells {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(0.18rem, 0.55vw, 0.35rem);
+}
+
+.student-auth .verification-code__cell {
+  width: 100%;
+  min-width: 0;
+}
+
+.student-auth .verification-code__cell input,
+.student-auth .verification-code--10 .verification-code__cell input {
+  width: 100%;
+  padding: 0.25rem;
+}
+
+.student-auth .verification-code__visibility {
+  position: static;
+  display: inline-flex;
+  flex: 0 0 2.65rem;
+  align-items: center;
+  justify-content: center;
+  width: 2.65rem;
+  min-width: 2.65rem;
+  height: 2.65rem;
+  min-height: 2.65rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #d2e0d7;
+  border-radius: 10px;
+  color: #315b49;
+  background: #fff;
+  box-shadow: none;
+  transform: none;
+}
+
+.student-auth .verification-code__visibility svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.student-auth .verification-code__visibility:hover {
+  border-color: #9bc7b0;
+  color: #087653;
+  background: #f3faf6;
+}
+
+@media (max-width: 620px) {
+  .student-auth .verification-code {
+    gap: 0.45rem;
+    padding: 0.45rem;
+  }
+
+  .student-auth .verification-code__visibility {
+    flex-basis: 2.35rem;
+    width: 2.35rem;
+    min-width: 2.35rem;
+    height: 2.35rem;
+    min-height: 2.35rem;
+    border-radius: 8px;
+  }
+
+  .student-auth .verification-code__visibility svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
