@@ -37,7 +37,7 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
 
     const session = result.rows[0] as {
       session_id: string
-      school_id: string
+      school_id: string | null
       user_id: string
       first_name: string
       middle_name: string | null
