@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import './TeacherDashboard.css'
 
 type TeacherProfile = { id: string; role: 'teacher'; firstName: string; lastName: string; email: string; schoolId: string | null; isClassTeacher: boolean; classId: string | null }
 
