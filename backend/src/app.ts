@@ -13,6 +13,7 @@ import platformStatsRoutes from './routes/platform-stats.js'
 import platformTeacherRoutes from './routes/platform-teachers.js'
 import platformAcademicRoutes from './routes/platform-academic.js'
 import schoolAdminAcademicRoutes from './routes/school-admin-academic.js'
+import studentRoutes from './routes/student.js'
 import { errorHandler } from './middleware/error-handler.js'
 
 const app = express()
@@ -50,6 +51,7 @@ app.use('/api/platform/academic', platformAcademicRoutes)
 app.use('/api/platform/school-admin-applications', platformSchoolAdminRoutes)
 app.use('/api/school-admin', schoolAdminRoutes)
 app.use('/api/school-admin/academic', schoolAdminAcademicRoutes)
+app.use('/api/student', studentRoutes)
 app.use(errorHandler)
 
 export default app
