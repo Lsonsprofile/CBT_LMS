@@ -101,7 +101,7 @@ const LoginPage = () => {
     setGoogleNotice('')
     setSubmitting(true)
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch(role === 'teacher' ? '/api/platform/teachers/login' : '/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ role, googleCredential: credential }),
@@ -115,12 +115,13 @@ const LoginPage = () => {
         setGoogleNotice(message)
         return
       }
-      const storageKey = 'kidstech.school.session'
+      const storageKey = role === 'teacher' ? 'kidstech.teacher.session' : 'kidstech.school.session'
       sessionStorage.setItem(storageKey, resultObject.token)
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
       setGoogleNotice('Signed in successfully.')
+      if (role === 'teacher') navigate('/teacher/dashboard', { replace: true })
     } catch {
       setGoogleNotice('Google sign-in is unavailable. Please try again later.')
     } finally {
@@ -148,7 +149,7 @@ const LoginPage = () => {
           <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
           <p>Sign in to access student learning or manage your school.</p>
         </div>
-        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers use Google. School Admins can use Google or their Kids Tech username and password.</p>
+        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers accept a Platform Admin invitation and use Google. School Admins can use Google or their Kids Tech username and password.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
@@ -161,7 +162,7 @@ const LoginPage = () => {
                   ? 'Use your school username and password to continue.'
                   : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech'
                     ? 'Enter the username and password you registered with.'
-                    : 'Continue with the Google account linked to your approved staff profile.'
+                    : 'Continue with the Google account linked to your teacher or School Admin profile.'
                 : 'Enter your login credentials to continue.'}
             </p>
           </header>
