@@ -62,7 +62,7 @@ router.use(requireSchoolUser, (request, response, next) => {
   next()
 })
 
-router.get('/', async (_request, response, next) => {
+router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const data = await withSchoolTransaction(user.schoolId, async (client) => {
