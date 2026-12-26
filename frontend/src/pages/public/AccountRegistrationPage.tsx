@@ -419,7 +419,13 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       const response = await fetch('/api/school-admins', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ ...details, googleCredential }),
+        body: JSON.stringify({
+          ...details,
+          googleCredential,
+          termsVersion: '2026-12-26',
+          privacyVersion: '2026-12-26',
+          acceptableUseVersion: '2026-12-26',
+        }),
       })
       const result: unknown = await response.json()
       const message = response.status >= 500
@@ -602,7 +608,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
             </section>
             <label className="student-terms registration-full-width registration-admin-terms">
               <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
-              <span>I have read and agree to the account terms and acceptable use policy.</span>
+              <span>I confirm that I have read and agree to the <Link to="/legal/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</Link>, <Link to="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link> and <Link to="/legal/acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable Use Policy</Link>.</span>
             </label>
           </div>
         </div>
