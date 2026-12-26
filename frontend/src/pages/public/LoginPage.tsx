@@ -104,7 +104,7 @@ const LoginPage = () => {
       const response = await fetch(role === 'teacher' ? '/api/platform/teachers/login' : '/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ role, googleCredential: credential }),
+        body: JSON.stringify(role === 'teacher' ? { googleCredential: credential } : { role, googleCredential: credential }),
       })
       const result: unknown = await response.json()
       const resultObject = typeof result === 'object' && result !== null ? result : {}
