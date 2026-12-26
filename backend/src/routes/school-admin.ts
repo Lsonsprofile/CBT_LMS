@@ -4,9 +4,14 @@ import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { pool, withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
-import { getSchoolAdminApplications, type SchoolAdminPermissionKey } from '../services/prototype-json-store.js'
 
 const router = Router()
+
+type SchoolAdminPermissionKey =
+  | 'viewDashboard' | 'viewStudents' | 'registerStudents' | 'editStudents'
+  | 'deleteStudents' | 'resetStudentPasswords' | 'viewTeachers'
+  | 'approveTeachers' | 'rejectTeachers' | 'manageClasses'
+  | 'manageExaminations' | 'viewResults' | 'manageSchoolSettings'
 
 const requireSchoolAdmin: RequestHandler = (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity | undefined
@@ -25,12 +30,16 @@ const requireSchoolAdminPermission = (permission: SchoolAdminPermissionKey): Req
       return
     }
     try {
-      const application = (await getSchoolAdminApplications()).find((item) =>
-        item.status === 'approved'
-        && item.googleEmail.toLowerCase() === user.email?.toLowerCase()
-        && item.schoolId === user.schoolId,
+      const application = await pool.query<{ granted: string | null }>(
+        `SELECT permissions ->> $3 AS granted
+         FROM school_admin_applications
+         WHERE status = 'approved'
+           AND LOWER(google_email) = LOWER($1)
+           AND assigned_school_id = $2
+         LIMIT 1`,
+        [user.email, user.schoolId, permission],
       )
-      if (!application?.permissions?.[permission]) {
+      if (application.rows[0]?.granted !== 'true') {
         response.status(403).json({ message: 'The Super Admin has not granted this permission for your assigned school.' })
         return
       }
