@@ -38,10 +38,6 @@ const nameSchema = z.object({
   name: z.string().trim().min(1).max(120),
 }).strict()
 
-const classNameSchema = z.object({
-  name: z.string().trim().min(1).max(100),
-}).strict()
-
 const courseSchema = nameSchema.extend({
   description: z.string().trim().max(500).optional(),
 }).strict()
@@ -51,7 +47,6 @@ const subjectSchema = nameSchema.extend({
 }).strict()
 
 const assignmentSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('class-teacher'), classId: z.string().uuid(), teacherId: z.string().uuid() }),
   z.object({ type: z.literal('class-student'), classId: z.string().uuid(), studentId: z.string().uuid() }),
   z.object({ type: z.literal('course-student'), courseId: z.string().uuid(), studentId: z.string().uuid() }),
   z.object({ type: z.literal('subject-teacher'), subjectId: z.string().uuid(), teacherId: z.string().uuid() }),
@@ -72,7 +67,7 @@ router.get('/', async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const data = await withSchoolTransaction(user.schoolId, async (client) => {
-      const [classes, courses, subjects, students, teachers, classTeachers, classStudents, courseStudents, subjectTeachers] =
+      const [classes, courses, subjects, students, teachers, classStudents, courseStudents, subjectTeachers] =
         await Promise.all([
           client.query('SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name', [user.schoolId]),
           client.query('SELECT id, name, description FROM courses WHERE school_id = $1 ORDER BY name', [user.schoolId]),
@@ -93,7 +88,6 @@ router.get('/', async (_request, response, next) => {
              ORDER BY first_name, last_name`,
             [user.schoolId],
           ),
-          client.query('SELECT class_id AS "classId", teacher_id AS "teacherId" FROM class_teacher_assignments WHERE school_id = $1', [user.schoolId]),
           client.query('SELECT class_id AS "classId", student_id AS "studentId" FROM student_class_assignments WHERE school_id = $1', [user.schoolId]),
           client.query('SELECT course_id AS "courseId", student_id AS "studentId" FROM student_course_assignments WHERE school_id = $1', [user.schoolId]),
           client.query('SELECT subject_id AS "subjectId", teacher_id AS "teacherId" FROM teacher_subject_assignments WHERE school_id = $1', [user.schoolId]),
@@ -105,7 +99,6 @@ router.get('/', async (_request, response, next) => {
         students: students.rows,
         teachers: teachers.rows,
         assignments: {
-          classTeachers: classTeachers.rows,
           classStudents: classStudents.rows,
           courseStudents: courseStudents.rows,
           subjectTeachers: subjectTeachers.rows,
@@ -114,72 +107,6 @@ router.get('/', async (_request, response, next) => {
     })
     response.setHeader('Cache-Control', 'no-store')
     response.json(data)
-  } catch (error) {
-    next(error)
-  }
-})
-
-router.post('/classes', async (request, response, next) => {
-  const parsed = classNameSchema.safeParse(request.body)
-  if (!parsed.success) {
-    response.status(400).json({ message: 'Provide a class name of 1 to 100 characters.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query(
-        'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id, name',
-        [user.schoolId, parsed.data.name],
-      ),
-    )
-    response.status(201).json({ class: result.rows[0] })
-  } catch (error) {
-    next(error)
-  }
-})
-
-router.patch('/classes/:id', async (request, response, next) => {
-  const id = idSchema.safeParse(request.params.id)
-  const parsed = classNameSchema.safeParse(request.body)
-  if (!id.success || !parsed.success) {
-    response.status(400).json({ message: 'Provide a valid class identifier and name.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query(
-        'UPDATE classes SET name = $3 WHERE id = $1 AND school_id = $2 RETURNING id, name',
-        [id.data, user.schoolId, parsed.data.name],
-      ),
-    )
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'Class not found in your school.' })
-      return
-    }
-    response.json({ class: result.rows[0] })
-  } catch (error) {
-    next(error)
-  }
-})
-
-router.delete('/classes/:id', async (request, response, next) => {
-  const id = idSchema.safeParse(request.params.id)
-  if (!id.success) {
-    response.status(400).json({ message: 'Invalid class identifier.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query('DELETE FROM classes WHERE id = $1 AND school_id = $2 RETURNING id', [id.data, user.schoolId]),
-    )
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'Class not found in your school.' })
-      return
-    }
-    response.status(204).end()
   } catch (error) {
     next(error)
   }
@@ -339,17 +266,6 @@ router.post('/assignments', async (request, response, next) => {
   const assignment = parsed.data
   try {
     const result = await withSchoolTransaction(user.schoolId, async (client) => {
-      if (assignment.type === 'class-teacher') {
-        return client.query(
-          `INSERT INTO class_teacher_assignments (school_id, class_id, teacher_id)
-           SELECT $1, class.id, teacher.id FROM classes AS class, users AS teacher
-           WHERE class.id = $2 AND class.school_id = $1
-             AND teacher.id = $3 AND teacher.school_id = $1
-             AND teacher.role = 'teacher' AND teacher.status = 'active'
-           ON CONFLICT DO NOTHING`,
-          [user.schoolId, assignment.classId, assignment.teacherId],
-        )
-      }
       if (assignment.type === 'class-student') {
         return client.query(
           `INSERT INTO student_class_assignments (school_id, class_id, student_id)
@@ -376,9 +292,11 @@ router.post('/assignments', async (request, response, next) => {
       }
       return client.query(
         `INSERT INTO teacher_subject_assignments (school_id, subject_id, teacher_id)
-         SELECT $1, subject.id, teacher.id FROM subjects AS subject, users AS teacher
+         SELECT $1, subject.id, teacher.id FROM subjects AS subject
+         JOIN users AS teacher ON teacher.id = $3 AND teacher.school_id = $1
+         JOIN teacher_assignments AS platform_assignment
+           ON platform_assignment.teacher_id = teacher.id AND platform_assignment.school_id = $1
          WHERE subject.id = $2 AND subject.school_id = $1
-           AND teacher.id = $3 AND teacher.school_id = $1
            AND teacher.role = 'teacher' AND teacher.status = 'active'
          ON CONFLICT DO NOTHING`,
         [user.schoolId, assignment.subjectId, assignment.teacherId],
@@ -404,12 +322,6 @@ router.delete('/assignments', async (request, response, next) => {
   const assignment = parsed.data
   try {
     const result = await withSchoolTransaction(user.schoolId, (client) => {
-      if (assignment.type === 'class-teacher') {
-        return client.query(
-          'DELETE FROM class_teacher_assignments WHERE school_id = $1 AND class_id = $2 AND teacher_id = $3',
-          [user.schoolId, assignment.classId, assignment.teacherId],
-        )
-      }
       if (assignment.type === 'class-student') {
         return client.query(
           'DELETE FROM student_class_assignments WHERE school_id = $1 AND class_id = $2 AND student_id = $3',
