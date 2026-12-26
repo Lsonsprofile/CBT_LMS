@@ -8,6 +8,7 @@ import ForgotPasswordPage from './pages/public/ForgotPasswordPage'
 import AccountRegistrationPage from './pages/public/AccountRegistrationPage'
 import SchoolAdminDashboard from './pages/school-admin/SchoolAdminDashboard'
 import PlatformAdminDashboard from './pages/platform-admin/PlatformAdminDashboard'
+import TeacherRegistrationPage from './pages/platform-admin/TeacherRegistrationPage'
 import PlatformAdminLoginPage from './pages/platform-admin/PlatformAdminLoginPage'
 import StudentDetailPage from './pages/school-admin/StudentDetailPage'
 import StudentDashboard from './pages/student/StudentDashboard'
@@ -56,6 +57,7 @@ const App = () => (
     <Route path='/platform-admin/login' element={<PlatformAdminLoginPage />} />
     <Route path='/ktg-control-room' element={<Navigate to='/platform-admin/login' replace />} />
     <Route path='/ktg-control-room/dashboard' element={<PlatformAdminDashboard />} />
+    <Route path='/ktg-control-room/teacher-registration' element={<TeacherRegistrationPage />} />
     <Route path='*' element={<Navigate to='/' replace />} />
     </Routes>
   </>
