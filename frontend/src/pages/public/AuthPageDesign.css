@@ -1724,3 +1724,32 @@
     font-size: 0.95rem;
   }
 }
+
+
+.student-auth .login-code-visibility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #dce8e1;
+  border-radius: 9px;
+  color: #315b49;
+  background: #fff;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.student-auth .login-code-visibility:hover {
+  border-color: #9bc7b0;
+  color: #087653;
+  background: #f3faf6;
+}
+
+.student-auth .login-code-visibility:focus-visible {
+  outline: 3px solid rgb(8 132 95 / 16%);
+  outline-offset: 2px;
+}
