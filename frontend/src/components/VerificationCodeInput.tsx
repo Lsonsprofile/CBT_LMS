@@ -60,7 +60,7 @@ const VerificationCodeInput = ({ idPrefix, length, value, onChange, label, class
     >
       <div className="verification-code__cells">
         {Array.from({ length }, (_, index) => (
-          <div className="verification-code__cell" key={index}>
+          <div className={`verification-code__cell${length === 6 && index === length - 1 ? ' verification-code__cell--final' : ''}`} key={index}>
             <input
               ref={(element) => { inputs.current[index] = element }}
               id={index === 0 ? idPrefix : undefined}
