@@ -72,9 +72,9 @@ router.post('/assignments', async (request, response, next) => {
         `SELECT 1 FROM courses course
          JOIN users student ON student.school_id = course.school_id
          JOIN schools school ON school.id = course.school_id
-         WHERE course.id = $1 AND student.id = $2
+         WHERE course.id = $1 AND student.id = $2 AND school.id = $3
            AND school.status = 'active' AND student.role = 'student' AND student.status = 'active'`,
-        [parsed.data.courseId, parsed.data.studentId],
+        [parsed.data.courseId, parsed.data.studentId, parsed.data.schoolId],
       )
       if (!exists.rowCount) return response.status(404).json({ message: 'Course and active student must belong to the selected active school.' })
       return response.status(409).json({ message: 'This course is already assigned to the student.' })
