@@ -1578,6 +1578,10 @@
   max-width: 100%;
 }
 
+.student-auth .verification-code--login {
+  max-width: 22rem;
+}
+
 .student-auth .verification-code__cells {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
