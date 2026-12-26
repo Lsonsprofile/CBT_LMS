@@ -16,7 +16,7 @@ After pulling the A01 changes and confirming that the local `students.json` file
 npm run import-prototype-students
 ```
 
-The importer preserves each legacy student ID and bcrypt password hash, checks for existing school/username accounts, skips duplicates, and does not delete or modify the JSON source file. It imports account identity fields into PostgreSQL `users`. Review any additional legacy profile fields separately before deleting the source file.
+First run `npm run migrate` from the backend directory to add the `users.profile_data` JSONB column. Then run the importer. It preserves each legacy student ID and bcrypt password hash, transfers the student profile fields into `users.profile_data`, checks for existing school/username accounts, skips duplicates, and does not delete or modify the JSON source file.
 
 ## Remaining JSON data
 
