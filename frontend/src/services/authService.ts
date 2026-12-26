@@ -121,7 +121,7 @@ export const registerStudent = async (
 
 export const loginStudent = async (
   input: StudentLoginInput,
-): Promise<{ ok: boolean; message: string; session?: PrototypeStudentSession }> => {
+): Promise<{ ok: boolean; message: string; session?: PrototypeStudentSession; requiresPin?: boolean; challengeToken?: string; studentPin?: string }> => {
   const response = await fetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -133,6 +133,16 @@ export const loginStudent = async (
     }),
   })
   const data: unknown = await response.json()
+  if (response.status === 202 && typeof data === 'object' && data !== null
+    && 'requiresStudentPin' in data && data.requiresStudentPin === true
+    && 'challengeToken' in data && typeof data.challengeToken === 'string') {
+    return {
+      ok: false,
+      requiresPin: true,
+      challengeToken: data.challengeToken,
+      message: readMessage(data, 'Verify this device with your Student PIN.'),
+    }
+  }
   if (!response.ok || typeof data !== 'object' || data === null
     || !('token' in data) || typeof data.token !== 'string'
     || !('expiresAt' in data) || typeof data.expiresAt !== 'string'
@@ -167,7 +177,48 @@ export const loginStudent = async (
     ok: true,
     message: readMessage(data, 'Signed in successfully.'),
     session,
+    ...( 'studentPin' in data && typeof data.studentPin === 'string' ? { studentPin: data.studentPin } : {}),
   }
+}
+
+export const verifyStudentPin = async (
+  input: { schoolId: string; challengeToken: string; pin: string },
+): Promise<{ ok: boolean; message: string; session?: PrototypeStudentSession }> => {
+  const response = await fetch('/api/auth/student-pin/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(input),
+  })
+  const data: unknown = await response.json()
+  if (!response.ok || typeof data !== 'object' || data === null
+    || !('token' in data) || typeof data.token !== 'string'
+    || !('expiresAt' in data) || typeof data.expiresAt !== 'string'
+    || !('user' in data) || typeof data.user !== 'object' || data.user === null) {
+    return { ok: false, message: readMessage(data, 'Student verification could not be completed.') }
+  }
+  const apiUser = data.user as Record<string, unknown>
+  if (apiUser.role !== 'student' || typeof apiUser.id !== 'string'
+    || typeof apiUser.schoolId !== 'string' || typeof apiUser.firstName !== 'string'
+    || typeof apiUser.lastName !== 'string' || typeof apiUser.username !== 'string') {
+    return { ok: false, message: 'The verification service returned an invalid student account.' }
+  }
+  const session: PrototypeStudentSession = {
+    token: data.token,
+    expiresAt: data.expiresAt,
+    user: {
+      id: apiUser.id,
+      schoolId: apiUser.schoolId,
+      firstName: apiUser.firstName,
+      middleName: typeof apiUser.middleName === 'string' ? apiUser.middleName : null,
+      lastName: apiUser.lastName,
+      username: apiUser.username,
+      role: 'student',
+    },
+  }
+  sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
+  sessionStorage.setItem(AUTH_TOKEN_KEY, session.token)
+  sessionStorage.setItem(AUTH_EXPIRY_KEY, session.expiresAt)
+  return { ok: true, message: readMessage(data, 'Student verified successfully.'), session }
 }
 
 export const getPrototypeStudentSession = (): PrototypeStudentSession | null => {
