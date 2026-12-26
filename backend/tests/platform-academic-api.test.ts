@@ -85,6 +85,11 @@ test('Platform Admin academic API lists course codes and controls student course
     assert.equal(crossSchoolResponse.status, 404)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
+    if (schoolIds.length) {
+      await pool!.query('DELETE FROM student_course_assignments WHERE school_id = ANY($1::uuid[])', [schoolIds])
+      await pool!.query('DELETE FROM users WHERE school_id = ANY($1::uuid[])', [schoolIds])
+      await pool!.query('DELETE FROM courses WHERE school_id = ANY($1::uuid[])', [schoolIds])
+    }
     if (adminId) await pool!.query('DELETE FROM platform_admins WHERE id = $1', [adminId])
     if (schoolIds.length) await pool!.query('DELETE FROM schools WHERE id = ANY($1::uuid[])', [schoolIds])
   }
