@@ -24,7 +24,7 @@ const SCHOOL_ADMIN_PERMISSIONS = [
   { key: 'viewTeachers', label: 'View teachers' },
   { key: 'approveTeachers', label: 'Approve teachers' },
   { key: 'rejectTeachers', label: 'Reject teachers' },
-  { key: 'manageClasses', label: 'Manage classes' },
+  { key: 'manageClasses', label: 'Manage classes, courses and subjects' },
   { key: 'manageExaminations', label: 'Manage examinations' },
   { key: 'viewResults', label: 'View results' },
   { key: 'manageSchoolSettings', label: 'Manage school settings' },

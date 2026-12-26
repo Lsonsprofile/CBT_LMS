@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.js'
 import schoolAdminRoutes from './routes/school-admin.js'
 import platformStatsRoutes from './routes/platform-stats.js'
 import platformTeacherRoutes from './routes/platform-teachers.js'
+import schoolAdminAcademicRoutes from './routes/school-admin-academic.js'
 import { errorHandler } from './middleware/error-handler.js'
 
 const app = express()
@@ -28,7 +29,7 @@ app.use(helmet({
     },
   },
 }))
-app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] }))
+app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST', 'PATCH', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] }))
 app.use(express.json({ limit: '20kb', strict: true }))
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -46,6 +47,7 @@ app.use('/api/platform/statistics', platformStatsRoutes)
 app.use('/api/platform/teachers', platformTeacherRoutes)
 app.use('/api/platform/school-admin-applications', platformSchoolAdminRoutes)
 app.use('/api/school-admin', schoolAdminRoutes)
+app.use('/api/school-admin/academic', schoolAdminAcademicRoutes)
 app.use(errorHandler)
 
 export default app

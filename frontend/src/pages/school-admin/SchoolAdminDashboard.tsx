@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import './SchoolAdminDashboard.css'
+import AcademicManagement from './AcademicManagement'
 
 type DashboardSection =
   | 'Dashboard'
   | 'Teachers'
   | 'Students'
-  | 'Courses & Subjects'
+  | 'Academic Management'
   | 'CBT & Exams'
   | 'Reports'
   | 'School Settings'
@@ -15,7 +16,7 @@ const navigation: { label: DashboardSection; icon: string; description: string }
   { label: 'Dashboard', icon: '⌂', description: 'Your school at a glance.' },
   { label: 'Teachers', icon: '♙', description: 'Review teacher applications and manage teaching staff.' },
   { label: 'Students', icon: '♧', description: 'View and manage student accounts.' },
-  { label: 'Courses & Subjects', icon: '▤', description: 'Organise the subjects and courses offered by your school.' },
+  { label: 'Academic Management', icon: '▤', description: 'Manage classes, courses, subjects and school learning assignments.' },
   { label: 'CBT & Exams', icon: '▣', description: 'Manage examinations, question banks and assessments.' },
   { label: 'Reports', icon: '▥', description: 'Review student progress and school performance.' },
   { label: 'School Settings', icon: '⚙', description: 'Manage your school profile and administrator details.' },
@@ -473,7 +474,7 @@ const SchoolAdminDashboard = () => {
                       <span><strong>Manage students</strong><small>View student accounts</small></span>
                       <span className="school-admin__action-arrow" aria-hidden="true">→</span>
                     </button>
-                    <button type="button" onClick={() => handleNavigation('Courses & Subjects')}>
+                    <button type="button" onClick={() => handleNavigation('Academic Management')}>
                       <span className="school-admin__action-icon school-admin__action-icon--blue" aria-hidden="true">▤</span>
                       <span><strong>Manage courses</strong><small>Organise learning content</small></span>
                       <span className="school-admin__action-arrow" aria-hidden="true">→</span>
@@ -498,6 +499,8 @@ const SchoolAdminDashboard = () => {
                 <div className="school-admin__table-empty">Student records will appear here when connected to your school database.</div>
               </section>
             </>
+          ) : activeSection === 'Academic Management' ? (
+            <AcademicManagement />
           ) : activeSection === 'Students' ? (
             <section className="school-admin__students-management" aria-labelledby="students-management-title">
               <div className="school-admin__welcome">
