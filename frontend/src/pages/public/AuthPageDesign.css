@@ -1507,3 +1507,119 @@
   width: 100%;
   margin-top: 0.25rem;
 }
+
+
+/* Professional presentation for masked school codes and PIN previews. */
+.student-auth--login .login-school-code-inputs {
+  max-width: 22rem;
+  padding: 0.75rem;
+  border: 1px solid #dce8e1;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #fbfefc, #f2f8f4);
+  box-shadow: 0 8px 22px rgb(18 59 45 / 6%);
+}
+
+.student-auth--login .login-school-code-inputs input {
+  height: clamp(3.2rem, 8vw, 3.85rem);
+  border: 1px solid #d4e2d9;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: inset 0 1px 2px rgb(18 59 45 / 3%);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.student-auth--login .login-school-code-inputs input:hover {
+  border-color: #9bc7b0;
+}
+
+.student-auth--login .login-school-code-inputs input:focus-visible {
+  border-color: #07845f;
+  outline: 3px solid rgb(8 132 95 / 14%);
+  outline-offset: 1px;
+  box-shadow: 0 3px 10px rgb(8 132 95 / 10%);
+  transform: translateY(-1px);
+}
+
+.student-auth--login .login-code-visibility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #dce8e1;
+  border-radius: 9px;
+  color: #315b49;
+  background: #fff;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.student-auth--login .login-code-visibility:hover {
+  border-color: #9bc7b0;
+  color: #087653;
+  background: #f3faf6;
+}
+
+.student-auth--login .login-code-visibility:focus-visible {
+  outline: 3px solid rgb(8 132 95 / 16%);
+  outline-offset: 2px;
+}
+
+.student-auth--login .login-school-code-toggle {
+  align-self: flex-start;
+  margin-top: 0.15rem;
+}
+
+.student-auth--login .login-secret-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.student-auth--login .login-secret-field > input {
+  width: 100%;
+  padding-right: 5.7rem;
+}
+
+.student-auth--login .login-secret-field > .login-code-visibility {
+  position: absolute;
+  right: 0.55rem;
+}
+
+.student-auth--login .login-issued-pin {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.student-auth--login .login-issued-pin__value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #d6e8dd;
+  border-radius: 10px;
+  background: #f7fbf8;
+}
+
+.student-auth--login .login-issued-pin__value strong {
+  color: #123b2d;
+  font-size: 1.15rem;
+  letter-spacing: 0.22em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .student-auth--login .login-school-code-inputs {
+    gap: 0.3rem;
+    padding: 0.55rem;
+  }
+
+  .student-auth--login .login-code-visibility {
+    padding-inline: 0.5rem;
+    font-size: 0.69rem;
+  }
+}
