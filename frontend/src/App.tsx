@@ -11,6 +11,8 @@ import PlatformAdminDashboard from './pages/platform-admin/PlatformAdminDashboar
 import PlatformAdminLoginPage from './pages/platform-admin/PlatformAdminLoginPage'
 import StudentDetailPage from './pages/school-admin/StudentDetailPage'
 import StudentDashboard from './pages/student/StudentDashboard'
+import TeacherInvitationAcceptancePage from './pages/public/TeacherInvitationAcceptancePage'
+import TeacherDashboard from './pages/teacher/TeacherDashboard'
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation()
@@ -40,6 +42,8 @@ const App = () => (
     <Route path='/explore-resources' element={<ExploreResourcesPage />} />
     <Route path='/about-kidstech' element={<AboutKidsTechGlobalPage />} />
     <Route path='/login' element={<LoginPage />} />
+    <Route path='/teacher-invitation/:token' element={<TeacherInvitationAcceptancePage />} />
+    <Route path='/teacher/dashboard' element={<TeacherDashboard />} />
     <Route path='/forgot-password' element={<ForgotPasswordPage />} />
     <Route path='/register' element={<Navigate to='/register/student' replace />} />
     <Route path='/register/:accountType' element={<AccountRegistrationPage />} />
