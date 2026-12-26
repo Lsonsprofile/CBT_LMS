@@ -595,3 +595,28 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Improve readability of Platform Admin authentication errors. */
+.platform-admin__auth-card p {
+  max-width: 32rem;
+  color: #33483d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+.platform-admin__auth-card h1 {
+  color: #123b2d;
+  font-size: 21px;
+}
+
+.platform-admin__auth-card a {
+  color: #075c43;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.platform-admin__auth-card a:hover {
+  color: #043d2d;
+}
