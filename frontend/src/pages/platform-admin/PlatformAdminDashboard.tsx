@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import './PlatformAdminDashboard.css'
+import TeacherManagement from './TeacherManagement'
 
 type AdminProfile = { id: string; username: string; email: string | null }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
@@ -65,14 +66,14 @@ const SCHOOL_PAGE_SIZES = [25, 50, 100] as const
 const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
-  | 'Administrators' | 'School Admin Applications' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
+  | 'Administrators' | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
   | 'Analytics' | 'Examination Analytics' | 'Audit Logs'
   | 'Notifications' | 'Support' | 'Platform Settings'
 
 const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
   { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }, { label: 'Subscriptions', icon: '◇', available: false }, { label: 'Payments', icon: '＄', available: false }] },
-  { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'Administrators', icon: '♧' }, { label: 'School Admin Applications', icon: '✓' }] },
+  { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'Administrators', icon: '♧' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
   { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Question Bank', icon: '▧' }, { label: 'CBT & Examinations', icon: '▣' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Analytics', icon: '▥' }, { label: 'Examination Analytics', icon: '◷' }, { label: 'Audit Logs', icon: '≡' }] },
   { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Support', icon: '?' }] },
@@ -888,6 +889,8 @@ const PlatformAdminDashboard = () => {
                 </div>
               </section>
             </section>
+          ) : activeSection === 'Teachers' ? (
+            <TeacherManagement />
           ) : (
             <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>This section is reserved for the {activeSection.toLowerCase()} workflow. Its data and actions will be connected to the relevant secured platform API before it is enabled.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
           )}
