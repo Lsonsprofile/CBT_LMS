@@ -28,7 +28,14 @@ const assignmentSchema = z.object({
   message: 'A Class Teacher must be assigned to a school and a class.',
 })
 
-function escapeHtml(value: string): string {\n  return value.replace(/[&<>\\\"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\\"': '&quot;', \"'\": '&#39;' })[character] ?? character)\n}\n\nfunction getMailer() {
+function escapeHtml(value: string): string {
+  const entities: Record<string, string> = {
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }
+  return value.replace(/[&<>"']/g, (character) => entities[character] ?? character)
+}
+
+function getMailer() {
   const host = process.env.SMTP_HOST
   const user = process.env.SMTP_USER
   const pass = process.env.SMTP_PASSWORD
@@ -53,16 +60,23 @@ router.post('/invitations', requirePlatformAdmin, async (request, response, next
   const mailer = getMailer()
   if (!mailer) return response.status(503).json({ message: 'Teacher invitation email is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM.' })
 
-  const email = parsed.data.email.toLowerCase()\n  const safeFirstName = escapeHtml(parsed.data.firstName)
+  const email = parsed.data.email.toLowerCase()
+  const safeFirstName = escapeHtml(parsed.data.firstName)
   const token = randomBytes(32).toString('base64url')
   const hash = tokenHash(token)
   let invitationId: string | null = null
   try {
+    await platformPool.query(
+      `UPDATE teacher_invitations SET revoked_at = NOW()
+       WHERE LOWER(email) = $1 AND accepted_at IS NULL
+         AND revoked_at IS NULL AND expires_at <= NOW()`,
+      [email],
+    )
     const existing = await platformPool.query(
-      `SELECT id FROM users WHERE role = 'teacher' AND LOWER(email) = $1
+      `SELECT id FROM platform_list_teachers() WHERE LOWER(email) = $1
        UNION ALL
        SELECT id FROM teacher_invitations
-       WHERE LOWER(email) = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()
+       WHERE LOWER(email) = $1 AND accepted_at IS NULL AND revoked_at IS NULL
        LIMIT 1`,
       [email],
     )
