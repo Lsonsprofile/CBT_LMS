@@ -60,11 +60,11 @@ const VerificationCodeInput = ({ idPrefix, length, value, onChange, label, class
     >
       <div className="verification-code__cells">
         {Array.from({ length }, (_, index) => (
-          <div className={`verification-code__cell${length === 6 && index === length - 1 ? ' verification-code__cell--final' : ''}`} key={index}>
+          <div className={`verification-code__cell${length === 6 && index === length - 1 ? ' verification-code__cell--final' : ''}${!visible && value[index] ? ' verification-code__cell--masked' : ''}`} key={index}>
             <input
               ref={(element) => { inputs.current[index] = element }}
               id={index === 0 ? idPrefix : undefined}
-              type={visible ? 'text' : 'password'}
+              type="text"
               inputMode="numeric"
               autoComplete={index === 0 ? 'one-time-code' : 'off'}
               pattern="[0-9]"
@@ -75,6 +75,7 @@ const VerificationCodeInput = ({ idPrefix, length, value, onChange, label, class
               onKeyDown={(event) => handleKeyDown(event, index)}
               required
             />
+            {!visible && value[index] ? <span className="verification-code__mask" aria-hidden="true">•</span> : null}
           </div>
         ))}
       </div>
