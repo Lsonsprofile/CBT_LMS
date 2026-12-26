@@ -30,6 +30,9 @@ const reviewSchema = z.object({
   if (value.action === 'approve' && Boolean(value.schoolId) !== Boolean(value.permissions)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: 'School assignment and permissions must be supplied together.' })
   }
+  if (value.action === 'approve' && value.permissions && !value.permissions.viewDashboard) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'School Admins must have dashboard access when assigned to a school.' })
+  }
   if (value.action === 'approve' && value.rejectionReason !== undefined) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: 'A rejection reason cannot be supplied when approving an application.' })
   }
@@ -210,7 +213,7 @@ router.patch('/:userId/assignment', requirePlatformAdmin, async (request, respon
   const applicationId = z.string().uuid().safeParse(request.params.userId)
   const parsed = z.object({
     schoolId: z.string().uuid(),
-    permissions: permissionsSchema,
+    permissions: permissionsSchema.refine((permissions) => permissions.viewDashboard, 'Dashboard access is required.'),
   }).strict().safeParse(request.body)
   if (!applicationId.success || !parsed.success) {
     response.status(400).json({ message: 'Provide a valid application, active school and permissions.' })
