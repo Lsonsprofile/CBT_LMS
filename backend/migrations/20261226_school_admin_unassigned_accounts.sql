@@ -146,3 +146,47 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.platform_assign_school_admin(UUID, UUID, JSONB) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.platform_assign_school_admin(UUID, UUID, JSONB) TO kidstech_app;
+
+CREATE OR REPLACE FUNCTION public.find_staff_login_account(
+  p_email TEXT,
+  p_role TEXT
+)
+RETURNS TABLE (user_id UUID, school_id UUID, account_role TEXT)
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+SET row_security = off
+AS $function$
+  SELECT account.id, account.school_id, account.role::TEXT
+  FROM public.users AS account
+  LEFT JOIN public.schools AS school ON school.id = account.school_id
+  WHERE LOWER(BTRIM(account.email)) = LOWER(BTRIM(p_email))
+    AND account.role IN ('teacher', 'school_admin')
+    AND account.role = p_role
+    AND (account.school_id IS NULL OR school.status = 'active')
+$function$;
+
+CREATE OR REPLACE FUNCTION public.find_school_admin_login_account(p_identity TEXT)
+RETURNS TABLE (user_id UUID, school_id UUID, account_role TEXT)
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+SET row_security = off
+AS $function$
+  SELECT account.id, account.school_id, account.role::TEXT
+  FROM public.users AS account
+  LEFT JOIN public.schools AS school ON school.id = account.school_id
+  WHERE account.role = 'school_admin'
+    AND (
+      LOWER(BTRIM(account.username)) = LOWER(BTRIM(p_identity))
+      OR LOWER(BTRIM(account.email)) = LOWER(BTRIM(p_identity))
+    )
+    AND (account.school_id IS NULL OR school.status = 'active')
+$function$;
+
+REVOKE ALL ON FUNCTION public.find_staff_login_account(TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.find_school_admin_login_account(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.find_staff_login_account(TEXT, TEXT) TO kidstech_app;
+GRANT EXECUTE ON FUNCTION public.find_school_admin_login_account(TEXT) TO kidstech_app;
