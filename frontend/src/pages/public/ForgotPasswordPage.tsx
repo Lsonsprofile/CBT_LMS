@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ClipboardEvent, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import './StudentRegistrationPage.css'
 
@@ -12,6 +12,25 @@ const ForgotPasswordPage = () => {
   const [notice, setNotice] = useState('')
   const [success, setSuccess] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [resetCode, setResetCode] = useState('')
+  const [showResetCode, setShowResetCode] = useState(false)
+  const resetCodeInputs = useRef<Array<HTMLInputElement | null>>([])
+
+  const updateResetCodeDigit = (index: number, rawValue: string) => {
+    const digit = rawValue.replace(/\\D/g, '').slice(-1)
+    const next = resetCode.split('')
+    next[index] = digit
+    setResetCode(next.join('').slice(0, 10))
+    if (digit && index < 9) resetCodeInputs.current[index + 1]?.focus()
+  }
+
+  const handleResetCodePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    const pasted = event.clipboardData.getData('text').replace(/\\D/g, '').slice(0, 10)
+    if (!pasted) return
+    event.preventDefault()
+    setResetCode(pasted)
+    resetCodeInputs.current[Math.min(pasted.length, 9)]?.focus()
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -86,6 +105,8 @@ const ForgotPasswordPage = () => {
       setSuccess(true)
       setNotice(message)
       form.reset()
+      setResetCode('')
+      setShowResetCode(false)
     } catch {
       setNotice('The password recovery service is unavailable. Please try again later.')
     } finally {
@@ -132,10 +153,53 @@ const ForgotPasswordPage = () => {
               <label htmlFor="recovery-username">Student username</label>
               <input id="recovery-username" name="username" type="text" autoComplete="username" autoCapitalize="none" maxLength={64} placeholder="Enter your school username" required />
             </div>
-            <div className="student-field">
-              <label htmlFor="recovery-code">10-digit reset code</label>
-              <input id="recovery-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{10}" minLength={10} maxLength={10} placeholder="Enter the code from your administrator" required />
-              <small>The code can only be used once and expires after 15 minutes.</small>
+            <div className="student-field recovery-code-field">
+              <label htmlFor="recovery-code-0">10-digit reset code</label>
+              <input type="hidden" name="code" value={resetCode} />
+              <div className="recovery-code-inputs" role="group" aria-label="Enter your ten-digit password reset code" onPaste={handleResetCodePaste}>
+                {Array.from({ length: 10 }, (_, index) => (
+                  <input
+                    key={index}
+                    ref={(element) => { resetCodeInputs.current[index] = element }}
+                    id={index === 0 ? 'recovery-code-0' : undefined}
+                    type={showResetCode ? 'text' : 'password'}
+                    inputMode="numeric"
+                    autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                    pattern="[0-9]"
+                    maxLength={1}
+                    value={resetCode[index] ?? ''}
+                    aria-label={`Reset code digit ${index + 1}`}
+                    onChange={(event) => updateResetCodeDigit(index, event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Backspace' && !resetCode[index] && index > 0) resetCodeInputs.current[index - 1]?.focus()
+                      if (event.key === 'ArrowLeft' && index > 0) {
+                        event.preventDefault()
+                        resetCodeInputs.current[index - 1]?.focus()
+                      }
+                      if (event.key === 'ArrowRight' && index < 9) {
+                        event.preventDefault()
+                        resetCodeInputs.current[index + 1]?.focus()
+                      }
+                    }}
+                    required
+                  />
+                ))}
+              </div>
+              <button
+                className="login-code-visibility recovery-code-visibility"
+                type="button"
+                onClick={() => setShowResetCode((visible) => !visible)}
+                aria-label={showResetCode ? 'Hide reset code' : 'Show reset code'}
+                aria-pressed={showResetCode}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {showResetCode ? <path d="M3 3l18 18" /> : null}
+                </svg>
+                {showResetCode ? 'Hide code' : 'Show code'}
+              </button>
+              <small>The code can only be used once and expires after 15 minutes. Paste the full code into any box.</small>
             </div>
             <div className="student-field">
               <label htmlFor="recovery-password">New password</label>
