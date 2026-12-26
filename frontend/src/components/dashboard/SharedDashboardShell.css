@@ -263,3 +263,43 @@
     flex-wrap: wrap;
   }
 }
+
+
+.ktg-dashboard-route-state {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .85rem;
+  padding: 2rem;
+  background: #f4f8f3;
+  color: #18372d;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  text-align: center;
+}
+
+.ktg-dashboard-route-state p {
+  max-width: 34rem;
+  color: #65766b;
+  font-size: .9rem;
+  line-height: 1.6;
+}
+
+.ktg-dashboard-route-state button {
+  padding: .7rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: #176448;
+  color: #fff;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ktg-dashboard-route-state a {
+  color: #176448;
+  font-size: .82rem;
+  font-weight: 700;
+}
