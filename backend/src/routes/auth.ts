@@ -1,7 +1,7 @@
 
 import { Router } from 'express'
 import bcrypt from 'bcrypt'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool, platformPool, withSchoolTransaction } from '../config/database.js'
@@ -49,6 +49,34 @@ const loginSchema = z.object({
         || (!value.googleCredential && Boolean(value.identity && value.password)),
   { message: 'Provide credentials for exactly one permitted sign-in method.' },
 )
+
+
+const studentPinSchema = z.object({
+  schoolId: z.string().uuid(),
+  challengeToken: z.string().min(32).max(128),
+  pin: z.string().regex(/^\\d{6}$/),
+}).strict()
+
+const studentPinLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { message: 'Too many PIN verification attempts. Try again later.' },
+})
+
+const hashValue = (value: string) => createHash('sha256').update(value).digest('hex')
+const getStudentDeviceCookie = (request: import('express').Request): string | null => {
+  const entry = (request.get('cookie') ?? '').split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('kidstech_student_device='))
+  return entry ? entry.slice('kidstech_student_device='.length) : null
+}
+const getUserAgentHash = (request: import('express').Request) => hashValue(request.get('user-agent') ?? '')
+const setStudentDeviceCookie = (response: import('express').Response, token: string) => {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : ''
+  response.setHeader('Set-Cookie', `kidstech_student_device=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secure}`)
+}
 
 router.post('/login', loginLimiter, async (request, response, next) => {
   const parsed = loginSchema.safeParse(request.body)
@@ -115,6 +143,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       google_sub: string | null
       role: string
       status: string
+      student_pin_hash?: string | null
     } | null = null
 
     let schoolId = selectedSchoolId
@@ -140,7 +169,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         selectedSchoolId!,
         async (client) => client.query(
           `SELECT id, first_name, middle_name, last_name,
-                  username, email, password_hash, google_sub, role, status
+                  username, email, password_hash, google_sub, role, status, student_pin_hash
            FROM users
            WHERE school_id = $1
              AND role = 'student'
@@ -272,6 +301,80 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       return
     }
 
+
+    // Provision a PIN for older student accounts after their password has
+    // already been verified. The PIN is returned once and is never readable
+    // from the profile API.
+    let newlyIssuedStudentPin: string | null = null
+    if (role === 'student' && !account.student_pin_hash) {
+      newlyIssuedStudentPin = String(randomInt(100000, 1000000))
+      const pinHash = await bcrypt.hash(newlyIssuedStudentPin, Number(process.env.BCRYPT_ROUNDS ?? 12))
+      await withSchoolTransaction(schoolId!, async (client) => {
+        await client.query(
+          `UPDATE users SET student_pin_hash = $1, updated_at = NOW()
+           WHERE school_id = $2 AND id = $3 AND role = 'student' AND student_pin_hash IS NULL`,
+          [pinHash, schoolId, account!.id],
+        )
+      })
+    }
+
+    // A known device is recognised by a random HttpOnly cookie bound to this
+    // student and browser user-agent. New devices must complete PIN verification.
+    if (role === 'student') {
+      const deviceToken = getStudentDeviceCookie(request)
+      const userAgentHash = getUserAgentHash(request)
+      let trusted = false
+
+      if (deviceToken) {
+        const device = await withSchoolTransaction(schoolId!, async (client) => client.query(
+          `SELECT id FROM student_trusted_devices
+           WHERE school_id = $1 AND user_id = $2 AND token_hash = $3
+             AND user_agent_hash = $4 AND revoked_at IS NULL AND expires_at > NOW()
+           LIMIT 1`,
+          [schoolId, account!.id, hashValue(deviceToken), userAgentHash],
+        ))
+        trusted = device.rowCount === 1
+        if (trusted) {
+          await withSchoolTransaction(schoolId!, async (client) => {
+            await client.query(
+              'UPDATE student_trusted_devices SET last_used_at = NOW() WHERE token_hash = $1',
+              [hashValue(deviceToken)],
+            )
+          })
+        }
+      }
+
+      if (newlyIssuedStudentPin) {
+        const newDeviceToken = randomBytes(32).toString('base64url')
+        await withSchoolTransaction(schoolId!, async (client) => {
+          await client.query(
+            `INSERT INTO student_trusted_devices
+              (school_id, user_id, token_hash, user_agent_hash, expires_at, last_used_at)
+             VALUES ($1, $2, $3, $4, NOW() + INTERVAL '30 days', NOW())`,
+            [schoolId, account!.id, hashValue(newDeviceToken), userAgentHash],
+          )
+        })
+        setStudentDeviceCookie(response, newDeviceToken)
+      } else if (!trusted) {
+        const challengeToken = randomBytes(32).toString('base64url')
+        await withSchoolTransaction(schoolId!, async (client) => {
+          await client.query(
+            `INSERT INTO student_login_challenges
+              (school_id, user_id, challenge_hash, expires_at)
+             VALUES ($1, $2, $3, NOW() + INTERVAL '10 minutes')`,
+            [schoolId, account!.id, hashValue(challengeToken)],
+          )
+        })
+        response.setHeader('Cache-Control', 'no-store')
+        response.status(202).json({
+          requiresStudentPin: true,
+          challengeToken,
+          message: 'For your security, verify this device with your Student PIN.',
+        })
+        return
+      }
+    }
+
     // CREATE AUTHENTICATED SESSION
     const token = randomBytes(32).toString('base64url')
     const tokenHash = createHash('sha256')
@@ -297,6 +400,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       token,
       tokenType: 'Bearer',
       expiresAt: session.rows[0].expires_at,
+      ...(newlyIssuedStudentPin ? { studentPin: newlyIssuedStudentPin } : {}),
       user: {
         id: account.id,
         schoolId,
@@ -315,6 +419,108 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
 
  
+
+router.post('/student-pin/verify', studentPinLimiter, async (request, response, next) => {
+  const parsed = studentPinSchema.safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Enter the six-digit Student PIN.' })
+    return
+  }
+
+  const { schoolId, challengeToken, pin } = parsed.data
+  const challengeHash = hashValue(challengeToken)
+  const userAgentHash = getUserAgentHash(request)
+
+  try {
+    const challenge = await withSchoolTransaction(schoolId, async (client) => client.query(
+      `UPDATE student_login_challenges AS challenge
+       SET attempts = attempts + 1
+       FROM users AS account
+       WHERE challenge.school_id = $1
+         AND challenge.challenge_hash = $2
+         AND challenge.user_id = account.id
+         AND account.school_id = $1
+         AND account.role = 'student'
+         AND account.status = 'active'
+         AND challenge.used_at IS NULL
+         AND challenge.expires_at > NOW()
+         AND challenge.attempts < 5
+       RETURNING challenge.user_id, challenge.attempts, account.student_pin_hash,
+                 account.first_name, account.middle_name, account.last_name,
+                 account.username, account.email, account.role`,
+      [schoolId, challengeHash],
+    ))
+
+    if (challenge.rowCount !== 1 || !challenge.rows[0].student_pin_hash) {
+      response.status(401).json({ message: 'The verification request is invalid or expired. Sign in again.' })
+      return
+    }
+
+    const record = challenge.rows[0]
+    const pinMatches = await bcrypt.compare(pin, record.student_pin_hash)
+    if (!pinMatches) {
+      if (record.attempts >= 5) {
+        await withSchoolTransaction(schoolId, async (client) => {
+          await client.query(
+            'UPDATE student_login_challenges SET used_at = NOW() WHERE challenge_hash = $1 AND used_at IS NULL',
+            [challengeHash],
+          )
+        })
+      }
+      response.status(401).json({ message: 'The Student PIN is incorrect or the verification request has expired.' })
+      return
+    }
+
+    const consumed = await withSchoolTransaction(schoolId, async (client) => client.query(
+      `UPDATE student_login_challenges SET used_at = NOW()
+       WHERE school_id = $1 AND challenge_hash = $2 AND used_at IS NULL
+       RETURNING user_id`,
+      [schoolId, challengeHash],
+    ))
+    if (consumed.rowCount !== 1) {
+      response.status(401).json({ message: 'The verification request has already been used. Sign in again.' })
+      return
+    }
+
+    const deviceToken = randomBytes(32).toString('base64url')
+    const sessionToken = randomBytes(32).toString('base64url')
+    await withSchoolTransaction(schoolId, async (client) => {
+      await client.query(
+        `INSERT INTO student_trusted_devices
+          (school_id, user_id, token_hash, user_agent_hash, expires_at, last_used_at)
+         VALUES ($1, $2, $3, $4, NOW() + INTERVAL '30 days', NOW())`,
+        [schoolId, record.user_id, hashValue(deviceToken), userAgentHash],
+      )
+      await client.query(
+        `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+         VALUES ($1, $2, $3, NOW() + INTERVAL '8 hours')`,
+        [schoolId, record.user_id, hashValue(sessionToken)],
+      )
+    })
+
+    setStudentDeviceCookie(response, deviceToken)
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({
+      token: sessionToken,
+      tokenType: 'Bearer',
+      expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+      message: 'Student verified. This device is trusted for 30 days.',
+      user: {
+        id: record.user_id,
+        schoolId,
+        firstName: record.first_name,
+        middleName: record.middle_name,
+        lastName: record.last_name,
+        username: record.username,
+        email: record.email,
+        role: record.role,
+      },
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
 // COMPLETE STUDENT PASSWORD RESET
 router.post('/password-reset', passwordResetLimiter, async (request, response, next) => {
   const parsed = passwordResetSchema.safeParse(request.body)
