@@ -67,6 +67,21 @@ test('Platform Admin academic API lists course codes and controls student course
     assert.equal(coursesBody.courses[0]?.id, course.rows[0].id)
     assert.equal(coursesBody.courses[0]?.courseCode, course.rows[0].course_code)
 
+    const schoolCourseResponse = await fetch(`${baseUrl}/api/platform/academic/schools/${schoolIds[1]}/courses`, {
+      method: 'POST', headers,
+      body: JSON.stringify({ name: `School Catalogue Course ${suffix}`, description: 'Available to students after individual assignment.' }),
+    })
+    assert.equal(schoolCourseResponse.status, 201)
+    const schoolCourseBody = await schoolCourseResponse.json() as { course: { id: string; schoolId: string; courseCode: string } }
+    assert.equal(schoolCourseBody.course.schoolId, schoolIds[1])
+    assert.match(schoolCourseBody.course.courseCode, /^KT-[A-F0-9]{10}$/)
+
+    const duplicateSchoolCourseResponse = await fetch(`${baseUrl}/api/platform/academic/schools/${schoolIds[1]}/courses`, {
+      method: 'POST', headers,
+      body: JSON.stringify({ name: `School Catalogue Course ${suffix}` }),
+    })
+    assert.equal(duplicateSchoolCourseResponse.status, 409)
+
     const assignmentResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
       body: JSON.stringify({ schoolId: schoolIds[0], courseId: course.rows[0].id, studentId: student.rows[0].id }),
