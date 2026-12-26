@@ -128,6 +128,7 @@ const LoginPage = () => {
       }
       setGoogleNotice('Signed in successfully.')
       if (role === 'teacher') navigate('/teacher/dashboard', { replace: true })
+      if (role === 'school_admin') navigate('/school-admin', { replace: true })
     } catch {
       setGoogleNotice('Google sign-in is unavailable. Please try again later.')
     } finally {
