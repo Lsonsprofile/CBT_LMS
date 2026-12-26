@@ -29,21 +29,21 @@ async function readHiddenPassword(label: string): Promise<string> {
       stdin.setRawMode(false)
       stdin.pause()
       stdin.removeListener('data', onData)
-      stdout.write('\\n')
+      stdout.write('\n')
     }
     const onData = (chunk: string) => {
       for (const character of chunk) {
-        if (character === '\\u0003') {
+        if (character === '\u0003') {
           cleanup()
           reject(new Error('Password reset cancelled.'))
           return
         }
-        if (character === '\\r' || character === '\\n') {
+        if (character === '\r' || character === '\n') {
           cleanup()
           resolve(password)
           return
         }
-        if (character === '\\u007f' || character === '\\b') {
+        if (character === '\u007f' || character === '\b') {
           password = password.slice(0, -1)
         } else {
           password += character
