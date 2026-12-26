@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPrototypeStudentSession, clearPrototypeStudentSession } from '../../services/authService'
+import { getPrototypeStudentSession, logoutStudent } from '../../services/authService'
 import type { PrototypeStudentSession } from '../../services/authService'
 import './StudentDashboard.css'
 
@@ -40,8 +40,8 @@ const StudentDashboard = () => {
     return (session.user.firstName.slice(0, 1) + session.user.lastName.slice(0, 1)).toUpperCase()
   }, [session])
 
-  const signOut = () => {
-    clearPrototypeStudentSession()
+  const signOut = async () => {
+    await logoutStudent()
     navigate('/login', { replace: true })
   }
 
