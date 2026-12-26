@@ -13,7 +13,7 @@ if (!platformPool) {
 if (!username || !/^[a-z0-9._-]{3,64}$/.test(username)) {
   throw new Error('Usage: npm run reset-platform-admin-password -- <admin-username> <new-email>')
 }
-if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
   throw new Error('A valid new email address is required. Usage: npm run reset-platform-admin-password -- <admin-username> <new-email>')
 }
 
