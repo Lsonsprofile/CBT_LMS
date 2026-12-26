@@ -1,18 +1,13 @@
 import { Router } from 'express'
 import { pool, withSchoolTransaction } from '../config/database.js'
-import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
+import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
 
 const router = Router()
 
-router.use(requireSchoolUser)
+router.use(requireSchoolUser, requireSchoolRole('student'))
 
 router.get('/dashboard', async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
-  if (user.role !== 'student') {
-    response.status(403).json({ message: 'This workspace is available to student accounts only.' })
-    return
-  }
-
   try {
     const dashboard = await withSchoolTransaction(user.schoolId, async (client) => {
       const [profile, courses] = await Promise.all([
