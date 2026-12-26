@@ -87,15 +87,34 @@ export async function verifyGoogleIdentity(
     email_verified?: boolean | string
   }>(encodedPayload)
 
-  if (header.alg !== 'RS256' || !header.kid) {
+  if (
+    header.alg !== 'RS256' ||
+    typeof header.kid !== 'string' ||
+    header.kid.length === 0 ||
+    header.kid.length > 256
+  ) {
     throw new Error('Google credential uses an unsupported signature.')
   }
 
   let keys = await loadGoogleKeys()
-  let signingKey = keys.find((key) => key.kid === header.kid)
+  let signingKey = keys.find((key) =>
+    key.kid === header.kid &&
+    key.kty === 'RSA' &&
+    (key.alg === undefined || key.alg === 'RS256') &&
+    (key.use === undefined || key.use === 'sig') &&
+    typeof key.n === 'string' &&
+    typeof key.e === 'string',
+  )
   if (!signingKey) {
     keys = await loadGoogleKeys(true)
-    signingKey = keys.find((key) => key.kid === header.kid)
+    signingKey = keys.find((key) =>
+      key.kid === header.kid &&
+      key.kty === 'RSA' &&
+      (key.alg === undefined || key.alg === 'RS256') &&
+      (key.use === undefined || key.use === 'sig') &&
+      typeof key.n === 'string' &&
+      typeof key.e === 'string',
+    )
   }
   if (!signingKey) {
     throw new Error('Google credential signing key is not recognised.')
@@ -125,11 +144,18 @@ export async function verifyGoogleIdentity(
     !GOOGLE_ISSUERS.has(payload.iss) ||
     !audienceMatches ||
     typeof payload.exp !== 'number' ||
+    !Number.isSafeInteger(payload.exp) ||
     payload.exp <= now ||
     typeof payload.iat !== 'number' ||
+    !Number.isSafeInteger(payload.iat) ||
     payload.iat > now + 60 ||
-    !payload.sub ||
-    !payload.email ||
+    payload.iat > payload.exp ||
+    typeof payload.sub !== 'string' ||
+    payload.sub.length === 0 ||
+    payload.sub.length > 255 ||
+    typeof payload.email !== 'string' ||
+    payload.email.trim().length === 0 ||
+    payload.email.length > 320 ||
     !emailVerified
   ) {
     throw new Error('Google sign-in could not be verified. Try again.')
