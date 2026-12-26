@@ -187,3 +187,8 @@ GRANT EXECUTE ON FUNCTION public.platform_list_teachers() TO kidstech_app;
 GRANT EXECUTE ON FUNCTION public.platform_assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID) TO kidstech_app;
 GRANT EXECUTE ON FUNCTION public.find_teacher_login_account(TEXT) TO kidstech_app;
 GRANT EXECUTE ON FUNCTION public.find_teacher_session(TEXT) TO kidstech_app;
+
+-- Keep assignment mutations behind the SECURITY DEFINER platform function.
+REVOKE ALL ON public.teacher_assignments FROM kidstech_app;
+REVOKE UPDATE, DELETE ON public.classes FROM kidstech_app;
+REVOKE SELECT, DELETE ON public.teacher_sessions FROM kidstech_app;
