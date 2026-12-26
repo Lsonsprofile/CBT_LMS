@@ -632,9 +632,6 @@ const AcademicManagement = () => {
                       ))}</ul>
                     </div>
                   ))}
-                  <ul>{data.assignments.courseStudents.filter((link) => link.courseId === course.id).map((link) => (
-                    <li key={link.studentId}>Student: {personName(link.studentId, data.students)} <button type="button" aria-label={`Unlink ${personName(link.studentId, data.students)} from ${course.name}`} onClick={() => void handleUnassign({ type: 'course-student', courseId: course.id, studentId: link.studentId })}>Remove</button></li>
-                  ))}</ul>
                 </article>
               ))}
             </section>
