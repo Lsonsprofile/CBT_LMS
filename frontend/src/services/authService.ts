@@ -171,6 +171,41 @@ export const loginStudent = async (
   }
 }
 
+export type StudentDashboardData = {
+  user: {
+    id: string
+    studentId: string
+    firstName: string
+    middleName: string | null
+    lastName: string
+    username: string
+    schoolName: string
+    role: 'student'
+  }
+  courses: {
+    id: string
+    name: string
+    description: string
+    courseCode: string
+    assignedAt: string
+  }[]
+}
+
+export const getStudentDashboardData = async (token: string): Promise<StudentDashboardData> => {
+  const response = await fetch('/api/student/dashboard', {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    cache: 'no-store',
+  })
+  const data: unknown = await response.json()
+  if (!response.ok) throw new Error(readMessage(data, 'Your student dashboard could not be loaded.'))
+  if (typeof data !== 'object' || data === null
+    || !('user' in data) || typeof data.user !== 'object' || data.user === null
+    || !('courses' in data) || !Array.isArray(data.courses)) {
+    throw new Error('The student dashboard returned an invalid response.')
+  }
+  return data as StudentDashboardData
+}
+
 export const getPrototypeStudentSession = (): PrototypeStudentSession | null => {
   try {
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
