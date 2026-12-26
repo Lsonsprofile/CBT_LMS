@@ -207,6 +207,8 @@ export const logoutStudent = async (): Promise<void> => {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       })
     }
+  } catch {
+    // Clear the local session even if the logout request cannot reach the server.
   } finally {
     clearPrototypeStudentSession()
   }
