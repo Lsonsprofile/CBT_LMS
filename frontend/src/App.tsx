@@ -15,6 +15,7 @@ import StudentDashboard from './pages/student/StudentDashboard'
 import TeacherInvitationAcceptancePage from './pages/public/TeacherInvitationAcceptancePage'
 import TeacherDashboard from './pages/teacher/TeacherDashboard'
 import LegalPolicyPage from './pages/public/LegalPolicyPage'
+import ProtectedDashboardRoute from './components/dashboard/ProtectedDashboardRoute'
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation()
@@ -40,25 +41,25 @@ const App = () => (
   <>
     <ScrollToTop />
     <Routes>
-    <Route path='/' element={<HomePage />} />
-    <Route path='/explore-resources' element={<ExploreResourcesPage />} />
-    <Route path='/about-kidstech' element={<AboutKidsTechGlobalPage />} />
-    <Route path='/legal/:document' element={<LegalPolicyPage />} />
-    <Route path='/login' element={<LoginPage />} />
-    <Route path='/teacher-invitation/:token' element={<TeacherInvitationAcceptancePage />} />
-    <Route path='/teacher/dashboard' element={<TeacherDashboard />} />
-    <Route path='/forgot-password' element={<ForgotPasswordPage />} />
-    <Route path='/register' element={<Navigate to='/register/student' replace />} />
-    <Route path='/register/:accountType' element={<AccountRegistrationPage />} />
-    <Route path='/schools/:schoolId/admin' element={<SchoolAdminDashboard />} />
-    <Route path='/students/:id' element={<StudentDetailPage />} />
-    <Route path='/student/dashboard' element={<StudentDashboard />} />
-    <Route path='/school-admin' element={<SchoolAdminDashboard />} />
-    <Route path='/platform-admin/login' element={<PlatformAdminLoginPage />} />
-    <Route path='/ktg-control-room' element={<Navigate to='/platform-admin/login' replace />} />
-    <Route path='/ktg-control-room/dashboard' element={<PlatformAdminDashboard />} />
-    <Route path='/ktg-control-room/teacher-registration' element={<TeacherRegistrationPage />} />
-    <Route path='*' element={<Navigate to='/' replace />} />
+      <Route path='/' element={<HomePage />} />
+      <Route path='/explore-resources' element={<ExploreResourcesPage />} />
+      <Route path='/about-kidstech' element={<AboutKidsTechGlobalPage />} />
+      <Route path='/legal/:document' element={<LegalPolicyPage />} />
+      <Route path='/login' element={<LoginPage />} />
+      <Route path='/teacher-invitation/:token' element={<TeacherInvitationAcceptancePage />} />
+      <Route path='/teacher/dashboard' element={<ProtectedDashboardRoute role='teacher'><TeacherDashboard /></ProtectedDashboardRoute>} />
+      <Route path='/forgot-password' element={<ForgotPasswordPage />} />
+      <Route path='/register' element={<Navigate to='/register/student' replace />} />
+      <Route path='/register/:accountType' element={<AccountRegistrationPage />} />
+      <Route path='/schools/:schoolId/admin' element={<ProtectedDashboardRoute role='school_admin'><SchoolAdminDashboard /></ProtectedDashboardRoute>} />
+      <Route path='/students/:id' element={<ProtectedDashboardRoute role='school_admin'><StudentDetailPage /></ProtectedDashboardRoute>} />
+      <Route path='/student/dashboard' element={<ProtectedDashboardRoute role='student'><StudentDashboard /></ProtectedDashboardRoute>} />
+      <Route path='/school-admin' element={<ProtectedDashboardRoute role='school_admin'><SchoolAdminDashboard /></ProtectedDashboardRoute>} />
+      <Route path='/platform-admin/login' element={<PlatformAdminLoginPage />} />
+      <Route path='/ktg-control-room' element={<Navigate to='/platform-admin/login' replace />} />
+      <Route path='/ktg-control-room/dashboard' element={<ProtectedDashboardRoute role='platform_admin'><PlatformAdminDashboard /></ProtectedDashboardRoute>} />
+      <Route path='/ktg-control-room/teacher-registration' element={<ProtectedDashboardRoute role='platform_admin'><TeacherRegistrationPage /></ProtectedDashboardRoute>} />
+      <Route path='*' element={<Navigate to='/' replace />} />
     </Routes>
   </>
 )
