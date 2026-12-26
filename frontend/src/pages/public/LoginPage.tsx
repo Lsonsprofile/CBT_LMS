@@ -296,7 +296,11 @@ const LoginPage = () => {
                     aria-label={showSchoolCode ? 'Hide school code' : 'Show school code'}
                     aria-pressed={showSchoolCode}
                   >
-                    <span aria-hidden="true">{showSchoolCode ? '◉' : '◎'}</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                      {showSchoolCode ? <path d="M3 3l18 18" /> : null}
+                    </svg>
                     {showSchoolCode ? 'Hide code' : 'Show code'}
                   </button>
                   <button
@@ -414,7 +418,11 @@ const LoginPage = () => {
                         required
                       />
                       <button className="login-code-visibility" type="button" onClick={() => setShowStudentPin((visible) => !visible)} aria-label={showStudentPin ? 'Hide Student PIN' : 'Show Student PIN'} aria-pressed={showStudentPin}>
-                        <span aria-hidden="true">{showStudentPin ? '◉' : '◎'}</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                      {showStudentPin ? <path d="M3 3l18 18" /> : null}
+                    </svg>
                         {showStudentPin ? 'Hide' : 'Show'}
                       </button>
                       </div>
@@ -483,7 +491,11 @@ const LoginPage = () => {
                       <div className="login-issued-pin__value">
                         <strong>{showIssuedStudentPin ? issuedStudentPin : '••••••'}</strong>
                         <button className="login-code-visibility" type="button" onClick={() => setShowIssuedStudentPin((visible) => !visible)} aria-label={showIssuedStudentPin ? 'Hide Student PIN' : 'Show Student PIN'} aria-pressed={showIssuedStudentPin}>
-                          <span aria-hidden="true">{showIssuedStudentPin ? '◉' : '◎'}</span>
+                          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                      {showIssuedStudentPin ? <path d="M3 3l18 18" /> : null}
+                    </svg>
                           {showIssuedStudentPin ? 'Hide' : 'Show'}
                         </button>
                       </div>
