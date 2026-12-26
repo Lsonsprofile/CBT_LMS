@@ -132,6 +132,11 @@ const Footer = () => {
       <div className="kt-footer__bottom">
         <div className="kt-footer__container kt-footer__bottom-inner">
           <p>© {currentYear} Kids Tech Global. All rights reserved.</p>
+          <nav className="kt-footer__legal" aria-label="Legal information">
+            <a href="/legal/terms">Terms &amp; Conditions</a>
+            <a href="/legal/privacy">Privacy Policy</a>
+            <a href="/legal/acceptable-use">Acceptable Use Policy</a>
+          </nav>
         </div>
       </div>
     </footer>
