@@ -39,6 +39,8 @@ export type PrototypeSchoolAdminApplication = {
   address: string
   postalCode: string
   website: string | null
+  schoolPhone?: string | null
+  schoolEmail?: string | null
   firstName: string
   middleName: string
   lastName: string
