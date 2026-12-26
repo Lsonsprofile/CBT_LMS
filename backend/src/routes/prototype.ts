@@ -4,7 +4,6 @@ import bcrypt from 'bcrypt'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { pool, withSchoolTransaction } from '../config/database.js'
-import { getPrototypeSchools } from '../services/prototype-json-store.js'
 
 const router = Router()
 
@@ -84,11 +83,14 @@ const schoolCodeLimiter = rateLimit({
 
 router.get('/schools', async (_request, response, next) => {
   try {
-    const schools = (await getPrototypeSchools())
-      .filter((school) => school.registrationEnabled)
-      .map(({ id, name, registrationEnabled }) => ({ id, name, registrationEnabled }))
+    const result = await pool.query(
+      `SELECT id, name, registration_enabled AS "registrationEnabled"
+       FROM schools
+       WHERE status = 'active' AND registration_enabled = TRUE
+       ORDER BY name`,
+    )
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ schools })
+    response.json({ schools: result.rows })
   } catch (error) {
     next(error)
   }
@@ -101,15 +103,18 @@ router.post('/schools/verify-code', schoolCodeLimiter, async (request, response,
     return
   }
   try {
-    const school = (await getPrototypeSchools()).find(
-      (item) => item.schoolCode === parsed.data.schoolCode && item.registrationEnabled,
+    const result = await pool.query(
+      `SELECT name FROM schools
+       WHERE school_code = $1 AND status = 'active' AND registration_enabled = TRUE
+       LIMIT 1`,
+      [parsed.data.schoolCode],
     )
-    if (!school) {
+    if (result.rowCount !== 1) {
       response.status(404).json({ message: 'That school code is invalid or registration is currently closed.' })
       return
     }
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ message: 'School code verified.', school: { name: school.name } })
+    response.json({ message: 'School code verified.', school: { name: result.rows[0].name } })
   } catch (error) {
     next(error)
   }
@@ -126,37 +131,30 @@ router.post('/students/register', registrationLimiter, async (request, response,
       return
     }
 
-    const schools = await getPrototypeSchools()
-    const school = schools.find(
-      (item) => item.schoolCode === parsed.data.schoolCode && item.registrationEnabled,
-    )
-    if (!school) {
-      response.status(400).json({ message: 'This school is not currently accepting student registrations.' })
-      return
-    }
-
-    const schoolRecord = await pool.query(
+    const schoolRecord = await pool.query<{ id: string }>(
       `SELECT id FROM schools
-       WHERE id = $1 AND status = 'active' AND registration_enabled = TRUE`,
-      [school.id],
+       WHERE school_code = $1 AND status = 'active' AND registration_enabled = TRUE
+       LIMIT 1`,
+      [parsed.data.schoolCode],
     )
     if (schoolRecord.rowCount !== 1) {
       response.status(400).json({ message: 'This school is not currently accepting student registrations.' })
       return
     }
+    const schoolId = schoolRecord.rows[0].id
 
     const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
     const studentPin = String(randomInt(100000, 1000000))
     const studentPinHash = await bcrypt.hash(studentPin, Number(process.env.BCRYPT_ROUNDS ?? 12))
     try {
-      await withSchoolTransaction(school.id, async (client) => {
+      await withSchoolTransaction(schoolId, async (client) => {
         await client.query(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, password_hash, student_pin_hash,
              profile_data, role, status, password_changed_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, 'student', 'active', NOW())`,
           [
-            school.id,
+            schoolId,
             parsed.data.firstName,
             parsed.data.middleName,
             parsed.data.lastName,
