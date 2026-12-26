@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.js'
 import schoolAdminRoutes from './routes/school-admin.js'
 import platformStatsRoutes from './routes/platform-stats.js'
 import platformTeacherRoutes from './routes/platform-teachers.js'
+import platformAcademicRoutes from './routes/platform-academic.js'
 import schoolAdminAcademicRoutes from './routes/school-admin-academic.js'
 import { errorHandler } from './middleware/error-handler.js'
 
@@ -45,6 +46,7 @@ app.use('/api/platform/auth', platformAuthRoutes)
 app.use('/api/platform/schools', platformSchoolRoutes)
 app.use('/api/platform/statistics', platformStatsRoutes)
 app.use('/api/platform/teachers', platformTeacherRoutes)
+app.use('/api/platform/academic', platformAcademicRoutes)
 app.use('/api/platform/school-admin-applications', platformSchoolAdminRoutes)
 app.use('/api/school-admin', schoolAdminRoutes)
 app.use('/api/school-admin/academic', schoolAdminAcademicRoutes)
