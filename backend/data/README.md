@@ -16,7 +16,7 @@ After pulling the A01 changes and confirming that the local `students.json` file
 npm run import-prototype-students
 ```
 
-First run `npm run migrate` from the backend directory to add the `users.profile_data` JSONB column. Then run the importer. It preserves each legacy student ID and bcrypt password hash, transfers the student profile fields into `users.profile_data`, checks for existing school/username accounts, skips duplicates, and does not delete or modify the JSON source file.
+Run `npm run migrate` from the backend directory to create the baseline school-account schema, seed the configured KidsTech Global school record, and add the `users.profile_data` JSONB column. The baseline migration creates the school, user, session, student password-reset and invitation tables, applies school-level row security, and adds the session lookup function. Then run the importer. It preserves each legacy student ID and bcrypt password hash, transfers the student profile fields into `users.profile_data`, checks for existing school/username accounts, skips duplicates, and does not delete or modify the JSON source file.
 
 ## Remaining JSON data
 
