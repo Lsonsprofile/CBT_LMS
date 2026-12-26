@@ -5,7 +5,7 @@ import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school
 
 const router = Router()
 
-const requireSchoolAdminPermission = (permission: 'manageClasses'): RequestHandler =>
+const requireSchoolAdminPermission = (permission: 'manageClasses' | 'manageCourses' | 'manageSubjects' | 'assignStudentsToClasses' | 'manageTeacherSubjects'): RequestHandler =>
   async (_request, response, next) => {
     const user = response.locals.schoolUser as SchoolUserIdentity | undefined
     if (!user?.email || !user.schoolId) {
@@ -60,7 +60,7 @@ router.use(requireSchoolUser, (request, response, next) => {
     return
   }
   next()
-}, requireSchoolAdminPermission('manageClasses'))
+})
 
 router.get('/', async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
@@ -115,7 +115,7 @@ router.get('/', async (_request, response, next) => {
   }
 })
 
-router.post('/courses', async (request, response, next) => {
+router.post('/courses', requireSchoolAdminPermission('manageCourses'), async (request, response, next) => {
   const parsed = courseSchema.safeParse(request.body)
   if (!parsed.success) {
     response.status(400).json({ message: 'Provide a course name and a description of at most 500 characters.' })
@@ -135,7 +135,7 @@ router.post('/courses', async (request, response, next) => {
   }
 })
 
-router.patch('/courses/:id', async (request, response, next) => {
+router.patch('/courses/:id', requireSchoolAdminPermission('manageCourses'), async (request, response, next) => {
   const id = idSchema.safeParse(request.params.id)
   const parsed = courseSchema.safeParse(request.body)
   if (!id.success || !parsed.success) {
@@ -162,7 +162,7 @@ router.patch('/courses/:id', async (request, response, next) => {
   }
 })
 
-router.delete('/courses/:id', async (request, response, next) => {
+router.delete('/courses/:id', requireSchoolAdminPermission('manageCourses'), async (request, response, next) => {
   const id = idSchema.safeParse(request.params.id)
   if (!id.success) {
     response.status(400).json({ message: 'Invalid course identifier.' })
@@ -183,7 +183,7 @@ router.delete('/courses/:id', async (request, response, next) => {
   }
 })
 
-router.post('/subjects', async (request, response, next) => {
+router.post('/subjects', requireSchoolAdminPermission('manageSubjects'), async (request, response, next) => {
   const parsed = subjectSchema.safeParse(request.body)
   if (!parsed.success) {
     response.status(400).json({ message: 'Provide a subject name and a valid course.' })
@@ -209,7 +209,7 @@ router.post('/subjects', async (request, response, next) => {
   }
 })
 
-router.patch('/subjects/:id', async (request, response, next) => {
+router.patch('/subjects/:id', requireSchoolAdminPermission('manageSubjects'), async (request, response, next) => {
   const id = idSchema.safeParse(request.params.id)
   const parsed = subjectSchema.safeParse(request.body)
   if (!id.success || !parsed.success) {
@@ -238,7 +238,7 @@ router.patch('/subjects/:id', async (request, response, next) => {
   }
 })
 
-router.delete('/subjects/:id', async (request, response, next) => {
+router.delete('/subjects/:id', requireSchoolAdminPermission('manageSubjects'), async (request, response, next) => {
   const id = idSchema.safeParse(request.params.id)
   if (!id.success) {
     response.status(400).json({ message: 'Invalid subject identifier.' })
@@ -259,7 +259,7 @@ router.delete('/subjects/:id', async (request, response, next) => {
   }
 })
 
-router.post('/assignments', async (request, response, next) => {
+router.post('/assignments', requireAssignmentPermission, async (request, response, next) => {
   const parsed = assignmentSchema.safeParse(request.body)
   if (!parsed.success) {
     response.status(400).json({ message: 'Provide a valid academic assignment.' })
@@ -304,7 +304,7 @@ router.post('/assignments', async (request, response, next) => {
   }
 })
 
-router.delete('/assignments', async (request, response, next) => {
+router.delete('/assignments', requireAssignmentPermission, async (request, response, next) => {
   const parsed = assignmentSchema.safeParse(request.body)
   if (!parsed.success) {
     response.status(400).json({ message: 'Provide a valid academic assignment.' })
