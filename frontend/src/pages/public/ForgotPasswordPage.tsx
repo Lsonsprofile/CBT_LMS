@@ -89,7 +89,6 @@ const ForgotPasswordPage = () => {
       setNotice(message)
       form.reset()
       setResetCode('')
-      setShowResetCode(false)
     } catch {
       setNotice('The password recovery service is unavailable. Please try again later.')
     } finally {
