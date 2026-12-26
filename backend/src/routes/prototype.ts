@@ -66,12 +66,6 @@ const registrationSchema = z.object({
     message: 'Passwords do not match.',
   })
 
-const loginSchema = z.object({
-  schoolId: z.string().uuid(),
-  username: z.string().trim().min(3).max(64),
-  password: z.string().min(1).max(128),
-}).strict()
-
 const registrationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
