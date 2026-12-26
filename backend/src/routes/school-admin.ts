@@ -25,7 +25,7 @@ const requireSchoolAdmin: RequestHandler = (_request, response, next) => {
 const requireSchoolAdminPermission = (permission: SchoolAdminPermissionKey): RequestHandler =>
   async (_request, response, next) => {
     const user = response.locals.schoolUser as SchoolUserIdentity | undefined
-    if (!user?.email) {
+    if (!user?.email || !user.schoolId) {
       response.status(403).json({ message: 'This administrator account has no assigned platform permissions.' })
       return
     }
