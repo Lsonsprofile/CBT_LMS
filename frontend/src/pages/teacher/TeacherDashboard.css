@@ -1,0 +1,11 @@
+.teacher-dashboard { min-height:100vh; padding:28px; background:#f3f7f4; color:#294a38; font-family:Inter,Arial,sans-serif; }
+.teacher-dashboard header { display:flex; align-items:center; justify-content:space-between; max-width:1000px; margin:0 auto 45px; }
+.teacher-dashboard header strong { color:#1c4434; font-size:13px; letter-spacing:.12em; }
+.teacher-dashboard button { min-height:36px; padding:0 13px; border:1px solid #dce7de; border-radius:7px; color:#315744; background:#fff; cursor:pointer; font-size:11px; font-weight:700; }
+.teacher-dashboard section { max-width:700px; margin:auto; padding:34px; border:1px solid #e0e9e2; border-radius:15px; background:#fff; box-shadow:0 18px 55px rgb(25 60 40 / 7%); }
+.teacher-dashboard__eyebrow { color:#547463; font-size:10px; font-weight:800; letter-spacing:.12em; }
+.teacher-dashboard h1 { margin:8px 0; color:#173b2d; font-size:28px; letter-spacing:-.04em; }
+.teacher-dashboard section > p { color:#64746a; font-size:13px; line-height:1.7; }
+.teacher-dashboard__status { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding:14px; border-radius:8px; background:#f7faf7; font-size:12px; }
+.teacher-dashboard__status strong { color:#216443; }
+@media(max-width:480px) { .teacher-dashboard { padding:18px; } .teacher-dashboard section { padding:22px 18px; } }
