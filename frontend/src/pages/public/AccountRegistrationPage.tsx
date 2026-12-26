@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import type { ClipboardEvent, FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
+import VerificationCodeInput from '../../components/VerificationCodeInput'
 import { registerStudent, verifySchoolCode } from '../../services/authService'
 import './StudentRegistrationPage.css'
 import './AuthPageDesign.css'
@@ -137,13 +138,11 @@ const StudentRegistrationForm = () => {
     agreeTerms: false,
   })
   const [showPassword, setShowPassword] = useState(false)
-  const [showSchoolCode, setShowSchoolCode] = useState(false)
   const [notice, setNotice] = useState('')
   const [verifiedSchoolName, setVerifiedSchoolName] = useState('')
   const [verifyingSchool, setVerifyingSchool] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const schoolCodeInputs = useRef<Array<HTMLInputElement | null>>([])
 
   const updateDetail = (field: keyof typeof details, value: string | boolean) => {
     setDetails((current) => ({ ...current, [field]: value }))
@@ -171,23 +170,6 @@ const StudentRegistrationForm = () => {
       }
     }
     if (step < 6) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6)
-  }
-
-  const updateSchoolCodeDigit = (index: number, rawValue: string) => {
-    const digit = rawValue.replace(/\D/g, '').slice(-1)
-    const nextCode = details.schoolCode.split('')
-    nextCode[index] = digit
-    updateDetail('schoolCode', nextCode.join('').slice(0, 6))
-    setVerifiedSchoolName('')
-    if (digit && index < 5) schoolCodeInputs.current[index + 1]?.focus()
-  }
-
-  const handleSchoolCodePaste = (event: ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault()
-    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
-    updateDetail('schoolCode', pasted)
-    setVerifiedSchoolName('')
-    schoolCodeInputs.current[Math.min(pasted.length, 5)]?.focus()
   }
 
   const goPrevious = () => {
@@ -324,44 +306,16 @@ const StudentRegistrationForm = () => {
         <div className="registration-step-panel registration-step-panel--single">
           <div className="student-field student-school-code-field">
             <label htmlFor="register-school-code-0">School Code</label>
-            <div className="school-code-inputs" role="group" aria-label="Enter your six-digit school code">
-              {Array.from({ length: 6 }, (_, index) => (
-                <input
-                  key={index}
-                  ref={(element) => { schoolCodeInputs.current[index] = element }}
-                  id={`register-school-code-${index}`}
-                  type={showSchoolCode ? 'text' : 'password'}
-                  inputMode="numeric"
-                  autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                  pattern="[0-9]"
-                  maxLength={1}
-                  value={details.schoolCode[index] ?? ''}
-                  onChange={(event) => updateSchoolCodeDigit(index, event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Backspace' && !details.schoolCode[index] && index > 0) schoolCodeInputs.current[index - 1]?.focus()
-                    if (event.key === 'ArrowLeft' && index > 0) schoolCodeInputs.current[index - 1]?.focus()
-                    if (event.key === 'ArrowRight' && index < 5) schoolCodeInputs.current[index + 1]?.focus()
-                  }}
-                  onPaste={handleSchoolCodePaste}
-                  aria-label={`School code digit ${index + 1}`}
-                  required
-                />
-              ))}
-            </div>
-            <button
-              className="login-code-visibility registration-code-visibility"
-              type="button"
-              onClick={() => setShowSchoolCode((visible) => !visible)}
-              aria-label={showSchoolCode ? 'Hide school code' : 'Show school code'}
-              aria-pressed={showSchoolCode}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                <circle cx="12" cy="12" r="3" />
-                {showSchoolCode ? <path d="M3 3l18 18" /> : null}
-              </svg>
-              {showSchoolCode ? 'Hide code' : 'Show code'}
-            </button>
+            <VerificationCodeInput
+              idPrefix="register-school-code-0"
+              length={6}
+              value={details.schoolCode}
+              onChange={(value) => {
+                updateDetail('schoolCode', value)
+                setVerifiedSchoolName('')
+              }}
+              label="Six-digit school code"
+            />
             <small className="registration-help-text">Enter the 6-digit code supplied by your school. Type one digit in each box.</small>
             {verifiedSchoolName && <small className="school-code-verified" role="status">Verified school: {verifiedSchoolName}</small>}
           </div>
