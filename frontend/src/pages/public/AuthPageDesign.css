@@ -1466,127 +1466,77 @@
 }
 
 
-/* Six-cell OTP-style school code entry on the student login screen. */
-.student-auth--login .login-school-code-inputs {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(0.45rem, 2vw, 0.75rem);
-  width: 100%;
-  max-width: 22rem;
-}
-
-.student-auth--login .login-school-code-inputs input {
+/* Shared verification-code input system for login, registration and recovery. */
+.student-auth--login .student-auth__form-container {
   box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: clamp(3.2rem, 8vw, 4rem);
-  padding: 0.25rem;
-  border: 1px solid #cbded3;
-  border-radius: 10px;
-  color: #123b2d;
-  background: #f8fbf9;
-  font-size: clamp(1.35rem, 4vw, 1.75rem);
-  font-weight: 750;
-  line-height: 1;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+  height: 39rem;
+  min-height: 39rem;
+  max-height: 39rem;
 }
 
-.student-auth--login .login-school-code-inputs input:focus-visible {
-  border-color: #0b8b68;
-  outline: 3px solid rgb(11 139 104 / 16%);
-  outline-offset: 2px;
-  background: #fff;
-}
-
-.student-auth--login .login-step-panel .student-field > .login-school-code-inputs {
-  margin-top: 0.1rem;
-}
-
-.student-auth--login .login-step-panel .student-field > button.student-submit {
-  width: 100%;
-  margin-top: 0.25rem;
-}
-
-
-/* Professional presentation for masked school codes and PIN previews. */
-.student-auth--login .login-school-code-inputs {
-  max-width: 22rem;
-  padding: 0.75rem;
-  border: 1px solid #dce8e1;
-  border-radius: 15px;
-  background: linear-gradient(145deg, #fbfefc, #f2f8f4);
-  box-shadow: 0 8px 22px rgb(18 59 45 / 6%);
-}
-
-.student-auth--login .login-school-code-inputs input {
-  height: clamp(3.2rem, 8vw, 3.85rem);
-  border: 1px solid #d4e2d9;
-  border-radius: 11px;
-  background: #fff;
-  box-shadow: inset 0 1px 2px rgb(18 59 45 / 3%);
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
-}
-
-.student-auth--login .login-school-code-inputs input:hover {
-  border-color: #9bc7b0;
-}
-
-.student-auth--login .login-school-code-inputs input:focus-visible {
-  border-color: #07845f;
-  outline: 3px solid rgb(8 132 95 / 14%);
-  outline-offset: 1px;
-  box-shadow: 0 3px 10px rgb(8 132 95 / 10%);
-  transform: translateY(-1px);
-}
-
-.student-auth--login .login-code-visibility {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 2.35rem;
-  padding: 0.45rem 0.7rem;
-  border: 1px solid #dce8e1;
-  border-radius: 9px;
-  color: #315b49;
-  background: #fff;
-  font-size: 0.73rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
-}
-
-.student-auth--login .login-code-visibility:hover {
-  border-color: #9bc7b0;
-  color: #087653;
-  background: #f3faf6;
-}
-
-.student-auth--login .login-code-visibility:focus-visible {
-  outline: 3px solid rgb(8 132 95 / 16%);
-  outline-offset: 2px;
-}
-
-.student-auth--login .login-school-code-toggle {
-  align-self: flex-start;
-  margin-top: 0.15rem;
+.student-auth--register .student-auth__form-container {
+  max-width: 35rem;
 }
 
 .student-auth--login .login-secret-field {
   position: relative;
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
 .student-auth--login .login-secret-field > input {
+  box-sizing: border-box;
   width: 100%;
-  padding-right: 5.7rem;
+  min-width: 0;
+  padding-right: 3rem;
 }
 
 .student-auth--login .login-secret-field > .login-code-visibility {
   position: absolute;
-  right: 0.55rem;
+  right: 0.45rem;
+  width: 1.9rem;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  min-height: 1.9rem;
+  padding: 0;
+  font-size: 0;
+}
+
+.student-auth .login-code-visibility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #dce8e1;
+  border-radius: 9px;
+  color: #315b49;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.student-auth .login-code-visibility:hover {
+  border-color: #9bc7b0;
+  color: #087653;
+  background: #f3faf6;
+}
+
+.student-auth .login-code-visibility:focus-visible {
+  outline: 3px solid rgb(8 132 95 / 16%);
+  outline-offset: 2px;
+}
+
+.student-auth .login-code-visibility svg {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .student-auth--login .login-issued-pin {
@@ -1612,232 +1562,124 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 420px) {
-  .student-auth--login .login-school-code-inputs {
-    gap: 0.3rem;
-    padding: 0.55rem;
-  }
-
-  .student-auth--login .login-code-visibility {
-    padding-inline: 0.5rem;
-    font-size: 0.69rem;
-  }
+.student-auth .verification-code {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 25rem;
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid #dce8e1;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fbfefc, #f3f8f5);
+  box-shadow: 0 6px 18px rgb(18 59 45 / 5%);
 }
 
-
-.student-auth--login .login-code-visibility svg {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.student-auth .verification-code--10 {
+  max-width: 100%;
 }
 
-
-/* Consistent secure OTP styling across registration and password recovery. */
-.student-auth .school-code-inputs,
-.student-auth .recovery-code-inputs {
+.student-auth .verification-code__cells {
   display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: center;
   gap: clamp(0.3rem, 1.2vw, 0.55rem);
   width: 100%;
-  padding: 0.75rem;
-  border: 1px solid #dce8e1;
-  border-radius: 15px;
-  background: linear-gradient(145deg, #fbfefc, #f2f8f4);
-  box-shadow: 0 8px 22px rgb(18 59 45 / 6%);
 }
 
-.student-auth .school-code-inputs {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  max-width: 25rem;
-}
-
-.student-auth .recovery-code-inputs {
+.student-auth .verification-code--10 .verification-code__cells {
   grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(0.2rem, 0.8vw, 0.4rem);
 }
 
-.student-auth .school-code-inputs input,
-.student-auth .recovery-code-inputs input {
+.student-auth .verification-code__cell {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+.student-auth .verification-code__cell input {
+  box-sizing: border-box;
+  display: block;
   width: 100%;
   min-width: 0;
-  height: clamp(2.8rem, 7vw, 3.65rem);
-  padding: 0;
-  border: 1px solid #d4e2d9;
-  border-radius: 10px;
+  height: 3.15rem;
+  min-height: 3.15rem;
+  padding: 0.25rem;
+  border: 1px solid #d2e0d7;
+  border-radius: 9px;
   color: #123b2d;
   background: #fff;
-  text-align: center;
-  font-size: clamp(1rem, 2.2vw, 1.25rem);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
   box-shadow: inset 0 1px 2px rgb(18 59 45 / 3%);
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  font-size: 1.1rem;
+  font-weight: 750;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
 
-.student-auth .school-code-inputs input:hover,
-.student-auth .recovery-code-inputs input:hover {
+.student-auth .verification-code--10 .verification-code__cell input {
+  height: 2.95rem;
+  min-height: 2.95rem;
+  font-size: 1rem;
+}
+
+.student-auth .verification-code__cell input:hover {
   border-color: #9bc7b0;
 }
 
-.student-auth .school-code-inputs input:focus-visible,
-.student-auth .recovery-code-inputs input:focus-visible {
+.student-auth .verification-code__cell input:focus-visible {
   border-color: #07845f;
-  outline: 3px solid rgb(8 132 95 / 14%);
+  outline: 3px solid rgb(8 132 95 / 15%);
   outline-offset: 1px;
-  box-shadow: 0 3px 10px rgb(8 132 95 / 10%);
-  transform: translateY(-1px);
+  background: #fff;
+  box-shadow: 0 2px 9px rgb(8 132 95 / 9%);
 }
 
-.student-auth .registration-code-visibility,
-.student-auth .recovery-code-visibility {
-  margin-top: 0.55rem;
+.student-auth .verification-code__cell:last-child input {
+  padding-right: 1.15rem;
 }
 
-.student-auth .login-code-visibility svg {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
+.student-auth .verification-code__visibility {
+  position: absolute;
+  top: 50%;
+  right: 0.12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05rem;
+  height: 1.45rem;
+  min-width: 1.05rem;
+  min-height: 1.45rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #527362;
+  background: transparent;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.student-auth .verification-code__visibility:hover {
+  color: #087653;
+  background: #edf7f1;
+}
+
+.student-auth .verification-code__visibility:focus-visible {
+  outline: 2px solid #07845f;
+  outline-offset: 1px;
+}
+
+.student-auth .verification-code__visibility svg {
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.student-auth .recovery-code-field {
-  min-width: 0;
-}
-
-@media (max-width: 520px) {
-  .student-auth .recovery-code-inputs {
-    gap: 0.22rem;
-    padding: 0.5rem;
-  }
-
-  .student-auth .recovery-code-inputs input {
-    height: 2.65rem;
-    border-radius: 7px;
-    font-size: 0.95rem;
-  }
-}
-
-
-.student-auth .login-code-visibility {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 2.35rem;
-  padding: 0.45rem 0.7rem;
-  border: 1px solid #dce8e1;
-  border-radius: 9px;
-  color: #315b49;
-  background: #fff;
-  font-size: 0.73rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
-}
-
-.student-auth .login-code-visibility:hover {
-  border-color: #9bc7b0;
-  color: #087653;
-  background: #f3faf6;
-}
-
-.student-auth .login-code-visibility:focus-visible {
-  outline: 3px solid rgb(8 132 95 / 16%);
-  outline-offset: 2px;
-}
-
-
-/* Preserve one consistent authentication card and compact code controls. */
-.student-auth--login .student-auth__form-container {
-  box-sizing: border-box;
-  height: 39rem;
-  min-height: 39rem;
-  max-height: 39rem;
-}
-
-.student-auth--register .student-auth__form-container {
-  max-width: 35rem;
-}
-
-.student-auth .school-code-inputs,
-.student-auth .recovery-code-inputs,
-.student-auth--login .login-school-code-inputs {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  gap: 0.45rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.student-auth .school-code-inputs input,
-.student-auth .recovery-code-inputs input,
-.student-auth--login .login-school-code-inputs input {
-  box-sizing: border-box;
-  height: 2.85rem;
-  min-height: 2.85rem;
-  padding: 0.25rem;
-  border-radius: 8px;
-  font-size: 1.05rem;
-  transform: none;
-}
-
-.student-auth .school-code-inputs input:focus-visible,
-.student-auth .recovery-code-inputs input:focus-visible,
-.student-auth--login .login-school-code-inputs input:focus-visible {
-  transform: none;
-}
-
-.student-auth .registration-code-visibility,
-.student-auth .recovery-code-visibility,
-.student-auth--login .login-school-code-toggle {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.9rem;
-  min-width: 1.9rem;
-  height: 1.9rem;
-  min-height: 1.9rem;
-  margin: 0.2rem 0 0;
-  padding: 0;
-  border-radius: 7px;
-  font-size: 0;
-  line-height: 1;
-}
-
-.student-auth .registration-code-visibility svg,
-.student-auth .recovery-code-visibility svg,
-.student-auth--login .login-code-visibility svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.student-auth--login .login-secret-field > input {
-  box-sizing: border-box;
-  min-width: 0;
-  padding-right: 3rem;
-}
-
-.student-auth--login .login-secret-field > .login-code-visibility {
-  right: 0.45rem;
-  width: 1.9rem;
-  min-width: 1.9rem;
-  height: 1.9rem;
-  min-height: 1.9rem;
-  padding: 0;
-  font-size: 0;
 }
 
 @media (max-width: 620px) {
@@ -1847,64 +1689,52 @@
     max-height: 43rem;
   }
 
-  .student-auth .school-code-inputs,
-  .student-auth .recovery-code-inputs,
-  .student-auth--login .login-school-code-inputs {
-    gap: 0.25rem;
+  .student-auth .verification-code {
+    padding: 0.5rem;
+    border-radius: 12px;
   }
 
-  .student-auth .school-code-inputs input,
-  .student-auth .recovery-code-inputs input,
-  .student-auth--login .login-school-code-inputs input {
+  .student-auth .verification-code__cells {
+    gap: 0.28rem;
+  }
+
+  .student-auth .verification-code--10 .verification-code__cells {
+    gap: 0.18rem;
+  }
+
+  .student-auth .verification-code__cell input {
+    height: 2.8rem;
+    min-height: 2.8rem;
+    border-radius: 7px;
+    font-size: 1rem;
+  }
+
+  .student-auth .verification-code--10 .verification-code__cell input {
     height: 2.65rem;
     min-height: 2.65rem;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
+  }
+
+  .student-auth .verification-code__visibility {
+    right: 0.05rem;
+    width: 0.95rem;
+    min-width: 0.95rem;
+  }
+
+  .student-auth .verification-code__visibility svg {
+    width: 0.8rem;
+    height: 0.8rem;
   }
 }
 
+@media (max-width: 380px) {
+  .student-auth .verification-code--10 .verification-code__cells {
+    gap: 0.12rem;
+  }
 
-/* Keep six-digit school-code groups narrower than full-width text fields. */
-.student-auth .school-code-inputs {
-  max-width: 25rem;
-}
-
-.student-auth--login .login-school-code-inputs {
-  max-width: 22rem;
-}
-
-
-/* Keep the school-code reveal control inside the sixth digit cell. */
-.student-auth--login .login-school-code-last-cell {
-  position: relative;
-  min-width: 0;
-  width: 100%;
-}
-
-.student-auth--login .login-school-code-last-cell > input {
-  padding-right: 1.65rem;
-}
-
-.student-auth--login .login-school-code-last-cell > .login-school-code-toggle {
-  position: absolute;
-  top: 50%;
-  right: 0.2rem;
-  width: 1.35rem;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  min-height: 1.35rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  transform: translateY(-50%);
-  z-index: 1;
-}
-
-.student-auth--login .login-school-code-last-cell > .login-school-code-toggle:hover {
-  background: #edf7f1;
-}
-
-.student-auth--login .login-school-code-last-cell > .login-school-code-toggle:focus-visible {
-  outline-offset: 0;
+  .student-auth .verification-code--10 .verification-code__cell input {
+    height: 2.45rem;
+    min-height: 2.45rem;
+    font-size: 0.82rem;
+  }
 }
