@@ -25,10 +25,10 @@ async function createFixture(status = 'active'): Promise<Fixture> {
     [`Approval Test ${suffix}`, `approval-test-${suffix}`, String(randomInt(100000, 1000000)), status],
   )
   const admin = await pool.query<{ id: string }>(
-    `INSERT INTO platform_admins (email, password_hash, status)
-     VALUES ($1, 'test-only-hash', 'active')
+    `INSERT INTO platform_admins (username, email, password_hash, status)
+     VALUES ($1, $2, 'test-only-hash', 'active')
      RETURNING id`,
-    [`${emailPrefix}@example.test`],
+    [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
   )
   return {
     schoolId: school.rows[0].id,
