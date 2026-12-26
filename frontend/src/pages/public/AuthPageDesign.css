@@ -1896,3 +1896,41 @@
 .student-auth .verification-code__cell input::-ms-clear {
   display: none;
 }
+
+
+/* Mask digits with an app-rendered character instead of native password controls. */
+.student-auth .verification-code__cell {
+  position: relative;
+}
+
+.student-auth .verification-code__cell input {
+  color: #123b2d;
+}
+
+.student-auth .verification-code__cell--masked input {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: #087b58;
+}
+
+.student-auth .verification-code__mask {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #123b2d;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.student-auth .verification-code__cell--final .verification-code__mask {
+  color: #075b40;
+}
+
+.student-auth .verification-code__cell--masked input::selection {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: rgb(8 132 95 / 18%);
+}
