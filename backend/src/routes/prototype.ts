@@ -1,14 +1,9 @@
 import { Router } from 'express'
 import bcrypt from 'bcrypt'
-import { randomBytes, randomUUID } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import {
-  createPrototypeStudent,
-  findPrototypeStudent,
-  getPrototypeSchools,
-  type PrototypeStudent,
-} from '../services/prototype-json-store.js'
+import { pool, withSchoolTransaction } from '../config/database.js'
+import { getPrototypeSchools } from '../services/prototype-json-store.js'
 
 const router = Router()
 
@@ -153,32 +148,39 @@ router.post('/students/register', registrationLimiter, async (request, response,
       return
     }
 
-    const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
-    const student: PrototypeStudent = {
-      id: randomUUID(),
-      schoolId: school.id,
-      firstName: parsed.data.firstName,
-      middleName: parsed.data.middleName,
-      lastName: parsed.data.lastName,
-      gender: parsed.data.gender,
-      dateOfBirth: parsed.data.dateOfBirth,
-      address: parsed.data.address,
-      city: parsed.data.city,
-      state: parsed.data.state,
-      zipCode: parsed.data.zipCode,
-      mobileNumber: parsed.data.mobileNumber,
-      alternateMobileNumber: parsed.data.alternateMobileNumber,
-      username: parsed.data.username.toLowerCase(),
-      passwordHash,
-      role: 'student',
-      status: 'active',
-      createdAt: new Date().toISOString(),
+    const schoolRecord = await pool.query(
+      `SELECT id FROM schools
+       WHERE id = $1 AND status = 'active' AND registration_enabled = TRUE`,
+      [school.id],
+    )
+    if (schoolRecord.rowCount !== 1) {
+      response.status(400).json({ message: 'This school is not currently accepting student registrations.' })
+      return
     }
 
-    const result = await createPrototypeStudent(student)
-    if (result === 'duplicate') {
-      response.status(409).json({ message: 'That username is already registered at this school.' })
-      return
+    const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+    try {
+      await withSchoolTransaction(school.id, async (client) => {
+        await client.query(
+          `INSERT INTO users
+            (school_id, first_name, middle_name, last_name, username, password_hash, role, status, password_changed_at)
+           VALUES ($1, $2, $3, $4, $5, $6, 'student', 'active', NOW())`,
+          [
+            school.id,
+            parsed.data.firstName,
+            parsed.data.middleName,
+            parsed.data.lastName,
+            parsed.data.username.toLowerCase(),
+            passwordHash,
+          ],
+        )
+      })
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === '23505') {
+        response.status(409).json({ message: 'That username is already registered at this school.' })
+        return
+      }
+      throw error
     }
 
     response.status(201).json({ message: 'Student account created. You can now sign in.' })
@@ -187,44 +189,5 @@ router.post('/students/register', registrationLimiter, async (request, response,
   }
 })
 
-router.post('/students/login', loginLimiter, async (request, response, next) => {
-  try {
-    const parsed = loginSchema.safeParse(request.body)
-    if (!parsed.success) {
-      response.status(400).json({ message: 'Enter your school, username and password.' })
-      return
-    }
-
-    const school = (await getPrototypeSchools()).find((item) => item.id === parsed.data.schoolId)
-    const student = school
-      ? await findPrototypeStudent(parsed.data.schoolId, parsed.data.username.trim().toLowerCase())
-      : null
-
-    if (!student || student.status !== 'active'
-      || !(await bcrypt.compare(parsed.data.password, student.passwordHash))) {
-      response.status(401).json({ message: 'Invalid school or sign-in details.' })
-      return
-    }
-
-    const session = {
-      token: randomBytes(32).toString('base64url'),
-      user: {
-        id: student.id,
-        schoolId: student.schoolId,
-        firstName: student.firstName,
-        middleName: student.middleName,
-        lastName: student.lastName,
-        username: student.username,
-        role: 'student' as const,
-      },
-      expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
-    }
-
-    response.setHeader('Cache-Control', 'no-store')
-    response.json({ message: 'Signed in successfully.', session })
-  } catch (error) {
-    next(error)
-  }
-})
 
 export default router
