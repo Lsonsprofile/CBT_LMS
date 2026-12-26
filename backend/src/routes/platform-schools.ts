@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { randomInt, randomUUID } from 'node:crypto'
 import { z } from 'zod'
+import type { QueryResult } from 'pg'
 import { platformPool } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 
@@ -76,11 +77,27 @@ router.post('/', requirePlatformAdmin, async (request, response, next) => {
   }
   try {
     const slug = createSchoolSlug(parsed.data.name)
-    let result
+    let result: QueryResult<{
+      id: string
+      name: string
+      slug: string
+      schoolCode: string
+      status: string
+      registrationEnabled: boolean
+      createdAt: Date
+    }> | undefined
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const schoolCode = String(randomInt(100000, 1000000))
       try {
-        result = await platformPool.query(
+        result = await platformPool.query<{
+          id: string
+          name: string
+          slug: string
+          schoolCode: string
+          status: string
+          registrationEnabled: boolean
+          createdAt: Date
+        }>(
           `INSERT INTO schools (name, slug, school_code, registration_enabled, status)
            VALUES ($1, $2, $3, FALSE, 'suspended')
            RETURNING id, name, slug, school_code AS "schoolCode", status,
