@@ -609,7 +609,6 @@ const PlatformAdminDashboard = () => {
                     ['Create a School', 'Set up a school and its registration code', 'Schools'],
                     ['Manage Administrators', 'Review platform administrator accounts', 'Administrators'],
                     ['Manage Examinations', 'Open the CBT and examination workspace', 'CBT & Examinations'],
-                    ['View Analytics', 'Explore platform performance reports', 'Analytics'],
                   ].map(([label, description, section]) => <button type="button" key={label} onClick={() => setActiveSection(section as Section)}><strong>{label}</strong><span>{description}</span><b aria-hidden="true">→</b></button>)}
                 </div>
               </section>
