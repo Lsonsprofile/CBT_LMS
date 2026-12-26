@@ -248,37 +248,8 @@ const LoginPage = () => {
                     }}
                     label="Six-digit school code"
                   />
-                  <button
-                    className="student-submit"
-                    type="button"
-                    disabled={schoolCode.length !== 6 || schoolVerifying}
-                    onClick={async () => {
-                      setSchoolVerifying(true)
-                      setNotice('')
-                      try {
-                        const result = await verifySchoolCode(schoolCode)
-                        if (result.ok && result.schoolId) {
-                          setSchoolId(result.schoolId)
-                          setSchoolVerifiedName(result.schoolName ?? '')
-                          setNotice(result.message)
-                        } else {
-                          setSchoolId('')
-                          setSchoolVerifiedName('')
-                          setNotice(result.message)
-                        }
-                      } catch {
-                        setSchoolId('')
-                        setSchoolVerifiedName('')
-                        setNotice('School code could not be verified. Try again.')
-                      } finally {
-                        setSchoolVerifying(false)
-                      }
-                    }}
-                  >
-                    {schoolVerifying ? 'Verifying…' : 'Verify school code'}
-                  </button>
-                  <small role="status">
-                    {schoolVerifiedName ? `Verified: ${schoolVerifiedName}` : 'Enter the six-digit code provided by your school, then verify it.'}
+                  <small role="status" aria-live="polite">
+                    {schoolVerifiedName ? `Verified: ${schoolVerifiedName}` : 'Enter the six-digit code provided by your school. Select Next to verify it.'}
                   </small>
                 </div>
               )}
@@ -320,18 +291,36 @@ const LoginPage = () => {
               <button
                 className="student-submit login-step-next"
                 type="button"
-                disabled={role === 'student' && !schoolId}
-                onClick={() => {
-                  if (role === 'student' && !schoolId) {
-                    setNotice('Enter and verify your six-digit school code.')
-                    return
+                disabled={role === 'student' && (schoolCode.length !== 6 || schoolVerifying)}
+                onClick={async () => {
+                  if (role === 'student') {
+                    setSchoolVerifying(true)
+                    setNotice('')
+                    try {
+                      const result = await verifySchoolCode(schoolCode)
+                      if (!result.ok || !result.schoolId) {
+                        setSchoolId('')
+                        setSchoolVerifiedName('')
+                        setNotice(result.message || 'The school code is invalid. Check it and try again.')
+                        return
+                      }
+                      setSchoolId(result.schoolId)
+                      setSchoolVerifiedName(result.schoolName ?? '')
+                    } catch {
+                      setSchoolId('')
+                      setSchoolVerifiedName('')
+                      setNotice('School code could not be verified. Try again.')
+                      return
+                    } finally {
+                      setSchoolVerifying(false)
+                    }
                   }
                   setNotice('')
                   setGoogleNotice('')
                   setStep(2)
                 }}
               >
-                Next <span aria-hidden="true">→</span>
+                {role === 'student' && schoolVerifying ? 'Verifying…' : <>Next <span aria-hidden="true">→</span></>}
               </button>
               {notice && (
                 <p className="student-form-notice" role="status" aria-live="polite">
