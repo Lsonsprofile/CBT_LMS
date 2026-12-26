@@ -131,7 +131,8 @@ const StudentRegistrationForm = () => {
     mobileNumber: '',
     alternateMobileNumber: '',
     schoolCode: '',
-    username: '',
+    courseCode: '',
+    username: '
     confirmUsername: '',
     password: '',
     confirmPassword: '',
@@ -140,6 +141,7 @@ const StudentRegistrationForm = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [verifiedSchoolName, setVerifiedSchoolName] = useState('')
+  const [verifiedCourseName, setVerifiedCourseName] = useState('')
   const [verifyingSchool, setVerifyingSchool] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
@@ -155,13 +157,15 @@ const StudentRegistrationForm = () => {
     if (step === 5) {
       setVerifyingSchool(true)
       try {
-        const result = await verifySchoolCode(details.schoolCode)
-        if (!result.ok || !result.schoolName) {
+        const result = await verifySchoolCode(details.schoolCode, details.courseCode)
+        if (!result.ok || !result.schoolName || !result.courseName) {
           setVerifiedSchoolName('')
+          setVerifiedCourseName('')
           setNotice(result.message)
           return
         }
         setVerifiedSchoolName(result.schoolName)
+        setVerifiedCourseName(result.courseName)
       } catch {
         setNotice('The school code could not be verified. Please try again.')
         return
@@ -205,6 +209,7 @@ const StudentRegistrationForm = () => {
         mobileNumber: details.mobileNumber.trim(),
         alternateMobileNumber: details.alternateMobileNumber.trim(),
         schoolCode: details.schoolCode,
+        courseCode: details.courseCode,
         username: details.username.trim(),
         confirmUsername: details.confirmUsername.trim(),
         password: details.password,
@@ -216,10 +221,11 @@ const StudentRegistrationForm = () => {
         setDetails({
           firstName: '', middleName: '', lastName: '',
           gender: '', dateOfBirth: '', address: '', city: '', state: '', zipCode: '',
-          mobileNumber: '', alternateMobileNumber: '', schoolCode: '',
+          mobileNumber: '', alternateMobileNumber: '', schoolCode: '', courseCode: '',
           username: '', confirmUsername: '', password: '', confirmPassword: '', agreeTerms: false,
         })
         setVerifiedSchoolName('')
+        setVerifiedCourseName('')
         setStep(1)
       }
     } catch {
@@ -313,11 +319,19 @@ const StudentRegistrationForm = () => {
               onChange={(value) => {
                 updateDetail('schoolCode', value)
                 setVerifiedSchoolName('')
+                setVerifiedCourseName('')
               }}
               label="Six-digit school code"
             />
             <small className="registration-help-text">Enter the 6-digit code supplied by your school. Type one digit in each box.</small>
-            {verifiedSchoolName && <small className="school-code-verified" role="status">Verified school: {verifiedSchoolName}</small>}
+            <label htmlFor="register-course-code">Course Code</label>
+            <input id="register-course-code" value={details.courseCode} onChange={(event) => {
+              updateDetail('courseCode', event.target.value.toUpperCase())
+              setVerifiedSchoolName('')
+              setVerifiedCourseName('')
+            }} autoCapitalize="characters" spellCheck={false} placeholder="Enter the course code supplied by your school" minLength={3} maxLength={20} pattern="[A-Za-z0-9-]{3,20}" required />
+            <small className="registration-help-text">Your school must provide a course code. It must belong to the school code entered above.</small>
+            {verifiedSchoolName && verifiedCourseName && <small className="school-code-verified" role="status">Verified: {verifiedSchoolName} · {verifiedCourseName}</small>}
           </div>
         </div>
       )}
