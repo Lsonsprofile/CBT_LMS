@@ -520,12 +520,7 @@ const PlatformAdminDashboard = () => {
     return (
       <main className="platform-admin__auth-state" aria-live="polite">
         <section className="platform-admin__auth-card" role={error ? 'alert' : undefined}>
-          <svg className="platform-admin__home-logo" viewBox="0 0 170 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kids Tech Global">
-            <text x="85" y="27" textAnchor="middle" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="22" letterSpacing="0.5">
-              <tspan fill="#EF4444">K</tspan><tspan fill="#FACC15">I</tspan><tspan fill="#22C55E">D</tspan><tspan fill="#38BDF8">S</tspan><tspan fill="#64748B" dx="4">TECH</tspan>
-            </text>
-            <text x="85" y="48" textAnchor="middle" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#1E3A5F">GLOBAL</text>
-          </svg>
+          <img className="platform-admin__home-logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
           <h1>{error ? 'Dashboard unavailable' : 'Verifying your access'}</h1>
           <p>{error || 'Securely checking your platform administrator session.'}</p>
           {error && <button type="button" onClick={() => window.location.reload()}>Try again</button>}
@@ -542,14 +537,9 @@ const PlatformAdminDashboard = () => {
     <div className="platform-admin">
       <aside className={`platform-admin__sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Platform administration">
         <a className="platform-admin__brand" href="/" aria-label="Kids Tech Global home">
-          <svg className="platform-admin__home-logo" viewBox="0 0 170 56" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kids Tech Global">
-            <text x="85" y="27" textAnchor="middle" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="22" letterSpacing="0.5">
-              <tspan fill="#EF4444">K</tspan><tspan fill="#FACC15">I</tspan><tspan fill="#22C55E">D</tspan><tspan fill="#38BDF8">S</tspan><tspan fill="#64748B" dx="4">TECH</tspan>
-            </text>
-            <text x="85" y="48" textAnchor="middle" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#1E3A5F">GLOBAL</text>
-          </svg>
+          <img className="platform-admin__home-logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
         </a>
-        <div className="platform-admin__role"><span>PLATFORM CONSOLE</span><strong>Platform Administrator</strong></div>
+        <div className="platform-admin__role"><span>GLOBAL ADMINISTRATION</span><strong>Platform Administrator</strong></div>
         <nav className="platform-admin__nav" aria-label="Main menu">
           {navigation.map((group) => (
             <section className="platform-admin__nav-group" key={group.group} aria-label={group.group}>
@@ -598,7 +588,7 @@ const PlatformAdminDashboard = () => {
           {activeSection === 'Dashboard' ? (
             <>
               <section className="platform-admin__welcome" aria-labelledby="platform-dashboard-title">
-                <div><p className="platform-admin__eyebrow">KIDS TECH GLOBAL</p><h1 id="platform-dashboard-title">Welcome, {displayName}</h1><p>Here is an overview of your education platform.</p></div>
+                <div><p className="platform-admin__eyebrow">KIDS TECH GLOBAL</p><h1 id="platform-dashboard-title">Welcome back, {displayName}</h1><p>Monitor schools, users and academic services across the Kids Tech Global platform.</p></div>
                 <time dateTime={new Date().toISOString().slice(0, 10)}>{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</time>
               </section>
 
@@ -608,35 +598,35 @@ const PlatformAdminDashboard = () => {
                   { label: 'Active Schools', icon: '✓', value: statistics?.active_schools },
                   { label: 'Total Students', icon: '♙', value: statistics?.total_students },
                   { label: 'Total Teachers', icon: '♧', value: statistics?.total_teachers },
-                  { label: 'Pending School Admins', icon: '◷', value: statistics?.pending_school_admin_applications },
-                ].map((metric) => <article className="platform-admin__metric" key={metric.label}><div><span>{metric.label}</span><span aria-hidden="true">{metric.icon}</span></div><strong>{statisticsLoading ? '…' : metric.value?.toLocaleString() ?? '—'}</strong><small>{statisticsError || (statistics ? 'Live platform count' : 'Statistics unavailable')}</small></article>)}
+                  { label: 'Pending Applications', icon: '◷', value: statistics?.pending_school_admin_applications },
+                ].map((metric) => <article className="platform-admin__metric" key={metric.label}><div><span>{metric.label}</span><span aria-hidden="true">{metric.icon}</span></div><strong>{statisticsLoading ? '…' : metric.value?.toLocaleString() ?? '—'}</strong><small>{statisticsError || (statistics ? metric.label === 'Pending Applications' ? 'Awaiting review' : 'Current platform total' : 'Data unavailable')}</small></article>)}
               </section>
 
               <section className="platform-admin__quick-actions" aria-labelledby="quick-actions-title">
-                <div className="platform-admin__section-heading"><div><h2 id="quick-actions-title">Quick actions</h2><p>Common platform administration tasks.</p></div></div>
+                <div className="platform-admin__section-heading"><div><h2 id="quick-actions-title">Quick actions</h2><p>Shortcuts to frequently used platform management areas.</p></div></div>
                 <div className="platform-admin__action-grid">
                   {[
-                    ['Add School', 'Create a school access code', 'Schools'],
-                    ['Add Administrator', 'Manage platform administrators', 'Administrators'],
-                    ['Create CBT', 'Open examination management', 'CBT & Examinations'],
-                    ['View Reports', 'Review platform reporting', 'Analytics'],
+                    ['Create a School', 'Set up a school and its registration code', 'Schools'],
+                    ['Manage Administrators', 'Review platform administrator accounts', 'Administrators'],
+                    ['Manage Examinations', 'Open the CBT and examination workspace', 'CBT & Examinations'],
+                    ['View Analytics', 'Explore platform performance reports', 'Analytics'],
                   ].map(([label, description, section]) => <button type="button" key={label} onClick={() => setActiveSection(section as Section)}><strong>{label}</strong><span>{description}</span><b aria-hidden="true">→</b></button>)}
                 </div>
               </section>
 
               <section className="platform-admin__dashboard-grid">
-                <article className="platform-admin__panel platform-admin__growth"><div className="platform-admin__section-heading"><div><h2>Platform growth</h2><p>Schools, students and teachers over time.</p></div><span className="platform-admin__coming-soon">Analytics pending</span></div><div className="platform-admin__empty"><span aria-hidden="true">▥</span><strong>Growth data will appear here</strong><p>Connect the platform analytics endpoint to display verified monthly, quarterly and yearly trends.</p></div></article>
-                <article className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>My duties & notifications</h2><p>Important platform items requiring attention.</p></div></div><div className="platform-admin__empty"><span aria-hidden="true">♢</span><strong>No notifications loaded</strong><p>Notifications will appear here when the platform notification service is connected.</p></div></article>
+                <article className="platform-admin__panel platform-admin__growth"><div className="platform-admin__section-heading"><div><h2>Platform growth</h2><p>Track how schools, students and teachers grow over time.</p></div><span className="platform-admin__coming-soon">Analytics pending</span></div><div className="platform-admin__empty"><span aria-hidden="true">▥</span><strong>Growth insights are not available yet</strong><p>Verified monthly, quarterly and yearly trends will appear here when platform analytics is connected.</p></div></article>
+                <article className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Notifications & attention items</h2><p>Updates and tasks that may require platform administrator attention.</p></div></div><div className="platform-admin__empty"><span aria-hidden="true">♢</span><strong>No notifications to display</strong><p>Platform updates and attention items will appear here when the notification service is available.</p></div></article>
               </section>
 
-              <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Latest administrative events across the platform.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div><div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>User or school</th><th>Date & time</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colSpan={6}>Activity records will appear when the audit log endpoint is connected.</td></tr></tbody></table></div></section>
+              <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Review the latest administrative events recorded across Kids Tech Global.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div><div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>User or school</th><th>Date & time</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colSpan={6}>No activity records are available yet. Entries will appear here when the audit log service is connected.</td></tr></tbody></table></div></section>
 
               <section className="platform-admin__overview-grid">
                 {[
-                  ['Schools overview', 'Recently registered schools and their account status.', 'Schools'],
-                  ['User overview', 'Recent student, teacher and school administrator registrations.', 'Users'],
-                  ['Academic overview', 'Courses, question bank and published examinations.', 'Courses'],
-                  ['Support overview', 'New, open, in-progress and resolved support requests.', 'Support'],
+                  ['Schools overview', 'Review registered schools, registration access and account status.', 'Schools'],
+                  ['User overview', 'Monitor student, teacher and administrator accounts across the platform.', 'Users'],
+                  ['Academic overview', 'Access platform courses, question banks and examination activity.', 'Courses'],
+                  ['Support overview', 'Track support requests and their current resolution status.', 'Support'],
                 ].map(([heading, description, section]) => <article className="platform-admin__panel" key={heading}><div className="platform-admin__section-heading"><div><h2>{heading}</h2><p>{description}</p></div><button type="button" onClick={() => setActiveSection(section as Section)}>View →</button></div><p className="platform-admin__not-connected">Data will display when the relevant platform service is available.</p></article>)}
               </section>
             </>
@@ -646,7 +636,7 @@ const PlatformAdminDashboard = () => {
                 <div>
                   <p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p>
                   <h1 id="schools-title">Schools Management</h1>
-                  <p>Kids Tech creates schools as Suspended and activates them when ready.</p>
+                  <p>Create and manage school accounts, registration codes and access status. New schools begin suspended until activated.</p>
                 </div>
                 <div className="platform-admin__schools-total">
                   <span>Total matching schools</span>
@@ -786,7 +776,7 @@ const PlatformAdminDashboard = () => {
                 <div>
                   <p className="platform-admin__eyebrow">USER MANAGEMENT</p>
                   <h1 id="school-admin-applications-title">School Admin Applications</h1>
-                  <p>Review applicants, assign each approved administrator to a school, and select their permissions.</p>
+                  <p>Review School Admin applications, approve account access, then assign an active school and the permissions each administrator needs.</p>
                 </div>
                 <div className="platform-admin__schools-total">
                   <span>Pending applications</span>
@@ -797,8 +787,8 @@ const PlatformAdminDashboard = () => {
               <section className="platform-admin__panel" aria-label="Pending School Admin applications">
                 <div className="platform-admin__applications-toolbar">
                   <div>
-                    <h2>Pending review</h2>
-                    <p>Approve or reject each School Admin account request.</p>
+                    <h2>Applications awaiting review</h2>
+                    <p>Check applicant details before approving or rejecting a School Admin account request.</p>
                   </div>
                   <button
                     type="button"
@@ -939,7 +929,7 @@ const PlatformAdminDashboard = () => {
           ) : activeSection === 'Teachers' ? (
             <TeacherManagement />
           ) : (
-            <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>This section is reserved for the {activeSection.toLowerCase()} workflow. Its data and actions will be connected to the relevant secured platform API before it is enabled.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
+            <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>The {activeSection.toLowerCase()} workspace is not available yet. Its information and actions will be enabled when the secured platform service is ready.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
           )}
         </main>
       </div>
