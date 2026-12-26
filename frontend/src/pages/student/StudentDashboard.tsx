@@ -213,6 +213,9 @@ const emptyTitle = (view: ViewId) => ({
   results: 'No results published yet',
   timetable: 'No timetable available',
   notifications: 'You have no notifications',
+  overview: 'Your learning overview',
+  profile: 'Your student profile',
+  settings: 'Your account settings',
 }[view] ?? 'Nothing to display yet')
 
 const emptyDescription = (view: ViewId) => ({
@@ -223,6 +226,9 @@ const emptyDescription = (view: ViewId) => ({
   results: 'Results will appear here after your examinations have been marked and published by your school.',
   timetable: 'Your school has not published a timetable for your student account yet.',
   notifications: 'School announcements and account updates will appear here when available.',
+  overview: 'Your learning overview is displayed on the dashboard home.',
+  profile: 'Your student account information is displayed in the profile section.',
+  settings: 'Account preferences will appear here when they become available.',
 }[view] ?? 'There is currently no information to display.')
 
 export default StudentDashboard
