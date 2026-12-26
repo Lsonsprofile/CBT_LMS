@@ -13,6 +13,7 @@ import StudentDetailPage from './pages/school-admin/StudentDetailPage'
 import StudentDashboard from './pages/student/StudentDashboard'
 import TeacherInvitationAcceptancePage from './pages/public/TeacherInvitationAcceptancePage'
 import TeacherDashboard from './pages/teacher/TeacherDashboard'
+import LegalPolicyPage from './pages/public/LegalPolicyPage'
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation()
@@ -41,6 +42,7 @@ const App = () => (
     <Route path='/' element={<HomePage />} />
     <Route path='/explore-resources' element={<ExploreResourcesPage />} />
     <Route path='/about-kidstech' element={<AboutKidsTechGlobalPage />} />
+    <Route path='/legal/:document' element={<LegalPolicyPage />} />
     <Route path='/login' element={<LoginPage />} />
     <Route path='/teacher-invitation/:token' element={<TeacherInvitationAcceptancePage />} />
     <Route path='/teacher/dashboard' element={<TeacherDashboard />} />
