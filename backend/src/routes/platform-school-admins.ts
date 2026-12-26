@@ -27,8 +27,8 @@ const reviewSchema = z.object({
   schoolId: z.string().uuid().optional(),
   permissions: permissionsSchema.optional(),
 }).strict().superRefine((value, context) => {
-  if (value.action === 'approve' && (!value.schoolId || !value.permissions)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, message: 'Select a school and set the administrator permissions before approval.' })
+  if (value.action === 'approve' && Boolean(value.schoolId) !== Boolean(value.permissions)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'School assignment and permissions must be supplied together.' })
   }
   if (value.action === 'approve' && value.rejectionReason !== undefined) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: 'A rejection reason cannot be supplied when approving an application.' })
@@ -52,11 +52,13 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
               alternate_mobile_number, permissions
        FROM school_admin_applications
        WHERE status = 'pending_approval'
+          OR (status = 'approved' AND assigned_school_id IS NULL)
        ORDER BY submitted_at DESC`,
     )
     const applications = result.rows.map((application) => ({
       user_id: application.id,
       school_id: application.assigned_school_id,
+      status: application.status,
       school_name: null,
       first_name: application.first_name,
       middle_name: application.middle_name,
@@ -103,19 +105,65 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
   }
 
   try {
-    if (parsed.data.action === 'approve') {
-      const schoolResult = await platformPool.query<{ id: string }>(
-        "SELECT id FROM schools WHERE id = $1 AND status = 'active' LIMIT 1",
-        [parsed.data.schoolId],
+    if (parsed.data.action === 'reject') {
+      const result = await platformPool.query(
+        `UPDATE school_admin_applications
+         SET status = 'rejected', assigned_school_id = NULL, permissions = NULL,
+             rejection_reason = $2, reviewed_at = NOW()
+         WHERE id = $1 AND status = 'pending_approval'
+         RETURNING id`,
+        [applicationId.data, parsed.data.rejectionReason ?? null],
       )
-      if (schoolResult.rowCount !== 1) {
-        response.status(400).json({ message: 'Select an active school for this administrator.' })
+      if (result.rowCount !== 1) {
+        response.status(404).json({ message: 'Pending School Admin application not found.' })
         return
       }
+      response.json({ message: 'School Admin application rejected.', status: 'rejected' })
+      return
     }
 
-    const result = parsed.data.action === 'approve'
-      ? await platformPool.query(
+    const client = await platformPool.connect()
+    try {
+      await client.query('BEGIN')
+      const application = await client.query(
+        `SELECT id, google_email, google_sub, first_name, middle_name, last_name
+         FROM school_admin_applications
+         WHERE id = $1 AND status = 'pending_approval'
+         FOR UPDATE`,
+        [applicationId.data],
+      )
+      if (application.rowCount !== 1) {
+        await client.query('ROLLBACK')
+        response.status(404).json({ message: 'Pending School Admin application not found.' })
+        return
+      }
+
+      const record = application.rows[0]
+      const schoolId = parsed.data.schoolId ?? '11111111-1111-4111-8111-111111111111'
+      if (parsed.data.schoolId) {
+        const school = await client.query(
+          "SELECT id FROM schools WHERE id = $1 AND status = 'active' LIMIT 1",
+          [schoolId],
+        )
+        if (school.rowCount !== 1) {
+          await client.query('ROLLBACK')
+          response.status(400).json({ message: 'Select an active school for this administrator.' })
+          return
+        }
+      }
+
+      await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
+      await client.query(
+        `INSERT INTO users
+          (school_id, first_name, middle_name, last_name, username, email,
+           password_hash, google_sub, role, status, approved_at)
+         VALUES ($1, $2, NULLIF($3, ''), $4,
+                 'sa-' || LEFT(REPLACE($5::text, '-', ''), 24),
+                 $6, NULL, $7, 'school_admin', 'active', NOW())`,
+        [schoolId, record.first_name, record.middle_name, record.last_name,
+          applicationId.data, record.google_email, record.google_sub],
+      )
+      const updated = await client.query(
         `UPDATE school_admin_applications
          SET status = 'approved',
              assigned_school_id = $2,
@@ -124,32 +172,61 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
              reviewed_at = NOW()
          WHERE id = $1 AND status = 'pending_approval'
          RETURNING id`,
-        [applicationId.data, parsed.data.schoolId, JSON.stringify(parsed.data.permissions)],
+        [applicationId.data, parsed.data.schoolId ?? null,
+          parsed.data.permissions ? JSON.stringify(parsed.data.permissions) : null],
       )
-      : await platformPool.query(
-        `UPDATE school_admin_applications
-         SET status = 'rejected',
-             assigned_school_id = NULL,
-             permissions = NULL,
-             rejection_reason = $2,
-             reviewed_at = NOW()
-         WHERE id = $1 AND status = 'pending_approval'
-         RETURNING id`,
-        [applicationId.data, parsed.data.rejectionReason ?? null],
-      )
-
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'Pending School Admin application not found.' })
-      return
+      if (updated.rowCount !== 1) throw new Error('Application approval could not be saved.')
+      await client.query('COMMIT')
+    } catch (error) {
+      await client.query('ROLLBACK')
+      if (error instanceof Error && 'code' in error && error.code === '23505') {
+        response.status(409).json({ message: 'A School Admin account already exists for this Google identity.' })
+        return
+      }
+      throw error
+    } finally {
+      client.release()
     }
 
     response.setHeader('Cache-Control', 'no-store')
     response.json({
-      message: parsed.data.action === 'approve'
-        ? 'School Admin application approved. School assignment and permissions were saved in PostgreSQL.'
-        : 'School Admin application rejected.',
-      status: parsed.data.action === 'approve' ? 'approved' : 'rejected',
+      message: parsed.data.schoolId
+        ? 'School Admin approved, account created and school access assigned.'
+        : 'School Admin approved. Login account created; school assignment is still pending.',
+      status: 'approved',
+      assigned: Boolean(parsed.data.schoolId),
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+
+router.patch('/:userId/assignment', requirePlatformAdmin, async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+  const applicationId = z.string().uuid().safeParse(request.params.userId)
+  const parsed = z.object({
+    schoolId: z.string().uuid(),
+    permissions: permissionsSchema,
+  }).strict().safeParse(request.body)
+  if (!applicationId.success || !parsed.success) {
+    response.status(400).json({ message: 'Provide a valid application, active school and permissions.' })
+    return
+  }
+  try {
+    const result = await platformPool.query<{ assigned: boolean }>(
+      'SELECT public.platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [applicationId.data, parsed.data.schoolId, JSON.stringify(parsed.data.permissions)],
+    )
+    if (result.rows[0]?.assigned !== true) {
+      response.status(400).json({ message: 'The account could not be assigned. Confirm it is approved and the school is active.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ message: 'School Admin assigned. Their existing sessions were revoked; they must sign in again.', assigned: true })
   } catch (error) {
     next(error)
   }
