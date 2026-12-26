@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
@@ -153,18 +153,23 @@ router.post(
       }
 
       const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+      const studentPin = String(randomInt(100000, 1000000))
+      const studentPinHash = await bcrypt.hash(studentPin, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
         await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
         await client.query(
           `INSERT INTO users
-            (school_id, first_name, middle_name, last_name, username, password_hash, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, 'student', 'active', NOW())`,
-          [schoolId, firstName, middleName, lastName, username.toLowerCase(), passwordHash],
+            (school_id, first_name, middle_name, last_name, username, password_hash, student_pin_hash, role, status, password_changed_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, 'student', 'active', NOW())`,
+          [schoolId, firstName, middleName, lastName, username.toLowerCase(), passwordHash, studentPinHash],
         )
         await client.query('COMMIT')
-        response.status(201).json({ message: 'Your student account has been created. You can now sign in.' })
+        response.status(201).json({
+          message: 'Your student account has been created. Keep your Student PIN in a safe place; it will be required when signing in from a new device.',
+          studentPin,
+        })
       } catch (error) {
         await client.query('ROLLBACK')
         if (error instanceof Error && 'code' in error && error.code === '23505') {
