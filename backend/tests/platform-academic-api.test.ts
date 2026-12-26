@@ -9,7 +9,7 @@ const pool = connectionString ? new pg.Pool({ connectionString, max: 5 }) : null
 after(async () => { await pool?.end() })
 
 test('Platform Admin academic API lists course codes and controls student course assignment', {
-  skip: !connectionString || !process.env.PLATFORM_DATABASE_URL,
+  skip: !connectionString,
 }, async () => {
   const suffix = randomUUID()
   const schoolIds: string[] = []
@@ -49,6 +49,7 @@ test('Platform Admin academic API lists course codes and controls student course
     )
 
     process.env.DATABASE_URL = connectionString!
+    process.env.PLATFORM_DATABASE_URL = connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
