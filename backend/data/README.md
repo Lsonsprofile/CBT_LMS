@@ -1,23 +1,25 @@
-# KidsTech data directory
+# KidsTech data storage
 
-PostgreSQL is the authoritative store for student accounts. The JSON files in this directory are retained only for school-code configuration and one-time migration of existing local student accounts.
+PostgreSQL is the single authoritative store for application data.
 
-## Data files
+## Database-owned records
 
-- `schools.json`: local school registration-code lookup used by the registration form. The school ID must also exist and be active in PostgreSQL.
-- `students.json`: optional legacy student export from the former prototype. It is ignored by Git because it contains personal information and bcrypt password hashes. New registrations are never written to this file.
-- `students.example.json`: empty legacy example only; it is no longer used to initialize an account store.
+- Schools, school registration codes, activation status and registration settings are stored in `public.schools`.
+- Student, teacher and School Admin user accounts are stored in the relevant PostgreSQL account tables.
+- Student profile attributes are stored in PostgreSQL `users.profile_data` (JSONB); this is a database column, not a JSON file.
+- School Admin applications, review decisions, school assignments and permissions are stored in `public.school_admin_applications`.
+- Sessions, invitations, verification challenges and trusted devices are stored in PostgreSQL tables.
 
-## Importing existing student accounts
+## Migration
 
-After pulling the A01 changes and confirming that the local `students.json` file exists, run this from the `backend` directory:
+Run the database migrations from the backend directory:
 
 ```bash
-npm run import-prototype-students
+npm run migrate
 ```
 
-Run `npm run migrate` from the backend directory to create the baseline school-account schema, seed the configured KidsTech Global school record, and add the `users.profile_data` JSONB column. The baseline migration creates the school, user, session, student password-reset and invitation tables, applies school-level row security, and adds the session lookup function. Then run the importer. It preserves each legacy student ID and bcrypt password hash, transfers the student profile fields into `users.profile_data`, checks for existing school/username accounts, skips duplicates, and does not delete or modify the JSON source file.
+Migration `20261226_database_only_school_data.sql` adds school registration codes, preserves the existing KidsTech Global code (`482716`), and creates the School Admin applications table.
 
-## Remaining JSON data
+No application runtime workflow reads or writes school or School Admin application data from files in this directory.
 
-School Admin application workflow data is still stored in its own JSON file and is outside the A01 student-account storage change.
+The `package.json`, lockfiles and TypeScript JSON configuration files elsewhere in the repository are build-tool configuration and must remain in place.
