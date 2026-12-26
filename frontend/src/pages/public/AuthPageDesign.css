@@ -1861,3 +1861,13 @@
     font-size: 0.95rem;
   }
 }
+
+
+/* Keep six-digit school-code groups narrower than full-width text fields. */
+.student-auth .school-code-inputs {
+  max-width: 25rem;
+}
+
+.student-auth--login .login-school-code-inputs {
+  max-width: 22rem;
+}
