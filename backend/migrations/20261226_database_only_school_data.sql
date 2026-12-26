@@ -2,7 +2,13 @@
 ALTER TABLE public.schools
   ADD COLUMN IF NOT EXISTS school_code VARCHAR(6);
 
-DO $$
+-- Preserve the existing KidsTech Global registration code from schools.json.
+UPDATE public.schools
+SET school_code = '482716'
+WHERE id = '11111111-1111-4111-8111-111111111111'
+  AND (school_code IS NULL OR school_code = '482716');
+
+DO $
 DECLARE
   school_row RECORD;
   generated_code VARCHAR(6);
@@ -17,12 +23,6 @@ BEGIN
     UPDATE public.schools SET school_code = generated_code WHERE id = school_row.id;
   END LOOP;
 END $$;
-
--- Preserve the existing KidsTech Global registration code from schools.json.
-UPDATE public.schools
-SET school_code = '482716'
-WHERE id = '11111111-1111-4111-8111-111111111111'
-  AND (school_code IS NULL OR school_code = '482716');
 
 CREATE UNIQUE INDEX IF NOT EXISTS schools_school_code_unique
   ON public.schools (school_code);
