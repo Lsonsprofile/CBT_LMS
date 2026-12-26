@@ -72,9 +72,9 @@ export const getPrototypeSchools = async (): Promise<PrototypeSchool[]> => {
     headers: { Accept: 'application/json' },
   })
   const data: unknown = await response.json()
-  if (!response.ok) throw new Error(readMessage(data, 'Sample school data could not be loaded.'))
+  if (!response.ok) throw new Error(readMessage(data, 'Registered school list could not be loaded.'))
   if (typeof data !== 'object' || data === null || !('schools' in data) || !Array.isArray(data.schools)) {
-    throw new Error('Sample school data has an invalid format.')
+    throw new Error('The registered school list has an invalid response.')
   }
   return data.schools.filter(
     (school): school is PrototypeSchool =>
