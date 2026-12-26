@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "create-platform-admin": "tsx src/scripts/create-platform-admin.ts",
     "reset-school-admin-password": "tsx src/scripts/reset-school-admin-password.ts",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "import-prototype-students": "tsx src/scripts/import-prototype-students.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
