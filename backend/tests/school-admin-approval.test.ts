@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import { generateKeyPairSync, randomUUID, sign as signJwt } from 'node:crypto'
 import { after, test } from 'node:test'
 import pg from 'pg'
@@ -161,14 +159,15 @@ test('approval requires an active school, while rejection remains available', {
 })
 
 
-test('School Admin registration stores a pending application in JSON using the shared school code', async () => {
+test('School Admin registration stores a pending application in PostgreSQL', {
+  skip: !connectionString,
+}, async () => {
   process.env.GOOGLE_CLIENT_ID = 'kidstech-test-client'
-  const applicationsPath = fileURLToPath(new URL('../data/school-admin-applications.json', import.meta.url))
-  const previousApplications = await readFile(applicationsPath, 'utf8')
+  process.env.DATABASE_URL = connectionString!
   let server: import('node:http').Server | undefined
   const originalFetch = globalThis.fetch
   const googleSubject = randomUUID()
-  const registeredEmail = `json-admin-${googleSubject}@example.test`
+  const registeredEmail = `database-admin-${googleSubject}@example.test`
 
   try {
     const { default: app } = await import('../src/app.js')
@@ -180,7 +179,7 @@ test('School Admin registration stores a pending application in JSON using the s
 
     const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
     const publicJwk = publicKey.export({ format: 'jwk' })
-    const keyId = 'kidstech-json-test-signing-key'
+    const keyId = 'kidstech-database-test-signing-key'
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input) === 'https://www.googleapis.com/oauth2/v3/certs') {
         return new Response(JSON.stringify({
@@ -212,16 +211,11 @@ test('School Admin registration stores a pending application in JSON using the s
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        schoolCode: '482716',
-        schoolName: 'KidsTech Global',
-        schoolType: 'Secondary',
         country: 'Nigeria',
         state: 'Lagos',
         city: 'Lagos',
         address: '1 Test Street',
         postalCode: '100001',
-        schoolPhone: '+2348000000001',
-        schoolEmail: 'office@kidstech.example',
         website: '',
         firstName: 'Ada',
         middleName: 'Augusta',
@@ -236,28 +230,31 @@ test('School Admin registration stores a pending application in JSON using the s
     })
     assert.equal(registrationResponse.status, 201)
 
-    const savedApplications = JSON.parse(await readFile(applicationsPath, 'utf8')) as Array<{
-      googleEmail: string
-      googleSubject: string
+    const saved = await pool!.query<{
+      google_email: string
+      google_sub: string
       status: string
-      schoolId: string
+      assigned_school_id: string | null
       gender: string
-      jobTitle: string
-    }>
-    const saved = savedApplications.find((application) => application.googleSubject === googleSubject)
-    assert.ok(saved)
-    assert.equal(saved.googleEmail, registeredEmail)
-    assert.equal(saved.status, 'pending_approval')
-    assert.equal(saved.schoolId, '11111111-1111-4111-8111-111111111111')
-    assert.equal(saved.gender, 'Female')
-    assert.equal(saved.jobTitle, 'Principal')
+      job_title: string
+    }>(
+      `SELECT google_email, google_sub, status, assigned_school_id, gender, job_title
+       FROM school_admin_applications WHERE google_sub = $1`,
+      [googleSubject],
+    )
+    assert.equal(saved.rowCount, 1)
+    assert.equal(saved.rows[0].google_email, registeredEmail)
+    assert.equal(saved.rows[0].status, 'pending_approval')
+    assert.equal(saved.rows[0].assigned_school_id, null)
+    assert.equal(saved.rows[0].gender, 'Female')
+    assert.equal(saved.rows[0].job_title, 'Principal')
   } finally {
     globalThis.fetch = originalFetch
+    await pool!.query('DELETE FROM school_admin_applications WHERE google_sub = $1', [googleSubject])
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => error ? reject(error) : resolve())
       })
     }
-    await writeFile(applicationsPath, previousApplications, 'utf8')
   }
 })
