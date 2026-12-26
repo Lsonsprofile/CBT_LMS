@@ -620,3 +620,223 @@
 .platform-admin__auth-card a:hover {
   color: #043d2d;
 }
+
+
+/* Kids Tech Global dashboard refinement — presentation only. */
+.platform-admin {
+  --pa-sidebar: #123c2d;
+  --pa-sidebar-soft: #1f5741;
+  --pa-amber: #f4c652;
+  --pa-canvas: #f8faf9;
+  --pa-action: #339653;
+  --pa-text: #16241d;
+  --pa-muted: #64766c;
+  --pa-border: #e5eae7;
+  min-height: 100vh;
+  color: var(--pa-text);
+  background: linear-gradient(135deg, #edf2ef 0%, #f8faf9 52%, #f4f5ed 100%);
+  font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif;
+  font-size: 14px;
+}
+.platform-admin__sidebar { width: 232px; padding: 20px 13px 16px; background: #123c2d; }
+.platform-admin__brand { justify-content: flex-start; padding: 0 8px 19px; }
+.platform-admin__home-logo {
+  width: 164px; height: 58px; padding: 3px; object-fit: contain;
+  background: #fff; border-radius: 9px;
+}
+.platform-admin__role {
+  gap: 7px; margin: 0 2px 19px; padding: 13px;
+  border-color: rgb(255 255 255 / 12%); border-radius: 11px; background: #1f5741;
+}
+.platform-admin__role span { color: #f4d37a; font-size: 9px; letter-spacing: 0.12em; }
+.platform-admin__role strong { font-size: 12px; }
+.platform-admin__nav-group { margin-bottom: 16px; }
+.platform-admin__nav-group h2 { margin: 0 10px 7px; color: #91b09f; font-size: 9px; letter-spacing: 0.1em; }
+.platform-admin__nav-item {
+  min-height: 39px; gap: 11px; padding: 8px 11px; border-radius: 9px;
+  color: #d8e7df; font-size: 12px; font-weight: 600;
+}
+.platform-admin__nav-item > span { width: 19px; color: #b8d0c3; font-size: 16px; }
+.platform-admin__nav-item:hover:not(:disabled) { background: rgb(255 255 255 / 9%); }
+.platform-admin__nav-item.is-active {
+  color: #fff; background: #1f5741; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 9%);
+}
+.platform-admin__nav-item.is-active > span { color: #f4c652; }
+.platform-admin__nav-item small { color: #f4d37a; font-size: 9px; }
+.platform-admin__help { padding: 13px; border-radius: 11px; background: rgb(255 255 255 / 6%); }
+.platform-admin__help strong { font-size: 12px; }
+.platform-admin__help p { color: #c0d0c7; font-size: 10px; }
+.platform-admin__help a { color: #f4d37a; font-size: 10px; }
+.platform-admin__workspace { margin-left: 232px; }
+.platform-admin__topbar {
+  min-height: 68px; padding: 0 30px; border-bottom-color: #e5eae7;
+  background: rgb(255 255 255 / 96%);
+}
+.platform-admin__breadcrumb { gap: 11px; color: #7b8a81; font-size: 12px; }
+.platform-admin__breadcrumb strong { color: #203b2d; font-weight: 800; }
+.platform-admin__topbar-profile strong { color: #203b2d; font-size: 12px; }
+.platform-admin__topbar-profile small { font-size: 10px; }
+.platform-admin__avatar {
+  width: 37px; height: 37px; color: #1f7a4c; background: #d8f3e5; font-size: 13px;
+}
+.platform-admin__main { width: min(100%, 1500px); padding: 30px clamp(20px, 2.1vw, 34px) 44px; }
+.platform-admin__welcome { margin-bottom: 24px; }
+.platform-admin__eyebrow { margin-bottom: 8px; color: #9a741e; font-size: 10px; letter-spacing: 0.13em; }
+.platform-admin__welcome h1,
+.platform-admin__section-placeholder h1,
+.platform-admin__schools-heading h1 {
+  color: #162f24; font-size: clamp(25px, 2.2vw, 32px); letter-spacing: -0.045em;
+}
+.platform-admin__welcome p:not(.platform-admin__eyebrow),
+.platform-admin__schools-heading > div:first-child > p:last-child {
+  margin-top: 7px; color: #64766c; font-size: 13px; line-height: 1.6;
+}
+.platform-admin__welcome time {
+  padding: 10px 14px; border-color: #e2e9e4; border-radius: 10px;
+  color: #53665b; font-size: 11px;
+}
+.platform-admin__metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px;
+}
+.platform-admin__metric {
+  display: flex; min-width: 0; min-height: 130px; flex-direction: column;
+  justify-content: space-between; padding: 15px 16px; border: 0; border-radius: 16px;
+  box-shadow: 0 2px 10px -4px rgb(18 60 45 / 10%);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.platform-admin__metric:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -10px rgb(18 60 45 / 24%); }
+.platform-admin__metric:nth-child(1) { color: #1f7a4c; background: #d8f3e5; }
+.platform-admin__metric:nth-child(2) { color: #1e6f8c; background: #dcf1f9; }
+.platform-admin__metric:nth-child(3) { color: #a67b17; background: #fdf2d3; }
+.platform-admin__metric:nth-child(4) { color: #5b43a8; background: #eae4fc; }
+.platform-admin__metric:nth-child(5) { color: #2b62a8; background: #dfebfb; }
+.platform-admin__metric > div { gap: 8px; color: currentColor; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.platform-admin__metric > div span:first-child { max-width: 145px; }
+.platform-admin__metric > div span:last-child {
+  width: 32px; height: 32px; flex: 0 0 auto; border-radius: 10px;
+  color: currentColor; background: rgb(255 255 255 / 55%); font-size: 16px;
+}
+.platform-admin__metric > strong {
+  margin-top: 13px; color: currentColor; font-size: 30px; letter-spacing: -0.045em; line-height: 1;
+}
+.platform-admin__metric > small { margin-top: 5px; color: currentColor; font-size: 10px; opacity: 0.78; }
+.platform-admin__panel,
+.platform-admin__quick-actions {
+  padding: 20px; border-color: #e5eae7; border-radius: 17px;
+  box-shadow: 0 2px 10px -4px rgb(18 60 45 / 8%);
+}
+.platform-admin__quick-actions { margin-bottom: 19px; }
+.platform-admin__section-heading h2 { color: #203b2d; font-size: 15px; letter-spacing: -0.025em; }
+.platform-admin__section-heading p { margin-top: 6px; color: #64766c; font-size: 11px; line-height: 1.55; }
+.platform-admin__section-heading > button { color: #278448; font-size: 11px; }
+.platform-admin__action-grid { gap: 11px; margin-top: 17px; }
+.platform-admin__action-grid button {
+  min-height: 88px; gap: 7px; padding: 14px; border-color: #e4ebe6;
+  border-radius: 12px; background: #f8faf9;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+.platform-admin__action-grid button:hover {
+  transform: translateY(-1px); border-color: #a9cbb5; background: #f0f8f2;
+}
+.platform-admin__action-grid strong { color: #203b2d; font-size: 12px; }
+.platform-admin__action-grid span { color: #64766c; font-size: 10px; line-height: 1.5; }
+.platform-admin__action-grid b { color: #278448; }
+.platform-admin__dashboard-grid { gap: 17px; margin-bottom: 19px; }
+.platform-admin__growth { min-height: 250px; }
+.platform-admin__coming-soon { padding: 6px 9px; color: #8d6815; background: #fdf2d3; font-size: 9px; }
+.platform-admin__empty { min-height: 165px; padding: 18px; }
+.platform-admin__empty > span {
+  width: 42px; height: 42px; border-radius: 12px; color: #278448;
+  background: #e6f5eb; font-size: 19px;
+}
+.platform-admin__empty strong { margin-top: 12px; color: #294a38; font-size: 12px; }
+.platform-admin__empty p { max-width: 380px; margin-top: 7px; color: #64766c; font-size: 11px; line-height: 1.65; }
+.platform-admin__table-wrap { margin-top: 17px; }
+.platform-admin__table-wrap th,
+.platform-admin__table-wrap td { padding: 13px 12px; font-size: 11px; }
+.platform-admin__table-wrap th { color: #56685f; background: #f1f5f3; font-size: 10px; }
+.platform-admin__table-wrap td { color: #53665b; }
+.platform-admin__overview-grid { gap: 17px; margin-top: 19px; }
+.platform-admin__overview-grid .platform-admin__panel { min-height: 145px; }
+.platform-admin__not-connected {
+  margin-top: 20px; padding-top: 13px; color: #64766c; font-size: 11px; line-height: 1.6;
+}
+.platform-admin__section-placeholder {
+  max-width: 760px; margin: 28px auto; padding: 34px;
+  border-color: #e5eae7; border-radius: 17px; box-shadow: 0 2px 10px -4px rgb(18 60 45 / 8%);
+}
+.platform-admin__section-placeholder > p:not(.platform-admin__eyebrow) { color: #64766c; font-size: 13px; line-height: 1.7; }
+.platform-admin__section-placeholder button,
+.platform-admin__auth-card button {
+  min-height: 40px; padding: 0 16px; border-radius: 9px; background: #339653; font-size: 12px;
+}
+.platform-admin__auth-state { background: #f1f5f3; }
+.platform-admin__auth-card {
+  width: min(100%, 430px); gap: 14px; padding: 38px 32px;
+  border-color: #e5eae7; border-radius: 18px;
+  box-shadow: 0 14px 34px -10px rgb(18 60 45 / 16%);
+}
+.platform-admin__auth-card .platform-admin__home-logo { width: 190px; height: 65px; }
+.platform-admin__auth-card h1 { font-size: 23px; }
+.platform-admin__auth-card p { font-size: 13px; }
+.platform-admin__auth-card a { font-size: 12px; }
+.platform-admin__schools-heading h1 { font-size: clamp(25px, 2.2vw, 32px); }
+.platform-admin__schools-total {
+  min-width: 160px; gap: 6px; padding: 13px 16px;
+  border-color: #e5eae7; border-radius: 11px;
+}
+.platform-admin__schools-total span { font-size: 10px; }
+.platform-admin__schools-total strong { font-size: 24px; }
+.platform-admin__school-search span,
+.platform-admin__school-filter span { font-size: 11px; }
+.platform-admin__school-search input,
+.platform-admin__school-filter select { min-height: 42px; border-radius: 9px; font-size: 12px; }
+.platform-admin__schools-table th,
+.platform-admin__schools-table td,
+.platform-admin__applications-table th,
+.platform-admin__applications-table td { padding: 14px 12px; font-size: 11px; }
+.platform-admin__school-name,
+.platform-admin__application-name { font-size: 12px; }
+.platform-admin__status,
+.platform-admin__registration { padding: 5px 9px; font-size: 9px; }
+.platform-admin__schools-pagination,
+.platform-admin__applications-toolbar p { font-size: 11px; }
+.platform-admin__schools-pagination button,
+.platform-admin__schools-message button,
+.platform-admin__applications-toolbar > button {
+  min-height: 34px; padding: 0 12px; border-radius: 8px; font-size: 10px;
+}
+.platform-admin__application-assignment { padding: 14px; border-radius: 10px; }
+.platform-admin__application-assignment > label,
+.platform-admin__application-assignment legend { font-size: 10px; }
+.platform-admin__application-assignment select { min-height: 38px; font-size: 11px; }
+.platform-admin__permission-grid { gap: 9px 13px; }
+.platform-admin__permission-grid label { font-size: 10px; }
+.platform-admin__application-actions button { min-height: 32px; padding: 0 10px; font-size: 10px; }
+.platform-admin__signout { min-height: 42px; font-size: 12px; }
+
+@media (max-width: 1200px) {
+  .platform-admin__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .platform-admin__sidebar { width: 250px; }
+  .platform-admin__workspace { margin-left: 0; }
+  .platform-admin__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .platform-admin__main { padding: 24px 17px 32px; }
+  .platform-admin__topbar { padding: 0 17px; }
+  .platform-admin__panel,
+  .platform-admin__quick-actions { padding: 17px; }
+}
+@media (max-width: 520px) {
+  .platform-admin__welcome h1,
+  .platform-admin__schools-heading h1 { font-size: 25px; }
+  .platform-admin__metric { min-height: 116px; padding: 13px; }
+  .platform-admin__metric > strong { font-size: 26px; }
+  .platform-admin__metric > div { font-size: 10px; }
+  .platform-admin__action-grid { grid-template-columns: 1fr; }
+  .platform-admin__section-placeholder { margin: 16px 0; padding: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .platform-admin__metric,
+  .platform-admin__action-grid button { transition: none; }
+}
