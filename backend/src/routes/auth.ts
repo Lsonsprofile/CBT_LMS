@@ -54,7 +54,7 @@ const loginSchema = z.object({
 const studentPinSchema = z.object({
   schoolId: z.string().uuid(),
   challengeToken: z.string().min(32).max(128),
-  pin: z.string().regex(/^\\d{6}$/),
+  pin: z.string().regex(/^\d{6}$/),
 }).strict()
 
 const studentPinLimiter = rateLimit({
