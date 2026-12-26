@@ -143,3 +143,24 @@ export const loginStudent = async (
     session,
   }
 }
+
+export const getPrototypeStudentSession = (): PrototypeStudentSession | null => {
+  try {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
+    if (!raw) return null
+    const session = JSON.parse(raw) as PrototypeStudentSession
+    if (!session.token || !session.user || session.user.role !== 'student'
+      || !session.expiresAt || new Date(session.expiresAt).getTime() <= Date.now()) {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY)
+      return null
+    }
+    return session
+  } catch {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    return null
+  }
+}
+
+export const clearPrototypeStudentSession = (): void => {
+  sessionStorage.removeItem(SESSION_STORAGE_KEY)
+}
