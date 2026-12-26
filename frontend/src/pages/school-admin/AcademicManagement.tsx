@@ -70,7 +70,7 @@ const AcademicManagement = () => {
     if (!token) {
       window.location.assign('/login')
       return
-    }, [])
+    }
     const response = await fetch('/api/school-admin/academic', {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       signal,
@@ -89,7 +89,7 @@ const AcademicManagement = () => {
     }
     if (!isAcademicData(result)) throw new Error('The academic management response is invalid.')
     setData(result)
-  }
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
