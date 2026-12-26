@@ -197,3 +197,5 @@
     font-size: .58rem;
   }
 }
+
+.student-course-assignment-note{display:inline-flex;margin-top:.8rem;color:var(--sd-muted);font-size:.74rem;font-weight:700}
