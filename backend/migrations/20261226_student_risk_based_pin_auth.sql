@@ -45,3 +45,7 @@ DROP POLICY IF EXISTS student_trusted_devices_school_isolation ON public.student
 CREATE POLICY student_trusted_devices_school_isolation ON public.student_trusted_devices
   USING (school_id = NULLIF(current_setting('app.current_school_id', TRUE), '')::UUID)
   WITH CHECK (school_id = NULLIF(current_setting('app.current_school_id', TRUE), '')::UUID);
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON public.student_login_challenges, public.student_trusted_devices
+  TO kidstech_app;
