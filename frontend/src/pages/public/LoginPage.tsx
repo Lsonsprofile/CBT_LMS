@@ -392,7 +392,7 @@ const LoginPage = () => {
                   <span aria-hidden="true">←</span> Previous
                 </button>
                 <div className="login-step-footer__links">
-                  <p className="student-signin">New to Kids Tech Global? <Link to="/register">Create an account</Link></p>
+                  {role === 'teacher' ? <p className="student-signin">Teacher accounts are created through invitations sent by the Platform Admin.</p> : <p className="student-signin">New to Kids Tech Global? <Link to="/register">Create an account</Link></p>}
                   <p className="student-back-home"><Link to="/">Back to home page</Link></p>
                 </div>
               </div>
