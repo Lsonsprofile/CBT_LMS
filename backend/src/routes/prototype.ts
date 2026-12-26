@@ -81,14 +81,6 @@ const schoolCodeLimiter = rateLimit({
   message: { message: 'Too many school code attempts. Try again later.' },
 })
 
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: { message: 'Too many login attempts. Try again later.' },
-})
-
 router.get('/schools', async (_request, response, next) => {
   try {
     const schools = (await getPrototypeSchools())
