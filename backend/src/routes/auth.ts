@@ -636,15 +636,27 @@ router.post('/logout', requireSchoolUser, async (request, response, next) => {
   }
 
   try {
-    await withSchoolTransaction(user.schoolId, async (client) => {
-      await client.query(
-        `UPDATE school_user_sessions
-         SET revoked_at = NOW()
-         WHERE token_hash = $1
-           AND revoked_at IS NULL`,
-        [tokenHash],
-      )
-    })
+    const revokeSession = async (client: import('pg').PoolClient) => client.query(
+      `UPDATE school_user_sessions
+       SET revoked_at = NOW()
+       WHERE token_hash = $1 AND revoked_at IS NULL`,
+      [tokenHash],
+    )
+    if (user.schoolId) {
+      await withSchoolTransaction(user.schoolId, revokeSession)
+    } else {
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await revokeSession(client)
+        await client.query('COMMIT')
+      } catch (error) {
+        await client.query('ROLLBACK')
+        throw error
+      } finally {
+        client.release()
+      }
+    }
 
     response.status(200).json({
       message: 'You have been logged out.',
