@@ -1464,3 +1464,46 @@
     margin-top: 0;
   }
 }
+
+
+/* Six-cell OTP-style school code entry on the student login screen. */
+.student-auth--login .login-school-code-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.45rem, 2vw, 0.75rem);
+  width: 100%;
+  max-width: 22rem;
+}
+
+.student-auth--login .login-school-code-inputs input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: clamp(3.2rem, 8vw, 4rem);
+  padding: 0.25rem;
+  border: 1px solid #cbded3;
+  border-radius: 10px;
+  color: #123b2d;
+  background: #f8fbf9;
+  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  font-weight: 750;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.student-auth--login .login-school-code-inputs input:focus-visible {
+  border-color: #0b8b68;
+  outline: 3px solid rgb(11 139 104 / 16%);
+  outline-offset: 2px;
+  background: #fff;
+}
+
+.student-auth--login .login-step-panel .student-field > .login-school-code-inputs {
+  margin-top: 0.1rem;
+}
+
+.student-auth--login .login-step-panel .student-field > button.student-submit {
+  width: 100%;
+  margin-top: 0.25rem;
+}
