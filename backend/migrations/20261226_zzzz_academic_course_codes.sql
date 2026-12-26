@@ -13,3 +13,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS courses_school_course_code_unique
 
 COMMENT ON COLUMN public.courses.course_code IS
   'School-scoped course reference; informational only and never used for student registration or self-enrolment.';
+
+ALTER TABLE public.courses
+  ALTER COLUMN course_code SET DEFAULT ('KT-' || UPPER(SUBSTRING(MD5(random()::text || clock_timestamp()::text) FROM 1 FOR 10)));
