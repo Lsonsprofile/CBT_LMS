@@ -53,7 +53,7 @@ const VerificationCodeInput = ({ idPrefix, length, value, onChange, label, class
 
   return (
     <div
-      className={\`verification-code verification-code--\${length} \${className}\`}
+      className={`verification-code verification-code--\${length} \${className}`}
       role="group"
       aria-label={label}
       onPaste={handlePaste}
@@ -70,7 +70,7 @@ const VerificationCodeInput = ({ idPrefix, length, value, onChange, label, class
               pattern="[0-9]"
               maxLength={1}
               value={value[index] ?? ''}
-              aria-label={\`\${label}, digit \${index + 1}\`}
+              aria-label={`\${label}, digit \${index + 1}`}
               onChange={(event) => applyDigits(event.target.value, index)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               required
@@ -80,7 +80,7 @@ const VerificationCodeInput = ({ idPrefix, length, value, onChange, label, class
                 className="verification-code__visibility"
                 type="button"
                 onClick={() => setVisible((current) => !current)}
-                aria-label={visible ? \`Hide \${label}\` : \`Show \${label}\`}
+                aria-label={visible ? `Hide \${label}` : `Show \${label}`}
                 aria-pressed={visible}
                 title={visible ? 'Hide code' : 'Show code'}
               >
