@@ -39,6 +39,7 @@ const nameSchema = z.object({
 }).strict()
 
 const courseSchema = nameSchema.extend({
+  courseCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/, 'Use 3–20 letters, numbers or hyphens for the course code.'),
   description: z.string().trim().max(500).optional(),
 }).strict()
 
@@ -70,7 +71,7 @@ router.get('/', async (_request, response, next) => {
       const [classes, courses, subjects, students, teachers, classStudents, courseStudents, subjectTeachers] =
         await Promise.all([
           client.query('SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name', [user.schoolId]),
-          client.query('SELECT id, name, description FROM courses WHERE school_id = $1 ORDER BY name', [user.schoolId]),
+          client.query('SELECT id, name, course_code AS "courseCode", description FROM courses WHERE school_id = $1 ORDER BY name', [user.schoolId]),
           client.query(
             `SELECT id, course_id AS "courseId", name
              FROM subjects WHERE school_id = $1 ORDER BY name`,
@@ -126,8 +127,8 @@ router.post('/courses', async (request, response, next) => {
   try {
     const result = await withSchoolTransaction(user.schoolId, (client) =>
       client.query(
-        'INSERT INTO courses (school_id, name, description) VALUES ($1, $2, $3) RETURNING id, name, description',
-        [user.schoolId, parsed.data.name, parsed.data.description ?? ''],
+        'INSERT INTO courses (school_id, name, course_code, description) VALUES ($1, $2, $3, $4) RETURNING id, name, course_code AS "courseCode", description',
+        [user.schoolId, parsed.data.name, parsed.data.courseCode, parsed.data.description ?? ''],
       ),
     )
     response.status(201).json({ course: result.rows[0] })
@@ -147,10 +148,10 @@ router.patch('/courses/:id', async (request, response, next) => {
   try {
     const result = await withSchoolTransaction(user.schoolId, (client) =>
       client.query(
-        `UPDATE courses SET name = $3, description = $4
+        `UPDATE courses SET name = $3, course_code = $4, description = $5
          WHERE id = $1 AND school_id = $2
-         RETURNING id, name, description`,
-        [id.data, user.schoolId, parsed.data.name, parsed.data.description ?? ''],
+         RETURNING id, name, course_code AS "courseCode", description`,
+        [id.data, user.schoolId, parsed.data.name, parsed.data.courseCode, parsed.data.description ?? ''],
       ),
     )
     if (result.rowCount !== 1) {
