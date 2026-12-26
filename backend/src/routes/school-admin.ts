@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type RequestHandler } from 'express'
 import { createHash, randomInt } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
