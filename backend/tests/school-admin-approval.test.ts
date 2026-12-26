@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { generateKeyPairSync, randomUUID, sign as signJwt } from 'node:crypto'
+import { generateKeyPairSync, randomInt, randomUUID, sign as signJwt } from 'node:crypto'
 import { after, test } from 'node:test'
 import pg from 'pg'
 
@@ -19,10 +19,10 @@ async function createFixture(status = 'active'): Promise<Fixture> {
   const suffix = randomUUID()
   const emailPrefix = `approval-test-${suffix}`
   const school = await pool.query<{ id: string }>(
-    `INSERT INTO schools (name, slug, registration_enabled, status)
-     VALUES ($1, $2, FALSE, $3)
+    `INSERT INTO schools (name, slug, school_code, registration_enabled, status)
+     VALUES ($1, $2, $3, FALSE, $4)
      RETURNING id`,
-    [`Approval Test ${suffix}`, `approval-test-${suffix}`, status],
+    [`Approval Test ${suffix}`, `approval-test-${suffix}`, String(randomInt(100000, 1000000)), status],
   )
   const admin = await pool.query<{ id: string }>(
     `INSERT INTO platform_admins (email, password_hash, status)
