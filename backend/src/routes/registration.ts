@@ -8,6 +8,8 @@ import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/g
 
 const router = Router()
 
+const POLICY_VERSION = '2026-12-26'
+
 const personNamePattern = /^[\p{L}\p{M}][\p{L}\p{M}'’.-]*(?:[ \t]+[\p{L}\p{M}][\p{L}\p{M}'’.-]*)*$/u
 const locationPattern = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,'’()&/-]*$/u
 
@@ -107,7 +109,10 @@ const schoolAdminRegistrationSchema = z.object({
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   alternateMobileNumber: optionalPhone.optional().default(''),
   googleCredential: z.string().trim().min(1).max(10_000),
-  agreeTerms: z.literal(true, { error: 'You must accept the account terms.' }),
+  termsVersion: z.literal(POLICY_VERSION),
+  privacyVersion: z.literal(POLICY_VERSION),
+  acceptableUseVersion: z.literal(POLICY_VERSION),
+  agreeTerms: z.literal(true, { error: 'You must accept the Terms & Conditions, Privacy Policy and Acceptable Use Policy.' }),
 }).strict()
 
 router.get('/schools/registration-options', async (_request, response, next) => {
@@ -268,8 +273,9 @@ router.post(
             (country, state, city, address, postal_code, website,
              first_name, middle_name, last_name, gender, job_title,
              mobile_number, alternate_mobile_number, google_email, google_sub,
+             terms_version, privacy_version, acceptable_use_version, policies_accepted_at,
              status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'pending_approval')`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW(), 'pending_approval')`,
           [
             data.country,
             data.state,
@@ -286,6 +292,9 @@ router.post(
             data.alternateMobileNumber,
             googleIdentity.email,
             googleIdentity.subject,
+            data.termsVersion,
+            data.privacyVersion,
+            data.acceptableUseVersion,
           ],
         )
       } catch (error) {
