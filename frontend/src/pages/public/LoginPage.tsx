@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import VerificationCodeInput from '../../components/VerificationCodeInput'
-import { loginStudent, verifySchoolCode, verifyStudentPin } from '../../services/authService'
+import { loginStudent, verifySchoolCode } from '../../services/authService'
 import './StudentRegistrationPage.css'
 import './AuthPageDesign.css'
 
@@ -20,13 +20,9 @@ const LoginPage = () => {
   const [schoolVerifying, setSchoolVerifying] = useState(false)
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
   const [showPassword, setShowPassword] = useState(false)
-  const [showIssuedStudentPin, setShowIssuedStudentPin] = useState(false)
   const [notice, setNotice] = useState('')
   const [googleNotice, setGoogleNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [studentPinChallenge, setStudentPinChallenge] = useState('')
-  const [studentPin, setStudentPin] = useState('')
-  const [issuedStudentPin, setIssuedStudentPin] = useState('')
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -35,7 +31,7 @@ const LoginPage = () => {
     const identity = String(data.get('identity') ?? '').trim()
     const password = String(data.get('password') ?? '')
 
-    if (!(role === 'student' && studentPinChallenge) && (!identity || !password)) {
+    if (!identity || !password) {
       setNotice(role === 'student' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech') ? 'Enter your username and password.' : 'Enter your email address and password.')
       return
     }
@@ -47,27 +43,8 @@ const LoginPage = () => {
     setSubmitting(true)
     try {
       if (role === 'student') {
-        if (studentPinChallenge) {
-          const pinResult = await verifyStudentPin({
-            schoolId,
-            challengeToken: studentPinChallenge,
-            pin: String(data.get('studentPin') ?? '').trim(),
-          })
-          setNotice(pinResult.message)
-          if (pinResult.ok) navigate('/student/dashboard', { replace: true })
-          return
-        }
         const result = await loginStudent({ schoolId, username: identity, password })
         setNotice(result.message)
-        if (result.requiresPin && result.challengeToken) {
-          setStudentPinChallenge(result.challengeToken)
-          setStudentPin('')
-          return
-        }
-        if (result.studentPin) {
-          setIssuedStudentPin(result.studentPin)
-          return
-        }
         if (result.ok) navigate('/student/dashboard', { replace: true })
         return
       }
@@ -186,9 +163,6 @@ const LoginPage = () => {
                     checked={role === 'student'}
                     onChange={() => {
                       setRole('student')
-                      setStudentPinChallenge('')
-                      setStudentPin('')
-                      setIssuedStudentPin('')
                       setNotice('')
                       setGoogleNotice('')
                     }}
@@ -203,9 +177,6 @@ const LoginPage = () => {
                     checked={role === 'teacher'}
                     onChange={() => {
                       setRole('teacher')
-                      setIssuedStudentPin('')
-                      setStudentPinChallenge('')
-                      setStudentPin('')
                       setNotice('')
                       setGoogleNotice('')
                     }}
@@ -220,9 +191,6 @@ const LoginPage = () => {
                     checked={role === 'school_admin'}
                     onChange={() => {
                       setRole('school_admin')
-                      setIssuedStudentPin('')
-                      setStudentPinChallenge('')
-                      setStudentPin('')
                       setSchoolAdminLoginMethod('google')
                       setNotice('')
                       setGoogleNotice('')
@@ -334,22 +302,6 @@ const LoginPage = () => {
             <>
               {(role === 'student' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech')) && (
                 <form className="student-register-form login-credentials-form" onSubmit={handleSubmit}>
-                  {role === 'student' && studentPinChallenge ? (
-                    <div className="student-field">
-                      <label htmlFor="login-student-pin-0">Student PIN</label>
-                      <input type="hidden" name="studentPin" value={studentPin} />
-                      <VerificationCodeInput
-                        idPrefix="login-student-pin-0"
-                        length={6}
-                        className="verification-code--login"
-                        value={studentPin}
-                        onChange={setStudentPin}
-                        label="Six-digit Student PIN"
-                      />
-                      <small>This device is not recognised. Enter your Student PIN to continue. A verified device will be remembered for 30 days.</small>
-                    </div>
-                  ) : (
-                    <>
                   <div className="student-field">
                     <label htmlFor="login-identity">{identityLabel}</label>
                     <input
@@ -386,10 +338,8 @@ const LoginPage = () => {
                       </button>
                     </div>
                   </div>
-                    </>
-                  )}
 
-                  {role === 'student' && !studentPinChallenge && (
+                  {role === 'student' && (
                     <p className="student-signin login-forgot-password">
                       <Link to="/forgot-password">Forgot password?</Link>
                     </p>
@@ -405,31 +355,9 @@ const LoginPage = () => {
                     </p>
                   )}
 
-                  {role === 'student' && issuedStudentPin && (
-                    <div className="student-form-notice login-issued-pin" role="status">
-                      <span>Your Student PIN was created. Save it securely; it will only be shown once.</span>
-                      <div className="login-issued-pin__value">
-                        <strong>{showIssuedStudentPin ? issuedStudentPin : '••••••'}</strong>
-                        <button className="login-code-visibility" type="button" onClick={() => setShowIssuedStudentPin((visible) => !visible)} aria-label={showIssuedStudentPin ? 'Hide Student PIN' : 'Show Student PIN'} aria-pressed={showIssuedStudentPin}>
-                          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                      <circle cx="12" cy="12" r="3" />
-                      {showIssuedStudentPin ? <path d="M3 3l18 18" /> : null}
-                    </svg>
-                          {showIssuedStudentPin ? 'Hide' : 'Show'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  {role === 'student' && issuedStudentPin ? (
-                    <button className="student-submit" type="button" onClick={() => navigate('/student/dashboard', { replace: true })}>
-                      Continue to student dashboard
-                    </button>
-                  ) : (
-                    <button className="student-submit" type="submit" disabled={submitting || (role === 'student' && studentPinChallenge ? studentPin.length !== 6 : false)}>
-                      {submitting ? 'Please wait…' : studentPinChallenge ? 'Verify Student PIN' : 'Log in'}
-                    </button>
-                  )}
+                  <button className="student-submit" type="submit" disabled={submitting}>
+                    {submitting ? 'Please wait…' : 'Log in'}
+                  </button>
                 </form>
               )}
 
@@ -457,8 +385,6 @@ const LoginPage = () => {
                   onClick={() => {
                     setNotice('')
                     setGoogleNotice('')
-                    setStudentPinChallenge('')
-                    setStudentPin('')
                     setStep(1)
                   }}
                   disabled={submitting}
