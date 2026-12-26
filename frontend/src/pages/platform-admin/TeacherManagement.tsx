@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import './TeacherManagement.css'
 
 type School = { id: string; name: string; status: string }
@@ -75,7 +76,7 @@ const TeacherManagement = () => {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to load classes.') }
   }
 
-  const sendInvitation = async (event: React.FormEvent<HTMLFormElement>) => {
+  const sendInvitation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setSending(true); setError(''); setNotice('')
     try {
       const response = await fetch('/api/platform/teachers/invitations', {
@@ -143,7 +144,7 @@ const TeacherManagement = () => {
               const value = assignments[teacher.id] ?? { schoolId: '', isClassTeacher: false, classId: '' }
               return <tr key={teacher.id}>
                 <td><strong>{teacher.first_name} {teacher.last_name}</strong><small>{teacher.email}</small></td>
-                <td><select value={value.schoolId} onChange={(event) => { updateAssignment(teacher.id, { schoolId: event.target.value, classId: '' }); void loadClasses(event.target.value) }}><option value="">Unassigned</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></td>
+                <td><select value={value.schoolId} onChange={(event) => { updateAssignment(teacher.id, { schoolId: event.target.value, classId: '', ...(event.target.value ? {} : { isClassTeacher: false }) }); void loadClasses(event.target.value) }}><option value="">Unassigned</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></td>
                 <td><label className="teacher-management__check"><input type="checkbox" checked={value.isClassTeacher} disabled={!value.schoolId} onChange={(event) => updateAssignment(teacher.id, { isClassTeacher: event.target.checked, classId: '' })} /> Yes</label></td>
                 <td><select value={value.classId} disabled={!value.isClassTeacher || !value.schoolId} onFocus={() => void loadClasses(value.schoolId)} onChange={(event) => updateAssignment(teacher.id, { classId: event.target.value })}><option value="">Select class</option>{(classes[value.schoolId] ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></td>
                 <td><button type="button" onClick={() => void saveAssignment(teacher)} disabled={savingId === teacher.id}>{savingId === teacher.id ? 'Saving…' : 'Save assignment'}</button></td>
