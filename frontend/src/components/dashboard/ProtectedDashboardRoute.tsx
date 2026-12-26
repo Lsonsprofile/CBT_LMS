@@ -25,12 +25,19 @@ const verificationEndpoint: Record<DashboardRole, string> = {
 
 const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProps) => {
   const location = useLocation()
-  const [state, setState] = useState<VerificationState>('checking')
+  const [verification, setVerification] = useState<{ pathname: string; state: VerificationState }>({
+    pathname: '',
+    state: 'checking',
+  })
   const [attempt, setAttempt] = useState(0)
+  const state = verification.pathname === location.pathname ? verification.state : 'checking'
 
   useEffect(() => {
-    if (!canRoleAccessPath(role, location.pathname)) {
-      setState('denied')
+    const pathname = location.pathname
+    const update = (next: VerificationState) => setVerification({ pathname, state: next })
+
+    if (!canRoleAccessPath(role, pathname)) {
+      Promise.resolve().then(() => update('denied'))
       return
     }
 
@@ -38,13 +45,11 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
     const token = sessionStorage.getItem(keys.token)
     const expiry = sessionStorage.getItem(keys.expiry)
     if (!token || (expiry && Date.parse(expiry) <= Date.now())) {
-      setState('denied')
+      Promise.resolve().then(() => update('denied'))
       return
     }
 
     const controller = new AbortController()
-    setState('checking')
-
     const verify = async () => {
       try {
         const response = await fetch(verificationEndpoint[role], {
@@ -53,7 +58,7 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
           cache: 'no-store',
         })
         if (response.status === 401 || response.status === 403) {
-          setState('denied')
+          update('denied')
           return
         }
         if (!response.ok) throw new Error('Account verification is temporarily unavailable.')
@@ -63,25 +68,25 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
           if (typeof result !== 'object' || result === null || !('user' in result)
             || typeof result.user !== 'object' || result.user === null
             || !('role' in result.user) || result.user.role !== role) {
-            setState('denied')
+            update('denied')
             return
           }
         } else if (role === 'platform_admin') {
           if (typeof result !== 'object' || result === null || !('admin' in result)
             || typeof result.admin !== 'object' || result.admin === null) {
-            setState('denied')
+            update('denied')
             return
           }
         } else if (typeof result !== 'object' || result === null || !('user' in result)
           || typeof result.user !== 'object' || result.user === null) {
-          setState('denied')
+          update('denied')
           return
         }
 
-        setState('allowed')
+        update('allowed')
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
-        setState('error')
+        update('error')
       }
     }
 
