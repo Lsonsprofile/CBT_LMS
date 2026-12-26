@@ -203,6 +203,7 @@ const LoginPage = () => {
                       setRole('student')
                       setStudentPinChallenge('')
                       setStudentPin('')
+                      setIssuedStudentPin('')
                       setNotice('')
                       setGoogleNotice('')
                     }}
