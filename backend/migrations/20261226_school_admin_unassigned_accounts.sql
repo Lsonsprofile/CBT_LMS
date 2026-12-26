@@ -41,7 +41,7 @@ BEGIN
   WHERE role = 'school_admin'
     AND google_sub = (
       SELECT google_sub FROM public.school_admin_applications
-      WHERE id = p_application_id AND status = 'approved'
+      WHERE id = p_application_id AND status = 'approved' AND assigned_school_id IS NULL
     )
   LIMIT 1;
 
