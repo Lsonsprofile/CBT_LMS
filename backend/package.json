@@ -13,7 +13,6 @@
     "create-platform-admin": "tsx src/scripts/create-platform-admin.ts",
     "reset-school-admin-password": "tsx src/scripts/reset-school-admin-password.ts",
     "test": "node --import tsx --test tests/*.test.ts",
-    "import-prototype-students": "tsx src/scripts/import-prototype-students.ts",
     "reset-platform-admin-password": "tsx src/scripts/reset-platform-admin-password.ts"
   },
   "dependencies": {
