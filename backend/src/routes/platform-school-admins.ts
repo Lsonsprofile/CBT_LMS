@@ -142,8 +142,8 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
       }
 
       const record = application.rows[0]
-      const schoolId = parsed.data.schoolId ?? '11111111-1111-4111-8111-111111111111'
-      if (parsed.data.schoolId) {
+      const schoolId = parsed.data.schoolId ?? null
+      if (schoolId) {
         const school = await client.query(
           "SELECT id FROM schools WHERE id = $1 AND status = 'active' LIMIT 1",
           [schoolId],
@@ -155,7 +155,7 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
         }
       }
 
-      await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
+      if (schoolId) await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
       await client.query(
         `INSERT INTO users
           (school_id, first_name, middle_name, last_name, username, email,
