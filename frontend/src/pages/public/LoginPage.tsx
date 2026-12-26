@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import { getPrototypeSchools, loginStudent } from '../../services/authService'
 import './StudentRegistrationPage.css'
@@ -11,6 +11,7 @@ type LoginRole = 'student' | 'teacher' | 'school_admin'
 type SchoolAdminLoginMethod = 'google' | 'kids_tech'
 
 const LoginPage = () => {
+  const navigate = useNavigate()
   const [role, setRole] = useState<LoginRole>('student')
   const [step, setStep] = useState<1 | 2>(1)
   const [schoolId, setSchoolId] = useState('')
@@ -61,6 +62,7 @@ const LoginPage = () => {
       if (role === 'student') {
         const result = await loginStudent({ schoolId, username: identity, password })
         setNotice(result.message)
+        if (result.ok) navigate('/student/dashboard', { replace: true })
         return
       }
 
