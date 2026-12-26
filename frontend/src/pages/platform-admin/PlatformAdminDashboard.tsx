@@ -912,7 +912,7 @@ const PlatformAdminDashboard = () => {
                                   className="is-approve"
                                   type="button"
                                   onClick={() => void reviewSchoolAdminApplication(application, 'approve')}
-                                  disabled={reviewingApplicationId !== null || (application.status === 'approved' && (!applicationAssignments[application.user_id]?.schoolId || !SCHOOL_ADMIN_PERMISSIONS.some((permission) => applicationAssignments[application.user_id]?.permissions[permission.key])))}
+                                  disabled={reviewingApplicationId !== null || (application.status === 'approved' && (!applicationAssignments[application.user_id]?.schoolId || !applicationAssignments[application.user_id]?.permissions.viewDashboard))}
                                 >
                                   {isReviewing ? 'Processing…' : application.status === 'approved' ? 'Assign school' : 'Approve account'}
                                 </button>
