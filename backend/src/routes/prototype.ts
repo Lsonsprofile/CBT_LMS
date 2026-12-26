@@ -29,7 +29,6 @@ const optionalPhone = z.string().trim().max(32)
 
 const registrationSchema = z.object({
   schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
-  courseCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/, 'Enter the course code supplied by your school.'),
   firstName: personName('First name'),
   middleName: optionalPersonName.optional().default('').transform((value) => value || null),
   lastName: personName('Last name'),
@@ -120,37 +119,6 @@ router.post('/schools/verify-code', schoolCodeLimiter, async (request, response,
   }
 })
 
-router.post('/courses/verify-code', schoolCodeLimiter, async (request, response, next) => {
-  const parsed = z.object({
-    schoolCode: z.string().regex(/^\\d{6}$/),
-    courseCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/),
-  }).strict().safeParse(request.body)
-  if (!parsed.success) {
-    response.status(400).json({ message: 'Enter a valid six-digit school code and course code.' })
-    return
-  }
-  try {
-    const result = await pool.query(
-      `SELECT school.id AS "schoolId", school.name AS "schoolName",
-              course.id AS "courseId", course.name AS "courseName"
-       FROM schools AS school
-       JOIN courses AS course ON course.school_id = school.id
-       WHERE school.school_code = $1 AND UPPER(course.course_code) = $2
-         AND school.status = 'active' AND school.registration_enabled = TRUE
-       LIMIT 1`,
-      [parsed.data.schoolCode, parsed.data.courseCode],
-    )
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'The course code does not belong to this school, or student registration is closed.' })
-      return
-    }
-    response.setHeader('Cache-Control', 'no-store')
-    response.json({ message: 'School and course verified.', registration: result.rows[0] })
-  } catch (error) {
-    next(error)
-  }
-})
-
 router.post('/students/register', registrationLimiter, async (request, response, next) => {
   try {
     const parsed = registrationSchema.safeParse(request.body)
@@ -173,23 +141,15 @@ router.post('/students/register', registrationLimiter, async (request, response,
       return
     }
     const schoolId = schoolRecord.rows[0].id
+
     const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
     try {
-      const registered = await withSchoolTransaction(schoolId, async (client) => {
-        const course = await client.query<{ id: string }>(
-          `SELECT id FROM courses
-           WHERE school_id = $1 AND UPPER(course_code) = $2
-           LIMIT 1`,
-          [schoolId, parsed.data.courseCode],
-        )
-        if (course.rowCount !== 1) return false
-
-        const student = await client.query<{ id: string }>(
+      await withSchoolTransaction(schoolId, async (client) => {
+        await client.query(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, password_hash,
              profile_data, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'student', 'active', NOW())
-           RETURNING id`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'student', 'active', NOW())`,
           [
             schoolId,
             parsed.data.firstName,
@@ -209,17 +169,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
             }),
           ],
         )
-        await client.query(
-          `INSERT INTO student_course_assignments (school_id, course_id, student_id)
-           VALUES ($1, $2, $3)`,
-          [schoolId, course.rows[0].id, student.rows[0].id],
-        )
-        return true
       })
-      if (!registered) {
-        response.status(400).json({ message: 'The course code is invalid for this school. Check the code supplied by your school.' })
-        return
-      }
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === '23505') {
         response.status(409).json({ message: 'That username is already registered at this school.' })
