@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
@@ -17,6 +17,7 @@ const LoginPage = () => {
   const [schoolId, setSchoolId] = useState('')
   const [schoolVerifiedName, setSchoolVerifiedName] = useState('')
   const [schoolVerifying, setSchoolVerifying] = useState(false)
+  const schoolCodeInputs = useRef<Array<HTMLInputElement | null>>([])
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
@@ -232,24 +233,59 @@ const LoginPage = () => {
               {role === 'student' && (
                 <div className="student-field">
                   <label htmlFor="login-school-code">School code</label>
-                  <input
-                    id="login-school-code"
-                    name="schoolCode"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    value={schoolCode}
-                    onChange={(event) => {
-                      setSchoolCode(event.target.value.replace(/\\D/g, '').slice(0, 6))
+                  <div
+                    className="login-school-code-inputs"
+                    role="group"
+                    aria-label="Six-digit school code"
+                    onPaste={(event) => {
+                      const pasted = event.clipboardData.getData('text').replace(/\\D/g, '').slice(0, 6)
+                      if (!pasted) return
+                      event.preventDefault()
+                      setSchoolCode(pasted)
                       setSchoolId('')
                       setSchoolVerifiedName('')
                       setNotice('')
+                      schoolCodeInputs.current[Math.min(pasted.length, 5)]?.focus()
                     }}
-                    placeholder="Enter your 6-digit school code"
-                    required
-                  />
+                  >
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <input
+                        key={index}
+                        ref={(element) => { schoolCodeInputs.current[index] = element }}
+                        id={index === 0 ? 'login-school-code' : undefined}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                        pattern="[0-9]"
+                        maxLength={1}
+                        value={schoolCode[index] ?? ''}
+                        aria-label={`School code digit ${index + 1}`}
+                        onChange={(event) => {
+                          const digit = event.target.value.replace(/\\D/g, '').slice(-1)
+                          const next = schoolCode.split('')
+                          next[index] = digit
+                          const updated = next.join('').slice(0, 6)
+                          setSchoolCode(updated)
+                          setSchoolId('')
+                          setSchoolVerifiedName('')
+                          setNotice('')
+                          if (digit && index < 5) schoolCodeInputs.current[index + 1]?.focus()
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Backspace' && !schoolCode[index] && index > 0) {
+                            schoolCodeInputs.current[index - 1]?.focus()
+                          } else if (event.key === 'ArrowLeft' && index > 0) {
+                            event.preventDefault()
+                            schoolCodeInputs.current[index - 1]?.focus()
+                          } else if (event.key === 'ArrowRight' && index < 5) {
+                            event.preventDefault()
+                            schoolCodeInputs.current[index + 1]?.focus()
+                          }
+                        }}
+                        required
+                      />
+                    ))}
+                  </div>
                   <button
                     className="student-submit"
                     type="button"
