@@ -12,8 +12,7 @@ CREATE TABLE IF NOT EXISTS public.schools (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Preserve the school identifier already used by the local registration-code
--- configuration in backend/data/schools.json.
+-- Preserve the canonical KidsTech Global school identifier.
 INSERT INTO public.schools (id, name, slug, registration_enabled, status)
 VALUES (
   '11111111-1111-4111-8111-111111111111',
