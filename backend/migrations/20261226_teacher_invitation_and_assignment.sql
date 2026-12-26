@@ -1,5 +1,5 @@
 -- Teacher invitations are independent of school assignment.
-ALTER TABLE public.users ALTER COLUMN school_id DROP NOT NULL;
+ALTER TABLE public.users ALTER COLUMN school_id DROP NOT NULL;\nALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_non_teacher_requires_school;\nALTER TABLE public.users ADD CONSTRAINT users_non_teacher_requires_school\n  CHECK (role = 'teacher' OR school_id IS NOT NULL);
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_teacher_email_global_unique
   ON public.users (LOWER(email))
