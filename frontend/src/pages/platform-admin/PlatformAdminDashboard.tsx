@@ -42,6 +42,7 @@ const EMPTY_SCHOOL_ADMIN_PERMISSIONS: SchoolAdminPermissionSet = {
 
 type SchoolAdminApplication = {
   user_id: string
+  status: 'pending_approval' | 'approved'
   school_id: string | null
   school_name: string | null
   first_name: string
@@ -383,8 +384,8 @@ const PlatformAdminDashboard = () => {
   const reviewSchoolAdminApplication = async (application: SchoolAdminApplication, action: 'approve' | 'reject') => {
     let rejectionReason: string | undefined
     const assignment = applicationAssignments[application.user_id]
-    if (action === 'approve' && (!assignment?.schoolId || !assignment.permissions)) {
-      setApplicationsError('Select an active school and assign permissions before approving this application.')
+    if (action === 'approve' && application.status === 'approved' && (!assignment?.schoolId || !assignment.permissions)) {
+      setApplicationsError('Select an active school and grant permissions before assigning this administrator.')
       return
     }
     if (action === 'reject') {
@@ -404,19 +405,23 @@ const PlatformAdminDashboard = () => {
     setApplicationsNotice('')
 
     try {
-      const response = await fetch(`/api/platform/school-admin-applications/${application.user_id}/review`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
+      const isAssignment = action === 'approve' && application.status === 'approved'
+      const response = await fetch(
+        isAssignment
+          ? `/api/platform/school-admin-applications/${application.user_id}/assignment`
+          : `/api/platform/school-admin-applications/${application.user_id}/review`,
+        {
+          method: isAssignment ? 'PATCH' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(isAssignment
+            ? { schoolId: assignment?.schoolId, permissions: assignment?.permissions }
+            : { action, ...(action === 'reject' && rejectionReason ? { rejectionReason } : {}) }),
         },
-        body: JSON.stringify({
-          action,
-          ...(action === 'reject' && rejectionReason ? { rejectionReason } : {}),
-          ...(action === 'approve' && assignment ? { schoolId: assignment.schoolId, permissions: assignment.permissions } : {}),
-        }),
-      })
+      )
 
       const result: unknown = await response.json()
       if (response.status === 401 || response.status === 403) {
@@ -433,7 +438,9 @@ const PlatformAdminDashboard = () => {
       }
 
       setApplicationsNotice(action === 'approve'
-        ? `${application.first_name} ${application.last_name}'s application was approved with the selected school and permissions.`
+        ? isAssignment
+          ? `${application.first_name} ${application.last_name} has been connected to the selected school. They must sign in again.`
+          : `${application.first_name} ${application.last_name}'s application was approved and a login account was created. School assignment is pending.`
         : `${application.first_name} ${application.last_name}'s application was rejected.`)
       setApplicationsReload((count) => count + 1)
     } catch (cause) {
@@ -905,18 +912,20 @@ const PlatformAdminDashboard = () => {
                                   className="is-approve"
                                   type="button"
                                   onClick={() => void reviewSchoolAdminApplication(application, 'approve')}
-                                  disabled={reviewingApplicationId !== null || !applicationAssignments[application.user_id]?.schoolId}
+                                  disabled={reviewingApplicationId !== null || (application.status === 'approved' && (!applicationAssignments[application.user_id]?.schoolId || !SCHOOL_ADMIN_PERMISSIONS.some((permission) => applicationAssignments[application.user_id]?.permissions[permission.key])))}
                                 >
-                                  {isReviewing ? 'Processing…' : 'Approve'}
+                                  {isReviewing ? 'Processing…' : application.status === 'approved' ? 'Assign school' : 'Approve account'}
                                 </button>
-                                <button
-                                  className="is-reject"
-                                  type="button"
-                                  onClick={() => void reviewSchoolAdminApplication(application, 'reject')}
-                                  disabled={reviewingApplicationId !== null}
-                                >
-                                  Reject
-                                </button>
+                                {application.status === 'pending_approval' && (
+                                  <button
+                                    className="is-reject"
+                                    type="button"
+                                    onClick={() => void reviewSchoolAdminApplication(application, 'reject')}
+                                    disabled={reviewingApplicationId !== null}
+                                  >
+                                    Reject
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
