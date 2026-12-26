@@ -5,7 +5,7 @@ import './Header.css'
 const Header = () => {
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
-  const isHomePage = pathname === '/'
+  
 
   useEffect(() => {
     setMenuOpen(false)
