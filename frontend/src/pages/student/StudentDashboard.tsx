@@ -21,19 +21,14 @@ const navigation: { id: ViewId; label: string; icon: string }[] = [
 
 const StudentDashboard = () => {
   const navigate = useNavigate()
-  const [session, setSession] = useState<PrototypeStudentSession | null>(null)
+  const [session] = useState<PrototypeStudentSession | null>(() => getPrototypeStudentSession())
   const [view, setView] = useState<ViewId>('overview')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    const current = getPrototypeStudentSession()
-    if (!current) {
-      navigate('/login', { replace: true })
-      return
-    }
-    setSession(current)
-  }, [navigate])
+    if (!session) navigate('/login', { replace: true })
+  }, [navigate, session])
 
   const initials = useMemo(() => {
     if (!session) return 'ST'
