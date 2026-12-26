@@ -149,8 +149,9 @@ router.post('/students/register', registrationLimiter, async (request, response,
       await withSchoolTransaction(school.id, async (client) => {
         await client.query(
           `INSERT INTO users
-            (school_id, first_name, middle_name, last_name, username, password_hash, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, 'student', 'active', NOW())`,
+            (school_id, first_name, middle_name, last_name, username, password_hash,
+             profile_data, role, status, password_changed_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'student', 'active', NOW())`,
           [
             school.id,
             parsed.data.firstName,
@@ -158,6 +159,16 @@ router.post('/students/register', registrationLimiter, async (request, response,
             parsed.data.lastName,
             parsed.data.username.toLowerCase(),
             passwordHash,
+            JSON.stringify({
+              gender: parsed.data.gender,
+              dateOfBirth: parsed.data.dateOfBirth,
+              address: parsed.data.address,
+              city: parsed.data.city,
+              state: parsed.data.state,
+              zipCode: parsed.data.zipCode,
+              mobileNumber: parsed.data.mobileNumber,
+              alternateMobileNumber: parsed.data.alternateMobileNumber,
+            }),
           ],
         )
       })
