@@ -17,7 +17,7 @@ const ForgotPasswordPage = () => {
   const resetCodeInputs = useRef<Array<HTMLInputElement | null>>([])
 
   const updateResetCodeDigit = (index: number, rawValue: string) => {
-    const digit = rawValue.replace(/\\D/g, '').slice(-1)
+    const digit = rawValue.replace(/\D/g, '').slice(-1)
     const next = resetCode.split('')
     next[index] = digit
     setResetCode(next.join('').slice(0, 10))
@@ -25,7 +25,7 @@ const ForgotPasswordPage = () => {
   }
 
   const handleResetCodePaste = (event: ClipboardEvent<HTMLDivElement>) => {
-    const pasted = event.clipboardData.getData('text').replace(/\\D/g, '').slice(0, 10)
+    const pasted = event.clipboardData.getData('text').replace(/\D/g, '').slice(0, 10)
     if (!pasted) return
     event.preventDefault()
     setResetCode(pasted)
