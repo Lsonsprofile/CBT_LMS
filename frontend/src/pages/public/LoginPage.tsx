@@ -238,6 +238,7 @@ const LoginPage = () => {
                   <VerificationCodeInput
                     idPrefix="login-school-code"
                     length={6}
+                    className="verification-code--login"
                     value={schoolCode}
                     onChange={(value) => {
                       setSchoolCode(value)
