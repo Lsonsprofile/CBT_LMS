@@ -45,7 +45,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   }
   try {
     const result = await platformPool.query(
-      `SELECT id, assigned_school_id, first_name, middle_name, last_name,
+      `SELECT id, status, assigned_school_id, first_name, middle_name, last_name,
               google_email, mobile_number, submitted_at,
               country, state, city, address, postal_code, website,
               school_phone, school_email, gender, job_title,
