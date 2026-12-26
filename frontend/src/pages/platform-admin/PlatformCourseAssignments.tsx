@@ -47,7 +47,7 @@ const PlatformCourseAssignments = () => {
   }, [])
 
   useEffect(() => {
-    if (!schoolId) { setCourses([]); setStudents([]); return }
+    if (!schoolId) return
     const controller = new AbortController()
     const loadSchoolRecords = async () => {
       const session = token()
@@ -116,7 +116,13 @@ const PlatformCourseAssignments = () => {
       {loading ? <p role="status">Loading academic records…</p> : (
         <form className="platform-course-assignments__form" onSubmit={(event) => void assignCourse(event)}>
           <label>School
-            <select value={schoolId} onChange={(event) => setSchoolId(event.target.value)} required>
+            <select value={schoolId} onChange={(event) => {
+              setSchoolId(event.target.value)
+              setCourses([])
+              setStudents([])
+              setCourseId('')
+              setStudentId('')
+            }} required>
               <option value="">Select an active school</option>
               {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
             </select>
