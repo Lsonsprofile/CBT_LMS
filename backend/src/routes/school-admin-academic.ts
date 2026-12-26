@@ -83,9 +83,13 @@ router.get('/', async (_request, response, next) => {
             [user.schoolId],
           ),
           client.query(
-            `SELECT id, first_name AS "firstName", last_name AS "lastName"
-             FROM users WHERE school_id = $1 AND role = 'teacher' AND status = 'active'
-             ORDER BY first_name, last_name`,
+            `SELECT teacher.id, teacher.first_name AS "firstName", teacher.last_name AS "lastName"
+             FROM users AS teacher
+             JOIN teacher_assignments AS platform_assignment
+               ON platform_assignment.teacher_id = teacher.id
+              AND platform_assignment.school_id = $1
+             WHERE teacher.school_id = $1 AND teacher.role = 'teacher' AND teacher.status = 'active'
+             ORDER BY teacher.first_name, teacher.last_name`,
             [user.schoolId],
           ),
           client.query('SELECT class_id AS "classId", student_id AS "studentId" FROM student_class_assignments WHERE school_id = $1', [user.schoolId]),
