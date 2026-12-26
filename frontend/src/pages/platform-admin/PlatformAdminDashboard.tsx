@@ -25,7 +25,11 @@ const SCHOOL_ADMIN_PERMISSIONS = [
   { key: 'viewTeachers', label: 'View teachers' },
   { key: 'approveTeachers', label: 'Approve teachers' },
   { key: 'rejectTeachers', label: 'Reject teachers' },
-  { key: 'manageClasses', label: 'Manage classes, courses and subjects' },
+  { key: 'manageClasses', label: 'View academic management' },
+  { key: 'manageCourses', label: 'Create and manage courses' },
+  { key: 'manageSubjects', label: 'Create and manage subjects' },
+  { key: 'assignStudentsToClasses', label: 'Assign students to classes' },
+  { key: 'manageTeacherSubjects', label: 'Assign teachers to subjects' },
   { key: 'manageExaminations', label: 'Manage examinations' },
   { key: 'viewResults', label: 'View results' },
   { key: 'manageSchoolSettings', label: 'Manage school settings' },
@@ -37,7 +41,9 @@ const EMPTY_SCHOOL_ADMIN_PERMISSIONS: SchoolAdminPermissionSet = {
   viewDashboard: false, viewStudents: false, registerStudents: false,
   editStudents: false, deleteStudents: false, resetStudentPasswords: false,
   viewTeachers: false, approveTeachers: false, rejectTeachers: false,
-  manageClasses: false, manageExaminations: false, viewResults: false,
+  manageClasses: false, manageCourses: false, manageSubjects: false,
+  assignStudentsToClasses: false, manageTeacherSubjects: false,
+  manageExaminations: false, viewResults: false,
   manageSchoolSettings: false,
 }
 
