@@ -9,6 +9,7 @@ type SchoolStatus = 'suspended' | 'active' | 'deactivated'
 type School = {
   id: string
   name: string
+  schoolCode: string
   registrationEnabled: boolean
   status: SchoolStatus
   createdAt: string
@@ -454,7 +455,13 @@ const PlatformAdminDashboard = () => {
       })
       const result: unknown = await response.json()
       if (!response.ok) throw new Error(typeof result === 'object' && result !== null && 'message' in result ? String(result.message) : 'School could not be created.')
+      const schoolCode = typeof result === 'object' && result !== null
+        && 'school' in result && typeof result.school === 'object' && result.school !== null
+        && 'schoolCode' in result.school && typeof result.school.schoolCode === 'string'
+        ? result.school.schoolCode
+        : null
       setSchoolActionError('')
+      if (schoolCode) window.alert(`School created. Registration code: ${schoolCode}`)
       setSchoolsReload((count) => count + 1)
     } catch (cause) {
       setSchoolActionError(cause instanceof Error ? cause.message : 'School could not be created.')
@@ -614,7 +621,7 @@ const PlatformAdminDashboard = () => {
                 <article className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>My duties & notifications</h2><p>Important platform items requiring attention.</p></div></div><div className="platform-admin__empty"><span aria-hidden="true">♢</span><strong>No notifications loaded</strong><p>Notifications will appear here when the platform notification service is connected.</p></div></article>
               </section>
 
-              <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Latest administrative events across the platform.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div><div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>User or school</th><th>Date & time</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colSpan={5}>Activity records will appear when the audit log endpoint is connected.</td></tr></tbody></table></div></section>
+              <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Latest administrative events across the platform.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div><div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>User or school</th><th>Date & time</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colSpan={6}>Activity records will appear when the audit log endpoint is connected.</td></tr></tbody></table></div></section>
 
               <section className="platform-admin__overview-grid">
                 {[
@@ -687,6 +694,7 @@ const PlatformAdminDashboard = () => {
                     <thead>
                       <tr>
                         <th scope="col">Applicant school details & assignment</th>
+                        <th scope="col">Registration code</th>
                         <th scope="col">School status</th>
                         <th scope="col">Student registration</th>
                         <th scope="col">Date registered</th>
@@ -695,12 +703,12 @@ const PlatformAdminDashboard = () => {
                     </thead>
                     <tbody>
                       {schoolsLoading ? (
-                        <tr><td colSpan={5} className="platform-admin__schools-empty">Loading schools…</td></tr>
+                        <tr><td colSpan={6} className="platform-admin__schools-empty">Loading schools…</td></tr>
                       ) : schoolsError ? (
-                        <tr><td colSpan={5} className="platform-admin__schools-empty">School records are unavailable.</td></tr>
+                        <tr><td colSpan={6} className="platform-admin__schools-empty">School records are unavailable.</td></tr>
                       ) : schools.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="platform-admin__schools-empty">
+                          <td colSpan={6} className="platform-admin__schools-empty">
                             {schoolStatus === 'suspended'
                               ? 'No suspended schools match these search criteria.'
                               : schoolStatus === 'active'
@@ -713,6 +721,7 @@ const PlatformAdminDashboard = () => {
                       ) : schools.map((school) => (
                         <tr key={school.id}>
                           <td><strong className="platform-admin__school-name">{school.name}</strong></td>
+                          <td><code>{school.schoolCode}</code></td>
                           <td><span className={`platform-admin__status platform-admin__status--${school.status}`}>{school.status}</span></td>
                           <td><span className={`platform-admin__registration ${school.registrationEnabled ? 'is-enabled' : 'is-disabled'}`}>{school.registrationEnabled ? 'Enabled' : 'Disabled'}</span></td>
                           <td>{new Date(school.createdAt).toLocaleDateString()}</td>
