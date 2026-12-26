@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react'
+import './TeacherManagement.css'
+
+type School = { id: string; name: string; status: string }
+type Teacher = {
+  id: string; first_name: string; last_name: string; email: string
+  school_id: string | null; school_name: string | null
+  is_class_teacher: boolean; class_id: string | null; class_name: string | null
+}
+type Invitation = {
+  id: string; first_name: string; last_name: string; email: string
+  expires_at: string; accepted_at: string | null; revoked_at: string | null
+}
+type ClassOption = { id: string; name: string }
+type Assignment = { schoolId: string; isClassTeacher: boolean; classId: string }
+
+const token = () => sessionStorage.getItem('kidstech.platform.session') ?? ''
+const headers = () => ({ Authorization: `Bearer ${token()}`, Accept: 'application/json', 'Content-Type': 'application/json' })
+
+const TeacherManagement = () => {
+  const [teachers, setTeachers] = useState<Teacher[]>([])
+  const [invitations, setInvitations] = useState<Invitation[]>([])
+  const [schools, setSchools] = useState<School[]>([])
+  const [assignments, setAssignments] = useState<Record<string, Assignment>>({})
+  const [classes, setClasses] = useState<Record<string, ClassOption[]>>({})
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [email, setEmail] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [savingId, setSavingId] = useState('')
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+
+  const load = async () => {
+    setLoading(true); setError('')
+    try {
+      const [teacherResponse, invitationResponse, schoolResponse] = await Promise.all([
+        fetch('/api/platform/teachers', { headers: headers(), cache: 'no-store' }),
+        fetch('/api/platform/teachers/invitations', { headers: headers(), cache: 'no-store' }),
+        fetch('/api/platform/schools?limit=100&offset=0&status=active', { headers: headers(), cache: 'no-store' }),
+      ])
+      if ([teacherResponse, invitationResponse, schoolResponse].some((r) => r.status === 401 || r.status === 403)) {
+        sessionStorage.removeItem('kidstech.platform.session')
+        sessionStorage.removeItem('kidstech.platform.session.expiresAt')
+        window.location.assign('/ktg-control-room')
+        return
+      }
+      if (!teacherResponse.ok || !invitationResponse.ok || !schoolResponse.ok) throw new Error('Teacher management data could not be loaded.')
+      const [teacherData, invitationData, schoolData] = await Promise.all([teacherResponse.json(), invitationResponse.json(), schoolResponse.json()])
+      setTeachers(teacherData.teachers ?? [])
+      setInvitations(invitationData.invitations ?? [])
+      setSchools(schoolData.schools ?? [])
+      setAssignments(Object.fromEntries((teacherData.teachers as Teacher[]).map((teacher) => [teacher.id, {
+        schoolId: teacher.school_id ?? '', isClassTeacher: teacher.is_class_teacher, classId: teacher.class_id ?? '',
+      }])))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Unable to load teacher records.')
+    } finally { setLoading(false) }
+  }
+
+  useEffect(() => { void load() }, [])
+
+  const updateAssignment = (id: string, update: Partial<Assignment>) => {
+    setAssignments((current) => ({ ...current, [id]: { ...(current[id] ?? { schoolId: '', isClassTeacher: false, classId: '' }), ...update } }))
+  }
+
+  const loadClasses = async (schoolId: string) => {
+    if (!schoolId || classes[schoolId]) return
+    try {
+      const response = await fetch(`/api/platform/teachers/schools/${schoolId}/classes`, { headers: headers(), cache: 'no-store' })
+      if (!response.ok) throw new Error('Classes could not be loaded.')
+      const data = await response.json()
+      setClasses((current) => ({ ...current, [schoolId]: data.classes ?? [] }))
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to load classes.') }
+  }
+
+  const sendInvitation = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setSending(true); setError(''); setNotice('')
+    try {
+      const response = await fetch('/api/platform/teachers/invitations', {
+        method: 'POST', headers: headers(), body: JSON.stringify({ firstName, lastName, email }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message ?? 'Invitation could not be sent.')
+      setNotice(data.message); setFirstName(''); setLastName(''); setEmail('')
+      await load()
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Invitation could not be sent.') }
+    finally { setSending(false) }
+  }
+
+  const saveAssignment = async (teacher: Teacher) => {
+    const value = assignments[teacher.id] ?? { schoolId: '', isClassTeacher: false, classId: '' }
+    setSavingId(teacher.id); setError(''); setNotice('')
+    try {
+      const response = await fetch(`/api/platform/teachers/${teacher.id}/assignment`, {
+        method: 'PATCH', headers: headers(),
+        body: JSON.stringify({ schoolId: value.schoolId || null, isClassTeacher: value.isClassTeacher, classId: value.isClassTeacher ? value.classId || null : null }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message ?? 'Assignment could not be saved.')
+      setNotice(data.message); await load()
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Assignment could not be saved.') }
+    finally { setSavingId('') }
+  }
+
+  const revokeInvitation = async (id: string) => {
+    setError(''); setNotice('')
+    try {
+      const response = await fetch(`/api/platform/teachers/invitations/${id}/revoke`, { method: 'POST', headers: headers() })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message ?? 'Invitation could not be revoked.')
+      setNotice(data.message); await load()
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Invitation could not be revoked.') }
+  }
+
+  return (
+    <section className="teacher-management">
+      <header className="teacher-management__heading">
+        <div><p className="platform-admin__eyebrow">USER MANAGEMENT</p><h1>Teacher Management</h1><p>Invite teachers independently, then assign them to schools and classes when ready.</p></div>
+        <button type="button" onClick={() => void load()} disabled={loading}>Refresh</button>
+      </header>
+
+      {notice && <p className="teacher-management__notice" role="status">{notice}</p>}
+      {error && <p className="teacher-management__error" role="alert">{error}</p>}
+
+      <section className="platform-admin__panel teacher-management__invite">
+        <div><h2>Invite a teacher</h2><p>No school is selected during invitation. The teacher remains unassigned after accepting.</p></div>
+        <form onSubmit={(event) => void sendInvitation(event)}>
+          <label>First name<input value={firstName} onChange={(event) => setFirstName(event.target.value)} maxLength={80} required /></label>
+          <label>Last name<input value={lastName} onChange={(event) => setLastName(event.target.value)} maxLength={80} required /></label>
+          <label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required /></label>
+          <button type="submit" disabled={sending}>{sending ? 'Sending…' : 'Send invitation'}</button>
+        </form>
+        <small>Invitation links expire after 7 days and can only be accepted once. SMTP email settings must be configured on the backend.</small>
+      </section>
+
+      <section className="platform-admin__panel">
+        <div className="teacher-management__section-title"><div><h2>Teacher accounts</h2><p>Unassigned teachers can sign in but cannot access school resources until assigned.</p></div><strong>{teachers.length}</strong></div>
+        {loading ? <p className="teacher-management__empty">Loading teachers…</p> : teachers.length === 0 ? <p className="teacher-management__empty">No teacher accounts have accepted an invitation yet.</p> : (
+          <div className="teacher-management__table-wrap"><table><thead><tr><th>Teacher</th><th>School assignment</th><th>Class Teacher</th><th>Class</th><th>Action</th></tr></thead><tbody>
+            {teachers.map((teacher) => {
+              const value = assignments[teacher.id] ?? { schoolId: '', isClassTeacher: false, classId: '' }
+              return <tr key={teacher.id}>
+                <td><strong>{teacher.first_name} {teacher.last_name}</strong><small>{teacher.email}</small></td>
+                <td><select value={value.schoolId} onChange={(event) => { updateAssignment(teacher.id, { schoolId: event.target.value, classId: '' }); void loadClasses(event.target.value) }}><option value="">Unassigned</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></td>
+                <td><label className="teacher-management__check"><input type="checkbox" checked={value.isClassTeacher} disabled={!value.schoolId} onChange={(event) => updateAssignment(teacher.id, { isClassTeacher: event.target.checked, classId: '' })} /> Yes</label></td>
+                <td><select value={value.classId} disabled={!value.isClassTeacher || !value.schoolId} onFocus={() => void loadClasses(value.schoolId)} onChange={(event) => updateAssignment(teacher.id, { classId: event.target.value })}><option value="">Select class</option>{(classes[value.schoolId] ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></td>
+                <td><button type="button" onClick={() => void saveAssignment(teacher)} disabled={savingId === teacher.id}>{savingId === teacher.id ? 'Saving…' : 'Save assignment'}</button></td>
+              </tr>
+            })}
+          </tbody></table></div>
+        )}
+      </section>
+
+      <section className="platform-admin__panel">
+        <div className="teacher-management__section-title"><div><h2>Teacher invitations</h2><p>Track invitations and revoke outstanding links.</p></div><strong>{invitations.filter((item) => !item.accepted_at && !item.revoked_at && Date.parse(item.expires_at) > Date.now()).length} active</strong></div>
+        <div className="teacher-management__table-wrap"><table><thead><tr><th>Invitee</th><th>Email</th><th>Created</th><th>Expires</th><th>Status</th><th>Action</th></tr></thead><tbody>
+          {invitations.length === 0 ? <tr><td colSpan={6} className="teacher-management__empty">No invitations have been sent.</td></tr> : invitations.map((item) => {
+            const status = item.accepted_at ? 'Accepted' : item.revoked_at ? 'Revoked' : Date.parse(item.expires_at) <= Date.now() ? 'Expired' : 'Pending'
+            return <tr key={item.id}><td>{item.first_name} {item.last_name}</td><td>{item.email}</td><td>{new Date(item.created_at).toLocaleDateString()}</td><td>{new Date(item.expires_at).toLocaleDateString()}</td><td>{status}</td><td>{status === 'Pending' ? <button type="button" className="is-secondary" onClick={() => void revokeInvitation(item.id)}>Revoke</button> : '—'}</td></tr>
+          })}
+        </tbody></table></div>
+      </section>
+    </section>
+  )
+}
+
+export default TeacherManagement
