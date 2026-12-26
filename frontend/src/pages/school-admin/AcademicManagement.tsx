@@ -85,15 +85,20 @@ const AcademicManagement = () => {
       throw new Error(message)
     }
     if (!isAcademicData(result)) throw new Error('The academic management response is invalid.')
-    setData(result)
+    return result
   }, [])
 
   useEffect(() => {
     const controller = new AbortController()
     void loadData(controller.signal)
+      .then((result) => {
+        if (result && !controller.signal.aborted) setData(result)
+      })
       .catch((reason: unknown) => {
         if (reason instanceof Error && reason.name === 'AbortError') return
-        setError(reason instanceof Error ? reason.message : 'Academic management data could not be loaded.')
+        if (!controller.signal.aborted) {
+          setError(reason instanceof Error ? reason.message : 'Academic management data could not be loaded.')
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
@@ -136,7 +141,8 @@ const AcademicManagement = () => {
     setNotice('')
     try {
       await action()
-      await loadData()
+      const refreshedData = await loadData()
+      if (refreshedData) setData(refreshedData)
       setNotice(successMessage)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The academic management request could not be completed.')
