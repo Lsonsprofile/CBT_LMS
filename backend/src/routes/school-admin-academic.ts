@@ -48,7 +48,6 @@ const subjectSchema = nameSchema.extend({
 
 const assignmentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('class-student'), classId: z.string().uuid(), studentId: z.string().uuid() }),
-  z.object({ type: z.literal('course-student'), courseId: z.string().uuid(), studentId: z.string().uuid() }),
   z.object({ type: z.literal('subject-teacher'), subjectId: z.string().uuid(), teacherId: z.string().uuid() }),
 ])
 
@@ -70,7 +69,7 @@ router.get('/', async (_request, response, next) => {
       const [classes, courses, subjects, students, teachers, classStudents, courseStudents, subjectTeachers] =
         await Promise.all([
           client.query('SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name', [user.schoolId]),
-          client.query('SELECT id, name, description FROM courses WHERE school_id = $1 ORDER BY name', [user.schoolId]),
+          client.query('SELECT id, name, course_code AS "courseCode", description FROM courses WHERE school_id = $1 ORDER BY name', [user.schoolId]),
           client.query(
             `SELECT id, course_id AS "courseId", name
              FROM subjects WHERE school_id = $1 ORDER BY name`,
@@ -126,7 +125,7 @@ router.post('/courses', async (request, response, next) => {
   try {
     const result = await withSchoolTransaction(user.schoolId, (client) =>
       client.query(
-        'INSERT INTO courses (school_id, name, description) VALUES ($1, $2, $3) RETURNING id, name, description',
+        'INSERT INTO courses (school_id, name, description) VALUES ($1, $2, $3) RETURNING id, name, course_code AS "courseCode", description',
         [user.schoolId, parsed.data.name, parsed.data.description ?? ''],
       ),
     )
@@ -149,7 +148,7 @@ router.patch('/courses/:id', async (request, response, next) => {
       client.query(
         `UPDATE courses SET name = $3, description = $4
          WHERE id = $1 AND school_id = $2
-         RETURNING id, name, description`,
+         RETURNING id, name, course_code AS "courseCode", description`,
         [id.data, user.schoolId, parsed.data.name, parsed.data.description ?? ''],
       ),
     )
@@ -283,17 +282,6 @@ router.post('/assignments', async (request, response, next) => {
           [user.schoolId, assignment.classId, assignment.studentId],
         )
       }
-      if (assignment.type === 'course-student') {
-        return client.query(
-          `INSERT INTO student_course_assignments (school_id, course_id, student_id)
-           SELECT $1, course.id, student.id FROM courses AS course, users AS student
-           WHERE course.id = $2 AND course.school_id = $1
-             AND student.id = $3 AND student.school_id = $1
-             AND student.role = 'student' AND student.status = 'active'
-           ON CONFLICT DO NOTHING`,
-          [user.schoolId, assignment.courseId, assignment.studentId],
-        )
-      }
       return client.query(
         `INSERT INTO teacher_subject_assignments (school_id, subject_id, teacher_id)
          SELECT $1, subject.id, teacher.id FROM subjects AS subject
@@ -330,12 +318,6 @@ router.delete('/assignments', async (request, response, next) => {
         return client.query(
           'DELETE FROM student_class_assignments WHERE school_id = $1 AND class_id = $2 AND student_id = $3',
           [user.schoolId, assignment.classId, assignment.studentId],
-        )
-      }
-      if (assignment.type === 'course-student') {
-        return client.query(
-          'DELETE FROM student_course_assignments WHERE school_id = $1 AND course_id = $2 AND student_id = $3',
-          [user.schoolId, assignment.courseId, assignment.studentId],
         )
       }
       return client.query(
