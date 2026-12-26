@@ -1,7 +1,8 @@
-import { Fragment, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
+import VerificationCodeInput from '../../components/VerificationCodeInput'
 import { loginStudent, verifySchoolCode, verifyStudentPin } from '../../services/authService'
 import './StudentRegistrationPage.css'
 import './AuthPageDesign.css'
@@ -17,10 +18,8 @@ const LoginPage = () => {
   const [schoolId, setSchoolId] = useState('')
   const [schoolVerifiedName, setSchoolVerifiedName] = useState('')
   const [schoolVerifying, setSchoolVerifying] = useState(false)
-  const schoolCodeInputs = useRef<Array<HTMLInputElement | null>>([])
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
   const [showPassword, setShowPassword] = useState(false)
-  const [showSchoolCode, setShowSchoolCode] = useState(false)
   const [showStudentPin, setShowStudentPin] = useState(false)
   const [showIssuedStudentPin, setShowIssuedStudentPin] = useState(false)
   const [notice, setNotice] = useState('')
@@ -236,78 +235,18 @@ const LoginPage = () => {
               {role === 'student' && (
                 <div className="student-field">
                   <label htmlFor="login-school-code">School code</label>
-                  <div
-                    className="login-school-code-inputs"
-                    role="group"
-                    aria-label="Six-digit school code"
-                    onPaste={(event) => {
-                      const pasted = event.clipboardData.getData('text').replace(/\\D/g, '').slice(0, 6)
-                      if (!pasted) return
-                      event.preventDefault()
-                      setSchoolCode(pasted)
+                  <VerificationCodeInput
+                    idPrefix="login-school-code"
+                    length={6}
+                    value={schoolCode}
+                    onChange={(value) => {
+                      setSchoolCode(value)
                       setSchoolId('')
                       setSchoolVerifiedName('')
                       setNotice('')
-                      schoolCodeInputs.current[Math.min(pasted.length, 5)]?.focus()
                     }}
-                  >
-                    {Array.from({ length: 6 }, (_, index) => {
-                      const digitInput = (
-                        <input
-                          ref={(element) => { schoolCodeInputs.current[index] = element }}
-                          id={index === 0 ? 'login-school-code' : undefined}
-                          type={showSchoolCode ? 'text' : 'password'}
-                          inputMode="numeric"
-                          autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                          pattern="[0-9]"
-                          maxLength={1}
-                          value={schoolCode[index] ?? ''}
-                          aria-label={`School code digit ${index + 1}`}
-                          onChange={(event) => {
-                            const digit = event.target.value.replace(/\\D/g, '').slice(-1)
-                            const next = schoolCode.split('')
-                            next[index] = digit
-                            const updated = next.join('').slice(0, 6)
-                            setSchoolCode(updated)
-                            setSchoolId('')
-                            setSchoolVerifiedName('')
-                            setNotice('')
-                            if (digit && index < 5) schoolCodeInputs.current[index + 1]?.focus()
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Backspace' && !schoolCode[index] && index > 0) {
-                              schoolCodeInputs.current[index - 1]?.focus()
-                            } else if (event.key === 'ArrowLeft' && index > 0) {
-                              event.preventDefault()
-                              schoolCodeInputs.current[index - 1]?.focus()
-                            } else if (event.key === 'ArrowRight' && index < 5) {
-                              event.preventDefault()
-                              schoolCodeInputs.current[index + 1]?.focus()
-                            }
-                          }}
-                          required
-                        />
-                      )
-                      return index === 5 ? (
-                        <div className="login-school-code-last-cell" key={index}>
-                          {digitInput}
-                          <button
-                            className="login-code-visibility login-school-code-toggle"
-                            type="button"
-                            onClick={() => setShowSchoolCode((visible) => !visible)}
-                            aria-label={showSchoolCode ? 'Hide school code' : 'Show school code'}
-                            aria-pressed={showSchoolCode}
-                          >
-                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                              <circle cx="12" cy="12" r="3" />
-                              {showSchoolCode ? <path d="M3 3l18 18" /> : null}
-                            </svg>
-                          </button>
-                        </div>
-                      ) : <Fragment key={index}>{digitInput}</Fragment>
-                    })}
-                  </div>
+                    label="Six-digit school code"
+                  />
                   <button
                     className="student-submit"
                     type="button"
