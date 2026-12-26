@@ -11,6 +11,14 @@ type LegacyStudent = {
   lastName: string
   username: string
   passwordHash: string
+  gender?: string
+  dateOfBirth?: string
+  address?: string
+  city?: string
+  state?: string
+  zipCode?: string
+  mobileNumber?: string
+  alternateMobileNumber?: string
   status?: string
 }
 
@@ -26,6 +34,14 @@ const isLegacyStudent = (value: unknown): value is LegacyStudent => {
     && typeof item.lastName === 'string'
     && typeof item.username === 'string'
     && typeof item.passwordHash === 'string'
+    && (item.gender === undefined || typeof item.gender === 'string')
+    && (item.dateOfBirth === undefined || typeof item.dateOfBirth === 'string')
+    && (item.address === undefined || typeof item.address === 'string')
+    && (item.city === undefined || typeof item.city === 'string')
+    && (item.state === undefined || typeof item.state === 'string')
+    && (item.zipCode === undefined || typeof item.zipCode === 'string')
+    && (item.mobileNumber === undefined || typeof item.mobileNumber === 'string')
+    && (item.alternateMobileNumber === undefined || typeof item.alternateMobileNumber === 'string')
 }
 
 async function importStudents() {
@@ -65,8 +81,8 @@ async function importStudents() {
       await client.query(
         `INSERT INTO users
           (id, school_id, first_name, middle_name, last_name, username,
-           password_hash, role, status, password_changed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'student', 'active', NOW())`,
+           password_hash, profile_data, role, status, password_changed_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, 'student', 'active', NOW())`,
         [
           student.id,
           student.schoolId,
@@ -75,6 +91,16 @@ async function importStudents() {
           student.lastName,
           student.username.toLowerCase(),
           student.passwordHash,
+          JSON.stringify({
+            gender: student.gender ?? null,
+            dateOfBirth: student.dateOfBirth ?? null,
+            address: student.address ?? '',
+            city: student.city ?? '',
+            state: student.state ?? '',
+            zipCode: student.zipCode ?? '',
+            mobileNumber: student.mobileNumber ?? '',
+            alternateMobileNumber: student.alternateMobileNumber ?? '',
+          }),
         ],
       )
       return true
