@@ -1,0 +1,119 @@
+import { Router } from 'express'
+import { createHash } from 'node:crypto'
+import { platformPool, withSchoolTransaction } from '../config/database.js'
+
+const router = Router()
+
+router.get('/dashboard', async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Teacher workspace is not configured.' })
+    return
+  }
+
+  const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
+  if (!match) {
+    response.status(401).json({ message: 'Authentication required.' })
+    return
+  }
+
+  const tokenHash = createHash('sha256').update(match[1]).digest('hex')
+
+  try {
+    const session = await platformPool.query(
+      'SELECT * FROM find_teacher_session($1)',
+      [tokenHash],
+    )
+    const teacher = session.rows[0]
+    if (!teacher) {
+      response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      return
+    }
+
+    await platformPool.query(
+      'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
+      [teacher.session_id],
+    )
+
+    const profile = {
+      id: teacher.teacher_id,
+      teacherId: teacher.teacher_id,
+      firstName: teacher.first_name,
+      lastName: teacher.last_name,
+      email: teacher.email,
+      schoolId: teacher.school_id,
+      isClassTeacher: teacher.is_class_teacher,
+      classId: teacher.class_id,
+    }
+
+    if (!teacher.school_id) {
+      response.setHeader('Cache-Control', 'no-store')
+      response.json({ user: profile, school: null, assignedSubjects: [], class: null, students: [] })
+      return
+    }
+
+    const dashboard = await withSchoolTransaction(teacher.school_id, async (client) => {
+      const [school, subjects, assignedClass] = await Promise.all([
+        client.query(
+          "SELECT id, name FROM schools WHERE id = $1 AND status = 'active'",
+          [teacher.school_id],
+        ),
+        client.query(
+          `SELECT subject.id, subject.name,
+                  course.id AS "courseId", course.name AS "courseName",
+                  course.course_code AS "courseCode"
+           FROM teacher_subject_assignments AS assignment
+           JOIN subjects AS subject
+             ON subject.id = assignment.subject_id AND subject.school_id = assignment.school_id
+           JOIN courses AS course
+             ON course.id = subject.course_id AND course.school_id = subject.school_id
+           WHERE assignment.school_id = $1 AND assignment.teacher_id = $2
+           ORDER BY course.name, subject.name`,
+          [teacher.school_id, teacher.teacher_id],
+        ),
+        teacher.is_class_teacher && teacher.class_id
+          ? client.query(
+            `SELECT id, name FROM classes
+             WHERE id = $1 AND school_id = $2`,
+            [teacher.class_id, teacher.school_id],
+          )
+          : Promise.resolve({ rows: [] as { id: string; name: string }[] }),
+      ])
+
+      if (!school.rowCount) return null
+
+      const students = assignedClass.rows[0]
+        ? await client.query(
+          `SELECT student.id, student.first_name AS "firstName",
+                  student.last_name AS "lastName", student.username
+           FROM student_class_assignments AS assignment
+           JOIN users AS student
+             ON student.id = assignment.student_id
+            AND student.school_id = assignment.school_id
+           WHERE assignment.school_id = $1 AND assignment.class_id = $2
+             AND student.role = 'student' AND student.status = 'active'
+           ORDER BY student.first_name, student.last_name, student.username`,
+          [teacher.school_id, teacher.class_id],
+        )
+        : { rows: [] }
+
+      return {
+        school: school.rows[0],
+        assignedSubjects: subjects.rows,
+        class: assignedClass.rows[0] ?? null,
+        students: students.rows,
+      }
+    })
+
+    if (!dashboard) {
+      response.status(403).json({ message: 'Your assigned school is not active or is unavailable.' })
+      return
+    }
+
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ user: profile, ...dashboard })
+  } catch (error) {
+    next(error)
+  }
+})
+
+export default router
