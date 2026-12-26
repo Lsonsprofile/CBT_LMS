@@ -7,6 +7,7 @@ type TeacherProfile = { id: string; role: 'teacher'; firstName: string; lastName
 const TeacherDashboard = () => {
   const [teacher, setTeacher] = useState<TeacherProfile | null>(null)
   const [loading, setLoading] = useState(true)
+  const [authInvalid, setAuthInvalid] = useState(false)
   const [error, setError] = useState('')
   const token = sessionStorage.getItem('kidstech.teacher.session')
 
@@ -16,7 +17,7 @@ const TeacherDashboard = () => {
     void fetch('/api/platform/teachers/me', { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store' })
       .then(async (response) => {
         const data = await response.json()
-        if (response.status === 401 || response.status === 403) { sessionStorage.removeItem('kidstech.teacher.session'); sessionStorage.removeItem('kidstech.teacher.session.expiresAt'); return }
+        if (response.status === 401 || response.status === 403) { sessionStorage.removeItem('kidstech.teacher.session'); sessionStorage.removeItem('kidstech.teacher.session.expiresAt'); setAuthInvalid(true); return }
         if (!response.ok || !data.user) throw new Error(data.message ?? 'Teacher profile could not be loaded.')
         if (active) setTeacher(data.user)
       })
@@ -30,7 +31,7 @@ const TeacherDashboard = () => {
     finally { sessionStorage.removeItem('kidstech.teacher.session'); sessionStorage.removeItem('kidstech.teacher.session.expiresAt'); window.location.replace('/login') }
   }
 
-  if (!token) return <Navigate to="/login" replace />
+  if (!token || authInvalid) return <Navigate to="/login" replace />
   if (loading) return <main className="teacher-dashboard"><p>Verifying teacher session…</p></main>
   if (error || !teacher) return <main className="teacher-dashboard"><p role="alert">{error || 'Teacher profile unavailable.'}</p><a href="/login">Return to login</a></main>
 
