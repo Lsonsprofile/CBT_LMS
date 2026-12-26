@@ -51,6 +51,17 @@ const assignmentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('subject-teacher'), subjectId: z.string().uuid(), teacherId: z.string().uuid() }),
 ])
 
+const requireAssignmentPermission: RequestHandler = (request, response, next) => {
+  const type = request.body?.type
+  if (type === 'class-student') {
+    return requireSchoolAdminPermission('assignStudentsToClasses')(request, response, next)
+  }
+  if (type === 'subject-teacher') {
+    return requireSchoolAdminPermission('manageTeacherSubjects')(request, response, next)
+  }
+  response.status(400).json({ message: 'Provide a valid academic assignment type.' })
+}
+
 const idSchema = z.string().uuid()
 
 router.use(requireSchoolUser, (request, response, next) => {
