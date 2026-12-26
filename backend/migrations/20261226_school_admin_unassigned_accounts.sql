@@ -105,6 +105,10 @@ AS $function$
 DECLARE
   v_user_id UUID;
 BEGIN
+  IF p_permissions ->> 'viewDashboard' IS DISTINCT FROM 'true' THEN
+    RETURN FALSE;
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM public.schools
     WHERE id = p_school_id AND status = 'active'
