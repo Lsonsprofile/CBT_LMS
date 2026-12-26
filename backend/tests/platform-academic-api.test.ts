@@ -48,6 +48,7 @@ test('Platform Admin academic API lists course codes and controls student course
       [schoolIds[0], `Academic API Course ${suffix}`],
     )
 
+    process.env.DATABASE_URL = connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
