@@ -2,7 +2,7 @@
 ALTER TABLE public.schools
   ADD COLUMN IF NOT EXISTS school_code VARCHAR(6);
 
--- Preserve the existing KidsTech Global registration code from schools.json.
+-- Preserve the existing KidsTech Global registration code.
 UPDATE public.schools
 SET school_code = '482716'
 WHERE id = '11111111-1111-4111-8111-111111111111'
