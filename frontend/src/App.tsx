@@ -10,6 +10,7 @@ import SchoolAdminDashboard from './pages/school-admin/SchoolAdminDashboard'
 import PlatformAdminDashboard from './pages/platform-admin/PlatformAdminDashboard'
 import PlatformAdminLoginPage from './pages/platform-admin/PlatformAdminLoginPage'
 import StudentDetailPage from './pages/school-admin/StudentDetailPage'
+import StudentDashboard from './pages/student/StudentDashboard'
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation()
@@ -44,6 +45,7 @@ const App = () => (
     <Route path='/register/:accountType' element={<AccountRegistrationPage />} />
     <Route path='/schools/:schoolId/admin' element={<SchoolAdminDashboard />} />
     <Route path='/students/:id' element={<StudentDetailPage />} />
+    <Route path='/student/dashboard' element={<StudentDashboard />} />
     <Route path='/school-admin' element={<SchoolAdminDashboard />} />
     <Route path='/ktg-control-room' element={<PlatformAdminLoginPage />} />
     <Route path='/ktg-control-room/dashboard' element={<PlatformAdminDashboard />} />
