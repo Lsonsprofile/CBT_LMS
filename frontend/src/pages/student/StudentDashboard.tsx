@@ -55,9 +55,9 @@ const StudentDashboard = () => {
     <main className="student-dashboard-page">
       <div className="student-dashboard-shell">
         <header className="student-dashboard-topbar">
-          <button className="student-dashboard-brand" type="button" onClick={() => selectView('overview')} aria-label="Kidstech.Edu dashboard home">
-            <span className="student-dashboard-brand-mark" aria-hidden="true">⌁</span>
-            <span>Kidstech.Edu</span>
+          <button className="student-dashboard-brand" type="button" onClick={() => selectView('overview')} aria-label="Kids Tech Global student dashboard home">
+            <img className="student-dashboard-brand-logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
+            <span className="student-dashboard-brand-copy"><strong>Kids Tech Global</strong><small>Student Learning Portal</small></span>
           </button>
 
           <nav className="student-dashboard-dock" aria-label="Student dashboard navigation">
@@ -97,7 +97,7 @@ const StudentDashboard = () => {
               <div className="student-dashboard-column">
                 <div className="student-exam-panel">
                   <div className="student-exam-copy">
-                    <span className="student-brand-chip">◷ Kidstech.Edu</span>
+                    <span className="student-brand-chip"><img src="/images/kidstech-logo.png" alt="" /> Kids Tech Global · CBT &amp; Learning</span>
                     <h2>CBT &amp; Examinations</h2>
                     <p>Examinations authorised by your School Admin will appear here when they are scheduled.</p>
                     <button type="button" onClick={() => selectView('cbt')}>View examinations <span>→</span></button>
