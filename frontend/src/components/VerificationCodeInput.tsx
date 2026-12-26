@@ -7,16 +7,23 @@ type VerificationCodeInputProps = {
   value: string
   onChange: (value: string) => void
   label: string
+  className?: string
 }
 
-const VerificationCodeInput = ({ idPrefix, length, value, onChange, label }: VerificationCodeInputProps) => {
+const VerificationCodeInput = ({ idPrefix, length, value, onChange, label, className = '' }: VerificationCodeInputProps) => {
   const [visible, setVisible] = useState(false)
   const inputs = useRef<Array<HTMLInputElement | null>>([])
 
   const applyDigits = (rawValue: string, startIndex = 0) => {
     const digits = rawValue.replace(/\D/g, '')
-    if (!digits) return
     const next = value.split('')
+    if (!digits) {
+      if (rawValue.length === 0) {
+        next[startIndex] = ''
+        onChange(next.join('').slice(0, length))
+      }
+      return
+    }
     digits.split('').forEach((digit, offset) => {
       const targetIndex = startIndex + offset
       if (targetIndex < length) next[targetIndex] = digit
@@ -49,7 +56,7 @@ const VerificationCodeInput = ({ idPrefix, length, value, onChange, label }: Ver
 
   return (
     <div
-      className={\`verification-code verification-code--\${length}\`}
+      className={\`verification-code verification-code--\${length} \${className}\`}
       role="group"
       aria-label={label}
       onPaste={handlePaste}
