@@ -581,6 +581,12 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
          WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
         [schoolId, claimed.rows[0].user_id],
       )
+      await client.query(
+        `UPDATE student_trusted_devices
+         SET revoked_at = NOW()
+         WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+        [schoolId, claimed.rows[0].user_id],
+      )
       return true
     })
 
