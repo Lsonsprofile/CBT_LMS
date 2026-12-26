@@ -51,7 +51,8 @@ const App = () => (
     <Route path='/students/:id' element={<StudentDetailPage />} />
     <Route path='/student/dashboard' element={<StudentDashboard />} />
     <Route path='/school-admin' element={<SchoolAdminDashboard />} />
-    <Route path='/ktg-control-room' element={<PlatformAdminLoginPage />} />
+    <Route path='/platform-admin/login' element={<PlatformAdminLoginPage />} />
+    <Route path='/ktg-control-room' element={<Navigate to='/platform-admin/login' replace />} />
     <Route path='/ktg-control-room/dashboard' element={<PlatformAdminDashboard />} />
     <Route path='*' element={<Navigate to='/' replace />} />
     </Routes>
