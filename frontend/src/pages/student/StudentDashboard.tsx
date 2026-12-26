@@ -151,7 +151,7 @@ const StudentDashboard = () => {
                   <div className="student-activity-card student-profile-card">
                     <div className="student-profile-avatar">{initials}</div>
                     <h2>{fullName}</h2><p>Student account</p>
-                    <dl><div><dt>Username</dt><dd>{session.user.username}</dd></div><div><dt>School account ID</dt><dd>{session.user.schoolId}</dd></div><div><dt>Account role</dt><dd>Student</dd></div></dl>
+                    <dl><div><dt>Student ID</dt><dd>{session.user.id}</dd></div><div><dt>Username</dt><dd>{session.user.username}</dd></div><div><dt>School ID</dt><dd>{session.user.schoolId}</dd></div><div><dt>Account role</dt><dd>Student</dd></div></dl>
                   </div>
                   <div className="student-activity-card"><h2>Account information</h2><p>Your student identity is linked to your school account. Contact your School Admin if any details need to be corrected.</p></div>
                 </div>
