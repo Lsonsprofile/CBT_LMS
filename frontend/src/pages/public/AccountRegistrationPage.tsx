@@ -137,6 +137,7 @@ const StudentRegistrationForm = () => {
     agreeTerms: false,
   })
   const [showPassword, setShowPassword] = useState(false)
+  const [showSchoolCode, setShowSchoolCode] = useState(false)
   const [notice, setNotice] = useState('')
   const [verifiedSchoolName, setVerifiedSchoolName] = useState('')
   const [verifyingSchool, setVerifyingSchool] = useState(false)
@@ -329,7 +330,7 @@ const StudentRegistrationForm = () => {
                   key={index}
                   ref={(element) => { schoolCodeInputs.current[index] = element }}
                   id={`register-school-code-${index}`}
-                  type="text"
+                  type={showSchoolCode ? 'text' : 'password'}
                   inputMode="numeric"
                   autoComplete={index === 0 ? 'one-time-code' : 'off'}
                   pattern="[0-9]"
@@ -347,6 +348,20 @@ const StudentRegistrationForm = () => {
                 />
               ))}
             </div>
+            <button
+              className="login-code-visibility registration-code-visibility"
+              type="button"
+              onClick={() => setShowSchoolCode((visible) => !visible)}
+              aria-label={showSchoolCode ? 'Hide school code' : 'Show school code'}
+              aria-pressed={showSchoolCode}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                {showSchoolCode ? <path d="M3 3l18 18" /> : null}
+              </svg>
+              {showSchoolCode ? 'Hide code' : 'Show code'}
+            </button>
             <small className="registration-help-text">Enter the 6-digit code supplied by your school. Type one digit in each box.</small>
             {verifiedSchoolName && <small className="school-code-verified" role="status">Verified school: {verifiedSchoolName}</small>}
           </div>
