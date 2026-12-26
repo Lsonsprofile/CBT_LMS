@@ -44,16 +44,17 @@ async function addSchoolAdmin(
 ): Promise<string> {
   if (!pool) throw new Error('TEST_DATABASE_URL is required.')
   const email = `${fixture.emailPrefix}-${index}@example.test`
+  const username = `approval-${fixture.emailPrefix.slice(-36)}-${index}`
   const result = await pool.query<{ id: string }>(
     `INSERT INTO users (
        school_id, first_name, last_name, username, email, phone_number,
        password_hash, role, status, password_changed_at, approved_at
      )
-     VALUES ($1, 'Test', 'Administrator', $2, $2, '+2348000000000',
-             NULL, 'school_admin', $3, NOW(),
-             CASE WHEN $3::varchar = 'pending_approval' THEN NULL ELSE NOW() END)
+     VALUES ($1, 'Test', 'Administrator', $2, $3, '+2348000000000',
+             NULL, 'school_admin', $4, NOW(),
+             CASE WHEN $4::varchar = 'pending_approval' THEN NULL ELSE NOW() END)
      RETURNING id`,
-    [fixture.schoolId, email, status],
+    [fixture.schoolId, username, email, status],
   )
   return result.rows[0].id
 }
