@@ -20,7 +20,6 @@ const LoginPage = () => {
   const [schoolVerifying, setSchoolVerifying] = useState(false)
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
   const [showPassword, setShowPassword] = useState(false)
-  const [showStudentPin, setShowStudentPin] = useState(false)
   const [showIssuedStudentPin, setShowIssuedStudentPin] = useState(false)
   const [notice, setNotice] = useState('')
   const [googleNotice, setGoogleNotice] = useState('')
