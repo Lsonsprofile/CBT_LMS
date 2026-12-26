@@ -6,7 +6,6 @@ type Course = { id: string; name: string; description: string }
 type Subject = { id: string; courseId: string; name: string }
 type Person = { id: string; firstName: string; lastName: string }
 type Assignments = {
-  classTeachers: { classId: string; teacherId: string }[]
   classStudents: { classId: string; studentId: string }[]
   courseStudents: { courseId: string; studentId: string }[]
   subjectTeachers: { subjectId: string; teacherId: string }[]
@@ -20,7 +19,6 @@ type AcademicData = {
   assignments: Assignments
 }
 type AssignmentInput =
-  | { type: 'class-teacher'; classId: string; teacherId: string }
   | { type: 'class-student'; classId: string; studentId: string }
   | { type: 'course-student'; courseId: string; studentId: string }
   | { type: 'subject-teacher'; subjectId: string; teacherId: string }
@@ -52,7 +50,6 @@ const isAcademicData = (value: unknown): value is AcademicData => {
     )
     && Array.isArray(value.students) && value.students.every(isPerson)
     && Array.isArray(value.teachers) && value.teachers.every(isPerson)
-    && isPairList(value.assignments.classTeachers, 'classId', 'teacherId')
     && isPairList(value.assignments.classStudents, 'classId', 'studentId')
     && isPairList(value.assignments.courseStudents, 'courseId', 'studentId')
     && isPairList(value.assignments.subjectTeachers, 'subjectId', 'teacherId')
@@ -148,7 +145,7 @@ const AcademicManagement = () => {
     }
   }
 
-  const handleCreate = (event: FormEvent<HTMLFormElement>, kind: 'classes' | 'courses' | 'subjects') => {
+  const handleCreate = (event: FormEvent<HTMLFormElement>, kind: 'courses' | 'subjects') => {
     event.preventDefault()
     const form = event.currentTarget
     const formData = new FormData(form)
@@ -168,7 +165,7 @@ const AcademicManagement = () => {
 
   const handleEdit = (
     event: FormEvent<HTMLFormElement>,
-    kind: 'classes' | 'courses' | 'subjects',
+    kind: 'courses' | 'subjects',
     id: string,
   ) => {
     event.preventDefault()
@@ -194,10 +191,8 @@ const AcademicManagement = () => {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     let body: AssignmentInput
-    if (type === 'class-teacher' || type === 'class-student') {
-      body = type === 'class-teacher'
-        ? { type, classId: String(formData.get('classId') ?? ''), teacherId: String(formData.get('personId') ?? '') }
-        : { type, classId: String(formData.get('classId') ?? ''), studentId: String(formData.get('personId') ?? '') }
+    if (type === 'class-student') {
+      body = { type, classId: String(formData.get('classId') ?? ''), studentId: String(formData.get('personId') ?? '') }
     } else if (type === 'course-student') {
       body = { type, courseId: String(formData.get('courseId') ?? ''), studentId: String(formData.get('personId') ?? '') }
     } else {
@@ -216,7 +211,7 @@ const AcademicManagement = () => {
       'Assignment removed.',
     )
 
-  const handleDelete = (kind: 'classes' | 'courses' | 'subjects', id: string, name: string) => {
+  const handleDelete = (kind: 'courses' | 'subjects', id: string, name: string) => {
     if (!window.confirm(`Delete "${name}"? Its linked assignments will also be removed.`)) return
     void handleAction(
       () => runRequest(`/${kind}/${id}`, 'DELETE'),
@@ -245,11 +240,6 @@ const AcademicManagement = () => {
       ) : data ? (
         <>
           <div className="school-academic__create-grid">
-            <form className="school-academic__form" onSubmit={(event) => handleCreate(event, 'classes')}>
-              <h2>Create a class</h2>
-              <label>Class name<input name="name" required maxLength={100} placeholder="e.g. Year 7 Blue" /></label>
-              <button type="submit" disabled={busy}>Add class</button>
-            </form>
             <form className="school-academic__form" onSubmit={(event) => handleCreate(event, 'courses')}>
               <h2>Create a course</h2>
               <label>Course name<input name="name" required maxLength={120} placeholder="e.g. Junior Computing" /></label>
@@ -271,12 +261,6 @@ const AcademicManagement = () => {
           </div>
 
           <div className="school-academic__assignment-grid">
-            <form className="school-academic__form school-academic__form--assignment" onSubmit={(event) => handleAssignment(event, 'class-teacher')}>
-              <h2>Assign a teacher to a class</h2>
-              <label>Class<select name="classId" required defaultValue=""><option value="" disabled>Select a class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              <label>Teacher<select name="personId" required defaultValue=""><option value="" disabled>Select a teacher</option>{data.teachers.map((item) => <option key={item.id} value={item.id}>{personName(item.id, data.teachers)}</option>)}</select></label>
-              <button type="submit" disabled={busy || !data.classes.length || !data.teachers.length}>Assign teacher</button>
-            </form>
             <form className="school-academic__form school-academic__form--assignment" onSubmit={(event) => handleAssignment(event, 'class-student')}>
               <h2>Assign a student to a class</h2>
               <label>Class<select name="classId" required defaultValue=""><option value="" disabled>Select a class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
@@ -303,15 +287,8 @@ const AcademicManagement = () => {
               <h2 id="classes-heading">Classes <span>{data.classes.length}</span></h2>
               {data.classes.length === 0 ? <p>No classes have been created.</p> : data.classes.map((item) => (
                 <article className="school-academic__record" key={item.id}>
-                  <form onSubmit={(event) => handleEdit(event, 'classes', item.id)}>
-                    <input aria-label={`Class name: ${item.name}`} name="name" required maxLength={100} defaultValue={item.name} />
-                    <button type="submit" disabled={busy}>Save</button>
-                    <button className="school-academic__delete" type="button" disabled={busy} onClick={() => handleDelete('classes', item.id, item.name)}>Delete</button>
-                  </form>
+                  <h3>{item.name}</h3>
                   <ul>
-                    {data.assignments.classTeachers.filter((link) => link.classId === item.id).map((link) => (
-                      <li key={link.teacherId}>Teacher: {personName(link.teacherId, data.teachers)} <button type="button" aria-label={`Remove ${personName(link.teacherId, data.teachers)} from ${item.name}`} onClick={() => void handleUnassign({ type: 'class-teacher', classId: item.id, teacherId: link.teacherId })}>Remove</button></li>
-                    ))}
                     {data.assignments.classStudents.filter((link) => link.classId === item.id).map((link) => (
                       <li key={link.studentId}>Student: {personName(link.studentId, data.students)} <button type="button" aria-label={`Remove ${personName(link.studentId, data.students)} from ${item.name}`} onClick={() => void handleUnassign({ type: 'class-student', classId: item.id, studentId: link.studentId })}>Remove</button></li>
                     ))}
