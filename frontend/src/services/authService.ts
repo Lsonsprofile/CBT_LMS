@@ -206,6 +206,50 @@ export const getStudentDashboardData = async (token: string): Promise<StudentDas
   return data as StudentDashboardData
 }
 
+export type TeacherDashboardData = {
+  user: {
+    id: string
+    teacherId: string
+    firstName: string
+    lastName: string
+    email: string
+    schoolId: string | null
+    isClassTeacher: boolean
+    classId: string | null
+  }
+  school: { id: string; name: string } | null
+  assignedSubjects: {
+    id: string
+    name: string
+    courseId: string
+    courseName: string
+    courseCode: string
+  }[]
+  class: { id: string; name: string } | null
+  students: {
+    id: string
+    firstName: string
+    lastName: string
+    username: string
+  }[]
+}
+
+export const getTeacherDashboardData = async (token: string): Promise<TeacherDashboardData> => {
+  const response = await fetch('/api/teacher/dashboard', {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    cache: 'no-store',
+  })
+  const data: unknown = await response.json()
+  if (!response.ok) throw new Error(readMessage(data, 'Your teacher dashboard could not be loaded.'))
+  if (typeof data !== 'object' || data === null
+    || !('user' in data) || typeof data.user !== 'object' || data.user === null
+    || !('assignedSubjects' in data) || !Array.isArray(data.assignedSubjects)
+    || !('students' in data) || !Array.isArray(data.students)) {
+    throw new Error('The teacher dashboard returned an invalid response.')
+  }
+  return data as TeacherDashboardData
+}
+
 export const getPrototypeStudentSession = (): PrototypeStudentSession | null => {
   try {
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
