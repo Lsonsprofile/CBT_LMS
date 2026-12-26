@@ -1871,3 +1871,40 @@
 .student-auth--login .login-school-code-inputs {
   max-width: 22rem;
 }
+
+
+/* Keep the school-code reveal control inside the sixth digit cell. */
+.student-auth--login .login-school-code-last-cell {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+.student-auth--login .login-school-code-last-cell > input {
+  padding-right: 1.65rem;
+}
+
+.student-auth--login .login-school-code-last-cell > .login-school-code-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.2rem;
+  width: 1.35rem;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  min-height: 1.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.student-auth--login .login-school-code-last-cell > .login-school-code-toggle:hover {
+  background: #edf7f1;
+}
+
+.student-auth--login .login-school-code-last-cell > .login-school-code-toggle:focus-visible {
+  outline-offset: 0;
+}
