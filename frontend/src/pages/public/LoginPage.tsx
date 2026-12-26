@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
-import { getPrototypeSchools, loginStudent, verifyStudentPin } from '../../services/authService'
+import { loginStudent, verifySchoolCode, verifyStudentPin } from '../../services/authService'
 import './StudentRegistrationPage.css'
 import './AuthPageDesign.css'
 
-type SchoolOption = { id: string; name: string }
 type LoginRole = 'student' | 'teacher' | 'school_admin'
 type SchoolAdminLoginMethod = 'google' | 'kids_tech'
 
@@ -14,11 +13,11 @@ const LoginPage = () => {
   const navigate = useNavigate()
   const [role, setRole] = useState<LoginRole>('student')
   const [step, setStep] = useState<1 | 2>(1)
+  const [schoolCode, setSchoolCode] = useState('')
   const [schoolId, setSchoolId] = useState('')
+  const [schoolVerifiedName, setSchoolVerifiedName] = useState('')
+  const [schoolVerifying, setSchoolVerifying] = useState(false)
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
-  const [schools, setSchools] = useState<SchoolOption[]>([])
-  const [schoolsLoading, setSchoolsLoading] = useState(true)
-  const [schoolError, setSchoolError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [googleNotice, setGoogleNotice] = useState('')
@@ -26,23 +25,6 @@ const LoginPage = () => {
   const [studentPinChallenge, setStudentPinChallenge] = useState('')
   const [studentPin, setStudentPin] = useState('')
   const [issuedStudentPin, setIssuedStudentPin] = useState('')
-
-  useEffect(() => {
-    let active = true
-    void getPrototypeSchools()
-      .then((options) => {
-        if (!active) return
-        setSchools(options)
-        setSchoolError(options.length ? '' : 'No sample schools are configured.')
-      })
-      .catch(() => {
-        if (active) setSchoolError('Sample school data could not be loaded. Please refresh the page.')
-      })
-      .finally(() => {
-        if (active) setSchoolsLoading(false)
-      })
-    return () => { active = false }
-  }, [])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -56,7 +38,7 @@ const LoginPage = () => {
       return
     }
     if (role === 'student' && !schoolId) {
-      setNotice('Select your school.')
+      setNotice('Enter and verify your six-digit school code.')
       return
     }
 
@@ -249,24 +231,56 @@ const LoginPage = () => {
 
               {role === 'student' && (
                 <div className="student-field">
-                  <label htmlFor="login-school">School</label>
-                  <select
-                    id="login-school"
-                    name="schoolId"
-                    value={schoolId}
-                    onChange={(event) => setSchoolId(event.target.value)}
+                  <label htmlFor="login-school-code">School code</label>
+                  <input
+                    id="login-school-code"
+                    name="schoolCode"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={schoolCode}
+                    onChange={(event) => {
+                      setSchoolCode(event.target.value.replace(/\\D/g, '').slice(0, 6))
+                      setSchoolId('')
+                      setSchoolVerifiedName('')
+                      setNotice('')
+                    }}
+                    placeholder="Enter your 6-digit school code"
                     required
-                    disabled={schoolsLoading || schools.length === 0}
+                  />
+                  <button
+                    className="student-submit"
+                    type="button"
+                    disabled={schoolCode.length !== 6 || schoolVerifying}
+                    onClick={async () => {
+                      setSchoolVerifying(true)
+                      setNotice('')
+                      try {
+                        const result = await verifySchoolCode(schoolCode)
+                        if (result.ok && result.schoolId) {
+                          setSchoolId(result.schoolId)
+                          setSchoolVerifiedName(result.schoolName ?? '')
+                          setNotice(result.message)
+                        } else {
+                          setSchoolId('')
+                          setSchoolVerifiedName('')
+                          setNotice(result.message)
+                        }
+                      } catch {
+                        setSchoolId('')
+                        setSchoolVerifiedName('')
+                        setNotice('School code could not be verified. Try again.')
+                      } finally {
+                        setSchoolVerifying(false)
+                      }
+                    }}
                   >
-                    <option value="" disabled>
-                      {schoolsLoading ? 'Loading schools…' : 'Select your school'}
-                    </option>
-                    {schools.map((school) => (
-                      <option key={school.id} value={school.id}>{school.name}</option>
-                    ))}
-                  </select>
+                    {schoolVerifying ? 'Verifying…' : 'Verify school code'}
+                  </button>
                   <small role="status">
-                    {schoolError || 'Choose the school linked to your student account.'}
+                    {schoolVerifiedName ? `Verified: ${schoolVerifiedName}` : 'Enter the six-digit code provided by your school, then verify it.'}
                   </small>
                 </div>
               )}
@@ -308,10 +322,10 @@ const LoginPage = () => {
               <button
                 className="student-submit login-step-next"
                 type="button"
-                disabled={schoolsLoading && role === 'student'}
+                disabled={role === 'student' && !schoolId}
                 onClick={() => {
                   if (role === 'student' && !schoolId) {
-                    setNotice('Select your school.')
+                    setNotice('Enter and verify your six-digit school code.')
                     return
                   }
                   setNotice('')
