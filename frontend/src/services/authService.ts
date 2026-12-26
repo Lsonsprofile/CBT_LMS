@@ -149,8 +149,12 @@ export const getPrototypeStudentSession = (): PrototypeStudentSession | null => 
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
     if (!raw) return null
     const session = JSON.parse(raw) as PrototypeStudentSession
-    if (!session.token || !session.user || session.user.role !== 'student'
-      || !session.expiresAt || new Date(session.expiresAt).getTime() <= Date.now()) {
+    const expiry = typeof session.expiresAt === 'string' ? Date.parse(session.expiresAt) : Number.NaN
+    if (typeof session.token !== 'string' || !session.token
+      || !session.user || session.user.role !== 'student'
+      || typeof session.user.id !== 'string' || !session.user.id
+      || typeof session.user.schoolId !== 'string' || !session.user.schoolId
+      || !Number.isFinite(expiry) || expiry <= Date.now()) {
       sessionStorage.removeItem(SESSION_STORAGE_KEY)
       return null
     }
