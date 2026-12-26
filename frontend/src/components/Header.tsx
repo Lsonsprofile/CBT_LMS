@@ -4,12 +4,8 @@ import './Header.css'
 
 const Header = () => {
   const { pathname } = useLocation()
-  const [menuOpen, setMenuOpen] = useState(false)
-  
-
-  useEffect(() => {
-    setMenuOpen(false)
-  }, [pathname])
+  const [menuState, setMenuState] = useState({ pathname, open: false })
+  const menuOpen = menuState.pathname === pathname && menuState.open
 
   const navigationLinks = [
     { to: { pathname: '/', hash: '#home' }, label: 'Home' },
@@ -31,7 +27,7 @@ const Header = () => {
         </Link>
         <nav className={`kt-nav__menu${menuOpen ? ' is-open' : ''}`} id="primaryNav" aria-label="Primary navigation">
           {navigationLinks.map(({ to, label }) => (
-            <Link key={label} to={to} className="kt-nav__link" onClick={() => setMenuOpen(false)}>{label}</Link>
+            <Link key={label} to={to} className="kt-nav__link" onClick={() => setMenuState({ pathname, open: false })}>{label}</Link>
           ))}
         </nav>
         <div className="kt-nav__actions">
@@ -43,7 +39,7 @@ const Header = () => {
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-controls="primaryNav"
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => setMenuState({ pathname, open: !menuOpen })}
           >
             <span /><span /><span />
           </button>
