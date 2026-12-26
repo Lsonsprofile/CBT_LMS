@@ -4,13 +4,17 @@ import { stdin, stdout } from 'node:process'
 import { platformPool } from '../config/database.js'
 
 const username = process.argv[2]?.trim().toLowerCase()
+const email = process.argv[3]?.trim().toLowerCase()
 
 if (!platformPool) {
   throw new Error('PLATFORM_DATABASE_URL is required.')
 }
 
 if (!username || !/^[a-z0-9._-]{3,64}$/.test(username)) {
-  throw new Error('Usage: npm run reset-platform-admin-password -- <admin-username>')
+  throw new Error('Usage: npm run reset-platform-admin-password -- <admin-username> <new-email>')
+}
+if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  throw new Error('A valid new email address is required. Usage: npm run reset-platform-admin-password -- <admin-username> <new-email>')
 }
 
 async function readHiddenPassword(label: string): Promise<string> {
@@ -86,8 +90,8 @@ try {
     }
 
     await client.query(
-      'UPDATE public.platform_admins SET password_hash = $1 WHERE id = $2',
-      [passwordHash, account.rows[0].id],
+      'UPDATE public.platform_admins SET email = $1, password_hash = $2, updated_at = NOW() WHERE id = $3',
+      [email, passwordHash, account.rows[0].id],
     )
     await client.query(
       `UPDATE public.platform_admin_sessions
@@ -97,8 +101,9 @@ try {
     )
     await client.query('COMMIT')
 
-    console.log('Platform administrator password reset successfully.')
+    console.log('Platform administrator email and password updated successfully.')
     console.log(`Account: ${account.rows[0].username}`)
+    console.log(`Email: ${email}`)
     console.log('Existing sessions for this account have been revoked.')
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined)
