@@ -44,7 +44,9 @@ export type PrototypeStudentSession = {
   expiresAt: string
 }
 
-const SESSION_STORAGE_KEY = 'kidstech.prototype.session'
+const SESSION_STORAGE_KEY = 'kidstech.student.session'
+const AUTH_TOKEN_KEY = 'kidstech.school.session'
+const AUTH_EXPIRY_KEY = `${AUTH_TOKEN_KEY}.expiresAt`
 
 const readValidationMessage = (data: unknown): string | undefined => {
   if (typeof data !== 'object' || data === null || !('errors' in data)
@@ -120,23 +122,47 @@ export const registerStudent = async (
 export const loginStudent = async (
   input: StudentLoginInput,
 ): Promise<{ ok: boolean; message: string; session?: PrototypeStudentSession }> => {
-  const response = await fetch('/api/prototype/students/login', {
+  const response = await fetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      schoolId: input.schoolId,
+      role: 'student',
+      identity: input.username,
+      password: input.password,
+    }),
   })
   const data: unknown = await response.json()
-  if (!response.ok || typeof data !== 'object' || data === null || !('session' in data)) {
+  if (!response.ok || typeof data !== 'object' || data === null
+    || !('token' in data) || typeof data.token !== 'string'
+    || !('expiresAt' in data) || typeof data.expiresAt !== 'string'
+    || !('user' in data) || typeof data.user !== 'object' || data.user === null) {
     return { ok: false, message: readMessage(data, 'Invalid school or sign-in details.') }
   }
 
-  const session = data.session as PrototypeStudentSession
-  if (typeof session.token !== 'string' || typeof session.expiresAt !== 'string'
-    || typeof session.user !== 'object' || session.user === null) {
-    return { ok: false, message: 'The sign-in service returned an invalid session.' }
+  const apiUser = data.user as Record<string, unknown>
+  if (apiUser.role !== 'student' || typeof apiUser.id !== 'string'
+    || typeof apiUser.schoolId !== 'string' || typeof apiUser.firstName !== 'string'
+    || typeof apiUser.lastName !== 'string' || typeof apiUser.username !== 'string') {
+    return { ok: false, message: 'The sign-in service returned an invalid student account.' }
   }
 
+  const session: PrototypeStudentSession = {
+    token: data.token,
+    expiresAt: data.expiresAt,
+    user: {
+      id: apiUser.id,
+      schoolId: apiUser.schoolId,
+      firstName: apiUser.firstName,
+      middleName: typeof apiUser.middleName === 'string' ? apiUser.middleName : null,
+      lastName: apiUser.lastName,
+      username: apiUser.username,
+      role: 'student',
+    },
+  }
   sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
+  sessionStorage.setItem(AUTH_TOKEN_KEY, session.token)
+  sessionStorage.setItem(AUTH_EXPIRY_KEY, session.expiresAt)
   return {
     ok: true,
     message: readMessage(data, 'Signed in successfully.'),
@@ -151,20 +177,37 @@ export const getPrototypeStudentSession = (): PrototypeStudentSession | null => 
     const session = JSON.parse(raw) as PrototypeStudentSession
     const expiry = typeof session.expiresAt === 'string' ? Date.parse(session.expiresAt) : Number.NaN
     if (typeof session.token !== 'string' || !session.token
+      || sessionStorage.getItem(AUTH_TOKEN_KEY) !== session.token
       || !session.user || session.user.role !== 'student'
       || typeof session.user.id !== 'string' || !session.user.id
       || typeof session.user.schoolId !== 'string' || !session.user.schoolId
       || !Number.isFinite(expiry) || expiry <= Date.now()) {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY)
+      clearPrototypeStudentSession()
       return null
     }
     return session
   } catch {
-    sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    clearPrototypeStudentSession()
     return null
   }
 }
 
 export const clearPrototypeStudentSession = (): void => {
   sessionStorage.removeItem(SESSION_STORAGE_KEY)
+  sessionStorage.removeItem(AUTH_TOKEN_KEY)
+  sessionStorage.removeItem(AUTH_EXPIRY_KEY)
+}
+
+export const logoutStudent = async (): Promise<void> => {
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY)
+  try {
+    if (token) {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      })
+    }
+  } finally {
+    clearPrototypeStudentSession()
+  }
 }
