@@ -216,6 +216,25 @@ router.get('/schools/:schoolId/classes', requirePlatformAdmin, async (request, r
   } catch (error) { next(error) }
 })
 
+router.post('/schools/:schoolId/classes', requirePlatformAdmin, async (request, response, next) => {
+  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
+  const schoolId = z.string().uuid().safeParse(request.params.schoolId)
+  const body = z.object({ name: z.string().trim().min(1).max(100) }).strict().safeParse(request.body)
+  if (!schoolId.success || !body.success) return response.status(400).json({ message: 'Provide a valid school and class name.' })
+  try {
+    const school = await platformPool.query("SELECT id FROM schools WHERE id = $1 AND status = 'active'", [schoolId.data])
+    if (!school.rowCount) return response.status(400).json({ message: 'Classes can only be created for active schools.' })
+    const result = await platformPool.query(
+      'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id, name',
+      [schoolId.data, body.data.name],
+    )
+    return response.status(201).json({ class: result.rows[0], message: 'Class created.' })
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '23505') return response.status(409).json({ message: 'That class already exists in this school.' })
+    return next(error)
+  }
+})
+
 router.patch('/:teacherId/assignment', requirePlatformAdmin, async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   const teacherId = z.string().uuid().safeParse(request.params.teacherId)
