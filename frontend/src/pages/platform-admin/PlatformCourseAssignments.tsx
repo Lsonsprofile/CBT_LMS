@@ -12,6 +12,9 @@ const PlatformCourseAssignments = () => {
   const [students, setStudents] = useState<Student[]>([])
   const [courseId, setCourseId] = useState('')
   const [studentId, setStudentId] = useState('')
+  const [newCourseName, setNewCourseName] = useState('')
+  const [newCourseDescription, setNewCourseDescription] = useState('')
+  const [addingCourse, setAddingCourse] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -80,6 +83,36 @@ const PlatformCourseAssignments = () => {
     return () => controller.abort()
   }, [schoolId])
 
+  const addCourseToSchool = async () => {
+    const session = token()
+    if (!session) { window.location.assign('/platform-admin/login'); return }
+    if (!schoolId || !newCourseName.trim()) return
+    setAddingCourse(true); setError(''); setNotice('')
+    try {
+      const response = await fetch(`/api/platform/academic/schools/${schoolId}/courses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${session}` },
+        body: JSON.stringify({ name: newCourseName.trim(), description: newCourseDescription.trim() }),
+      })
+      const result: unknown = await response.json()
+      if (!response.ok) {
+        const message = typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
+          ? result.message : 'The course could not be added to this school.'
+        throw new Error(message)
+      }
+      if (typeof result !== 'object' || result === null || !('course' in result)) {
+        throw new Error('The course was created, but the response was invalid.')
+      }
+      const created = result.course as Course
+      setCourses((existing) => [...existing, created].sort((a, b) => a.name.localeCompare(b.name)))
+      setNewCourseName('')
+      setNewCourseDescription('')
+      setNotice(`${created.name} is now available in this school's course catalogue. Assign it to students below.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The course could not be added to this school.')
+    } finally { setAddingCourse(false) }
+  }
+
   const assignCourse = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const session = token()
@@ -109,7 +142,7 @@ const PlatformCourseAssignments = () => {
       <header>
         <p className="platform-admin__eyebrow">ACADEMIC MANAGEMENT</p>
         <h1 id="platform-course-assignments-title">Course assignments</h1>
-        <p>Assign a school's course directly to a student. Students cannot enrol themselves.</p>
+        <p>Build each school's course catalogue first, then control which courses each student receives.</p>
       </header>
       {error && <p className="platform-course-assignments__message is-error" role="alert">{error}</p>}
       {notice && <p className="platform-course-assignments__message" role="status">{notice}</p>}
@@ -127,6 +160,26 @@ const PlatformCourseAssignments = () => {
               {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
             </select>
           </label>
+          <section className="platform-course-assignments__catalogue" aria-labelledby="school-course-catalogue-title">
+            <div>
+              <h2 id="school-course-catalogue-title">1. School course catalogue</h2>
+              <p>Add courses to this school's catalogue before assigning them to students.</p>
+            </div>
+            <label>New course name
+              <input value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} maxLength={120} placeholder="e.g. Mathematics" />
+            </label>
+            <label>Course description
+              <textarea value={newCourseDescription} onChange={(event) => setNewCourseDescription(event.target.value)} maxLength={500} rows={3} placeholder="Optional course description" />
+            </label>
+            <button type="button" onClick={() => void addCourseToSchool()} disabled={addingCourse || !schoolId || !newCourseName.trim()}>
+              {addingCourse ? 'Adding course…' : 'Add course to school'}
+            </button>
+            <p>{courses.length} course{courses.length === 1 ? '' : 's'} currently available to this school.</p>
+          </section>
+          <div className="platform-course-assignments__step-heading">
+            <h2>2. Assign a course to a student</h2>
+            <p>Only courses in the selected school's catalogue can be assigned.</p>
+          </div>
           <label>Course
             <select value={courseId} onChange={(event) => setCourseId(event.target.value)} required disabled={!courses.length}>
               <option value="">Select a course</option>
