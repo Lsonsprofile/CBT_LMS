@@ -22,7 +22,7 @@ BEGIN
     END LOOP;
     UPDATE public.schools SET school_code = generated_code WHERE id = school_row.id;
   END LOOP;
-END $$;
+END $migration$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS schools_school_code_unique
   ON public.schools (school_code);
