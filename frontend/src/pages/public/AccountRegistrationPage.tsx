@@ -132,7 +132,7 @@ const StudentRegistrationForm = () => {
     alternateMobileNumber: '',
     schoolCode: '',
     courseCode: '',
-    username: '
+    username: '',
     confirmUsername: '',
     password: '',
     confirmPassword: '',
