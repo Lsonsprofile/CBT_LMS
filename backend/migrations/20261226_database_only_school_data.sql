@@ -8,7 +8,7 @@ SET school_code = '482716'
 WHERE id = '11111111-1111-4111-8111-111111111111'
   AND (school_code IS NULL OR school_code = '482716');
 
-DO $
+DO $migration$
 DECLARE
   school_row RECORD;
   generated_code VARCHAR(6);
