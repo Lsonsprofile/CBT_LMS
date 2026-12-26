@@ -347,30 +347,16 @@ const LoginPage = () => {
                 <form className="student-register-form login-credentials-form" onSubmit={handleSubmit}>
                   {role === 'student' && studentPinChallenge ? (
                     <div className="student-field">
-                      <label htmlFor="login-student-pin">Student PIN</label>
-                      <div className="login-secret-field">
-                      <input
-                        id="login-student-pin"
-                        name="studentPin"
-                        type={showStudentPin ? 'text' : 'password'}
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
+                      <label htmlFor="login-student-pin-0">Student PIN</label>
+                      <input type="hidden" name="studentPin" value={studentPin} />
+                      <VerificationCodeInput
+                        idPrefix="login-student-pin-0"
+                        length={6}
+                        className="verification-code--login"
                         value={studentPin}
-                        onChange={(event) => setStudentPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="Enter your 6-digit Student PIN"
-                        required
+                        onChange={setStudentPin}
+                        label="Six-digit Student PIN"
                       />
-                      <button className="login-code-visibility" type="button" onClick={() => setShowStudentPin((visible) => !visible)} aria-label={showStudentPin ? 'Hide Student PIN' : 'Show Student PIN'} aria-pressed={showStudentPin}>
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                      <circle cx="12" cy="12" r="3" />
-                      {showStudentPin ? <path d="M3 3l18 18" /> : null}
-                    </svg>
-                        {showStudentPin ? 'Hide' : 'Show'}
-                      </button>
-                      </div>
                       <small>This device is not recognised. Enter your Student PIN to continue. A verified device will be remembered for 30 days.</small>
                     </div>
                   ) : (
