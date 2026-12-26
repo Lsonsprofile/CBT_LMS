@@ -28,7 +28,7 @@ const assignmentSchema = z.object({
   message: 'A Class Teacher must be assigned to a school and a class.',
 })
 
-function getMailer() {
+function escapeHtml(value: string): string {\n  return value.replace(/[&<>\\\"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\\"': '&quot;', \"'\": '&#39;' })[character] ?? character)\n}\n\nfunction getMailer() {
   const host = process.env.SMTP_HOST
   const user = process.env.SMTP_USER
   const pass = process.env.SMTP_PASSWORD
@@ -53,7 +53,7 @@ router.post('/invitations', requirePlatformAdmin, async (request, response, next
   const mailer = getMailer()
   if (!mailer) return response.status(503).json({ message: 'Teacher invitation email is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM.' })
 
-  const email = parsed.data.email.toLowerCase()
+  const email = parsed.data.email.toLowerCase()\n  const safeFirstName = escapeHtml(parsed.data.firstName)
   const token = randomBytes(32).toString('base64url')
   const hash = tokenHash(token)
   let invitationId: string | null = null
@@ -81,7 +81,7 @@ router.post('/invitations', requirePlatformAdmin, async (request, response, next
       to: email,
       subject: 'Invitation to join KidsTech Global as a Teacher',
       text: `Hello ${parsed.data.firstName},\n\nYou have been invited to join KidsTech Global as a teacher. Accept your invitation within 7 days:\n\n${acceptUrl}\n\nYou will be able to sign in after accepting, even before a school assigns you.\n\nIf you were not expecting this invitation, you can ignore this email.`,
-      html: `<p>Hello ${parsed.data.firstName},</p><p>You have been invited to join KidsTech Global as a teacher.</p><p><a href="${acceptUrl}">Accept teacher invitation</a></p><p>This invitation expires in 7 days. You can sign in after accepting, even before a school assigns you.</p><p>If you were not expecting this invitation, ignore this email.</p>`,
+      html: `<p>Hello ${safeFirstName},</p><p>You have been invited to join KidsTech Global as a teacher.</p><p><a href="${acceptUrl}">Accept teacher invitation</a></p><p>This invitation expires in 7 days. You can sign in after accepting, even before a school assigns you.</p><p>If you were not expecting this invitation, ignore this email.</p>`,
     })
     response.setHeader('Cache-Control', 'no-store')
     return response.status(201).json({ message: 'Teacher invitation sent. It expires in 7 days.', invitation: { id: invitationId, email, expiresAt: created.rows[0].expires_at } })
