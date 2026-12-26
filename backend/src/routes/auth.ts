@@ -305,6 +305,9 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       )
 
     response.setHeader('Cache-Control', 'no-store')
+    if (role === 'student') {
+      response.setHeader('Set-Cookie', 'kidstech_student_device=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0')
+    }
 
     response.json({
       token,
