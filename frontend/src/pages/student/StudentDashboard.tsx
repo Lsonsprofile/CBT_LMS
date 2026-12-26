@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPrototypeStudentSession, logoutStudent } from '../../services/authService'
-import type { PrototypeStudentSession } from '../../services/authService'
+import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
+import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
 import './StudentDashboard.css'
 
 type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'profile' | 'settings'
@@ -22,6 +22,9 @@ const navigation: { id: ViewId; label: string; icon: string }[] = [
 const StudentDashboard = () => {
   const navigate = useNavigate()
   const [session] = useState<PrototypeStudentSession | null>(() => getPrototypeStudentSession())
+  const [dashboard, setDashboard] = useState<StudentDashboardData | null>(null)
+  const [dashboardLoading, setDashboardLoading] = useState(true)
+  const [dashboardError, setDashboardError] = useState('')
   const [view, setView] = useState<ViewId>('overview')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [notice, setNotice] = useState('')
@@ -29,6 +32,18 @@ const StudentDashboard = () => {
   useEffect(() => {
     if (!session) navigate('/login', { replace: true })
   }, [navigate, session])
+
+  useEffect(() => {
+    if (!session) return
+    let active = true
+    getStudentDashboardData(session.token)
+      .then((data) => { if (active) setDashboard(data) })
+      .catch((error: unknown) => {
+        if (active) setDashboardError(error instanceof Error ? error.message : 'Your student dashboard could not be loaded.')
+      })
+      .finally(() => { if (active) setDashboardLoading(false) })
+    return () => { active = false }
+  }, [session])
 
   const initials = useMemo(() => {
     if (!session) return 'ST'
@@ -49,7 +64,8 @@ const StudentDashboard = () => {
 
   if (!session) return <main className="student-dashboard-loading">Loading student dashboard…</main>
 
-  const fullName = [session.user.firstName, session.user.middleName, session.user.lastName].filter(Boolean).join(' ')
+  const student = dashboard?.user ?? session.user
+  const fullName = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')
 
   return (
     <main className="student-dashboard-page">
@@ -85,13 +101,21 @@ const StudentDashboard = () => {
             <section className="student-overview-grid">
               <div className="student-dashboard-column">
                 <div className="student-greeting">
-                  <h1>Welcome back!<br />{session.user.firstName}</h1>
+                  <h1>Welcome back!<br />{student.firstName}</h1>
                   <p>Your learning space is ready. Continue with your assigned courses and activities.</p>
                 </div>
                 <div className="student-mini-heading"><h2>My Courses</h2><button type="button" onClick={() => selectView('courses')}>View All</button></div>
-                <EmptyCard title="Your courses will appear here" description="Courses assigned through your registration or by your School Admin will be listed here." tone="mint" />
-                <EmptyCard title="No course activity yet" description="Once your courses are available, your learning progress will appear in this space." tone="pink" />
-                <EmptyCard title="Keep learning" description="Learning materials and lessons will be available when your school publishes them." tone="lavender" />
+                {dashboardLoading ? (
+                  <EmptyCard title="Loading your courses" description="Retrieving the courses assigned to your student account." tone="mint" />
+                ) : dashboardError ? (
+                  <EmptyCard title="Courses could not be loaded" description={dashboardError} tone="pink" />
+                ) : dashboard?.courses.length ? (
+                  dashboard.courses.slice(0, 3).map((course, index) => (
+                    <EmptyCard key={course.id} title={course.name} description={course.description || 'This course has been assigned to your student account.'} tone={(['mint', 'pink', 'lavender'] as const)[index % 3]} />
+                  ))
+                ) : (
+                  <EmptyCard title="No courses assigned yet" description="Your Platform Admin will assign your courses. They will appear here when available." tone="mint" />
+                )}
               </div>
 
               <div className="student-dashboard-column">
@@ -146,12 +170,16 @@ const StudentDashboard = () => {
                 {view === 'settings' && <button type="button" className="student-dark-button" onClick={() => setNotice('There are no editable account preferences available yet.')}>Save changes</button>}
               </div>
 
-              {view === 'profile' ? (
+              {view === 'courses' ? (
+                <div className="student-profile-grid">
+                  {dashboardLoading ? <div className="student-activity-card"><h2>Loading assigned courses…</h2></div> : dashboardError ? <div className="student-activity-card"><h2>Courses unavailable</h2><p>{dashboardError}</p></div> : dashboard?.courses.length ? dashboard.courses.map((course) => <article className="student-activity-card" key={course.id}><h2>{course.name}</h2><p>{course.description || 'No course description has been added yet.'}</p><span className="student-course-assignment-note">Assigned to your student account</span></article>) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin will assign your courses. They will appear here when available.</p></div>}
+                </div>
+              ) : view === 'profile' ? (
                 <div className="student-profile-grid">
                   <div className="student-activity-card student-profile-card">
                     <div className="student-profile-avatar">{initials}</div>
                     <h2>{fullName}</h2><p>Student account</p>
-                    <dl><div><dt>Student ID</dt><dd>{session.user.id}</dd></div><div><dt>Username</dt><dd>{session.user.username}</dd></div><div><dt>Account role</dt><dd>Student</dd></div></dl>
+                    <dl><div><dt>Student ID</dt><dd>{student.id}</dd></div><div><dt>Username</dt><dd>{student.username}</dd></div><div><dt>School</dt><dd>{'schoolName' in student ? student.schoolName : '—'}</dd></div><div><dt>Account role</dt><dd>Student</dd></div></dl>
                   </div>
                   <div className="student-activity-card"><h2>Account information</h2><p>Your student identity is linked to your school account. Contact your School Admin if any details need to be corrected.</p></div>
                 </div>
@@ -188,7 +216,7 @@ const EmptyCard = ({ title, description, tone }: { title: string; description: s
 )
 
 const viewDescription = (view: ViewId) => ({
-  courses: 'Courses assigned to your student account by registration or your School Admin.',
+  courses: 'Courses assigned to your student account by the Kids Tech Platform Admin.',
   materials: 'Study guides, lesson notes and resources published for your assigned courses.',
   assignments: 'Homework and practical tasks assigned by your teachers.',
   cbt: 'Scheduled examinations and assessments you have been authorised to take.',
@@ -214,7 +242,7 @@ const emptyTitle = (view: ViewId) => ({
 }[view] ?? 'Nothing to display yet')
 
 const emptyDescription = (view: ViewId) => ({
-  courses: 'When a course is linked to your registration or assigned by your School Admin, it will appear here. Course registration is not performed from this dashboard.',
+  courses: 'Your Kids Tech Platform Admin assigns courses to your account. Course registration and self-enrolment are not performed from this dashboard.',
   materials: 'Your teachers will publish course materials here. Materials will be shown when they are available for your assigned courses.',
   assignments: 'Your teachers have not published any assignments for your account yet.',
   cbt: 'Examinations will appear here only when your School Admin has authorised you and an examination has been scheduled.',
