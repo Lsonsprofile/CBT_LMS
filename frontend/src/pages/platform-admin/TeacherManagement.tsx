@@ -31,19 +31,20 @@ const TeacherManagement = () => {
   const [className, setClassName] = useState('')
   const [creatingClass, setCreatingClass] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [currentTime, setCurrentTime] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [savingId, setSavingId] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
   const load = async () => {
-    setLoading(true); setError('')
     try {
       const [teacherResponse, invitationResponse, schoolResponse] = await Promise.all([
         fetch('/api/platform/teachers', { headers: headers(), cache: 'no-store' }),
         fetch('/api/platform/teachers/invitations', { headers: headers(), cache: 'no-store' }),
         fetch('/api/platform/schools?limit=100&offset=0&status=active', { headers: headers(), cache: 'no-store' }),
       ])
+      setError('')
       if ([teacherResponse, invitationResponse, schoolResponse].some((r) => r.status === 401 || r.status === 403)) {
         sessionStorage.removeItem('kidstech.platform.session')
         sessionStorage.removeItem('kidstech.platform.session.expiresAt')
@@ -64,6 +65,11 @@ const TeacherManagement = () => {
   }
 
   useEffect(() => { void load() }, [])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setCurrentTime(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const updateAssignment = (id: string, update: Partial<Assignment>) => {
     setAssignments((current) => ({ ...current, [id]: { ...(current[id] ?? { schoolId: '', isClassTeacher: false, classId: '' }), ...update } }))
@@ -181,10 +187,10 @@ const TeacherManagement = () => {
       </section>
 
       <section className="platform-admin__panel">
-        <div className="teacher-management__section-title"><div><h2>Teacher invitations</h2><p>Track invitations and revoke outstanding links.</p></div><strong>{invitations.filter((item) => !item.accepted_at && !item.revoked_at && Date.parse(item.expires_at) > Date.now()).length} active</strong></div>
+        <div className="teacher-management__section-title"><div><h2>Teacher invitations</h2><p>Track invitations and revoke outstanding links.</p></div><strong>{invitations.filter((item) => !item.accepted_at && !item.revoked_at && currentTime !== null && Date.parse(item.expires_at) > currentTime).length} active</strong></div>
         <div className="teacher-management__table-wrap"><table><thead><tr><th>Invitee</th><th>Email</th><th>Created</th><th>Expires</th><th>Status</th><th>Action</th></tr></thead><tbody>
           {invitations.length === 0 ? <tr><td colSpan={6} className="teacher-management__empty">No invitations have been sent.</td></tr> : invitations.map((item) => {
-            const status = item.accepted_at ? 'Accepted' : item.revoked_at ? 'Revoked' : Date.parse(item.expires_at) <= Date.now() ? 'Expired' : 'Pending'
+            const status = item.accepted_at ? 'Accepted' : item.revoked_at ? 'Revoked' : currentTime !== null && Date.parse(item.expires_at) <= currentTime ? 'Expired' : 'Pending'
             return <tr key={item.id}><td>{item.first_name} {item.last_name}</td><td>{item.email}</td><td>{new Date(item.created_at).toLocaleDateString()}</td><td>{new Date(item.expires_at).toLocaleDateString()}</td><td>{status}</td><td>{status === 'Pending' ? <button type="button" className="is-secondary" onClick={() => void revokeInvitation(item.id)}>Revoke</button> : '—'}</td></tr>
           })}
         </tbody></table></div>
