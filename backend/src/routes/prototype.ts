@@ -104,7 +104,7 @@ router.post('/schools/verify-code', schoolCodeLimiter, async (request, response,
   }
   try {
     const result = await pool.query(
-      `SELECT name FROM schools
+      `SELECT id, name FROM schools
        WHERE school_code = $1 AND status = 'active' AND registration_enabled = TRUE
        LIMIT 1`,
       [parsed.data.schoolCode],
@@ -114,7 +114,7 @@ router.post('/schools/verify-code', schoolCodeLimiter, async (request, response,
       return
     }
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ message: 'School code verified.', school: { name: result.rows[0].name } })
+    response.json({ message: 'School code verified.', school: { id: result.rows[0].id, name: result.rows[0].name } })
   } catch (error) {
     next(error)
   }
