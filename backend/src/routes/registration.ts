@@ -1,14 +1,10 @@
 import { Router } from 'express'
-import { randomInt, randomUUID } from 'node:crypto'
+import { randomInt } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool } from '../config/database.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
-import {
-  createSchoolAdminApplication,
-  type PrototypeSchoolAdminApplication,
-} from '../services/prototype-json-store.js'
 
 const router = Router()
 
@@ -266,38 +262,40 @@ router.post(
         return
       }
 
-      const application: PrototypeSchoolAdminApplication = {
-        id: randomUUID(),
-        schoolId: null,
-        schoolName: null,
-        permissions: null,
-        country: data.country,
-        state: data.state,
-        city: data.city,
-        address: data.address,
-        postalCode: data.postalCode,
-        website: data.website || null,
-        firstName: data.firstName,
-        middleName: data.middleName,
-        lastName: data.lastName,
-        gender: data.gender,
-        jobTitle: data.jobTitle,
-        mobileNumber: data.mobileNumber,
-        alternateMobileNumber: data.alternateMobileNumber,
-        googleEmail: googleIdentity.email,
-        googleSubject: googleIdentity.subject,
-        status: 'pending_approval',
-        rejectionReason: null,
-        submittedAt: new Date().toISOString(),
-        reviewedAt: null,
-      }
-
-      const saved = await createSchoolAdminApplication(application)
-      if (saved === 'duplicate') {
-        response.status(409).json({
-          message: 'This Google account already has a pending or approved School Admin application.',
-        })
-        return
+      try {
+        await pool.query(
+          `INSERT INTO school_admin_applications
+            (country, state, city, address, postal_code, website,
+             first_name, middle_name, last_name, gender, job_title,
+             mobile_number, alternate_mobile_number, google_email, google_sub,
+             status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'pending_approval')`,
+          [
+            data.country,
+            data.state,
+            data.city,
+            data.address,
+            data.postalCode,
+            data.website || null,
+            data.firstName,
+            data.middleName,
+            data.lastName,
+            data.gender,
+            data.jobTitle,
+            data.mobileNumber,
+            data.alternateMobileNumber,
+            googleIdentity.email,
+            googleIdentity.subject,
+          ],
+        )
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === '23505') {
+          response.status(409).json({
+            message: 'This Google account already has a pending or approved School Admin application.',
+          })
+          return
+        }
+        throw error
       }
 
       response.status(201).json({
