@@ -42,15 +42,6 @@ if (sentryDsn) {
   })
 }
 
-// Temporary Sentry connectivity check; remove after verifying event delivery.
-if (
-  import.meta.env.DEV &&
-  sentryDsn &&
-  new URLSearchParams(window.location.search).get('sentry-test') === '1'
-) {
-  Sentry.captureException(new Error('KidsTech frontend Sentry connectivity test'))
-}
-
 const root = createRoot(document.getElementById('root')!)
 
 root.render(
