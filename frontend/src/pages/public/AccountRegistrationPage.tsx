@@ -29,7 +29,7 @@ type SchoolAdminDetails = {
   agreeTerms: boolean
 }
 
-const formatNameInput = (value: string) => value.toLocaleLowerCase('en').replace(/(^|[\\s'-])([\\p{L}])/gu, (_match, separator: string, letter: string) => separator + letter.toLocaleUpperCase('en'))
+const formatNameInput = (value: string) => value.toLocaleLowerCase('en').replace(/(^|[\s'-])([\p{L}])/gu, (_match, separator: string, letter: string) => separator + letter.toLocaleUpperCase('en'))
 
 const getFirstFieldError = (data: unknown): string | undefined => {
   if (typeof data !== 'object' || data === null || !('errors' in data)
@@ -725,7 +725,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               {googleEmail ? (
                 <div className="google-verification__result is-matched" role="status" aria-live="polite">
                   <span className="google-verification__result-icon" aria-hidden="true">✓</span>
-                  <span><strong>{googleEmail}</strong> is selected. The server will verify it when you submit.</span>
+                  <span><strong>{googleEmail}</strong> is selected. The server has checked the registration details.</span>
                 </div>
               ) : (
                 <p className="google-verification__waiting" role="status">Google authentication is not yet complete. If you cancel, select Previous to choose Keystech authentication.</p>
