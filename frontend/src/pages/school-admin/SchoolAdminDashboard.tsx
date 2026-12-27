@@ -372,7 +372,7 @@ const SchoolAdminDashboard = () => {
                   <div>
                     <p className="school-admin__eyebrow">SCHOOL OVERVIEW</p>
                     <h1 id="school-admin-title">Good day, {administrator?.firstName || 'Administrator'} <span aria-hidden="true">✦</span></h1>
-                    <p>Here is what is happening at your school today.</p>
+                    <p>Here is what is happening at {schoolName || 'your school'} today.</p>
                   </div>
                   <div className="school-admin__date-chip">
                     <span aria-hidden="true">▦</span>
