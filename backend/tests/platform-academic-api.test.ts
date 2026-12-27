@@ -89,7 +89,7 @@ test('Platform Admin academic API lists course codes and controls class course a
 
     const duplicateResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
-      body: JSON.stringify({ schoolId: schoolIds[0], courseId: course.rows[0].id, studentId: student.rows[0].id }),
+      body: JSON.stringify({ schoolId: schoolIds[0], courseId: course.rows[0].id, classId: classes[0].rows[0].id }),
     })
     assert.equal(duplicateResponse.status, 409)
 
