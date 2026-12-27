@@ -1,3 +1,4 @@
+
 -- Canonical School Admin identity across Google and Keystech authentication.
 ALTER TABLE public.schools
   ADD COLUMN IF NOT EXISTS country VARCHAR(80),
