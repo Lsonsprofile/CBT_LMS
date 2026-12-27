@@ -29,7 +29,7 @@ type SchoolAdminDetails = {
   agreeTerms: boolean
 }
 
-const formatNameInput = (value: string) => value.toLocaleLowerCase('en').replace(/(^|[\s'’\-])([\p{L}])/gu, (_match, separator: string, letter: string) => separator + letter.toLocaleUpperCase('en'))
+const formatNameInput = (value: string) => value.toLocaleLowerCase('en').replace(/(^|[\s'’-])([\p{L}])/gu, (_match, separator: string, letter: string) => separator + letter.toLocaleUpperCase('en'))
 
 const getFirstFieldError = (data: unknown): string | undefined => {
   if (typeof data !== 'object' || data === null || !('errors' in data)
