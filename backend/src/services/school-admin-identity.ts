@@ -19,16 +19,16 @@ export type SchoolAdminIdentityDuplicate = {
 
 export const normalizeSchoolAdminIdentity = (value: string): string =>
   value.normalize('NFKD')
-    .replace(/\p{M}/gu, '')
+    .replace(/\\p{M}/gu, '')
     .toLocaleLowerCase('en')
-    .replace(/[^\p{L}\p{N}]/gu, '')
+    .replace(/[^\\p{L}\\p{N}]/gu, '')
 
 export const normalizeSchoolAdminPhone = (value: string): string =>
-  value.replace(/\D/g, '')
+  value.replace(/\\D/g, '')
 
 export const formatRegistrationName = (value: string): string =>
-  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en')
-    .replace(/(^|[\s-'’])([\p{L}])/gu, (_match, separator: string, letter: string) =>
+  value.trim().replace(/\\s+/g, ' ').toLocaleLowerCase('en')
+    .replace(/(^|[\\s'’\\-])([\\p{L}])/gu, (_match, separator: string, letter: string) =>
       separator + letter.toLocaleUpperCase('en'))
 
 export const schoolAdminIdentityValues = (input: SchoolAdminIdentityInput) => ({
