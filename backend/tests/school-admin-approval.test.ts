@@ -376,6 +376,72 @@ test('School Admin registration stores a pending application in PostgreSQL', {
     const duplicateResult = await crossMethodDuplicate.json() as { message?: string }
     assert.match(duplicateResult.message ?? '', /already registered.*Google/i)
 
+    const crossEmailDuplicate = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolName: 'Different School',
+        contactEmail: registeredEmail,
+        country: 'Nigeria',
+        state: 'Lagos',
+        city: 'Ikeja',
+        address: '99 Other Road',
+        postalCode: '',
+        website: '',
+        firstName: 'Grace',
+        middleName: '',
+        lastName: 'Hopper',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: '+2348000000098',
+        alternateMobileNumber: '',
+        authMethod: 'kids_tech',
+        username: `email-duplicate-${googleSubject.slice(0, 10)}`,
+        password: 'A-secure-test-password-123',
+        confirmPassword: 'A-secure-test-password-123',
+        termsVersion: '2026-12-26',
+        privacyVersion: '2026-12-26',
+        acceptableUseVersion: '2026-12-26',
+        agreeTerms: true,
+      }),
+    })
+    assert.equal(crossEmailDuplicate.status, 409)
+    const emailDuplicateResult = await crossEmailDuplicate.json() as { message?: string }
+    assert.match(emailDuplicateResult.message ?? '', /already registered.*Google/i)
+
+    const crossPhoneDuplicate = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolName: 'Another Different School',
+        contactEmail: `phone-${googleSubject}@example.test`,
+        country: 'Nigeria',
+        state: 'Ogun',
+        city: 'Abeokuta',
+        address: '20 Other Road',
+        postalCode: '',
+        website: '',
+        firstName: 'Grace',
+        middleName: '',
+        lastName: 'Hopper',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: '+234 800 000 0002',
+        alternateMobileNumber: '',
+        authMethod: 'kids_tech',
+        username: `phone-duplicate-${googleSubject.slice(0, 10)}`,
+        password: 'A-secure-test-password-123',
+        confirmPassword: 'A-secure-test-password-123',
+        termsVersion: '2026-12-26',
+        privacyVersion: '2026-12-26',
+        acceptableUseVersion: '2026-12-26',
+        agreeTerms: true,
+      }),
+    })
+    assert.equal(crossPhoneDuplicate.status, 409)
+    const phoneDuplicateResult = await crossPhoneDuplicate.json() as { message?: string }
+    assert.match(phoneDuplicateResult.message ?? '', /already registered.*Google/i)
+
     const saved = await pool!.query<{
       google_email: string
       school_name: string
