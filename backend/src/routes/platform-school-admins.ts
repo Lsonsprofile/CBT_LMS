@@ -300,8 +300,22 @@ router.patch('/:userId/assignment', requirePlatformAdmin, async (request, respon
       response.status(400).json({ message: 'The account could not be assigned. Confirm it is approved and the school is active.' })
       return
     }
+    const identity = await platformPool.query<{ user_id: string }>(
+      `SELECT user_id FROM school_admin_identity_registry
+       WHERE application_id = $1 AND user_id IS NOT NULL LIMIT 1`,
+      [applicationId.data],
+    )
+    if (identity.rowCount !== 1) throw new Error('The approved School Admin account could not be resolved.')
+    await platformPool.query(
+      `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by, updated_at)
+       VALUES ($1, 'school_admin', $2::jsonb, $3, NOW())
+       ON CONFLICT (user_id) DO UPDATE
+       SET role = EXCLUDED.role, permissions = EXCLUDED.permissions,
+           granted_by = EXCLUDED.granted_by, updated_at = NOW()`,
+      [identity.rows[0].user_id, JSON.stringify(toManagedPermissions(parsed.data.permissions)), response.locals.platformAdmin.id],
+    )
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ message: 'School Admin assigned. Their existing sessions were revoked; they must sign in again.', assigned: true })
+    response.json({ message: 'School Admin assigned and permissions updated.', assigned: true })
   } catch (error) {
     next(error)
   }
