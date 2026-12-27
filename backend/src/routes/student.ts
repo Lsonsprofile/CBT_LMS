@@ -64,4 +64,42 @@ router.get('/dashboard', async (_request, response, next) => {
   }
 })
 
+
+router.get('/timetable', async (_request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  try {
+    if (!await userHasPermission(user.id, 'student', 'student.timetable.view')) {
+      response.status(403).json({ message: 'This action is not permitted.' })
+      return
+    }
+    const result = await withSchoolTransaction(user.schoolId, (client) =>
+      client.query(
+        `SELECT entry.id, entry.day_of_week AS "dayOfWeek",
+                TO_CHAR(entry.start_time, 'HH24:MI') AS "startTime",
+                TO_CHAR(entry.end_time, 'HH24:MI') AS "endTime",
+                subject.name AS "subjectName",
+                CONCAT(teacher.first_name, ' ', teacher.last_name) AS "teacherName",
+                class.name AS "className", entry.room
+         FROM student_class_assignments AS class_assignment
+         JOIN timetable_entries AS entry
+           ON entry.class_id = class_assignment.class_id
+          AND entry.school_id = class_assignment.school_id
+          AND entry.status = 'published'
+         JOIN classes AS class
+           ON class.id = entry.class_id AND class.school_id = entry.school_id
+         JOIN subjects AS subject
+           ON subject.id = entry.subject_id AND subject.school_id = entry.school_id
+         JOIN users AS teacher
+           ON teacher.id = entry.teacher_id AND teacher.school_id = entry.school_id
+         WHERE class_assignment.school_id = $1
+           AND class_assignment.student_id = $2
+         ORDER BY entry.day_of_week, entry.start_time`,
+        [user.schoolId, user.id],
+      ),
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ entries: result.rows })
+  } catch (error) { next(error) }
+})
+
 export default router
