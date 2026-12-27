@@ -4,9 +4,10 @@ import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } fr
 import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
+import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import './StudentDashboard.css'
 
-type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'profile' | 'settings'
+type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'messages' | 'profile' | 'settings'
 
 const navigation: { id: ViewId; label: string; icon: string }[] = [
   { id: 'overview', label: 'Overview', icon: '▦' },
@@ -17,6 +18,7 @@ const navigation: { id: ViewId; label: string; icon: string }[] = [
   { id: 'results', label: 'Results & Performance', icon: '▥' },
   { id: 'timetable', label: 'Timetable', icon: '▦' },
   { id: 'notifications', label: 'Notifications', icon: '♧' },
+  { id: 'messages', label: 'Messages', icon: '✉' },
   { id: 'profile', label: 'My Profile', icon: '♙' },
   { id: 'settings', label: 'Account Settings', icon: '⚙' },
 ]
@@ -155,6 +157,8 @@ const StudentDashboard = () => {
                 <div className="student-profile-grid">
                   {dashboardLoading ? <div className="student-activity-card"><h2>Loading assigned courses…</h2></div> : dashboardError ? <div className="student-activity-card"><h2>Courses unavailable</h2><p>{dashboardError}</p></div> : dashboard?.courses.length ? dashboard.courses.map((course) => <article className="student-activity-card" key={course.id}><h2>{course.name}</h2><p>{course.description || 'No course description has been added yet.'}</p><span className="student-course-assignment-note">Assigned to your student account</span></article>) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin will assign your courses. They will appear here when available.</p></div>}
                 </div>
+              ) : view === 'messages' ? (
+                <SharedMessagesPage role="Student" />
               ) : view === 'profile' ? (
                 <SharedProfilePage
                   role="Student"
