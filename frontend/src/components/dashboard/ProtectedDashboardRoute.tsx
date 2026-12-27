@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { canRoleAccessPath, type DashboardRole } from '../../auth/rolePermissions'
+import { canRoleAccessPath, ROLE_LOGIN_PATH, type DashboardRole } from '../../auth/rolePermissions'
 
 type ProtectedDashboardRouteProps = {
   role: DashboardRole
@@ -44,7 +44,8 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
     const keys = SESSION_KEYS[role]
     const token = sessionStorage.getItem(keys.token)
     const expiry = sessionStorage.getItem(keys.expiry)
-    if (!token || (expiry && Date.parse(expiry) <= Date.now())) {
+    const expiryTime = expiry ? Date.parse(expiry) : null
+    if (!token || (expiry && (expiryTime === null || !Number.isFinite(expiryTime) || expiryTime <= Date.now()))) {
       Promise.resolve().then(() => update('denied'))
       return
     }
@@ -64,21 +65,26 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
         if (!response.ok) throw new Error('Account verification is temporarily unavailable.')
 
         const result: unknown = await response.json()
+        if (typeof result !== 'object' || result === null) {
+          update('denied')
+          return
+        }
+
         if (role === 'student' || role === 'school_admin') {
-          if (typeof result !== 'object' || result === null || !('user' in result)
-            || typeof result.user !== 'object' || result.user === null
+          if (!('user' in result) || typeof result.user !== 'object' || result.user === null
+            || !('id' in result.user) || typeof result.user.id !== 'string'
             || !('role' in result.user) || result.user.role !== role) {
             update('denied')
             return
           }
         } else if (role === 'platform_admin') {
-          if (typeof result !== 'object' || result === null || !('admin' in result)
-            || typeof result.admin !== 'object' || result.admin === null) {
+          if (!('admin' in result) || typeof result.admin !== 'object' || result.admin === null
+            || !('id' in result.admin) || typeof result.admin.id !== 'string') {
             update('denied')
             return
           }
-        } else if (typeof result !== 'object' || result === null || !('user' in result)
-          || typeof result.user !== 'object' || result.user === null) {
+        } else if (!('user' in result) || typeof result.user !== 'object' || result.user === null
+          || !('id' in result.user) || typeof result.user.id !== 'string') {
           update('denied')
           return
         }
@@ -94,7 +100,7 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
     return () => controller.abort()
   }, [attempt, location.pathname, role])
 
-  if (state === 'denied') return <Navigate to="/login" replace state={{ from: location }} />
+  if (state === 'denied') return <Navigate to={ROLE_LOGIN_PATH[role]} replace state={{ from: location }} />
   if (state === 'checking') {
     return <main className="ktg-dashboard-route-state" role="status">Verifying your account access…</main>
   }
@@ -104,7 +110,7 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
         <h1>Unable to verify account access</h1>
         <p>The authentication service could not be reached. Your session has not been cleared.</p>
         <button type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
-        <Link to="/login">Return to sign in</Link>
+        <Link to={ROLE_LOGIN_PATH[role]}>Return to sign in</Link>
       </main>
     )
   }
