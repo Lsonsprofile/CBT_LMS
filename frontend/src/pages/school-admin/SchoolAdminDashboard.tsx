@@ -360,7 +360,7 @@ const SchoolAdminDashboard = () => {
         <div className="school-admin">
           <main className="school-admin__main">
             {activeSection === 'Messages' ? (
-              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} />
+              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
             ) : activeSection === 'My Profile' ? (
               <SharedProfilePage
                 role="School Admin"
@@ -435,7 +435,7 @@ const SchoolAdminDashboard = () => {
       <div className="school-admin">
           <main className="school-admin__main">
             {activeSection === 'Messages' ? (
-              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} />
+              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
             ) : activeSection === 'My Profile' ? (
               <SharedProfilePage
                 role="School Admin"
