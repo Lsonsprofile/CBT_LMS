@@ -344,17 +344,19 @@ test('School Admin registration stores a pending application in PostgreSQL', {
     const saved = await pool!.query<{
       google_email: string
       google_sub: string
+      auth_method: string
       status: string
       assigned_school_id: string | null
       gender: string
       job_title: string
     }>(
-      `SELECT google_email, google_sub, status, assigned_school_id, gender, job_title
+      `SELECT google_email, google_sub, auth_method, status, assigned_school_id, gender, job_title
        FROM school_admin_applications WHERE google_sub = $1`,
       [googleSubject],
     )
     assert.equal(saved.rowCount, 1)
     assert.equal(saved.rows[0].google_email, registeredEmail)
+    assert.equal(saved.rows[0].auth_method, 'google')
     assert.equal(saved.rows[0].status, 'pending_approval')
     assert.equal(saved.rows[0].assigned_school_id, null)
     assert.equal(saved.rows[0].gender, 'Female')
