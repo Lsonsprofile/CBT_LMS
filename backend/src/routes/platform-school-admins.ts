@@ -133,7 +133,8 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
     try {
       await client.query('BEGIN')
       const application = await client.query(
-        `SELECT id, google_email, google_sub, first_name, middle_name, last_name
+        `SELECT id, google_email, google_sub, auth_method, username, password_hash,
+                first_name, middle_name, last_name
          FROM school_admin_applications
          WHERE id = $1 AND status = 'pending_approval'
          FOR UPDATE`,
@@ -163,12 +164,14 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
       await client.query(
         `INSERT INTO users
           (school_id, first_name, middle_name, last_name, username, email,
-           password_hash, google_sub, role, status, approved_at)
+           password_hash, google_sub, auth_method, role, status, approved_at)
          VALUES ($1, $2, NULLIF($3, ''), $4,
-                 'sa-' || LEFT(REPLACE($5::text, '-', ''), 24),
-                 $6, NULL, $7, 'school_admin', 'active', NOW())`,
+                 CASE WHEN $5 = 'kids_tech' THEN $6
+                      ELSE 'sa-' || LEFT(REPLACE($10::text, '-', ''), 24) END,
+                 $7, $8, $9, $5, 'school_admin', 'active', NOW())`,
         [schoolId, record.first_name, record.middle_name, record.last_name,
-          applicationId.data, record.google_email, record.google_sub],
+          record.auth_method, record.username, record.google_email, record.password_hash,
+          record.google_sub, applicationId.data],
       )
       const updated = await client.query(
         `UPDATE school_admin_applications
