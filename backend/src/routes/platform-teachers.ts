@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool } from '../config/database.js'
+import { userHasPermission } from '../middleware/user-permissions.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity } from '../services/google-identity.js'
 
@@ -287,6 +288,9 @@ router.get('/me', async (request, response, next) => {
     const hash = tokenHash(match[1])
     const result = await platformPool.query('SELECT * FROM find_teacher_session($1)', [hash])
     if (!result.rowCount) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+    if (!await userHasPermission(result.rows[0].teacher_id, 'teacher', 'profile.view')) {
+      return response.status(403).json({ message: 'This action is not permitted.' })
+    }
     await platformPool.query('UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1', [result.rows[0].session_id])
     response.setHeader('Cache-Control', 'no-store')
     response.json({ user: { id: result.rows[0].teacher_id, role: 'teacher', firstName: result.rows[0].first_name, lastName: result.rows[0].last_name, email: result.rows[0].email, schoolId: result.rows[0].school_id, isClassTeacher: result.rows[0].is_class_teacher, classId: result.rows[0].class_id } })
