@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool, platformPool, withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
+import { getUserPermissions } from '../middleware/user-permissions.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
@@ -432,6 +433,16 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
   } catch (error) {
     next(error)
   }
+})
+
+// Return the current user's explicit grants. Missing records are deny-all.
+router.get('/permissions', requireSchoolUser, async (_request, response, next) => {
+  const user = response.locals.schoolUser as { id: string; role: 'school_admin' | 'teacher' | 'student' }
+  try {
+    const permissions = await getUserPermissions(user.id, user.role)
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ permissions })
+  } catch (error) { next(error) }
 })
 
 // GET CURRENT AUTHENTICATED USER
