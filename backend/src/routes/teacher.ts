@@ -116,7 +116,14 @@ router.get('/dashboard', async (request, response, next) => {
     }
 
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ user: profile, ...dashboard, permissions })
+    response.json({
+      user: profile,
+      ...dashboard,
+      assignedSubjects: permissions['teacher.subjects.view'] === true ? dashboard.assignedSubjects : [],
+      class: permissions['teacher.class.view'] === true ? dashboard.class : null,
+      students: permissions['teacher.class.view'] === true ? dashboard.students : [],
+      permissions,
+    })
   } catch (error) {
     next(error)
   }
