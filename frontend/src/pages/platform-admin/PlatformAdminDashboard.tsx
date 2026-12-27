@@ -98,7 +98,7 @@ const navigation: { group: string; items: { label: Section; icon: string; availa
 const platformAdminNavItems: DashboardNavItem[] = navigation.flatMap((group) =>
   group.items
     .filter((item) => item.available !== false)
-    .map((item) => ({ id: item.label, label: item.label, icon: item.icon })),
+    .map((item) => ({ id: item.label, label: item.label, icon: item.icon, group: group.group })),
 )
 
 const PlatformAdminDashboard = () => {
