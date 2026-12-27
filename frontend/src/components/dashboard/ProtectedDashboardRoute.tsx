@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { canRoleAccessPath, ROLE_LOGIN_PATH, type DashboardRole } from '../../auth/rolePermissions'
 import LoadingScreen from '../common/LoadingScreen'
+import './ProtectedDashboardRoute.css'
 
 type ProtectedDashboardRouteProps = {
   role: DashboardRole
@@ -135,10 +136,38 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
   if (state === 'error') {
     return (
       <main className="ktg-dashboard-route-state">
-        <h1>Unable to verify account access</h1>
-        <p>The authentication service could not be reached. Your session has not been cleared.</p>
-        <button type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
-        <Link to={ROLE_LOGIN_PATH[role]}>Return to sign in</Link>
+        <section className="ktg-route-error-card" role="alert" aria-labelledby="route-error-title">
+          <div className="ktg-route-error-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M24 5.5 43 39H5L24 5.5Z" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M24 17v10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+              <circle cx="24" cy="33" r="1.8" fill="currentColor" />
+            </svg>
+          </div>
+          <p className="ktg-route-error-eyebrow">TEMPORARY CONNECTION ISSUE</p>
+          <h1 id="route-error-title">Unable to verify account access</h1>
+          <p className="ktg-route-error-description">
+            We couldn’t reach the authentication service right now. Your session is still محفوظ and has not been cleared.
+            Please check your connection and try again.
+          </p>
+          <button
+            className="ktg-route-error-retry"
+            type="button"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M16 8a6.2 6.2 0 0 0-10.8-2L3.5 8M3.5 8V4.5M3.5 8H7M4 12a6.2 6.2 0 0 0 10.8 2l1.7-2M16.5 12v3.5M16.5 12H13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Try again
+          </button>
+          <div className="ktg-route-error-divider"><span>OR</span></div>
+          <Link className="ktg-route-error-login" to={ROLE_LOGIN_PATH[role]}>
+            <span aria-hidden="true">←</span>
+            Return to sign in
+          </Link>
+          <p className="ktg-route-error-footnote">If the problem continues, please try again in a few moments.</p>
+        </section>
+        <p className="ktg-route-error-brand">KIDS TECH GLOBAL <span>·</span> LEARN. GROW. ACHIEVE.</p>
       </main>
     )
   }
