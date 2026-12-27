@@ -136,7 +136,8 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
       await client.query('BEGIN')
       const application = await client.query(
         `SELECT id, google_email, contact_email, google_sub, auth_method, username, password_hash,
-                first_name, middle_name, last_name, mobile_number
+                first_name, middle_name, last_name, mobile_number,
+                school_name, country, state, city, address
          FROM school_admin_applications
          WHERE id = $1 AND status = 'pending_approval'
          FOR UPDATE`,
@@ -175,6 +176,19 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
           record.auth_method, record.username, record.google_email, record.password_hash,
           record.google_sub, applicationId.data, record.contact_email, record.mobile_number],
       )
+      if (schoolId) {
+        await client.query(
+          `UPDATE schools
+           SET country = COALESCE(NULLIF(country, ''), NULLIF($1, '')),
+               state = COALESCE(NULLIF(state, ''), NULLIF($2, '')),
+               city = COALESCE(NULLIF(city, ''), NULLIF($3, '')),
+               address = COALESCE(NULLIF(address, ''), NULLIF($4, '')),
+               updated_at = NOW()
+           WHERE id = $5`,
+          [record.country, record.state, record.city, record.address, schoolId],
+        )
+      }
+
       const createdUser = await client.query<{ id: string }>(
         `SELECT id FROM users
          WHERE role = 'school_admin'
