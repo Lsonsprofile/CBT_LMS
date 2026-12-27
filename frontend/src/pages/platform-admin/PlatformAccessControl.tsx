@@ -30,7 +30,7 @@ const PERMISSION_GROUPS = [
     ['teachers.reject', 'Reject teachers'],
   ] },
   { title: 'Academic management', items: [
-    ['academics.view', 'View academic management'], ['academics.manage_classes', 'Manage classes'],
+    ['academics.view', 'View academic management'],
     ['academics.courses.create', 'Create courses'], ['academics.courses.edit', 'Edit courses'], ['academics.courses.delete', 'Delete courses'],
     ['academics.subjects.create', 'Create subjects'], ['academics.subjects.edit', 'Edit subjects'], ['academics.subjects.delete', 'Delete subjects'],
     ['academics.assign_students', 'Assign students to classes'],
