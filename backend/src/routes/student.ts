@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
+import { getUserPermissions, userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
 
@@ -9,6 +10,11 @@ router.use(requireSchoolUser, requireSchoolRole('student'))
 router.get('/dashboard', async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
+    if (!await userHasPermission(user.id, 'student', 'dashboard.view')) {
+      response.status(403).json({ message: 'This action is not permitted.' })
+      return
+    }
+    const permissions = await getUserPermissions(user.id, 'student')
     const dashboard = await withSchoolTransaction(user.schoolId, async (client) => {
       const [profile, courses] = await Promise.all([
         client.query(
@@ -45,6 +51,7 @@ router.get('/dashboard', async (_request, response, next) => {
     response.json({
       user: { ...dashboard.profile, studentId: dashboard.profile.id, role: 'student' },
       courses: dashboard.courses,
+      permissions,
     })
   } catch (error) {
     next(error)
