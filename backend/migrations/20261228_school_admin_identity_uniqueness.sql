@@ -112,7 +112,7 @@ WHERE COALESCE(school.country, school.state, school.city, school.address) IS NOT
   );
 
 CREATE TABLE IF NOT EXISTS public.school_admin_identity_phone_keys (
-  normalized_phone TEXT PRIMARY KEY,
+  normalized_phone TEXT NOT NULL,
   identity_id UUID NOT NULL REFERENCES public.school_admin_identity_registry(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -133,6 +133,49 @@ JOIN LATERAL (
   FROM public.users account
   WHERE account.id = registry.user_id
 ) phone ON phone.normalized_phone IS NOT NULL;
+
+-- Stop safely if legacy records already collide; never discard or merge accounts automatically.
+DO $migration$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.school_admin_identity_registry
+    WHERE normalized_email IS NOT NULL
+    GROUP BY normalized_email HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Legacy School Admin records contain duplicate normalized email addresses. Resolve the conflicting accounts before applying this migration.';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.school_admin_identity_phone_keys
+    GROUP BY normalized_phone HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Legacy School Admin records contain duplicate normalized phone numbers. Resolve the conflicting accounts before applying this migration.';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.school_admin_identity_registry
+    WHERE normalized_username IS NOT NULL
+    GROUP BY normalized_username HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Legacy School Admin records contain duplicate normalized usernames. Resolve the conflicting accounts before applying this migration.';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.school_admin_identity_registry
+    WHERE normalized_school_key IS NOT NULL
+    GROUP BY normalized_school_key HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Legacy School Admin records contain duplicate normalized school names and locations. Resolve the conflicting records before applying this migration.';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.school_admin_identity_registry
+    WHERE google_sub IS NOT NULL
+    GROUP BY google_sub HAVING COUNT(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Legacy School Admin records contain duplicate Google identities. Resolve the conflicting accounts before applying this migration.';
+  END IF;
+END;
+$migration$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_phone_key_unique
+  ON public.school_admin_identity_phone_keys (normalized_phone);
 
 -- Unique indexes make the cross-method checks race-safe.
 CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_email_unique
