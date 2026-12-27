@@ -19,6 +19,22 @@ UPDATE public.school_admin_applications
 SET contact_email = google_email
 WHERE contact_email IS NULL AND google_email IS NOT NULL;
 
+-- Recover known school locations from the latest approved administrator application.
+UPDATE public.schools school
+SET country = COALESCE(NULLIF(school.country, ''), application.country),
+    state = COALESCE(NULLIF(school.state, ''), application.state),
+    city = COALESCE(NULLIF(school.city, ''), application.city),
+    address = COALESCE(NULLIF(school.address, ''), NULLIF(application.address, '')),
+    updated_at = NOW()
+FROM (
+  SELECT DISTINCT ON (assigned_school_id)
+         assigned_school_id, country, state, city, address
+  FROM public.school_admin_applications
+  WHERE assigned_school_id IS NOT NULL AND status = 'approved'
+  ORDER BY assigned_school_id, submitted_at DESC
+) application
+WHERE school.id = application.assigned_school_id;
+
 CREATE OR REPLACE FUNCTION public.normalize_school_admin_identity(value TEXT)
 RETURNS TEXT
 LANGUAGE SQL
