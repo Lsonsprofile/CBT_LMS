@@ -255,3 +255,119 @@
     grid-row: 2;
   }
 }
+
+
+.school-academic__course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 14px;
+}
+
+.school-academic__course-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 17px;
+  border: 1px solid #e3eaf0;
+  border-radius: 18px;
+  background: linear-gradient(155deg, #fff 0%, #f8fbff 100%);
+  box-shadow: 0 8px 24px rgb(34 62 92 / 7%);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.school-academic__course-card:hover {
+  transform: translateY(-3px);
+  border-color: #cbdced;
+  box-shadow: 0 14px 30px rgb(34 62 92 / 11%);
+}
+
+.school-academic__course-card-top,
+.school-academic__course-subjects-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.school-academic__course-label {
+  color: #64809b;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+
+.school-academic__course-code {
+  padding: 5px 8px;
+  border: 1px solid #dce8f3;
+  border-radius: 999px;
+  color: #496985;
+  background: #f0f6fc;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.school-academic__course-card > h3 {
+  margin: 0;
+  color: #1d3044;
+  font-size: 17px;
+  letter-spacing: -.035em;
+}
+
+.school-academic__course-description {
+  min-height: 34px;
+  margin: -5px 0 0;
+  color: #718398;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.school-academic__course-edit {
+  display: grid;
+  gap: 8px;
+}
+
+.school-academic__course-subjects {
+  display: grid;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #e8eef4;
+}
+
+.school-academic__course-subjects-heading strong {
+  color: #344d64;
+  font-size: 11px;
+}
+
+.school-academic__course-subjects-heading span {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  color: #426d91;
+  background: #eaf3fb;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.school-academic__course-subjects > p {
+  margin: 0;
+  color: #8291a0;
+  font-size: 10px;
+}
+
+.school-academic__course-card > button.school-academic__delete {
+  align-self: flex-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-academic__course-card {
+    transition: none;
+  }
+
+  .school-academic__course-card:hover {
+    transform: none;
+  }
+}
