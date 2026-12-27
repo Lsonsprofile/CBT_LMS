@@ -59,7 +59,6 @@ router.post('/invitations', requirePlatformAdmin, async (request, response, next
   const parsed = inviteSchema.safeParse(request.body)
   if (!parsed.success) return response.status(400).json({ message: 'Enter the teacher name and a valid email address.' })
   const mailer = getMailer()
-  if (!mailer) return response.status(503).json({ message: 'Teacher invitation email is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and EMAIL_FROM or SMTP_FROM.' })
 
   const email = parsed.data.email.toLowerCase()
   const safeFirstName = escapeHtml(parsed.data.firstName)
@@ -90,16 +89,32 @@ router.post('/invitations', requirePlatformAdmin, async (request, response, next
       [email, parsed.data.firstName, parsed.data.lastName, hash, response.locals.platformAdmin.id],
     )
     invitationId = created.rows[0].id
-    const acceptUrl = `${process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'}/teacher-invitation/${token}`
-    await mailer.transport.sendMail({
-      from: mailer.from,
-      to: email,
-      subject: 'Invitation to join KidsTech Global as a Teacher',
-      text: `Hello ${parsed.data.firstName},\n\nYou have been invited to join KidsTech Global as a teacher. Accept your invitation within 7 days:\n\n${acceptUrl}\n\nYou will be able to sign in after accepting, even before a school assigns you.\n\nIf you were not expecting this invitation, you can ignore this email.`,
-      html: `<p>Hello ${safeFirstName},</p><p>You have been invited to join KidsTech Global as a teacher.</p><p><a href="${acceptUrl}">Accept teacher invitation</a></p><p>This invitation expires in 7 days. You can sign in after accepting, even before a school assigns you.</p><p>If you were not expecting this invitation, ignore this email.</p>`,
-    })
+    const frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'
+    const acceptUrl = new URL(`/teacher-invitation/${token}`, frontendOrigin).toString()
+    let emailSent = false
+    if (mailer) {
+      try {
+        await mailer.transport.sendMail({
+          from: mailer.from,
+          to: email,
+          subject: 'Invitation to join KidsTech Global as a Teacher',
+          text: `Hello ${parsed.data.firstName},\n\nYou have been invited to join KidsTech Global as a teacher. Accept your invitation within 7 days:\n\n${acceptUrl}\n\nYou will be able to sign in after accepting, even before a school assigns you.\n\nIf you were not expecting this invitation, you can ignore this email.`,
+          html: `<p>Hello ${safeFirstName},</p><p>You have been invited to join KidsTech Global as a teacher.</p><p><a href="${acceptUrl}">Accept teacher invitation</a></p><p>This invitation expires in 7 days. You can sign in after accepting, even before a school assigns you.</p><p>If you were not expecting this invitation, ignore this email.</p>`,
+        })
+        emailSent = true
+      } catch {
+        // Keep the valid invitation: the Platform Admin can copy its secure link.
+      }
+    }
     response.setHeader('Cache-Control', 'no-store')
-    return response.status(201).json({ message: 'Teacher invitation sent. It expires in 7 days.', invitation: { id: invitationId, email, expiresAt: created.rows[0].expires_at } })
+    return response.status(201).json({
+      message: emailSent
+        ? 'Teacher invitation created and emailed. The link expires in 7 days.'
+        : 'Teacher invitation created. Email delivery is unavailable; copy the secure registration link below. It expires in 7 days.',
+      invitation: { id: invitationId, email, expiresAt: created.rows[0].expires_at },
+      invitationUrl: acceptUrl,
+      emailSent,
+    })
   } catch (error) {
     if (invitationId) await platformPool.query('DELETE FROM teacher_invitations WHERE id = $1', [invitationId]).catch(() => undefined)
     if (error instanceof Error && 'code' in error && error.code === '23505') return response.status(409).json({ message: 'An invitation already exists for this email.' })
