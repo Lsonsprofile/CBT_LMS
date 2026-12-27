@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import { getTeacherDashboardData } from '../../services/authService'
 import type { TeacherDashboardData } from '../../services/authService'
@@ -146,18 +147,21 @@ const TeacherDashboard = () => {
                 </article>
               </section>
 
-              <section className="teacher-dashboard__panel teacher-dashboard__profile" id="teacher-profile">
-                <div className="teacher-dashboard__section-heading">
-                  <div><p className="teacher-dashboard__eyebrow">ACCOUNT DETAILS</p><h2>My profile</h2></div>
-                </div>
-                <dl className="teacher-dashboard__profile-grid">
-                  <div><dt>Full name</dt><dd>{fullName || 'Not provided'}</dd></div>
-                  <div><dt>Email address</dt><dd>{user.email}</dd></div>
-                  <div><dt>Teacher ID</dt><dd>{user.teacherId}</dd></div>
-                  <div><dt>School</dt><dd>{school?.name ?? 'Not yet assigned'}</dd></div>
-                  <div><dt>Teaching responsibility</dt><dd>{user.isClassTeacher ? 'Class Teacher' : 'Subject Teacher'}</dd></div>
-                </dl>
-              </section>
+              <div id="teacher-profile">
+                <SharedProfilePage
+                  role="Teacher"
+                  name={fullName}
+                  initials={initials}
+                  description="Your teacher identity and current school assignment."
+                  fields={[
+                    { label: 'Teacher ID', value: user.teacherId },
+                    { label: 'Email address', value: user.email },
+                    { label: 'School', value: school?.name ?? 'Not yet assigned' },
+                    { label: 'Teaching responsibility', value: user.isClassTeacher ? 'Class Teacher' : 'Subject Teacher' },
+                    { label: 'Assigned class', value: assignedClass?.name ?? 'Not assigned' },
+                  ]}
+                />
+              </div>
 
               {!school && (
                 <section className="teacher-dashboard__notice" role="status">
