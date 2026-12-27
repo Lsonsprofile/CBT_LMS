@@ -108,7 +108,10 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
             return
           }
           const grants = permissionData.permissions as Record<string, unknown>
-          if (grants['dashboard.view'] !== true) {
+          const requiredPermission = role === 'school_admin' && pathname.startsWith('/students/')
+            ? 'students.view'
+            : 'dashboard.view'
+          if (grants[requiredPermission] !== true) {
             update('denied')
             return
           }
