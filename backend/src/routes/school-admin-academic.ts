@@ -7,11 +7,14 @@ import { requireUserPermission, userHasPermission } from '../middleware/user-per
 const router = Router()
 
 const requireSchoolAdminPermission = (permission:
-  | 'manageClasses' | 'createCourse' | 'editCourse' | 'deleteCourse'
+  | 'manageClasses' | 'createClass' | 'editClass' | 'deleteClass' | 'createCourse' | 'editCourse' | 'deleteCourse'
   | 'createSubject' | 'editSubject' | 'deleteSubject'
   | 'assignStudentsToClasses' | 'manageTeacherSubjects'): RequestHandler => {
   const permissionMap = {
     manageClasses: 'academics.view',
+    createClass: 'academics.classes.create',
+    editClass: 'academics.classes.edit',
+    deleteClass: 'academics.classes.delete',
     createCourse: 'academics.courses.create',
     editCourse: 'academics.courses.edit',
     deleteCourse: 'academics.courses.delete',
@@ -133,6 +136,72 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         courseStudents: [],
       },
     })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/classes', requireSchoolAdminPermission('createClass'), async (request, response, next) => {
+  const parsed = nameSchema.safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Provide a valid class name of at most 120 characters.' })
+    return
+  }
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  try {
+    const result = await withSchoolTransaction(user.schoolId, (client) =>
+      client.query(
+        'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id, name',
+        [user.schoolId, parsed.data.name],
+      ),
+    )
+    response.status(201).json({ class: result.rows[0] })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.patch('/classes/:id', requireSchoolAdminPermission('editClass'), async (request, response, next) => {
+  const id = idSchema.safeParse(request.params.id)
+  const parsed = nameSchema.safeParse(request.body)
+  if (!id.success || !parsed.success) {
+    response.status(400).json({ message: 'Provide a valid class identifier and name.' })
+    return
+  }
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  try {
+    const result = await withSchoolTransaction(user.schoolId, (client) =>
+      client.query(
+        'UPDATE classes SET name = $3 WHERE id = $1 AND school_id = $2 RETURNING id, name',
+        [id.data, user.schoolId, parsed.data.name],
+      ),
+    )
+    if (result.rowCount !== 1) {
+      response.status(404).json({ message: 'Class not found in your school.' })
+      return
+    }
+    response.json({ class: result.rows[0] })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.delete('/classes/:id', requireSchoolAdminPermission('deleteClass'), async (request, response, next) => {
+  const id = idSchema.safeParse(request.params.id)
+  if (!id.success) {
+    response.status(400).json({ message: 'Invalid class identifier.' })
+    return
+  }
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  try {
+    const result = await withSchoolTransaction(user.schoolId, (client) =>
+      client.query('DELETE FROM classes WHERE id = $1 AND school_id = $2 RETURNING id', [id.data, user.schoolId]),
+    )
+    if (result.rowCount !== 1) {
+      response.status(404).json({ message: 'Class not found in your school.' })
+      return
+    }
+    response.status(204).end()
   } catch (error) {
     next(error)
   }
