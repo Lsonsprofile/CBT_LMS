@@ -158,7 +158,7 @@ const PlatformAccessControl = () => {
             <option value="">Choose a user</option>
             {users.map((user) => (
               <option key={user.id} value={user.id}>
-                {user.firstName} {user.lastName} · {user.username}
+                {user.firstName} {user.lastName}
               </option>
             ))}
           </select>
