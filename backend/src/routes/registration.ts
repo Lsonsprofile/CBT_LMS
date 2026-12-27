@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool } from '../config/database.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
+import { duplicateIdentityMessage, findSchoolAdminIdentityDuplicate, formatRegistrationName, insertSchoolAdminIdentity } from '../services/school-admin-identity.js'
 
 const router = Router()
 
@@ -76,6 +77,8 @@ const teacherRegistrationSchema = z.object({
 }).strict()
 
 const schoolAdminRegistrationSchema = z.object({
+  schoolName: z.string().trim().min(2, 'School name must contain at least 2 characters.').max(160).transform(formatRegistrationName),
+  contactEmail: z.string().trim().email('Enter a valid contact email address.').max(254).transform((value) => value.toLowerCase()),
   country: locationField('Country'),
   state: locationField('State / Region'),
   city: locationField('City'),
@@ -92,13 +95,13 @@ const schoolAdminRegistrationSchema = z.object({
       }
     }, 'Enter a valid website address beginning with http:// or https://.')
     .optional().default(''),
-  firstName: personName('First name'),
+  firstName: personName('First name').transform(formatRegistrationName),
   middleName: z.string().trim().max(80)
     .refine((value) => value === '' || personNamePattern.test(value), 'Enter a valid middle name.')
     // eslint-disable-next-line no-control-regex
     .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
     .optional().default(''),
-  lastName: personName('Last name'),
+  lastName: personName('Last name').transform(formatRegistrationName),
   gender: z.enum(['Male', 'Female', 'Other']),
   jobTitle: z.string().trim().min(2, 'Job title must contain at least 2 characters.')
     .max(100, 'Job title cannot exceed 100 characters.')
@@ -108,12 +111,31 @@ const schoolAdminRegistrationSchema = z.object({
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid mobile number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   alternateMobileNumber: optionalPhone.optional().default(''),
-  googleCredential: z.string().trim().min(1).max(10_000),
+  authMethod: z.enum(['google', 'kids_tech']),
+  googleCredential: z.string().trim().min(1).max(10_000).optional(),
+  username: z.string().trim().min(3).max(64)
+    .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, numbers, dots, underscores or hyphens.').optional(),
+  password: z.string().min(10).max(128).optional(),
+  confirmPassword: z.string().min(10).max(128).optional(),
   termsVersion: z.literal(POLICY_VERSION),
   privacyVersion: z.literal(POLICY_VERSION),
   acceptableUseVersion: z.literal(POLICY_VERSION),
   agreeTerms: z.literal(true, { error: 'You must accept the Terms & Conditions, Privacy Policy and Acceptable Use Policy.' }),
-}).strict()
+}).strict().superRefine((data, context) => {
+  if (data.authMethod === 'google') {
+    if (!data.googleCredential || data.username || data.password || data.confirmPassword) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ['googleCredential'], message: 'Complete Google authentication for this application.' })
+    }
+    return
+  }
+  if (data.googleCredential || !data.username || !data.password || !data.confirmPassword) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['username'], message: 'Enter a Keystech username and password.' })
+    return
+  }
+  if (data.password !== data.confirmPassword) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['confirmPassword'], message: 'Passwords do not match.' })
+  }
+})
 
 router.get('/schools/registration-options', async (_request, response, next) => {
   try {
@@ -244,6 +266,107 @@ router.post(
 )
 
 
+const schoolAdminIdentityCheckSchema = z.object({
+  schoolName: z.string().trim().min(2).max(160),
+  contactEmail: z.string().trim().email().max(254),
+  country: locationField('Country'),
+  state: locationField('State / Region'),
+  city: locationField('City'),
+  address: optionalAddress,
+  mobileNumber: z.string().trim().min(7).max(32)
+    .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid mobile number.')
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
+  alternateMobileNumber: optionalPhone.optional().default(''),
+  authMethod: z.enum(['google', 'kids_tech']),
+  username: z.string().trim().min(3).max(64).regex(/^[A-Za-z0-9._-]+$/).optional(),
+  googleCredential: z.string().trim().min(1).max(10_000).optional(),
+}).strict().superRefine((data, context) => {
+  if (data.authMethod === 'google' && !data.googleCredential) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['googleCredential'], message: 'Complete Google authentication first.' })
+  }
+  if (data.authMethod === 'kids_tech' && (!data.username || data.googleCredential)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['username'], message: 'Enter your Keystech username.' })
+  }
+})
+
+const identityInput = (data: {
+  schoolName: string
+  contactEmail: string
+  mobileNumber: string
+  alternateMobileNumber: string
+  username?: string
+  country: string
+  state: string
+  city: string
+  address: string
+}) => ({
+  email: data.contactEmail,
+  phone: data.mobileNumber,
+  alternatePhone: data.alternateMobileNumber,
+  username: data.username ?? null,
+  schoolName: data.schoolName,
+  country: data.country,
+  state: data.state,
+  city: data.city,
+  address: data.address,
+})
+
+router.post(
+  '/school-admins/check-identity',
+  rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false }),
+  async (request, response, next) => {
+    try {
+      const parsed = schoolAdminIdentityCheckSchema.safeParse(request.body)
+      if (!parsed.success) {
+        response.status(400).json({ message: 'Complete the required identity details before continuing.', errors: parsed.error.flatten().fieldErrors })
+        return
+      }
+      const data = parsed.data
+      let verifiedEmail = data.contactEmail.toLowerCase()
+      let googleSubject: string | null = null
+      if (data.authMethod === 'google') {
+        try {
+          const identity = await verifyGoogleIdentity(data.googleCredential!)
+          verifiedEmail = identity.email
+          googleSubject = identity.subject
+          if (data.contactEmail.toLowerCase() !== identity.email) {
+            response.status(400).json({ message: 'Use the email address of the Google account you selected as your contact email.' })
+            return
+          }
+        } catch {
+          response.status(401).json({ message: 'Google sign-in could not be verified. Try again or choose Keystech authentication.' })
+          return
+        }
+      }
+      const client = await pool.connect()
+      try {
+        const duplicate = await findSchoolAdminIdentityDuplicate(client, identityInput({ ...data, contactEmail: verifiedEmail }))
+        if (duplicate) {
+          response.status(409).json({ message: duplicateIdentityMessage(duplicate), duplicate: true })
+          return
+        }
+        if (googleSubject) {
+          const googleMatch = await client.query(
+            'SELECT auth_method FROM school_admin_identity_registry WHERE google_sub = $1 LIMIT 1',
+            [googleSubject],
+          )
+          if (googleMatch.rowCount) {
+            const method = googleMatch.rows[0].auth_method === 'kids_tech' ? 'Keystech' : 'Google'
+            response.status(409).json({ message: `This School Admin account is already registered. Please sign in with ${method}.`, duplicate: true })
+            return
+          }
+        }
+      } finally {
+        client.release()
+      }
+      response.setHeader('Cache-Control', 'no-store')
+      response.json({ available: true, message: 'These registration details are available.' })
+    } catch (error) {
+      next(error)
+    }
+  },
+)
+
 router.post(
   '/school-admins',
   rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false }),
@@ -259,24 +382,63 @@ router.post(
       }
 
       const data = parsed.data
-      let googleIdentity: VerifiedGoogleIdentity
-      try {
-        googleIdentity = await verifyGoogleIdentity(data.googleCredential)
-      } catch {
-        response.status(401).json({ message: 'Verify your Google account before submitting the School Admin application.' })
-        return
+      let googleIdentity: VerifiedGoogleIdentity | null = null
+      let passwordHash: string | null = null
+
+      if (data.authMethod === 'google') {
+        try {
+          googleIdentity = await verifyGoogleIdentity(data.googleCredential!)
+        } catch {
+          response.status(401).json({ message: 'Google sign-in failed or was cancelled. Choose an authentication method and try again.' })
+          return
+        }
+        if (data.contactEmail !== googleIdentity.email) {
+          response.status(400).json({ message: 'Use the email address of the Google account you selected as your contact email.' })
+          return
+        }
+      } else {
+        passwordHash = await bcrypt.hash(data.password!, Number(process.env.BCRYPT_ROUNDS ?? 12))
       }
 
+      const identity = identityInput({
+        ...data,
+        contactEmail: googleIdentity?.email ?? data.contactEmail,
+      })
+      const client = await pool.connect()
       try {
-        await pool.query(
+        await client.query('BEGIN')
+        const duplicate = await findSchoolAdminIdentityDuplicate(client, identity)
+        if (duplicate) {
+          await client.query('ROLLBACK')
+          response.status(409).json({ message: duplicateIdentityMessage(duplicate), duplicate: true })
+          return
+        }
+        if (googleIdentity) {
+          const googleMatch = await client.query(
+            'SELECT auth_method FROM school_admin_identity_registry WHERE google_sub = $1 LIMIT 1',
+            [googleIdentity.subject],
+          )
+          if (googleMatch.rowCount) {
+            await client.query('ROLLBACK')
+            const method = googleMatch.rows[0].auth_method === 'kids_tech' ? 'Keystech' : 'Google'
+            response.status(409).json({ message: `This School Admin account is already registered. Please sign in with ${method}.`, duplicate: true })
+            return
+          }
+        }
+
+        const application = await client.query<{ id: string }>(
           `INSERT INTO school_admin_applications
-            (country, state, city, address, postal_code, website,
+            (school_name, contact_email, country, state, city, address, postal_code, website,
              first_name, middle_name, last_name, gender, job_title,
              mobile_number, alternate_mobile_number, google_email, google_sub,
-             terms_version, privacy_version, acceptable_use_version, policies_accepted_at,
-             status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW(), 'pending_approval')`,
+             auth_method, username, password_hash,
+             terms_version, privacy_version, acceptable_use_version, policies_accepted_at, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+                   $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, NOW(), 'pending_approval')
+           RETURNING id`,
           [
+            data.schoolName,
+            identity.email,
             data.country,
             data.state,
             data.city,
@@ -290,21 +452,38 @@ router.post(
             data.jobTitle,
             data.mobileNumber,
             data.alternateMobileNumber,
-            googleIdentity.email,
-            googleIdentity.subject,
+            googleIdentity?.email ?? null,
+            googleIdentity?.subject ?? null,
+            data.authMethod,
+            data.authMethod === 'kids_tech' ? data.username!.toLowerCase() : null,
+            passwordHash,
             data.termsVersion,
             data.privacyVersion,
             data.acceptableUseVersion,
           ],
         )
+        await insertSchoolAdminIdentity(client, {
+          ...identity,
+          applicationId: application.rows[0].id,
+          authMethod: data.authMethod,
+          googleSubject: googleIdentity?.subject,
+        })
+        await client.query('COMMIT')
       } catch (error) {
+        await client.query('ROLLBACK')
         if (error instanceof Error && 'code' in error && error.code === '23505') {
+          const duplicate = await findSchoolAdminIdentityDuplicate(client, identity)
           response.status(409).json({
-            message: 'This Google account already has a pending or approved School Admin application.',
+            message: duplicate
+              ? duplicateIdentityMessage(duplicate)
+              : 'These School Admin details are already registered. Please sign in or recover your existing account.',
+            duplicate: true,
           })
           return
         }
         throw error
+      } finally {
+        client.release()
       }
 
       response.status(201).json({

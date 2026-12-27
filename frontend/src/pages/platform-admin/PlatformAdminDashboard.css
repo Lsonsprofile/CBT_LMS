@@ -904,3 +904,17 @@
 @media (prefers-reduced-motion: reduce) {
   .platform-admin__schools-heading > button { transition: none; }
 }
+
+/* The shared dashboard shell owns the platform page canvas and outer layout. */
+.platform-admin {
+  min-height: 0;
+  background: transparent;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.platform-admin__main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 1rem;
+}

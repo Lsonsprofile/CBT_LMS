@@ -4,10 +4,14 @@ import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 
-const migrationConnectionString = process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL
+const migrationConnectionString = process.env.MIGRATE_PLATFORM_DATABASE === 'true'
+  ? process.env.PLATFORM_DATABASE_URL
+  : process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL
 
 if (!migrationConnectionString) {
-  throw new Error('MIGRATION_DATABASE_URL or DATABASE_URL is required to run migrations.')
+  throw new Error(process.env.MIGRATE_PLATFORM_DATABASE === 'true'
+    ? 'PLATFORM_DATABASE_URL is required when MIGRATE_PLATFORM_DATABASE=true.'
+    : 'MIGRATION_DATABASE_URL or DATABASE_URL is required to run migrations.')
 }
 
 const migrationPool = new pg.Pool({

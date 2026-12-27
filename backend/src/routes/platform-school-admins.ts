@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { requirePlatformAdmin, requireSuperAdmin } from '../middleware/platform-auth.js'
 import { platformPool } from '../config/database.js'
 
 const router = Router()
@@ -16,10 +16,40 @@ const permissionsSchema = z.object({
   approveTeachers: z.boolean(),
   rejectTeachers: z.boolean(),
   manageClasses: z.boolean(),
+  manageCourses: z.boolean(),
+  manageSubjects: z.boolean(),
+  assignStudentsToClasses: z.boolean(),
+  manageTeacherSubjects: z.boolean(),
   manageExaminations: z.boolean(),
   viewResults: z.boolean(),
   manageSchoolSettings: z.boolean(),
 }).strict()
+
+const toManagedPermissions = (permissions: z.infer<typeof permissionsSchema>) => ({
+  'dashboard.view': permissions.viewDashboard,
+  'students.view': permissions.viewStudents,
+  'students.create': permissions.registerStudents,
+  'students.edit': permissions.editStudents,
+  'students.delete': permissions.deleteStudents,
+  'students.reset_password': permissions.resetStudentPasswords,
+  'teachers.view': permissions.viewTeachers,
+  'teachers.approve': permissions.approveTeachers,
+  'teachers.reject': permissions.rejectTeachers,
+  'academics.view': permissions.manageClasses,
+  'academics.courses.create': permissions.manageCourses,
+  'academics.courses.edit': permissions.manageCourses,
+  'academics.courses.delete': permissions.manageCourses,
+  'academics.subjects.create': permissions.manageSubjects,
+  'academics.subjects.edit': permissions.manageSubjects,
+  'academics.subjects.delete': permissions.manageSubjects,
+  'academics.assign_students': permissions.assignStudentsToClasses,
+  'academics.assign_teachers': permissions.manageTeacherSubjects,
+  'exams.view': permissions.manageExaminations,
+  'exams.manage': permissions.manageExaminations,
+  'results.view': permissions.viewResults,
+  'settings.view': permissions.manageSchoolSettings,
+  'settings.manage': permissions.manageSchoolSettings,
+})
 
 const reviewSchema = z.object({
   action: z.enum(['approve', 'reject']),
@@ -49,7 +79,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   try {
     const result = await platformPool.query(
       `SELECT id, status, assigned_school_id, first_name, middle_name, last_name,
-              google_email, mobile_number, submitted_at,
+              google_email, contact_email, school_name, auth_method, username, mobile_number, submitted_at,
               country, state, city, address, postal_code, website,
               school_phone, school_email, gender, job_title,
               alternate_mobile_number, permissions
@@ -62,11 +92,13 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
       user_id: application.id,
       school_id: application.assigned_school_id,
       status: application.status,
-      school_name: null,
+      school_name: application.school_name,
       first_name: application.first_name,
       middle_name: application.middle_name,
       last_name: application.last_name,
-      email: application.google_email,
+      email: application.contact_email ?? application.google_email,
+      auth_method: application.auth_method,
+      username: application.username,
       phone_number: application.mobile_number,
       submitted_at: application.submitted_at,
       applicationDetails: {
@@ -107,6 +139,12 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
     return
   }
 
+  if (parsed.data.action === 'approve'
+    && !(response.locals.platformAdmin as { isSuperAdmin?: boolean } | undefined)?.isSuperAdmin) {
+    response.status(403).json({ message: 'Only the Super Admin can grant School Admin permissions.' })
+    return
+  }
+
   try {
     if (parsed.data.action === 'reject') {
       const result = await platformPool.query(
@@ -129,7 +167,9 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
     try {
       await client.query('BEGIN')
       const application = await client.query(
-        `SELECT id, google_email, google_sub, first_name, middle_name, last_name
+        `SELECT id, google_email, contact_email, google_sub, auth_method, username, password_hash,
+                first_name, middle_name, last_name, mobile_number,
+                school_name, country, state, city, address
          FROM school_admin_applications
          WHERE id = $1 AND status = 'pending_approval'
          FOR UPDATE`,
@@ -158,14 +198,48 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
       if (schoolId) await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
       await client.query(
         `INSERT INTO users
-          (school_id, first_name, middle_name, last_name, username, email,
-           password_hash, google_sub, role, status, approved_at)
+          (school_id, first_name, middle_name, last_name, username, email, phone_number,
+           password_hash, google_sub, auth_method, role, status, approved_at)
          VALUES ($1, $2, NULLIF($3, ''), $4,
-                 'sa-' || LEFT(REPLACE($5::text, '-', ''), 24),
-                 $6, NULL, $7, 'school_admin', 'active', NOW())`,
+                 CASE WHEN $5 = 'kids_tech' THEN $6
+                      ELSE 'sa-' || LEFT(REPLACE($10::text, '-', ''), 24) END,
+                 COALESCE($7, $11), $12, $8, $9, $5, 'school_admin', 'active', NOW())`,
         [schoolId, record.first_name, record.middle_name, record.last_name,
-          applicationId.data, record.google_email, record.google_sub],
+          record.auth_method, record.username, record.google_email, record.password_hash,
+          record.google_sub, applicationId.data, record.contact_email, record.mobile_number],
       )
+      if (schoolId) {
+        await client.query(
+          `UPDATE schools
+           SET country = COALESCE(NULLIF(country, ''), NULLIF($1, '')),
+               state = COALESCE(NULLIF(state, ''), NULLIF($2, '')),
+               city = COALESCE(NULLIF(city, ''), NULLIF($3, '')),
+               address = COALESCE(NULLIF(address, ''), NULLIF($4, '')),
+               updated_at = NOW()
+           WHERE id = $5`,
+          [record.country, record.state, record.city, record.address, schoolId],
+        )
+      }
+
+      const createdUser = await client.query<{ id: string }>(
+        `SELECT id FROM users
+         WHERE role = 'school_admin'
+           AND ((google_sub IS NOT NULL AND google_sub = $1)
+             OR (auth_method = 'kids_tech' AND LOWER(username) = LOWER($2)))
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [record.google_sub, record.username],
+      )
+      if (createdUser.rowCount !== 1) throw new Error('The approved School Admin identity could not be linked.')
+      const linkedIdentity = await client.query(
+        `UPDATE school_admin_identity_registry
+         SET user_id = $2
+         WHERE application_id = $1 AND user_id IS NULL
+         RETURNING id`,
+        [applicationId.data, createdUser.rows[0].id],
+      )
+      if (linkedIdentity.rowCount !== 1) throw new Error('The canonical School Admin identity could not be linked.')
+
       const updated = await client.query(
         `UPDATE school_admin_applications
          SET status = 'approved',
@@ -179,11 +253,21 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
           parsed.data.permissions ? JSON.stringify(parsed.data.permissions) : null],
       )
       if (updated.rowCount !== 1) throw new Error('Application approval could not be saved.')
+      if (schoolId && parsed.data.permissions) {
+        await client.query(
+          `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by, updated_at)
+           VALUES ($1, 'school_admin', $2::jsonb, $3, NOW())
+           ON CONFLICT (user_id) DO UPDATE
+           SET role = EXCLUDED.role, permissions = EXCLUDED.permissions,
+               granted_by = EXCLUDED.granted_by, updated_at = NOW()`,
+          [createdUser.rows[0].id, JSON.stringify(toManagedPermissions(parsed.data.permissions)), response.locals.platformAdmin.id],
+        )
+      }
       await client.query('COMMIT')
     } catch (error) {
       await client.query('ROLLBACK')
       if (error instanceof Error && 'code' in error && error.code === '23505') {
-        response.status(409).json({ message: 'A School Admin account already exists for this Google identity.' })
+        response.status(409).json({ message: 'A School Admin account already exists for this sign-in identity.' })
         return
       }
       throw error
@@ -205,7 +289,7 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
 })
 
 
-router.patch('/:userId/assignment', requirePlatformAdmin, async (request, response, next) => {
+router.patch('/:userId/assignment', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
@@ -228,8 +312,22 @@ router.patch('/:userId/assignment', requirePlatformAdmin, async (request, respon
       response.status(400).json({ message: 'The account could not be assigned. Confirm it is approved and the school is active.' })
       return
     }
+    const identity = await platformPool.query<{ user_id: string }>(
+      `SELECT user_id FROM school_admin_identity_registry
+       WHERE application_id = $1 AND user_id IS NOT NULL LIMIT 1`,
+      [applicationId.data],
+    )
+    if (identity.rowCount !== 1) throw new Error('The approved School Admin account could not be resolved.')
+    await platformPool.query(
+      `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by, updated_at)
+       VALUES ($1, 'school_admin', $2::jsonb, $3, NOW())
+       ON CONFLICT (user_id) DO UPDATE
+       SET role = EXCLUDED.role, permissions = EXCLUDED.permissions,
+           granted_by = EXCLUDED.granted_by, updated_at = NOW()`,
+      [identity.rows[0].user_id, JSON.stringify(toManagedPermissions(parsed.data.permissions)), response.locals.platformAdmin.id],
+    )
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ message: 'School Admin assigned. Their existing sessions were revoked; they must sign in again.', assigned: true })
+    response.json({ message: 'School Admin assigned and permissions updated.', assigned: true })
   } catch (error) {
     next(error)
   }

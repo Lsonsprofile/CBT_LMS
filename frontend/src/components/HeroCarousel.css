@@ -24,8 +24,9 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  height: clamp(480px, 78svh, 700px);
-  min-height: 480px;
+  /* Tablet and mobile use a content-sized presentation, not viewport height. */
+  height: 540px;
+  min-height: 0;
   overflow: hidden;
   background: var(--ink-950);
   isolation: isolate;
@@ -378,10 +379,22 @@
 }
 
 @media (max-width: 768px) {
-  .hero-carousel { height: clamp(500px, 78svh, 640px); min-height: 500px; }
+  .hero-carousel { height: 520px; min-height: 0; }
   .hero-content { padding: 2.5rem 1.25rem 9rem; }
   .hero-footer { flex-direction: column; align-items: flex-start; gap: 1.25rem; }
   .hero-progress__seg { width: 44px; }
+}
+
+@media (min-width: 1101px) {
+  .hero-carousel {
+    /* The sticky desktop navigation is 69px tall, so the hero fills the rest of the first view. */
+    height: calc(100svh - 69px);
+    min-height: 480px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-carousel { height: 540px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

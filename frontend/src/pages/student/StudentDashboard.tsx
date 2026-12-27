@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPrototypeStudentSession, logoutStudent } from '../../services/authService'
-import type { PrototypeStudentSession } from '../../services/authService'
+import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
+import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
+import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
+import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
+import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import './StudentDashboard.css'
 
-type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'profile' | 'settings'
+type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'messages' | 'profile' | 'settings'
 
 const navigation: { id: ViewId; label: string; icon: string }[] = [
   { id: 'overview', label: 'Overview', icon: '▦' },
@@ -15,20 +19,51 @@ const navigation: { id: ViewId; label: string; icon: string }[] = [
   { id: 'results', label: 'Results & Performance', icon: '▥' },
   { id: 'timetable', label: 'Timetable', icon: '▦' },
   { id: 'notifications', label: 'Notifications', icon: '♧' },
+  { id: 'messages', label: 'Messages', icon: '✉' },
   { id: 'profile', label: 'My Profile', icon: '♙' },
   { id: 'settings', label: 'Account Settings', icon: '⚙' },
 ]
 
+const STUDENT_NAV_PERMISSIONS: Record<ViewId, string> = {
+  overview: 'dashboard.view',
+  courses: 'student.courses.view',
+  materials: 'student.materials.view',
+  assignments: 'student.assignments.view',
+  cbt: 'student.exams.view',
+  results: 'student.results.view',
+  timetable: 'student.timetable.view',
+  notifications: 'student.notifications.view',
+  messages: 'messages.view',
+  profile: 'profile.view',
+  settings: 'student.settings.view',
+}
+
 const StudentDashboard = () => {
   const navigate = useNavigate()
   const [session] = useState<PrototypeStudentSession | null>(() => getPrototypeStudentSession())
+  const [dashboard, setDashboard] = useState<StudentDashboardData | null>(null)
+  const [dashboardLoading, setDashboardLoading] = useState(true)
+  const [dashboardError, setDashboardError] = useState('')
   const [view, setView] = useState<ViewId>('overview')
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [notice, setNotice] = useState('')
+  const permissions = dashboard?.permissions ?? {}
+  const visibleNavigation = navigation.filter((item) => permissions[STUDENT_NAV_PERMISSIONS[item.id]] === true)
 
   useEffect(() => {
     if (!session) navigate('/login', { replace: true })
   }, [navigate, session])
+
+  useEffect(() => {
+    if (!session) return
+    let active = true
+    getStudentDashboardData(session.token)
+      .then((data) => { if (active) setDashboard(data) })
+      .catch((error: unknown) => {
+        if (active) setDashboardError(error instanceof Error ? error.message : 'Your student dashboard could not be loaded.')
+      })
+      .finally(() => { if (active) setDashboardLoading(false) })
+    return () => { active = false }
+  }, [session])
 
   const initials = useMemo(() => {
     if (!session) return 'ST'
@@ -41,160 +76,290 @@ const StudentDashboard = () => {
   }
 
   const selectView = (next: ViewId) => {
+    if (!visibleNavigation.some((item) => item.id === next)) return
     setView(next)
-    setMobileMenuOpen(false)
     setNotice('')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   if (!session) return <main className="student-dashboard-loading">Loading student dashboard…</main>
 
-  const fullName = [session.user.firstName, session.user.middleName, session.user.lastName].filter(Boolean).join(' ')
+  const student = dashboard?.user ?? session.user
+  const fullName = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')
+  const courses = dashboard?.courses ?? []
+  const completedView = navigation.find((item) => item.id === view)?.label ?? 'Overview'
 
   return (
-    <main className="student-dashboard-page">
-      <div className="student-dashboard-shell">
-        <header className="student-dashboard-topbar">
-          <button className="student-dashboard-brand" type="button" onClick={() => selectView('overview')} aria-label="Kids Tech Global student dashboard home">
-            <img className="student-dashboard-brand-logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
-            <span className="student-dashboard-brand-copy"><strong>Kids Tech Global</strong><small>Student Learning Portal</small></span>
-          </button>
+    <SharedDashboardShell
+      roleLabel="Student Learning Portal"
+      navItems={visibleNavigation}
+      showProfile={permissions['profile.view'] === true}
+      activeItem={view}
+      onNavigate={(itemId) => selectView(itemId as ViewId)}
+      initials={initials}
+      userName={fullName}
+      onSignOut={signOut}
+    >
+      <div className="student-dashboard-content">
+        {view === 'overview' && (
+          <section className="student-overview-grid" aria-label="Student learning overview">
+            <div className="student-dashboard-column">
+              <DashboardWelcome
+                className="student-greeting"
+                title={<>Welcome back!<br />{student.firstName}</>}
+                eyebrow="STUDENT LEARNING PORTAL"
+                description={`Your learning space at ${dashboard?.user.schoolName || 'your school'} is ready. Continue with your assigned courses and activities.`}
+              />
 
-          <nav className="student-dashboard-dock" aria-label="Student dashboard navigation">
-            {navigation.map((item) => (
-              <button key={item.id} type="button" className={view === item.id ? 'is-active' : ''} onClick={() => selectView(item.id)} aria-label={item.label} title={item.label}>
-                <span aria-hidden="true">{item.icon}</span>
-              </button>
-            ))}
-          </nav>
+              {permissions['student.courses.view'] === true && (
+                <>
+                  <div className="student-mini-heading">
+                    <div><span className="student-section-eyebrow">YOUR LEARNING</span><h2>Assigned Courses</h2></div>
+                    <button type="button" onClick={() => selectView('courses')}>View All <span aria-hidden="true">↗</span></button>
+                  </div>
+                  {dashboardLoading ? (
+                    <CourseLoadingCard />
+                  ) : dashboardError ? (
+                    <StudentNoticeCard title="Courses could not be loaded" description={dashboardError} tone="pink" />
+                  ) : courses.length ? (
+                    courses.slice(0, 3).map((course, index) => (
+                      <CourseCard
+                        key={course.id}
+                        title={course.name}
+                        description={course.description || 'This course has been assigned to your student account.'}
+                        code={course.courseCode}
+                        assignedAt={course.assignedAt}
+                        tone={(['mint', 'pink', 'lavender'] as const)[index % 3]}
+                      />
+                    ))
+                  ) : (
+                    <StudentNoticeCard
+                      title="No courses assigned yet"
+                      description="Your Platform Admin will assign courses to your class. They will appear here when available."
+                      tone="mint"
+                    />
+                  )}
+                </>
+              )}
+            </div>
 
-          <div className="student-dashboard-actions">
-            <button className="student-dashboard-icon-btn student-dashboard-mobile-toggle" type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-expanded={mobileMenuOpen} aria-label="Toggle dashboard menu">☰</button>
-            <button className="student-dashboard-avatar" type="button" onClick={() => selectView('profile')} aria-label="Open profile">{initials}</button>
-          </div>
-        </header>
-
-        {mobileMenuOpen && (
-          <nav className="student-dashboard-mobile-nav" aria-label="Mobile dashboard navigation">
-            {navigation.map((item) => <button key={item.id} type="button" className={view === item.id ? 'is-active' : ''} onClick={() => selectView(item.id)}>{item.icon} <span>{item.label}</span></button>)}
-          </nav>
-        )}
-
-        <div className="student-dashboard-content">
-          {view === 'overview' && (
-            <section className="student-overview-grid">
-              <div className="student-dashboard-column">
-                <div className="student-greeting">
-                  <h1>Welcome back!<br />{session.user.firstName}</h1>
-                  <p>Your learning space is ready. Continue with your assigned courses and activities.</p>
-                </div>
-                <div className="student-mini-heading"><h2>My Courses</h2><button type="button" onClick={() => selectView('courses')}>View All</button></div>
-                <EmptyCard title="Your courses will appear here" description="Courses assigned through your registration or by your School Admin will be listed here." tone="mint" />
-                <EmptyCard title="No course activity yet" description="Once your courses are available, your learning progress will appear in this space." tone="pink" />
-                <EmptyCard title="Keep learning" description="Learning materials and lessons will be available when your school publishes them." tone="lavender" />
-              </div>
-
-              <div className="student-dashboard-column">
-                <div className="student-exam-panel">
+            <div className="student-dashboard-column">
+              {permissions['student.exams.view'] === true && (
+                <article className="student-exam-panel">
                   <div className="student-exam-copy">
                     <span className="student-brand-chip"><img src="/images/kidstech-logo.png" alt="" /> Kids Tech Global · CBT &amp; Learning</span>
                     <h2>CBT &amp; Examinations</h2>
                     <p>Examinations authorised by your School Admin will appear here when they are scheduled.</p>
-                    <button type="button" onClick={() => selectView('cbt')}>View examinations <span>→</span></button>
+                    <button type="button" onClick={() => selectView('cbt')}>View examinations <span aria-hidden="true">→</span></button>
                   </div>
                   <div className="student-exam-art" aria-hidden="true">▤</div>
-                </div>
-                <div className="student-mini-heading"><h2>Assignments</h2><button type="button" onClick={() => selectView('assignments')}>View All</button></div>
-                <div className="student-empty-list">
-                  <span className="student-empty-icon">☷</span>
-                  <div><strong>No assignments available</strong><p>New assignments from your teachers will appear here.</p></div>
-                </div>
-                <div className="student-empty-list">
-                  <span className="student-empty-icon">✓</span>
-                  <div><strong>Your learning checklist</strong><p>Your tasks will appear here when they are assigned.</p></div>
-                </div>
-              </div>
-
-              <div className="student-dashboard-column student-dashboard-column--third">
-                <div className="student-activity-card">
-                  <div className="student-card-heading"><div><h2>Learning Activity</h2><p>Activity data will appear as you learn.</p></div><span>◷</span></div>
-                  <div className="student-empty-chart"><div className="student-chart-line" /><span>No activity recorded yet</span></div>
-                </div>
-                <div className="student-kpi-grid">
-                  <div className="student-kpi-card"><strong>—</strong><span>Courses completed</span></div>
-                  <div className="student-kpi-card"><strong>—</strong><span>Courses in progress</span></div>
-                </div>
-                <div className="student-activity-card student-progress-card">
-                  <h2>Course Progress</h2>
-                  <p>Progress summaries will appear when course activity is recorded.</p>
-                  <div className="student-progress-placeholder"><span /></div>
-                  <div className="student-progress-placeholder"><span /></div>
-                  <div className="student-progress-placeholder"><span /></div>
-                </div>
-                <div className="student-activity-card">
-                  <div className="student-card-heading"><div><span className="student-eyebrow">Your schedule</span><h2>Upcoming Activities</h2></div><button type="button" onClick={() => selectView('timetable')}>↗</button></div>
-                  <div className="student-empty-calendar">No timetable has been published yet.</div>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {view !== 'overview' && (
-            <section className="student-secondary-view">
-              <div className="student-view-heading">
-                <div><h1>{navigation.find((item) => item.id === view)?.label}</h1><p>{viewDescription(view)}</p></div>
-                {view === 'settings' && <button type="button" className="student-dark-button" onClick={() => setNotice('There are no editable account preferences available yet.')}>Save changes</button>}
-              </div>
-
-              {view === 'profile' ? (
-                <div className="student-profile-grid">
-                  <div className="student-activity-card student-profile-card">
-                    <div className="student-profile-avatar">{initials}</div>
-                    <h2>{fullName}</h2><p>Student account</p>
-                    <dl><div><dt>Student ID</dt><dd>{session.user.id}</dd></div><div><dt>Username</dt><dd>{session.user.username}</dd></div><div><dt>Account role</dt><dd>Student</dd></div></dl>
-                  </div>
-                  <div className="student-activity-card"><h2>Account information</h2><p>Your student identity is linked to your school account. Contact your School Admin if any details need to be corrected.</p></div>
-                </div>
-              ) : view === 'settings' ? (
-                <div className="student-activity-card student-settings-card"><h2>Account settings</h2><p>Account security and notification preferences will be available here when those services are connected.</p><button type="button" className="student-outline-button" onClick={signOut}>Sign out of account</button></div>
-              ) : (
-                <div className="student-activity-card student-empty-state">
-                  <span className="student-empty-state-icon">{navigation.find((item) => item.id === view)?.icon}</span>
-                  <h2>{emptyTitle(view)}</h2>
-                  <p>{emptyDescription(view)}</p>
-                  {view === 'cbt' && <p className="student-access-note">Exam access is controlled by your School Admin. This dashboard does not allow students to enable their own examination access.</p>}
-                </div>
+                </article>
               )}
-              {notice && <p className="student-dashboard-notice" role="status">{notice}</p>}
-            </section>
-          )}
-        </div>
 
-        <footer className="student-dashboard-footer">
-          <span>© {new Date().getFullYear()} Kids Tech Global</span>
-          <span>{fullName}</span>
-          <button type="button" onClick={signOut}>Sign out</button>
-        </footer>
+              {permissions['student.assignments.view'] === true && (
+                <section className="student-dashboard-section" aria-labelledby="student-assignments-heading">
+                  <div className="student-mini-heading">
+                    <div><span className="student-section-eyebrow">STAY ON TRACK</span><h2 id="student-assignments-heading">Assignments</h2></div>
+                    <button type="button" onClick={() => selectView('assignments')}>View All <span aria-hidden="true">↗</span></button>
+                  </div>
+                  <StudentNoticeCard
+                    compact
+                    title="No assignments available"
+                    description="New tasks from your teachers will appear here when they are published."
+                    tone="blue"
+                    icon="☷"
+                  />
+                </section>
+              )}
+
+              {permissions['student.materials.view'] === true && (
+                <StudentNoticeCard
+                  title="Learning materials"
+                  description="Study guides, lesson notes and resources published for your assigned courses will appear here."
+                  tone="lavender"
+                  icon="▤"
+                  actionLabel="Open materials"
+                  onAction={() => selectView('materials')}
+                />
+              )}
+            </div>
+
+            <div className="student-dashboard-column student-dashboard-column--third">
+              <section className="student-activity-card">
+                <div className="student-card-heading">
+                  <div><span className="student-section-eyebrow">YOUR LEARNING</span><h2>Learning Activity</h2><p>Activity summaries will appear as your learning activity is recorded.</p></div>
+                  <span aria-hidden="true">◷</span>
+                </div>
+                <div className="student-empty-chart">
+                  <div className="student-chart-line" />
+                  <span>There is no activity data to display yet.</span>
+                </div>
+              </section>
+
+              <div className="student-kpi-grid">
+                <article className="student-kpi-card student-kpi-card--mint">
+                  <span className="student-kpi-icon" aria-hidden="true">▤</span>
+                  <strong>{dashboardLoading ? '—' : dashboardError ? '—' : courses.length}</strong>
+                  <span>Assigned courses</span>
+                </article>
+                <article className="student-kpi-card student-kpi-card--blue">
+                  <span className="student-kpi-icon" aria-hidden="true">⌂</span>
+                  <strong>{dashboard?.user.schoolName ? '1' : '—'}</strong>
+                  <span>Active school</span>
+                </article>
+              </div>
+
+              <section className="student-activity-card student-progress-card">
+                <div className="student-card-heading">
+                  <div><span className="student-section-eyebrow">COURSE SUMMARY</span><h2>Your Course Progress</h2></div>
+                  <span aria-hidden="true">↗</span>
+                </div>
+                {dashboardLoading ? (
+                  <p>Loading your assigned courses…</p>
+                ) : dashboardError ? (
+                  <p>Course progress is unavailable because your course data could not be loaded.</p>
+                ) : courses.length ? (
+                  <div className="student-course-summary">
+                    {courses.slice(0, 3).map((course) => (
+                      <div className="student-course-summary-row" key={course.id}>
+                        <span>{course.name}</span>
+                        <small>{course.courseCode || 'Assigned'}</small>
+                      </div>
+                    ))}
+                    <p>Completion percentages will appear when course progress tracking is available.</p>
+                  </div>
+                ) : (
+                  <p>Your assigned courses will appear here after your class course allocation is completed.</p>
+                )}
+              </section>
+
+              {permissions['student.timetable.view'] === true && (
+                <section className="student-activity-card">
+                  <div className="student-card-heading">
+                    <div><span className="student-section-eyebrow">YOUR SCHEDULE</span><h2>Upcoming Activities</h2></div>
+                    <button type="button" onClick={() => selectView('timetable')} aria-label="Open timetable">↗</button>
+                  </div>
+                  <div className="student-empty-calendar">No published timetable activities are available yet.</div>
+                </section>
+              )}
+            </div>
+          </section>
+        )}
+
+        {view !== 'overview' && (
+          <section className="student-secondary-view">
+            <div className="student-view-heading">
+              <div><span className="student-section-eyebrow">STUDENT WORKSPACE</span><h1>{completedView}</h1><p>{viewDescription(view)}</p></div>
+              {view === 'settings' && permissions['student.settings.edit'] === true && <button type="button" className="student-dark-button" onClick={() => setNotice('There are no editable account preferences available yet.')}>Save changes</button>}
+            </div>
+
+            {view === 'courses' ? (
+              <div className="student-profile-grid">
+                {dashboardLoading ? <div className="student-activity-card"><h2>Loading assigned courses…</h2></div> : dashboardError ? <div className="student-activity-card"><h2>Courses unavailable</h2><p>{dashboardError}</p></div> : courses.length ? courses.map((course, index) => (
+                  <CourseCard
+                    key={course.id}
+                    title={course.name}
+                    description={course.description || 'No course description has been added yet.'}
+                    code={course.courseCode}
+                    assignedAt={course.assignedAt}
+                    tone={(['mint', 'pink', 'lavender'] as const)[index % 3]}
+                  />
+                )) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin assigns courses through your class. They will appear here when available.</p></div>}
+              </div>
+            ) : view === 'messages' ? (
+              <SharedMessagesPage role="Student" token={session.token} schoolId={session.user.schoolId} currentUserId={session.user.id} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
+            ) : view === 'profile' ? (
+              <SharedProfilePage
+                role="Student"
+                name={fullName}
+                initials={initials}
+                description="Your student identity and school registration details."
+                fields={[
+                  { label: 'Student ID', value: student.id },
+                  { label: 'Username', value: student.username },
+                  { label: 'School', value: dashboard?.user.schoolName },
+                  { label: 'Account role', value: 'Student' },
+                ]}
+              />
+            ) : view === 'settings' ? (
+              <div className="student-activity-card student-settings-card"><h2>Account settings</h2><p>Account security and notification preferences will be available here when those services are connected.</p><button type="button" className="student-outline-button" onClick={signOut}>Sign out of account</button></div>
+            ) : (
+              <div className="student-activity-card student-empty-state">
+                <span className="student-empty-state-icon">{navigation.find((item) => item.id === view)?.icon}</span>
+                <h2>{emptyTitle(view)}</h2>
+                <p>{emptyDescription(view)}</p>
+                {view === 'cbt' && <p className="student-access-note">Exam access is controlled by your School Admin. This dashboard does not allow students to enable their own examination access.</p>}
+              </div>
+            )}
+            {notice && <p className="student-dashboard-notice" role="status">{notice}</p>}
+          </section>
+        )}
       </div>
-    </main>
+    </SharedDashboardShell>
   )
 }
 
-const EmptyCard = ({ title, description, tone }: { title: string; description: string; tone: 'mint' | 'pink' | 'lavender' }) => (
+const CourseCard = ({ title, description, code, assignedAt, tone }: {
+  title: string
+  description: string
+  code: string
+  assignedAt: string
+  tone: 'mint' | 'pink' | 'lavender'
+}) => (
   <article className={`student-pastel-card student-pastel-card--${tone}`}>
-    <div className="student-pastel-top"><span className="student-pastel-icon">✧</span><span className="student-pastel-rule" /><span className="student-pastel-arrow">↗</span></div>
-    <div><h3>{title}</h3><p>{description}</p></div>
+    <div className="student-pastel-top">
+      <span className="student-pastel-icon" aria-hidden="true">✧</span>
+      <span className="student-pastel-rule" />
+      <span className="student-pastel-code">{code || 'COURSE'}</span>
+    </div>
+    <div className="student-pastel-copy">
+      <h3>{title}</h3>
+      <p>{description}</p>
+      <span className="student-pastel-meta">{formatAssignedDate(assignedAt)}</span>
+    </div>
   </article>
 )
 
+const CourseLoadingCard = () => (
+  <article className="student-pastel-card student-pastel-card--mint student-course-loading" aria-label="Loading courses">
+    <span className="student-skeleton student-skeleton--short" />
+    <span className="student-skeleton" />
+    <span className="student-skeleton student-skeleton--medium" />
+  </article>
+)
+
+const StudentNoticeCard = ({ title, description, tone, icon = '✧', compact = false, actionLabel, onAction }: {
+  title: string
+  description: string
+  tone: 'mint' | 'pink' | 'lavender' | 'blue'
+  icon?: string
+  compact?: boolean
+  actionLabel?: string
+  onAction?: () => void
+}) => (
+  <article className={`student-notice-card student-notice-card--${tone}${compact ? ' is-compact' : ''}`}>
+    <span className="student-notice-icon" aria-hidden="true">{icon}</span>
+    <div><h3>{title}</h3><p>{description}</p>{actionLabel && onAction && <button type="button" onClick={onAction}>{actionLabel} <span aria-hidden="true">→</span></button>}</div>
+  </article>
+)
+
+const formatAssignedDate = (value: string) => {
+  if (!value) return 'Assigned to your account'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Assigned to your account'
+    : `Assigned ${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`
+}
+
 const viewDescription = (view: ViewId) => ({
-  courses: 'Courses assigned to your student account by registration or your School Admin.',
+  courses: 'Courses assigned to your student account through your class.',
   materials: 'Study guides, lesson notes and resources published for your assigned courses.',
   assignments: 'Homework and practical tasks assigned by your teachers.',
   cbt: 'Scheduled examinations and assessments you have been authorised to take.',
   results: 'Your published examination results and learning performance.',
   timetable: 'Your school timetable and upcoming learning activities.',
   notifications: 'Updates from your school, teachers and learning activities.',
+  messages: 'Read and manage conversations associated with your student account.',
   profile: 'Your student account information.',
   settings: 'Manage your account access and preferences.',
   overview: 'Your learning overview.',
@@ -208,19 +373,21 @@ const emptyTitle = (view: ViewId) => ({
   results: 'No results published yet',
   timetable: 'No timetable available',
   notifications: 'You have no notifications',
+  messages: 'Your inbox is not connected yet',
   overview: 'Your learning overview',
   profile: 'Your student profile',
   settings: 'Your account settings',
 }[view] ?? 'Nothing to display yet')
 
 const emptyDescription = (view: ViewId) => ({
-  courses: 'When a course is linked to your registration or assigned by your School Admin, it will appear here. Course registration is not performed from this dashboard.',
+  courses: 'Your Platform Admin assigns courses through your class. Course registration and self-enrolment are not performed from this dashboard.',
   materials: 'Your teachers will publish course materials here. Materials will be shown when they are available for your assigned courses.',
   assignments: 'Your teachers have not published any assignments for your account yet.',
   cbt: 'Examinations will appear here only when your School Admin has authorised you and an examination has been scheduled.',
   results: 'Results will appear here after your examinations have been marked and published by your school.',
   timetable: 'Your school has not published a timetable for your student account yet.',
   notifications: 'School announcements and account updates will appear here when available.',
+  messages: 'Your messages will appear here after the secure messaging service is connected.',
   overview: 'Your learning overview is displayed on the dashboard home.',
   profile: 'Your student account information is displayed in the profile section.',
   settings: 'Account preferences will appear here when they become available.',

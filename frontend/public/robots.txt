@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /teacher-invitation/
+Disallow: /teacher/dashboard
+Disallow: /student/dashboard
+Disallow: /school-admin
+Disallow: /schools/
+Disallow: /students/
+Disallow: /platform-admin/
+Disallow: /ktg-control-room
+
+# Add the sitemap URL after the production domain is registered.

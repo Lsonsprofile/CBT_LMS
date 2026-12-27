@@ -6,6 +6,7 @@ export type PlatformAdminIdentity = {
   id: string
   username: string
   email: string | null
+  isSuperAdmin: boolean
 }
 
 export const requirePlatformAdmin: RequestHandler = async (request, response, next) => {
@@ -25,7 +26,7 @@ export const requirePlatformAdmin: RequestHandler = async (request, response, ne
 
   try {
     const result = await platformPool.query<PlatformAdminIdentity>(
-      `SELECT admin.id, admin.username, admin.email
+      `SELECT admin.id, admin.username, admin.email, admin.is_super_admin AS "isSuperAdmin"
        FROM platform_admin_sessions AS session
        JOIN platform_admins AS admin
          ON admin.id = session.platform_admin_id
@@ -52,4 +53,13 @@ export const requirePlatformAdmin: RequestHandler = async (request, response, ne
   } catch (error) {
     next(error)
   }
+}
+
+export const requireSuperAdmin: RequestHandler = (_request, response, next) => {
+  const admin = response.locals.platformAdmin as PlatformAdminIdentity | undefined
+  if (!admin?.isSuperAdmin) {
+    response.status(403).json({ message: 'Super Admin access required.' })
+    return
+  }
+  next()
 }

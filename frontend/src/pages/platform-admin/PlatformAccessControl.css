@@ -1,0 +1,131 @@
+.platform-access {
+  display: grid;
+  gap: 1.25rem;
+}
+.platform-access__header h1 {
+  margin: 0.25rem 0 0.5rem;
+  color: #173b2c;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+.platform-access__header p:last-child {
+  margin: 0;
+  color: #65736b;
+}
+.platform-access__eyebrow {
+  margin: 0;
+  color: #23834f;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.platform-access__selectors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #e0e9e2;
+  border-radius: 14px;
+  background: #fff;
+}
+.platform-access__selectors label {
+  display: grid;
+  gap: 0.45rem;
+  color: #31483a;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.platform-access__selectors select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #d5e0d8;
+  border-radius: 8px;
+  background: #fff;
+  color: #20372a;
+  font: inherit;
+}
+.platform-access__user {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: #edf6ef;
+  color: #244b32;
+}
+.platform-access__user span,
+.platform-access__status {
+  color: #65736b;
+}
+.platform-access__groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.platform-access__group {
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid #e0e9e2;
+  border-radius: 12px;
+  background: #fff;
+}
+.platform-access__group legend {
+  padding: 0 0.35rem;
+  color: #244b32;
+  font-weight: 800;
+}
+.platform-access__checks {
+  display: grid;
+  gap: 0.8rem;
+}
+.platform-access__check {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #34483b;
+  font-size: 0.9rem;
+}
+.platform-access__check input {
+  width: 17px;
+  height: 17px;
+  accent-color: #23834f;
+}
+.platform-access__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+.platform-access__footer button {
+  min-height: 42px;
+  padding: 0.6rem 1rem;
+  border: 1px solid #cbd9cf;
+  border-radius: 8px;
+  background: #fff;
+  color: #244b32;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.platform-access__footer button:last-child {
+  border-color: #23834f;
+  background: #23834f;
+  color: #fff;
+}
+.platform-access__footer button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.platform-access__error {
+  color: #a32626;
+}
+.platform-access__notice {
+  color: #237044;
+}
+@media (max-width: 700px) {
+  .platform-access__selectors,
+  .platform-access__groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

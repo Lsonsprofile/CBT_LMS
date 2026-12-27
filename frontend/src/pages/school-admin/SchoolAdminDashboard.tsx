@@ -1,25 +1,64 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
+import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
+import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
+import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
+import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import './SchoolAdminDashboard.css'
+import AcademicManagement from './AcademicManagement'
+import TimetableManagement from './TimetableManagement'
 
 type DashboardSection =
   | 'Dashboard'
   | 'Teachers'
   | 'Students'
-  | 'Courses & Subjects'
+  | 'Academic Management'
+  | 'Timetable'
   | 'CBT & Exams'
   | 'Reports'
   | 'School Settings'
+  | 'My Profile'
+  | 'Messages'
 
 const navigation: { label: DashboardSection; icon: string; description: string }[] = [
   { label: 'Dashboard', icon: '⌂', description: 'Your school at a glance.' },
   { label: 'Teachers', icon: '♙', description: 'Review teacher applications and manage teaching staff.' },
   { label: 'Students', icon: '♧', description: 'View and manage student accounts.' },
-  { label: 'Courses & Subjects', icon: '▤', description: 'Organise the subjects and courses offered by your school.' },
+  { label: 'Academic Management', icon: '▤', description: 'Manage classes, courses, subjects and school learning assignments.' },
+  { label: 'Timetable', icon: '◷', description: 'Create, assign and publish class timetables.' },
   { label: 'CBT & Exams', icon: '▣', description: 'Manage examinations, question banks and assessments.' },
   { label: 'Reports', icon: '▥', description: 'Review student progress and school performance.' },
   { label: 'School Settings', icon: '⚙', description: 'Manage your school profile and administrator details.' },
+  { label: 'Messages', icon: '✉', description: 'Open your school communication inbox.' },
+  { label: 'My Profile', icon: '◎', description: 'Review your School Admin account information.' },
 ]
+
+const schoolAdminNavItems: DashboardNavItem[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: '⌂' },
+  { id: 'teachers', label: 'Teachers', icon: '♙' },
+  { id: 'students', label: 'Students', icon: '♧' },
+  { id: 'academics', label: 'Academic Management', icon: '▤' },
+  { id: 'timetable', label: 'Timetable', icon: '◷' },
+  { id: 'exams', label: 'CBT & Exams', icon: '▣' },
+  { id: 'reports', label: 'Reports', icon: '▥' },
+  { id: 'settings', label: 'School Settings', icon: '⚙' },
+  { id: 'messages', label: 'Messages', icon: '✉' },
+  { id: 'profile', label: 'My Profile', icon: '◎' },
+]
+
+const SCHOOL_ADMIN_NAV_PERMISSIONS: Record<string, string> = {
+  dashboard: 'dashboard.view',
+  teachers: 'teachers.view',
+  students: 'students.view',
+  academics: 'academics.view',
+  timetable: 'timetable.view',
+  exams: 'exams.view',
+  reports: 'results.view',
+  settings: 'settings.view',
+  messages: 'messages.view',
+  profile: 'profile.view',
+}
 
 const metrics = [
   { label: 'Total teachers', value: '—', note: 'Registered teaching staff', icon: '♙' },
@@ -31,6 +70,9 @@ const metrics = [
 type StudentRecord = { id: string; firstName: string; middleName: string | null; lastName: string; username: string; status: string; createdAt: string }
 
 type SchoolAdminProfile = {
+  id: string
+  username: string
+  email: string | null
   firstName: string
   middleName: string | null
   lastName: string
@@ -40,9 +82,10 @@ type SchoolAdminProfile = {
 const SchoolAdminDashboard = () => {
   const { schoolId: routeSchoolId } = useParams<{ schoolId: string }>()
   const [activeSection, setActiveSection] = useState<DashboardSection>('Dashboard')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [administrator, setAdministrator] = useState<SchoolAdminProfile | null>(null)
+  const [permissions, setPermissions] = useState<Record<string, boolean>>({})
   const [schoolName, setSchoolName] = useState('')
+  const [assignedSchoolId, setAssignedSchoolId] = useState('')
   const [isAssigned, setIsAssigned] = useState(true)
   const [profileLoading, setProfileLoading] = useState(true)
   const [redirectToLogin, setRedirectToLogin] = useState(false)
@@ -101,7 +144,24 @@ const SchoolAdminDashboard = () => {
           return
         }
 
+        const permissionsResponse = await fetch('/api/auth/permissions', {
+          headers,
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (!permissionsResponse.ok) throw new Error('Your access permissions could not be loaded.')
+        const permissionsData: unknown = await permissionsResponse.json()
+        if (typeof permissionsData !== 'object' || permissionsData === null
+          || !('permissions' in permissionsData) || typeof permissionsData.permissions !== 'object'
+          || permissionsData.permissions === null) {
+          throw new Error('The access permissions response is invalid.')
+        }
+        setPermissions(permissionsData.permissions as Record<string, boolean>)
+
         setAdministrator({
+          id: 'id' in profileData.user && typeof profileData.user.id === 'string' ? profileData.user.id : '',
+          username: 'username' in profileData.user && typeof profileData.user.username === 'string' ? profileData.user.username : '',
+          email: 'email' in profileData.user && typeof profileData.user.email === 'string' ? profileData.user.email : null,
           firstName: profileData.user.firstName,
           middleName: 'middleName' in profileData.user && typeof profileData.user.middleName === 'string'
             ? profileData.user.middleName
@@ -149,6 +209,7 @@ const SchoolAdminDashboard = () => {
           throw new Error('This URL does not match the school assigned to your administrator account.')
         }
         setSchoolName(schoolData.school.name)
+        setAssignedSchoolId('id' in schoolData.school && typeof schoolData.school.id === 'string' ? schoolData.school.id : '')
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
         setProfileError(error instanceof Error ? error.message : 'Unable to load administrator details.')
@@ -243,12 +304,26 @@ const SchoolAdminDashboard = () => {
     ? `${administrator.firstName.charAt(0)}${administrator.lastName.charAt(0)}`.toUpperCase()
     : 'SA'
 
+  const permittedNavItems = schoolAdminNavItems.filter((item) => permissions[SCHOOL_ADMIN_NAV_PERMISSIONS[item.id]] === true)
+  const canNavigateTo = (section: DashboardSection) => {
+    const item = schoolAdminNavItems.find((entry) => entry.label === section)
+    return Boolean(item && permissions[SCHOOL_ADMIN_NAV_PERMISSIONS[item.id]] === true)
+  }
   const isDashboard = activeSection === 'Dashboard'
   const activeDescription = navigation.find((item) => item.label === activeSection)?.description
+  const activeNavItem = schoolAdminNavItems.find((item) => item.label === activeSection)?.id ?? 'dashboard'
+
+  const handleShellNavigation = (itemId: string) => {
+    const target = schoolAdminNavItems.find((item) => item.id === itemId)
+    if (target) {
+      handleNavigation(target.label as DashboardSection)
+      return
+    }
+    if (itemId === 'profile') handleNavigation('My Profile')
+  }
 
   const handleNavigation = (section: DashboardSection) => {
-    setActiveSection(section)
-    setMenuOpen(false)
+    if (canNavigateTo(section)) setActiveSection(section)
   }
 
   const handleSignOut = async () => {
@@ -278,17 +353,48 @@ const SchoolAdminDashboard = () => {
 
   if (!isAssigned) {
     return (
-      <main className="school-admin__auth-state" aria-labelledby="school-admin-unassigned-title">
-        <section className="school-admin__auth-card">
-          <span className="school-admin__auth-brand" aria-hidden="true">K</span>
-          <h1 id="school-admin-unassigned-title">Your School Admin account is active</h1>
-          <p>Your account has been approved. The Platform Admin has not connected it to a school yet.</p>
-          <p>You can access this dashboard, but school records and management tools remain unavailable until a school is assigned.</p>
-          <button type="button" onClick={() => void handleSignOut()} disabled={isSigningOut}>
-            {isSigningOut ? 'Signing out…' : 'Sign out'}
-          </button>
-        </section>
-      </main>
+      <SharedDashboardShell
+        roleLabel="School Administration"
+        navItems={permittedNavItems}
+        showProfile={permissions['profile.view'] === true}
+        activeItem={permittedNavItems.find((item) => item.label === activeSection)?.id ?? 'dashboard'}
+        onNavigate={handleShellNavigation}
+        initials={administratorInitials}
+        userName={administratorName}
+        onSignOut={() => void handleSignOut()}
+      >
+        <div className="school-admin">
+          <main className="school-admin__main">
+            {activeSection === 'Messages' ? (
+              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
+            ) : activeSection === 'My Profile' ? (
+              <SharedProfilePage
+                role="School Admin"
+                name={administratorName}
+                initials={administratorInitials}
+                description="Your administrator identity. School details appear after the Platform Admin assigns your account."
+                fields={[
+                  { label: 'Account ID', value: administrator?.id },
+                  { label: 'Username', value: administrator?.username },
+                  { label: 'Email address', value: administrator?.email },
+                  { label: 'Assigned school', value: schoolName || 'Not yet assigned' },
+                  { label: 'Account role', value: administrator?.role },
+                ]}
+              />
+            ) : (
+              <section className="school-admin__auth-card school-admin__unassigned-card">
+                <span className="school-admin__auth-brand" aria-hidden="true">K</span>
+                <h1>Your School Admin account is active</h1>
+                <p>Your account has been approved. The Platform Admin has not connected it to a school yet.</p>
+                <p>You can access this dashboard, but school records and management tools remain unavailable until a school is assigned.</p>
+                <button type="button" onClick={() => void handleSignOut()} disabled={isSigningOut}>
+                  {isSigningOut ? 'Signing out…' : 'Sign out'}
+                </button>
+              </section>
+            )}
+          </main>
+        </div>
+      </SharedDashboardShell>
     )
   }
 
@@ -322,249 +428,191 @@ const SchoolAdminDashboard = () => {
   }
 
   return (
-    <div className="school-admin">
-      <aside className={`school-admin__sidebar ${menuOpen ? 'school-admin__sidebar--open' : ''}`} aria-label="School administrator navigation">
-        <a className="school-admin__brand" href="/" aria-label="Kids Tech Global home">
-          <span className="school-admin__brand-mark" aria-hidden="true">K</span>
-          <span className="school-admin__brand-copy">
-            <strong>Kids Tech</strong>
-            <small>GLOBAL</small>
-          </span>
-        </a>
+    <SharedDashboardShell
+      roleLabel="School Administration"
+      navItems={permittedNavItems}
+      showProfile={permissions['profile.view'] === true}
+      activeItem={activeNavItem}
+      onNavigate={handleShellNavigation}
+      initials={administratorInitials}
+      userName={administratorName}
+      onSignOut={() => void handleSignOut()}
+    >
+      <div className="school-admin">
+          <main className="school-admin__main">
+            {activeSection === 'Messages' ? (
+              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
+            ) : activeSection === 'My Profile' ? (
+              <SharedProfilePage
+                role="School Admin"
+                name={administratorName}
+                initials={administratorInitials}
+                description="Your administrator identity and the school assigned to your account."
+                fields={[
+                  { label: 'Account ID', value: administrator?.id },
+                  { label: 'Username', value: administrator?.username },
+                  { label: 'Email address', value: administrator?.email },
+                  { label: 'Assigned school', value: schoolName },
+                  { label: 'Account role', value: administrator?.role },
+                ]}
+              />
+            ) : isDashboard ? (
+              <>
+                <DashboardWelcome
+                  className="school-admin__welcome"
+                  eyebrow="SCHOOL OVERVIEW"
+                  eyebrowClassName="school-admin__eyebrow"
+                  title={<>Good day, {administrator?.firstName || 'Administrator'} <span aria-hidden="true">✦</span></>}
+                  titleId="school-admin-title"
+                  description={`Here is what is happening at ${schoolName || 'your school'} today.`}
+                  aside={<div className="school-admin__date-chip"><span aria-hidden="true">▦</span>School dashboard</div>}
+                />
 
-        <div className="school-admin__school-card">
-          <span className="school-admin__school-avatar" aria-hidden="true">{schoolName ? schoolName.split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase() : '—'}</span>
-          <span className="school-admin__school-details">
-            <small>YOUR SCHOOL</small>
-            <strong>{profileLoading ? 'Loading school…' : schoolName || 'School unavailable'}</strong>
-          </span>
-          <span className="school-admin__school-chevron" aria-hidden="true" />
-        </div>
+                <section className="school-admin__metrics" aria-label="School statistics">
+                  {metrics.map((metric) => (
+                    <article className={`school-admin__metric ${metric.highlight ? 'school-admin__metric--highlight' : ''}`} key={metric.label}>
+                      <div className="school-admin__metric-top">
+                        <span>{metric.label}</span>
+                        <span className="school-admin__metric-icon" aria-hidden="true">{metric.icon}</span>
+                      </div>
+                      <strong className="school-admin__metric-value">{metric.value}</strong>
+                      <small>{metric.note}</small>
+                    </article>
+                  ))}
+                </section>
 
-        <nav className="school-admin__nav" aria-label="Main menu">
-          <span className="school-admin__nav-label">SCHOOL MANAGEMENT</span>
-          {navigation.map((item) => (
-            <button
-              className={`school-admin__nav-item ${activeSection === item.label ? 'is-active' : ''}`}
-              key={item.label}
-              type="button"
-              onClick={() => handleNavigation(item.label)}
-              aria-current={activeSection === item.label ? 'page' : undefined}
-            >
-              <span className="school-admin__nav-icon" aria-hidden="true">{item.icon}</span>
-              <span>{item.label}</span>
-              {item.label === 'Teachers' && <span className="school-admin__nav-indicator" aria-label="Teacher applications need review">•</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div className="school-admin__sidebar-bottom">
-          <div className="school-admin__help-card">
-            <span className="school-admin__help-icon" aria-hidden="true">?</span>
-            <div>
-              <strong>Need help?</strong>
-              <p>Contact the Kids Tech support team.</p>
-              <a href="mailto:support@kidstechglobal.com">Get support <span aria-hidden="true">→</span></a>
-            </div>
-          </div>
-          <button
-            className="school-admin__signout"
-            type="button"
-            onClick={() => void handleSignOut()}
-            disabled={isSigningOut}
-          >
-            <span aria-hidden="true">↪</span>
-            {isSigningOut ? 'Signing out…' : 'Sign out'}
-          </button>
-        </div>
-      </aside>
-
-      {menuOpen && <button className="school-admin__backdrop" type="button" aria-label="Close navigation menu" onClick={() => setMenuOpen(false)} />}
-
-      <div className="school-admin__workspace">
-        <header className="school-admin__topbar">
-          <button className="school-admin__menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
-            <span />
-            <span />
-            <span />
-          </button>
-          <div className="school-admin__breadcrumb">
-            <span>School portal</span>
-            <span aria-hidden="true">/</span>
-            <strong>{activeSection}</strong>
-          </div>
-          <div className="school-admin__topbar-actions">
-            <button className="school-admin__notification" type="button" aria-label="Notifications">
-              <span aria-hidden="true">♧</span>
-              <i />
-            </button>
-            <span className="school-admin__topbar-divider" />
-            <div className="school-admin__profile">
-              <span className="school-admin__profile-avatar">{administratorInitials}</span>
-              <span className="school-admin__profile-copy">
-                <strong>{profileLoading ? 'Loading profile…' : administratorName}</strong>
-                <small>{schoolName || 'School administrator'}</small>
-              </span>
-              <span className="school-admin__profile-chevron" aria-hidden="true" />
-            </div>
-          </div>
-        </header>
-
-        <main className="school-admin__main">
-          {isDashboard ? (
-            <>
-              <section className="school-admin__welcome" aria-labelledby="school-admin-title">
-                <div>
-                  <p className="school-admin__eyebrow">SCHOOL OVERVIEW</p>
-                  <h1 id="school-admin-title">Good day, {administrator?.firstName || 'Administrator'} <span aria-hidden="true">✦</span></h1>
-                  <p>Here is what is happening at your school today.</p>
-                </div>
-                <div className="school-admin__date-chip">
-                  <span aria-hidden="true">▦</span>
-                  School dashboard
-                </div>
-              </section>
-
-              <section className="school-admin__metrics" aria-label="School statistics">
-                {metrics.map((metric) => (
-                  <article className={`school-admin__metric ${metric.highlight ? 'school-admin__metric--highlight' : ''}`} key={metric.label}>
-                    <div className="school-admin__metric-top">
-                      <span>{metric.label}</span>
-                      <span className="school-admin__metric-icon" aria-hidden="true">{metric.icon}</span>
+                <section className="school-admin__content-grid">
+                  {permissions['teachers.view'] === true && <article className="school-admin__panel school-admin__applications" aria-labelledby="applications-title">
+                    <div className="school-admin__panel-heading">
+                      <div>
+                        <h2 id="applications-title">Teacher applications</h2>
+                        <p>Review staff applications submitted to your school.</p>
+                      </div>
+                      <button type="button" className="school-admin__text-action" onClick={() => handleNavigation('Teachers')}>View teachers <span aria-hidden="true">→</span></button>
                     </div>
-                    <strong className="school-admin__metric-value">{metric.value}</strong>
-                    <small>{metric.note}</small>
+                    <div className="school-admin__empty-state">
+                      <span className="school-admin__empty-icon" aria-hidden="true">♙</span>
+                      <strong>Applications will appear here</strong>
+                      <p>New teacher applications awaiting your approval will be listed in this section.</p>
+                      <button type="button" onClick={() => handleNavigation('Teachers')}>Go to teacher management</button>
+                    </div>
+                  </article>}
+
+                  <article className="school-admin__panel school-admin__quick-actions" aria-labelledby="quick-actions-title">
+                    <div className="school-admin__panel-heading">
+                      <div>
+                        <h2 id="quick-actions-title">Quick actions</h2>
+                        <p>Common school management tasks.</p>
+                      </div>
+                    </div>
+                    <div className="school-admin__action-list">
+                      {permissions['teachers.view'] === true && <button type="button" onClick={() => handleNavigation('Teachers')}>
+                        <span className="school-admin__action-icon school-admin__action-icon--green" aria-hidden="true">♙</span>
+                        <span><strong>Review teachers</strong><small>Approve or manage staff</small></span>
+                        <span className="school-admin__action-arrow" aria-hidden="true">→</span>
+                      </button>}
+                      {permissions['students.view'] === true && <button type="button" onClick={() => handleNavigation('Students')}>
+                        <span className="school-admin__action-icon school-admin__action-icon--amber" aria-hidden="true">♧</span>
+                        <span><strong>Manage students</strong><small>View student accounts</small></span>
+                        <span className="school-admin__action-arrow" aria-hidden="true">→</span>
+                      </button>}
+                      {permissions['academics.view'] === true && <button type="button" onClick={() => handleNavigation('Academic Management')}>
+                        <span className="school-admin__action-icon school-admin__action-icon--blue" aria-hidden="true">▤</span>
+                        <span><strong>Manage courses</strong><small>Organise learning content</small></span>
+                        <span className="school-admin__action-arrow" aria-hidden="true">→</span>
+                      </button>}
+                      {permissions['settings.view'] === true && <button type="button" onClick={() => handleNavigation('School Settings')}>
+                        <span className="school-admin__action-icon school-admin__action-icon--purple" aria-hidden="true">⚙</span>
+                        <span><strong>School settings</strong><small>Update school information</small></span>
+                        <span className="school-admin__action-arrow" aria-hidden="true">→</span>
+                      </button>}
+                    </div>
                   </article>
-                ))}
-              </section>
+                </section>
 
-              <section className="school-admin__content-grid">
-                <article className="school-admin__panel school-admin__applications" aria-labelledby="applications-title">
+                {permissions['students.view'] === true && <section className="school-admin__panel school-admin__students-panel" aria-labelledby="students-title">
                   <div className="school-admin__panel-heading">
                     <div>
-                      <h2 id="applications-title">Teacher applications</h2>
-                      <p>Review staff applications submitted to your school.</p>
+                      <h2 id="students-title">Recently added students</h2>
+                      <p>New student accounts registered at your school.</p>
                     </div>
-                    <button type="button" className="school-admin__text-action" onClick={() => handleNavigation('Teachers')}>View teachers <span aria-hidden="true">→</span></button>
+                    <button type="button" className="school-admin__text-action" onClick={() => handleNavigation('Students')}>View students <span aria-hidden="true">→</span></button>
                   </div>
-                  <div className="school-admin__empty-state">
-                    <span className="school-admin__empty-icon" aria-hidden="true">♙</span>
-                    <strong>Applications will appear here</strong>
-                    <p>New teacher applications awaiting your approval will be listed in this section.</p>
-                    <button type="button" onClick={() => handleNavigation('Teachers')}>Go to teacher management</button>
-                  </div>
-                </article>
-
-                <article className="school-admin__panel school-admin__quick-actions" aria-labelledby="quick-actions-title">
-                  <div className="school-admin__panel-heading">
+                  <div className="school-admin__table-empty">Student records will appear here when connected to your school database.</div>
+                </section>}
+              </>
+            ) : activeSection === 'Academic Management' ? (
+              <AcademicManagement permissions={permissions} />
+            ) : activeSection === 'Timetable' ? (
+              <TimetableManagement permissions={permissions} />
+            ) : activeSection === 'Students' ? (
+              <section className="school-admin__students-management" aria-labelledby="students-management-title">
+                <DashboardWelcome
+                  className="school-admin__welcome"
+                  eyebrow="SCHOOL MANAGEMENT"
+                  eyebrowClassName="school-admin__eyebrow"
+                  title="Student accounts"
+                  titleId="students-management-title"
+                  description="View students registered at your school and issue one-time password reset codes."
+                />
+                {permissions['students.reset_password'] === true && issuedReset && (
+                  <aside className="school-admin__reset-code" aria-live="polite">
                     <div>
-                      <h2 id="quick-actions-title">Quick actions</h2>
-                      <p>Common school management tasks.</p>
+                      <strong>Reset code for {issuedReset.studentName}</strong>
+                      <p>Give this code directly to the student. It expires in {issuedReset.expiresInMinutes} minutes and works only once.</p>
                     </div>
-                  </div>
-                  <div className="school-admin__action-list">
-                    <button type="button" onClick={() => handleNavigation('Teachers')}>
-                      <span className="school-admin__action-icon school-admin__action-icon--green" aria-hidden="true">♙</span>
-                      <span><strong>Review teachers</strong><small>Approve or manage staff</small></span>
-                      <span className="school-admin__action-arrow" aria-hidden="true">→</span>
-                    </button>
-                    <button type="button" onClick={() => handleNavigation('Students')}>
-                      <span className="school-admin__action-icon school-admin__action-icon--amber" aria-hidden="true">♧</span>
-                      <span><strong>Manage students</strong><small>View student accounts</small></span>
-                      <span className="school-admin__action-arrow" aria-hidden="true">→</span>
-                    </button>
-                    <button type="button" onClick={() => handleNavigation('Courses & Subjects')}>
-                      <span className="school-admin__action-icon school-admin__action-icon--blue" aria-hidden="true">▤</span>
-                      <span><strong>Manage courses</strong><small>Organise learning content</small></span>
-                      <span className="school-admin__action-arrow" aria-hidden="true">→</span>
-                    </button>
-                    <button type="button" onClick={() => handleNavigation('School Settings')}>
-                      <span className="school-admin__action-icon school-admin__action-icon--purple" aria-hidden="true">⚙</span>
-                      <span><strong>School settings</strong><small>Update school information</small></span>
-                      <span className="school-admin__action-arrow" aria-hidden="true">→</span>
-                    </button>
-                  </div>
-                </article>
-              </section>
-
-              <section className="school-admin__panel school-admin__students-panel" aria-labelledby="students-title">
-                <div className="school-admin__panel-heading">
-                  <div>
-                    <h2 id="students-title">Recently added students</h2>
-                    <p>New student accounts registered at your school.</p>
-                  </div>
-                  <button type="button" className="school-admin__text-action" onClick={() => handleNavigation('Students')}>View students <span aria-hidden="true">→</span></button>
-                </div>
-                <div className="school-admin__table-empty">Student records will appear here when connected to your school database.</div>
-              </section>
-            </>
-          ) : activeSection === 'Students' ? (
-            <section className="school-admin__students-management" aria-labelledby="students-management-title">
-              <div className="school-admin__welcome">
-                <div>
-                  <p className="school-admin__eyebrow">SCHOOL MANAGEMENT</p>
-                  <h1 id="students-management-title">Student accounts</h1>
-                  <p>View students registered at your school and issue one-time password reset codes.</p>
-                </div>
-              </div>
-              {issuedReset && (
-                <aside className="school-admin__reset-code" aria-live="polite">
-                  <div>
-                    <strong>Reset code for {issuedReset.studentName}</strong>
-                    <p>Give this code directly to the student. It expires in {issuedReset.expiresInMinutes} minutes and works only once.</p>
-                  </div>
-                  <output aria-label="One-time password reset code">{issuedReset.code}</output>
-                  <button type="button" onClick={() => setIssuedReset(null)}>Hide code</button>
-                </aside>
-              )}
-              {studentsError && <p className="school-admin__students-error" role="alert">{studentsError}</p>}
-              <section className="school-admin__panel" aria-label="Student account list">
-                <div className="school-admin__panel-heading">
-                  <div><h2>Registered students</h2><p>{students.length} student account{students.length === 1 ? '' : 's'} found in this school.</p></div>
-                </div>
-                {studentsLoading ? (
-                  <p className="school-admin__students-loading" role="status">Loading student accounts…</p>
-                ) : students.length === 0 ? (
-                  <p className="school-admin__table-empty">No student accounts were found for this school.</p>
-                ) : (
-                  <div className="school-admin__students-table-wrap">
-                    <table className="school-admin__students-table">
-                      <thead><tr><th scope="col">Student</th><th scope="col">Username</th><th scope="col">Status</th><th scope="col">Password recovery</th></tr></thead>
-                      <tbody>{students.map((student) => (
-                        <tr key={student.id}>
-                          <td><Link className="school-admin__student-detail-link" to={`/students/${student.id}`}>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</Link></td>
-                          <td>{student.username}</td>
-                          <td><span className={'school-admin__student-status school-admin__student-status--' + student.status}>{student.status.replaceAll('_', ' ')}</span></td>
-                          <td><button className="school-admin__reset-button" type="button" onClick={() => void handleIssueResetCode(student)} disabled={student.status !== 'active' || Boolean(resettingStudentId)}>{resettingStudentId === student.id ? 'Generating…' : 'Generate reset code'}</button></td>
-                        </tr>
-                      ))}</tbody>
-                    </table>
-                  </div>
+                    <output aria-label="One-time password reset code">{issuedReset.code}</output>
+                    <button type="button" onClick={() => setIssuedReset(null)}>Hide code</button>
+                  </aside>
                 )}
+                {studentsError && <p className="school-admin__students-error" role="alert">{studentsError}</p>}
+                <section className="school-admin__panel" aria-label="Student account list">
+                  <div className="school-admin__panel-heading">
+                    <div><h2>Registered students</h2><p>{students.length} student account{students.length === 1 ? '' : 's'} found in this school.</p></div>
+                  </div>
+                  {studentsLoading ? (
+                    <p className="school-admin__students-loading" role="status">Loading student accounts…</p>
+                  ) : students.length === 0 ? (
+                    <p className="school-admin__table-empty">No student accounts were found for this school.</p>
+                  ) : (
+                    <div className="school-admin__students-table-wrap">
+                      <table className="school-admin__students-table">
+                        <thead><tr><th scope="col">Student</th><th scope="col">Username</th><th scope="col">Status</th>{permissions['students.reset_password'] === true && <th scope="col">Password recovery</th>}</tr></thead>
+                        <tbody>{students.map((student) => (
+                          <tr key={student.id}>
+                            <td><Link className="school-admin__student-detail-link" to={`/students/${student.id}`}>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</Link></td>
+                            <td>{student.username}</td>
+                            <td><span className={'school-admin__student-status school-admin__student-status--' + student.status}>{student.status.replaceAll('_', ' ')}</span></td>
+                            {permissions['students.reset_password'] === true && <td><button className="school-admin__reset-button" type="button" onClick={() => void handleIssueResetCode(student)} disabled={student.status !== 'active' || Boolean(resettingStudentId)}>{resettingStudentId === student.id ? 'Generating…' : 'Generate reset code'}</button></td>}
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+                {permissions['students.reset_password'] === true && <p className="school-admin__reset-guidance">Only issue a reset code after confirming the student's identity. Generating a new code immediately invalidates any earlier code for that student.</p>}
               </section>
-              <p className="school-admin__reset-guidance">Only issue a reset code after confirming the student's identity. Generating a new code immediately invalidates any earlier code for that student.</p>
-            </section>
-          ) : (
-            <section className="school-admin__section-placeholder" aria-labelledby="section-title">
-              <p className="school-admin__eyebrow">SCHOOL MANAGEMENT</p>
-              <h1 id="section-title">{activeSection}</h1>
-              <p>{activeDescription}</p>
-              <div className="school-admin__placeholder-card">
-                <span aria-hidden="true">✦</span>
-                <h2>This section is being prepared</h2>
-                <p>Its tools and school data will be added in the next implementation stage.</p>
-                <button type="button" onClick={() => handleNavigation('Dashboard')}>Return to dashboard</button>
-              </div>
-            </section>
-          )}
-          {profileError && <p className="school-admin__profile-error" role="alert">{profileError}</p>}
-          <footer className="school-admin__footer">
-            <span>© {new Date().getFullYear()} Kids Tech Global</span>
-            <span>School administration portal</span>
-          </footer>
-        </main>
+            ) : (
+              <section className="school-admin__section-placeholder" aria-labelledby="section-title">
+                <p className="school-admin__eyebrow">SCHOOL MANAGEMENT</p>
+                <h1 id="section-title">{activeSection}</h1>
+                <p>{activeDescription}</p>
+                <div className="school-admin__placeholder-card">
+                  <span aria-hidden="true">✦</span>
+                  <h2>This section is being prepared</h2>
+                  <p>Its tools and school data will be added in the next implementation stage.</p>
+                  <button type="button" onClick={() => handleNavigation('Dashboard')}>Return to dashboard</button>
+                </div>
+              </section>
+            )}
+            {profileError && <p className="school-admin__profile-error" role="alert">{profileError}</p>}
+            <footer className="school-admin__footer">
+              <span>© {new Date().getFullYear()} Kids Tech Global</span>
+              <span>School administration portal</span>
+            </footer>
+          </main>
       </div>
-    </div>
+    </SharedDashboardShell>
   )
 }
 

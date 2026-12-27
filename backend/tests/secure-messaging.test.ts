@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict'
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto'
+import { after, test } from 'node:test'
+import pg from 'pg'
+
+const connectionString = process.env.TEST_DATABASE_URL
+const pool = connectionString ? new pg.Pool({ connectionString, max: 8 }) : null
+
+after(async () => { await pool?.end() })
+
+test('secure messaging enforces authenticated participants, school isolation, and role-aware sessions', {
+  skip: !connectionString,
+}, async () => {
+  const suffix = randomUUID()
+  const tokens = {
+    student: randomBytes(32).toString('base64url'),
+    schoolAdmin: randomBytes(32).toString('base64url'),
+    outsider: randomBytes(32).toString('base64url'),
+    teacher: randomBytes(32).toString('base64url'),
+    platformAdmin: randomBytes(32).toString('base64url'),
+    otherSchoolStudent: randomBytes(32).toString('base64url'),
+  }
+  const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex')
+  let schoolId: string | undefined
+  let otherSchoolId: string | undefined
+  let studentId: string | undefined
+  let schoolAdminId: string | undefined
+  let outsiderId: string | undefined
+  let teacherId: string | undefined
+  let otherSchoolStudentId: string | undefined
+  let platformAdminId: string | undefined
+  let server: import('node:http').Server | undefined
+
+  try {
+    const school = await pool!.query<{ id: string }>(
+      `INSERT INTO schools (name, slug, school_code, registration_enabled, status)
+       VALUES ($1, $2, $3, FALSE, 'active') RETURNING id`,
+      [`Messaging School ${suffix}`, `messaging-${suffix}`, String(randomInt(100000, 1000000))],
+    )
+    schoolId = school.rows[0].id
+
+    const otherSchool = await pool!.query<{ id: string }>(
+      `INSERT INTO schools (name, slug, school_code, registration_enabled, status)
+       VALUES ($1, $2, $3, FALSE, 'active') RETURNING id`,
+      [`Other Messaging School ${suffix}`, `other-messaging-${suffix}`, String(randomInt(100000, 1000000))],
+    )
+    otherSchoolId = otherSchool.rows[0].id
+
+    const createSchoolUser = async (role: 'student' | 'school_admin' | 'teacher', label: string, tenantId: string) => {
+      const result = await pool!.query<{ id: string }>(
+        `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active') RETURNING id`,
+        [tenantId, label, 'Messaging Test', `msg_${label.toLowerCase()}_${suffix}`, `msg_${label.toLowerCase()}_${suffix}@example.test`, role],
+      )
+      return result.rows[0].id
+    }
+
+    studentId = await createSchoolUser('student', 'Student', schoolId)
+    schoolAdminId = await createSchoolUser('school_admin', 'SchoolAdmin', schoolId)
+    outsiderId = await createSchoolUser('student', 'Outsider', schoolId)
+    teacherId = await createSchoolUser('teacher', 'Teacher', schoolId)
+    otherSchoolStudentId = await createSchoolUser('student', 'OtherStudent', otherSchoolId)
+
+    await pool!.query(
+      `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour'),
+              ($1, $4, $5, NOW() + INTERVAL '1 hour'),
+              ($1, $6, $7, NOW() + INTERVAL '1 hour')`,
+      [schoolId, studentId, tokenHash(tokens.student), schoolAdminId, tokenHash(tokens.schoolAdmin), outsiderId, tokenHash(tokens.outsider)],
+    )
+    await pool!.query(
+      `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
+      [otherSchoolId, otherSchoolStudentId, tokenHash(tokens.otherSchoolStudent)],
+    )
+    await pool!.query(
+      `INSERT INTO teacher_sessions (teacher_id, token_hash, expires_at)
+       VALUES ($1, $2, NOW() + INTERVAL '1 hour')`,
+      [teacherId, tokenHash(tokens.teacher)],
+    )
+    const platformAdmin = await pool!.query<{ id: string }>(
+      `INSERT INTO platform_admins (username, email, password_hash, status)
+       VALUES ($1, $2, 'test-password-hash', 'active') RETURNING id`,
+      [`msg_platform_${suffix}`, `msg_platform_${suffix}@example.test`],
+    )
+    platformAdminId = platformAdmin.rows[0].id
+    await pool!.query(
+      `INSERT INTO platform_admin_sessions (platform_admin_id, token_hash, expires_at)
+       VALUES ($1, $2, NOW() + INTERVAL '1 hour')`,
+      [platformAdminId, tokenHash(tokens.platformAdmin)],
+    )
+
+    process.env.DATABASE_URL = connectionString!
+    process.env.PLATFORM_DATABASE_URL = connectionString!
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+    const request = (path: string, token: string, method = 'GET', body?: unknown) => fetch(`${baseUrl}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+
+    const unauthenticated = await fetch(`${baseUrl}/api/messages/conversations`)
+    assert.equal(unauthenticated.status, 401)
+
+    const studentDirectory = await request('/api/messages/directory', tokens.student)
+    assert.equal(studentDirectory.status, 200)
+    const studentDirectoryBody = await studentDirectory.json() as { directory: { id: string; role: string }[] }
+    assert.equal(studentDirectoryBody.directory.some((member) => member.id === schoolAdminId), true)
+    assert.equal(studentDirectoryBody.directory.some((member) => member.id === otherSchoolStudentId), false)
+
+    const platformDirectory = await request('/api/messages/directory?schoolId=' + schoolId, tokens.platformAdmin)
+    assert.equal(platformDirectory.status, 200)
+    const platformDirectoryBody = await platformDirectory.json() as { directory: { id: string }[] }
+    assert.equal(platformDirectoryBody.directory.some((member) => member.id === studentId), true)
+
+    const created = await request('/api/messages/conversations', tokens.student, 'POST', {
+      participantIds: [schoolAdminId],
+      conversationType: 'direct',
+    })
+    assert.equal(created.status, 201)
+    const createdBody = await created.json() as { conversation: { id: string } }
+    const directConversationId = createdBody.conversation.id
+
+    const sent = await request(`/api/messages/conversations/${directConversationId}/messages`, tokens.student, 'POST', {
+      body: 'A private message for the School Admin.',
+    })
+    assert.equal(sent.status, 201)
+
+    const adminInbox = await request('/api/messages/conversations?folder=inbox', tokens.schoolAdmin)
+    assert.equal(adminInbox.status, 200)
+    const adminInboxBody = await adminInbox.json() as { conversations: { id: string; unreadCount: number }[] }
+    assert.equal(adminInboxBody.conversations.length, 1)
+    assert.equal(adminInboxBody.conversations[0].id, directConversationId)
+    assert.equal(adminInboxBody.conversations[0].unreadCount, 1)
+
+    const readByAdmin = await request(`/api/messages/conversations/${directConversationId}/messages`, tokens.schoolAdmin)
+    assert.equal(readByAdmin.status, 200)
+    const readBody = await readByAdmin.json() as { messages: { body: string; senderId: string }[] }
+    assert.equal(readBody.messages.length, 1)
+    assert.equal(readBody.messages[0].body, 'A private message for the School Admin.')
+    assert.equal(readBody.messages[0].senderId, studentId)
+
+    const outsiderRead = await request(`/api/messages/conversations/${directConversationId}/messages`, tokens.outsider)
+    assert.equal(outsiderRead.status, 404)
+    const outsiderSend = await request(`/api/messages/conversations/${directConversationId}/messages`, tokens.outsider, 'POST', {
+      body: 'This must not be sent.',
+    })
+    assert.equal(outsiderSend.status, 404)
+
+    const wrongSchoolRead = await request(`/api/messages/conversations/${directConversationId}/messages`, tokens.otherSchoolStudent)
+    assert.equal(wrongSchoolRead.status, 404)
+
+    const archived = await request(`/api/messages/conversations/${directConversationId}/state`, tokens.student, 'PATCH', {
+      archived: true,
+    })
+    assert.equal(archived.status, 200)
+    const studentInbox = await request('/api/messages/conversations?folder=inbox', tokens.student)
+    const studentInboxBody = await studentInbox.json() as { conversations: { id: string }[] }
+    assert.equal(studentInboxBody.conversations.length, 0)
+    const studentArchive = await request('/api/messages/conversations?folder=archived', tokens.student)
+    const studentArchiveBody = await studentArchive.json() as { conversations: { id: string }[] }
+    assert.equal(studentArchiveBody.conversations.length, 1)
+
+    const teacherConversation = await request('/api/messages/conversations', tokens.teacher, 'POST', {
+      participantIds: [studentId, schoolAdminId],
+      conversationType: 'group',
+      title: 'Teacher and school updates',
+    })
+    assert.equal(teacherConversation.status, 201)
+    const teacherConversationBody = await teacherConversation.json() as { conversation: { id: string } }
+    const teacherMessage = await request(
+      `/api/messages/conversations/${teacherConversationBody.conversation.id}/messages`,
+      tokens.teacher,
+      'POST',
+      { body: 'Class update from the teacher.' },
+    )
+    assert.equal(teacherMessage.status, 201)
+
+    const platformConversation = await request('/api/messages/conversations', tokens.platformAdmin, 'POST', {
+      schoolId,
+      participantIds: [studentId],
+      conversationType: 'direct',
+    })
+    assert.equal(platformConversation.status, 201)
+    const platformConversationBody = await platformConversation.json() as { conversation: { id: string } }
+    const platformMessage = await request(
+      `/api/messages/conversations/${platformConversationBody.conversation.id}/messages?schoolId=${schoolId}`,
+      tokens.platformAdmin,
+      'POST',
+      { body: 'Platform notice for this school.' },
+    )
+    assert.equal(platformMessage.status, 201)
+    const platformInbox = await request(`/api/messages/conversations?schoolId=${schoolId}`, tokens.platformAdmin)
+    assert.equal(platformInbox.status, 200)
+    const platformInboxBody = await platformInbox.json() as { conversations: { id: string }[] }
+    assert.equal(platformInboxBody.conversations.some((conversation) => conversation.id === platformConversationBody.conversation.id), true)
+
+    const platformRead = await request(
+      `/api/messages/conversations/${platformConversationBody.conversation.id}/messages?schoolId=${schoolId}`,
+      tokens.platformAdmin,
+    )
+    assert.equal(platformRead.status, 200)
+    const platformReadBody = await platformRead.json() as { messages: { senderType: string; senderId: string }[] }
+    assert.equal(platformReadBody.messages[0].senderType, 'platform_admin')
+    assert.equal(platformReadBody.messages[0].senderId, platformAdminId)
+  } finally {
+    if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
+    if (schoolId) {
+      await pool!.query('DELETE FROM conversations WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM school_user_sessions WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM teacher_sessions WHERE teacher_id = $1', [teacherId])
+      await pool!.query('DELETE FROM users WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM schools WHERE id = $1', [schoolId])
+    }
+    if (otherSchoolId) {
+      await pool!.query('DELETE FROM school_user_sessions WHERE school_id = $1', [otherSchoolId])
+      await pool!.query('DELETE FROM users WHERE school_id = $1', [otherSchoolId])
+      await pool!.query('DELETE FROM schools WHERE id = $1', [otherSchoolId])
+    }
+    if (platformAdminId) {
+      await pool!.query('DELETE FROM platform_admins WHERE id = $1', [platformAdminId])
+    }
+  }
+})

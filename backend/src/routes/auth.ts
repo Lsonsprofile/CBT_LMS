@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool, platformPool, withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
+import { getUserPermissions } from '../middleware/user-permissions.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
@@ -56,7 +57,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   if (!parsed.success) {
     response.status(400).json({
-      message: 'Students use their school username and password. Teachers use Google. School Admins use their registered Google account or Kids Tech username and password.',
+      message: 'Students use their school username and password. Teachers use Google. School Admins use their registered Google account or Keystech username and password.',
     })
     return
   }
@@ -114,6 +115,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       email: string | null
       password_hash: string | null
       google_sub: string | null
+      auth_method: string
       role: string
       status: string
     } | null = null
@@ -141,7 +143,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         selectedSchoolId!,
         async (client) => client.query(
           `SELECT id, first_name, middle_name, last_name,
-                  username, email, password_hash, google_sub, role, status
+                  username, email, password_hash, google_sub, auth_method, role, status
            FROM users
            WHERE school_id = $1
              AND role = 'student'
@@ -187,7 +189,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
             schoolId,
             async (client) => client.query(
               `SELECT id, first_name, middle_name, last_name,
-                      username, email, password_hash, google_sub, role, status
+                      username, email, password_hash, google_sub, auth_method, role, status
                FROM users
                WHERE school_id = $1 AND id = $2 AND role = $3
                LIMIT 1`,
@@ -196,7 +198,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
           )
           : await platformPool!.query(
             `SELECT id, first_name, middle_name, last_name,
-                    username, email, password_hash, google_sub, role, status
+                    username, email, password_hash, google_sub, auth_method, role, status
              FROM users
              WHERE school_id IS NULL AND id = $1 AND role = $2
              LIMIT 1`,
@@ -214,9 +216,21 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       return
     }
 
-    // Students and Kids Tech School Admin accounts use password authentication.
+    if (role === 'school_admin') {
+      const requestedMethod = password ? 'kids_tech' : 'google'
+      if (account.auth_method !== requestedMethod) {
+        response.status(401).json({
+          message: account.auth_method === 'google'
+            ? 'This School Admin account was registered with Google. Continue with Google to sign in.'
+            : 'This School Admin account was registered with Keystech authentication. Use your Keystech username and password.',
+        })
+        return
+      }
+    }
+
+    // Students and Keystech School Admin accounts use password authentication.
     if (role === 'student' || (role === 'school_admin' && password)) {
-      if (!account.password_hash || !password || (role === 'school_admin' && account.google_sub)) {
+      if (!account.password_hash || !password || (role === 'school_admin' && account.auth_method !== 'kids_tech')) {
         response.status(401).json({ message: 'Invalid school or sign-in details.' })
         return
       }
@@ -227,6 +241,12 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       }
     } else if (googleIdentity) {
       // GOOGLE IDENTITY VALIDATION
+      if (role === 'school_admin' && account.auth_method !== 'google') {
+        response.status(401).json({
+          message: 'This School Admin account uses Keystech username and password sign-in.',
+        })
+        return
+      }
       if (account.email?.toLowerCase() !== googleIdentity.email) {
         response.status(401).json({
           message: 'The selected Google account does not match your registered staff account.',
@@ -244,11 +264,19 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         return
       }
 
-      // School Admin Google identities must already be linked at registration;
-      // do not allow switching a Kids Tech password account to Google.
-      if (!account.google_sub && role === 'school_admin') {
-        response.status(401).json({
-          message: 'This School Admin account uses Kids Tech username and password sign-in.',
+    }
+
+    if (role === 'school_admin') {
+      const canonicalIdentity = await platformPool!.query<{ auth_method: string }>(
+        `SELECT auth_method
+         FROM school_admin_identity_registry
+         WHERE user_id = $1
+         LIMIT 1`,
+        [account.id],
+      )
+      if (canonicalIdentity.rowCount !== 1 || canonicalIdentity.rows[0].auth_method !== account.auth_method) {
+        response.status(409).json({
+          message: 'Your School Admin identity needs account verification. Please contact Kids Tech Global support before continuing.',
         })
         return
       }
@@ -407,12 +435,35 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
   }
 })
 
+// Return the current user's explicit grants. Missing records are deny-all.
+router.get('/permissions', requireSchoolUser, async (_request, response, next) => {
+  const user = response.locals.schoolUser as { id: string; role: 'school_admin' | 'teacher' | 'student' }
+  try {
+    const permissions = await getUserPermissions(user.id, user.role)
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ permissions })
+  } catch (error) { next(error) }
+})
+
 // GET CURRENT AUTHENTICATED USER
-router.get('/me', requireSchoolUser, (_request, response) => {
-  response.setHeader('Cache-Control', 'no-store')
-  response.json({
-    user: response.locals.schoolUser,
-  })
+router.get('/me', requireSchoolUser, async (_request, response, next) => {
+  const user = response.locals.schoolUser as {
+    id: string
+    role: 'school_admin' | 'teacher' | 'student'
+    username: string
+    email: string | null
+  }
+  try {
+    const permissions = await getUserPermissions(user.id, user.role)
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({
+      user: {
+        ...user,
+        username: permissions['profile.view'] === true ? user.username : '',
+        email: permissions['profile.view'] === true ? user.email : null,
+      },
+    })
+  } catch (error) { next(error) }
 })
 
 // LOGOUT

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import './TeacherManagement.css'
 
 type School = { id: string; name: string; status: string }
@@ -24,15 +25,11 @@ const TeacherManagement = () => {
   const [schools, setSchools] = useState<School[]>([])
   const [assignments, setAssignments] = useState<Record<string, Assignment>>({})
   const [classes, setClasses] = useState<Record<string, ClassOption[]>>({})
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
   const [classSchoolId, setClassSchoolId] = useState('')
   const [className, setClassName] = useState('')
   const [creatingClass, setCreatingClass] = useState(false)
   const [loading, setLoading] = useState(true)
   const [currentTime, setCurrentTime] = useState<number | null>(null)
-  const [sending, setSending] = useState(false)
   const [savingId, setSavingId] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -91,20 +88,6 @@ const TeacherManagement = () => {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to load classes.') }
   }
 
-  const sendInvitation = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setSending(true); setError(''); setNotice('')
-    try {
-      const response = await fetch('/api/platform/teachers/invitations', {
-        method: 'POST', headers: headers(), body: JSON.stringify({ firstName, lastName, email }),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message ?? 'Invitation could not be sent.')
-      setNotice(data.message); setFirstName(''); setLastName(''); setEmail('')
-      await load()
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Invitation could not be sent.') }
-    finally { setSending(false) }
-  }
-
   const createClass = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setCreatingClass(true); setError(''); setNotice('')
     try {
@@ -148,22 +131,11 @@ const TeacherManagement = () => {
     <section className="teacher-management">
       <header className="teacher-management__heading">
         <div><p className="platform-admin__eyebrow">USER MANAGEMENT</p><h1>Teacher Management</h1><p>Invite teachers independently, then assign them to schools and classes when ready.</p></div>
-        <button type="button" onClick={() => void load()} disabled={loading}>Refresh</button>
+        <div className="teacher-management__heading-actions"><Link className="teacher-management__registration-link" to="/ktg-control-room/teacher-registration">Register teacher</Link><button type="button" onClick={() => void load()} disabled={loading}>Refresh</button></div>
       </header>
 
       {notice && <p className="teacher-management__notice" role="status">{notice}</p>}
       {error && <p className="teacher-management__error" role="alert">{error}</p>}
-
-      <section className="platform-admin__panel teacher-management__invite">
-        <div><h2>Invite a teacher</h2><p>No school is selected during invitation. The teacher remains unassigned after accepting.</p></div>
-        <form onSubmit={(event) => void sendInvitation(event)}>
-          <label>First name<input value={firstName} onChange={(event) => setFirstName(event.target.value)} maxLength={80} required /></label>
-          <label>Last name<input value={lastName} onChange={(event) => setLastName(event.target.value)} maxLength={80} required /></label>
-          <label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required /></label>
-          <button type="submit" disabled={sending}>{sending ? 'Sending…' : 'Send invitation'}</button>
-        </form>
-        <small>Invitation links expire after 7 days and can only be accepted once. SMTP email settings must be configured on the backend.</small>
-      </section>
 
       <section className="platform-admin__panel teacher-management__invite">
         <div><h2>Create a class</h2><p>Create the school's class record before assigning a teacher as its Class Teacher.</p></div>

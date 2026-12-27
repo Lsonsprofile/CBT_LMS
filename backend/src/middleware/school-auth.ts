@@ -71,3 +71,14 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
     next(error)
   }
 }
+
+
+export const requireSchoolRole = (...roles: SchoolUserIdentity['role'][]): RequestHandler =>
+  (_request, response, next) => {
+    const user = response.locals.schoolUser as SchoolUserIdentity | undefined
+    if (!user || !roles.includes(user.role)) {
+      response.status(403).json({ message: 'Your account role is not permitted to access this resource.' })
+      return
+    }
+    next()
+  }

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { generateKeyPairSync, randomInt, randomUUID, sign as signJwt } from 'node:crypto'
+import { createHash, generateKeyPairSync, randomBytes, randomInt, randomUUID, sign as signJwt } from 'node:crypto'
 import { after, test } from 'node:test'
 import pg from 'pg'
+import bcrypt from 'bcrypt'
 
 const connectionString = process.env.TEST_DATABASE_URL
 const pool = connectionString
@@ -41,14 +42,15 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
   if (!pool) throw new Error('TEST_DATABASE_URL is required.')
   const email = `${fixture.emailPrefix}-${index}@example.test`
   const googleSub = randomUUID()
+  const mobileNumber = `+234${randomInt(7000000000, 9999999999)}`
   const application = await pool.query<{ id: string }>(
     `INSERT INTO school_admin_applications
       (country, state, city, first_name, middle_name, last_name, gender,
        job_title, mobile_number, google_email, google_sub, status)
      VALUES ('Nigeria', 'Lagos', 'Lagos', 'Test', 'Admin', 'User', 'Other',
-             'Principal', '+2348000000000', $1, $2, 'approved')
+             'Principal', $3, $1, $2, 'approved')
      RETURNING id`,
-    [email, googleSub],
+    [email, googleSub, mobileNumber],
   )
   const user = await pool.query<{ id: string }>(
     `INSERT INTO users
@@ -66,6 +68,7 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
 async function cleanFixture(fixture: Fixture) {
   if (!pool) return
   await pool.query('DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
+  await pool.query('DELETE FROM users WHERE school_id = $1', [fixture.schoolId])
   await pool.query('DELETE FROM users WHERE email LIKE $1', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM school_admin_applications WHERE google_email LIKE $1', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM schools WHERE id = $1', [fixture.schoolId])
@@ -163,6 +166,107 @@ test('an approved School Admin cannot be assigned to an inactive school', {
   }
 })
 
+test('School Admin access is restricted to the assigned school and granted permissions', {
+  skip: !connectionString,
+}, async () => {
+  const firstFixture = await createFixture()
+  const secondFixture = await createFixture()
+  let server: import('node:http').Server | undefined
+  const token = randomBytes(32).toString('base64url')
+  const tokenHash = createHash('sha256').update(token).digest('hex')
+
+  try {
+    const firstAdmin = await addUnassignedSchoolAdmin(firstFixture, 10)
+    const secondAdmin = await addUnassignedSchoolAdmin(secondFixture, 11)
+    const permissions = {
+      viewDashboard: true, viewStudents: true, registerStudents: false,
+      editStudents: false, deleteStudents: false, resetStudentPasswords: false,
+      viewTeachers: false, approveTeachers: false, rejectTeachers: false,
+      manageClasses: false, manageExaminations: false, viewResults: false,
+      manageSchoolSettings: false,
+    }
+    const firstAssignment = await pool!.query<{ assigned: boolean }>(
+      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [firstAdmin.applicationId, firstFixture.schoolId, JSON.stringify(permissions)],
+    )
+    const secondAssignment = await pool!.query<{ assigned: boolean }>(
+      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [secondAdmin.applicationId, secondFixture.schoolId, JSON.stringify(permissions)],
+    )
+    assert.equal(firstAssignment.rows[0].assigned, true)
+    assert.equal(secondAssignment.rows[0].assigned, true)
+
+    const firstStudent = await pool!.query<{ id: string }>(
+      `INSERT INTO users
+        (school_id, first_name, last_name, username, email, password_hash, role, status)
+       VALUES ($1, 'Ada', 'Local Student', $2, $3, NULL, 'student', 'active')
+       RETURNING id`,
+      [firstFixture.schoolId, `sa_local_student_${randomUUID()}`, `sa-local-${randomUUID()}@example.test`],
+    )
+    const secondStudent = await pool!.query<{ id: string }>(
+      `INSERT INTO users
+        (school_id, first_name, last_name, username, email, password_hash, role, status)
+       VALUES ($1, 'Grace', 'Foreign Student', $2, $3, NULL, 'student', 'active')
+       RETURNING id`,
+      [secondFixture.schoolId, `sa_foreign_student_${randomUUID()}`, `sa-foreign-${randomUUID()}@example.test`],
+    )
+
+    await pool!.query(
+      `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
+      [firstFixture.schoolId, firstAdmin.userId, tokenHash],
+    )
+
+    process.env.DATABASE_URL = connectionString!
+    process.env.PLATFORM_DATABASE_URL = connectionString!
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' }
+
+    const ownStudentResponse = await fetch(
+      `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
+      { headers },
+    )
+    assert.equal(ownStudentResponse.status, 200)
+
+    const otherSchoolStudentResponse = await fetch(
+      `${baseUrl}/api/school-admin/students/${secondStudent.rows[0].id}`,
+      { headers },
+    )
+    assert.equal(otherSchoolStudentResponse.status, 404)
+
+    await pool!.query(
+      `UPDATE school_admin_applications
+       SET permissions = jsonb_set(permissions, '{viewStudents}', 'false'::jsonb)
+       WHERE id = $1`,
+      [firstAdmin.applicationId],
+    )
+    const deniedPermissionResponse = await fetch(
+      `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
+      { headers },
+    )
+    assert.equal(deniedPermissionResponse.status, 403)
+
+    const platformApiResponse = await fetch(
+      `${baseUrl}/api/platform/academic/schools/${secondFixture.schoolId}/courses`,
+      { headers },
+    )
+    assert.equal(platformApiResponse.status, 401)
+  } finally {
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => error ? reject(error) : resolve())
+      })
+    }
+    await cleanFixture(firstFixture)
+    await cleanFixture(secondFixture)
+  }
+})
+
 test('School Admin registration stores a pending application in PostgreSQL', {
   skip: !connectionString,
 }, async () => {
@@ -172,6 +276,9 @@ test('School Admin registration stores a pending application in PostgreSQL', {
   const originalFetch = globalThis.fetch
   const googleSubject = randomUUID()
   const registeredEmail = `database-admin-${googleSubject}@example.test`
+  const registeredMobileNumber = `+234${randomInt(7000000000, 9999999999)}`
+  const registeredAlternateMobileNumber = `+234${randomInt(7000000000, 9999999999)}`
+  const registeredSchoolName = `st. mary's school ${googleSubject.slice(0, 8)}`
 
   try {
     const { default: app } = await import('../src/app.js')
@@ -215,6 +322,191 @@ test('School Admin registration stores a pending application in PostgreSQL', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        schoolName: registeredSchoolName,
+        contactEmail: registeredEmail,
+        country: 'Nigeria',
+        state: 'Lagos',
+        city: 'Lagos',
+        address: '1 Test Street',
+        postalCode: '100001',
+        website: '',
+        firstName: 'ada',
+        middleName: 'Augusta',
+        lastName: 'lovelace',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: registeredMobileNumber,
+        alternateMobileNumber: registeredAlternateMobileNumber,
+        authMethod: 'google',
+        googleCredential,
+        termsVersion: '2026-12-26',
+        privacyVersion: '2026-12-26',
+        acceptableUseVersion: '2026-12-26',
+        agreeTerms: true,
+      }),
+    })
+    assert.equal(registrationResponse.status, 201)
+
+    const crossMethodDuplicate = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolName: `ST MARYS SCHOOL ${googleSubject.slice(0, 8)}`,
+        contactEmail: `different-${googleSubject}@example.test`,
+        country: 'nigeria',
+        state: 'LAGOS',
+        city: 'Lagos',
+        address: '1 Test Street',
+        postalCode: '100001',
+        website: '',
+        firstName: 'Grace',
+        middleName: '',
+        lastName: 'Hopper',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: '+234 800 000 0099',
+        alternateMobileNumber: '',
+        authMethod: 'kids_tech',
+        username: `duplicate-${googleSubject.slice(0, 12)}`,
+        password: 'A-secure-test-password-123',
+        confirmPassword: 'A-secure-test-password-123',
+        termsVersion: '2026-12-26',
+        privacyVersion: '2026-12-26',
+        acceptableUseVersion: '2026-12-26',
+        agreeTerms: true,
+      }),
+    })
+    assert.equal(crossMethodDuplicate.status, 409)
+    const duplicateResult = await crossMethodDuplicate.json() as { message?: string }
+    assert.match(duplicateResult.message ?? '', /already registered.*Google/i)
+
+    const crossEmailDuplicate = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolName: 'Different School',
+        contactEmail: registeredEmail,
+        country: 'Nigeria',
+        state: 'Lagos',
+        city: 'Ikeja',
+        address: '99 Other Road',
+        postalCode: '',
+        website: '',
+        firstName: 'Grace',
+        middleName: '',
+        lastName: 'Hopper',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: '+2348000000098',
+        alternateMobileNumber: '',
+        authMethod: 'kids_tech',
+        username: `email-duplicate-${googleSubject.slice(0, 10)}`,
+        password: 'A-secure-test-password-123',
+        confirmPassword: 'A-secure-test-password-123',
+        termsVersion: '2026-12-26',
+        privacyVersion: '2026-12-26',
+        acceptableUseVersion: '2026-12-26',
+        agreeTerms: true,
+      }),
+    })
+    assert.equal(crossEmailDuplicate.status, 409)
+    const emailDuplicateResult = await crossEmailDuplicate.json() as { message?: string }
+    assert.match(emailDuplicateResult.message ?? '', /already registered.*Google/i)
+
+    const crossPhoneDuplicate = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolName: 'Another Different School',
+        contactEmail: `phone-${googleSubject}@example.test`,
+        country: 'Nigeria',
+        state: 'Ogun',
+        city: 'Abeokuta',
+        address: '20 Other Road',
+        postalCode: '',
+        website: '',
+        firstName: 'Grace',
+        middleName: '',
+        lastName: 'Hopper',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: registeredAlternateMobileNumber,
+        alternateMobileNumber: '',
+        authMethod: 'kids_tech',
+        username: `phone-duplicate-${googleSubject.slice(0, 10)}`,
+        password: 'A-secure-test-password-123',
+        confirmPassword: 'A-secure-test-password-123',
+        termsVersion: '2026-12-26',
+        privacyVersion: '2026-12-26',
+        acceptableUseVersion: '2026-12-26',
+        agreeTerms: true,
+      }),
+    })
+    assert.equal(crossPhoneDuplicate.status, 409)
+    const phoneDuplicateResult = await crossPhoneDuplicate.json() as { message?: string }
+    assert.match(phoneDuplicateResult.message ?? '', /already registered.*Google/i)
+
+    const saved = await pool!.query<{
+      google_email: string
+      school_name: string
+      first_name: string
+      last_name: string
+      google_sub: string
+      auth_method: string
+      status: string
+      assigned_school_id: string | null
+      gender: string
+      job_title: string
+    }>(
+      `SELECT google_email, school_name, first_name, last_name, google_sub, auth_method, status, assigned_school_id, gender, job_title
+       FROM school_admin_applications WHERE google_sub = $1`,
+      [googleSubject],
+    )
+    assert.equal(saved.rowCount, 1)
+    assert.equal(saved.rows[0].google_email, registeredEmail)
+    const expectedSchoolName = `St. Mary's School ${googleSubject.slice(0, 1).toUpperCase()}${googleSubject.slice(1, 8)}`
+    assert.equal(saved.rows[0].school_name, expectedSchoolName)
+    assert.equal(saved.rows[0].first_name, 'Ada')
+    assert.equal(saved.rows[0].last_name, 'Lovelace')
+    assert.equal(saved.rows[0].auth_method, 'google')
+    assert.equal(saved.rows[0].status, 'pending_approval')
+    assert.equal(saved.rows[0].assigned_school_id, null)
+    assert.equal(saved.rows[0].gender, 'Female')
+    assert.equal(saved.rows[0].job_title, 'Principal')
+  } finally {
+    globalThis.fetch = originalFetch
+    await pool!.query('DELETE FROM school_admin_applications WHERE google_sub = $1', [googleSubject])
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => error ? reject(error) : resolve())
+      })
+    }
+  }
+})
+
+
+test('School Admin Keystech registration stores only a password hash and the selected method', {
+  skip: !connectionString,
+}, async () => {
+  process.env.DATABASE_URL = connectionString!
+  let server: import('node:http').Server | undefined
+  const username = `keystech-admin-${randomUUID().slice(0, 12)}`
+  const password = 'A-secure-test-password-123'
+
+  try {
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+
+    const response = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolName: `Keystech School ${username}`,
+        contactEmail: `contact-${username}@example.test`,
         country: 'Nigeria',
         state: 'Lagos',
         city: 'Lagos',
@@ -226,38 +518,212 @@ test('School Admin registration stores a pending application in PostgreSQL', {
         lastName: 'Lovelace',
         gender: 'Female',
         jobTitle: 'Principal',
-        mobileNumber: '+2348000000000',
-        alternateMobileNumber: '+2348000000002',
-        googleCredential,
+        mobileNumber: `+234${randomInt(7000000000, 9999999999)}`,
+        alternateMobileNumber: '',
+        authMethod: 'kids_tech',
+        username,
+        password,
+        confirmPassword: password,
         termsVersion: '2026-12-26',
         privacyVersion: '2026-12-26',
         acceptableUseVersion: '2026-12-26',
         agreeTerms: true,
       }),
     })
-    assert.equal(registrationResponse.status, 201)
+    assert.equal(response.status, 201)
 
     const saved = await pool!.query<{
-      google_email: string
-      google_sub: string
-      status: string
-      assigned_school_id: string | null
-      gender: string
-      job_title: string
+      auth_method: string
+      username: string
+      password_hash: string
+      google_email: string | null
+      google_sub: string | null
     }>(
-      `SELECT google_email, google_sub, status, assigned_school_id, gender, job_title
-       FROM school_admin_applications WHERE google_sub = $1`,
-      [googleSubject],
+      `SELECT auth_method, username, password_hash, google_email, google_sub
+       FROM school_admin_applications WHERE username = $1`,
+      [username],
     )
     assert.equal(saved.rowCount, 1)
-    assert.equal(saved.rows[0].google_email, registeredEmail)
-    assert.equal(saved.rows[0].status, 'pending_approval')
-    assert.equal(saved.rows[0].assigned_school_id, null)
-    assert.equal(saved.rows[0].gender, 'Female')
-    assert.equal(saved.rows[0].job_title, 'Principal')
+    assert.equal(saved.rows[0].auth_method, 'kids_tech')
+    assert.equal(saved.rows[0].username, username)
+    assert.notEqual(saved.rows[0].password_hash, password)
+    assert.equal(await bcrypt.compare(password, saved.rows[0].password_hash), true)
+    assert.equal(saved.rows[0].google_email, null)
+    assert.equal(saved.rows[0].google_sub, null)
   } finally {
-    globalThis.fetch = originalFetch
-    await pool!.query('DELETE FROM school_admin_applications WHERE google_sub = $1', [googleSubject])
+    await pool!.query('DELETE FROM school_admin_applications WHERE username = $1', [username])
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => error ? reject(error) : resolve())
+      })
+    }
+  }
+})
+
+
+test('Keystech School Admin accounts authenticate with their registered username and password', {
+  skip: !connectionString,
+}, async () => {
+  process.env.DATABASE_URL = connectionString!
+  process.env.PLATFORM_DATABASE_URL = connectionString!
+  let server: import('node:http').Server | undefined
+  const username = `keystech-login-${randomUUID().slice(0, 12)}`
+  const password = 'A-secure-login-password-123'
+  const passwordHash = await bcrypt.hash(password, 4)
+  const account = await pool!.query<{ id: string }>(
+    `INSERT INTO users
+      (school_id, first_name, last_name, username, email, password_hash,
+       google_sub, auth_method, role, status, approved_at)
+     VALUES (NULL, 'Test', 'Keystech Admin', $1, NULL, $2, NULL,
+             'kids_tech', 'school_admin', 'active', NOW())
+     RETURNING id`,
+    [username, passwordHash],
+  )
+  await pool!.query(
+    `INSERT INTO school_admin_identity_registry (user_id, auth_method, normalized_username)
+     VALUES ($1, 'kids_tech', public.normalize_school_admin_identity($2))`,
+    [account.rows[0].id, username],
+  )
+
+  try {
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'school_admin', identity: username, password }),
+    })
+    assert.equal(response.status, 200)
+    const result = await response.json() as { token?: string; user?: { id?: string; role?: string } }
+    assert.equal(typeof result.token, 'string')
+    assert.equal(result.user?.id, account.rows[0].id)
+    assert.equal(result.user?.role, 'school_admin')
+  } finally {
+    await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM users WHERE id = $1', [account.rows[0].id])
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => error ? reject(error) : resolve())
+      })
+    }
+  }
+})
+
+
+test('Keystech School Admin applications can be assigned to an active school', {
+  skip: !connectionString,
+}, async () => {
+  const fixture = await createFixture()
+  const username = `keystech-assign-${randomUUID().slice(0, 12)}`
+  const mobileNumber = `+234${randomInt(7000000000, 9999999999)}`
+  const passwordHash = await bcrypt.hash('Assignment-test-password-123', 4)
+  let applicationId: string | null = null
+  let userId: string | null = null
+
+  try {
+    const application = await pool!.query<{ id: string }>(
+      `INSERT INTO school_admin_applications
+        (country, state, city, first_name, middle_name, last_name, gender,
+         job_title, mobile_number, auth_method, username, password_hash, status)
+       VALUES ('Nigeria', 'Lagos', 'Lagos', 'Test', '', 'Admin', 'Other',
+               'Principal', $3, 'kids_tech', $1, $2, 'approved')
+       RETURNING id`,
+      [username, passwordHash, mobileNumber],
+    )
+    applicationId = application.rows[0].id
+
+    const user = await pool!.query<{ id: string }>(
+      `INSERT INTO users
+        (school_id, first_name, last_name, username, email, password_hash,
+         google_sub, auth_method, role, status, approved_at)
+       VALUES (NULL, 'Test', 'Admin', $1, NULL, $2, NULL,
+               'kids_tech', 'school_admin', 'active', NOW())
+       RETURNING id`,
+      [username, passwordHash],
+    )
+    userId = user.rows[0].id
+
+    const permissions = {
+      viewDashboard: true, viewStudents: false, registerStudents: false,
+      editStudents: false, deleteStudents: false, resetStudentPasswords: false,
+      viewTeachers: false, approveTeachers: false, rejectTeachers: false,
+      manageClasses: false, manageCourses: false, manageSubjects: false,
+      assignStudentsToClasses: false, manageTeacherSubjects: false,
+      manageExaminations: false, viewResults: false, manageSchoolSettings: false,
+    }
+    const assigned = await pool!.query<{ assigned: boolean }>(
+      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [applicationId, fixture.schoolId, JSON.stringify(permissions)],
+    )
+    assert.equal(assigned.rows[0].assigned, true)
+
+    const savedUser = await pool!.query<{ school_id: string }>(
+      'SELECT school_id FROM users WHERE id = $1',
+      [userId],
+    )
+    assert.equal(savedUser.rows[0].school_id, fixture.schoolId)
+  } finally {
+    if (userId) {
+      await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM users WHERE id = $1', [userId])
+    }
+    if (applicationId) {
+      await pool!.query('DELETE FROM school_admin_applications WHERE id = $1', [applicationId])
+    }
+    await cleanFixture(fixture)
+  }
+})
+
+
+test('Google School Admin accounts cannot authenticate with Keystech credentials', {
+  skip: !connectionString,
+}, async () => {
+  process.env.DATABASE_URL = connectionString!
+  process.env.PLATFORM_DATABASE_URL = connectionString!
+  let server: import('node:http').Server | undefined
+  const email = `google-method-${randomUUID()}@example.test`
+  const account = await pool!.query<{ id: string }>(
+    `INSERT INTO users
+      (school_id, first_name, last_name, username, email, password_hash,
+       google_sub, auth_method, role, status, approved_at)
+     VALUES (NULL, 'Google', 'Admin', $1, $2, NULL, $3,
+             'google', 'school_admin', 'active', NOW())
+     RETURNING id`,
+    [`google-admin-${randomUUID().slice(0, 12)}`, email, randomUUID()],
+  )
+  await pool!.query(
+    `INSERT INTO school_admin_identity_registry
+       (user_id, auth_method, normalized_email, normalized_username, google_sub)
+     SELECT $1, 'google', public.normalize_school_admin_identity($2),
+            public.normalize_school_admin_identity(username), google_sub
+     FROM users WHERE id = $1`,
+    [account.rows[0].id, email],
+  )
+
+  try {
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'school_admin', identity: email, password: 'Some-password-123' }),
+    })
+    assert.equal(response.status, 401)
+    const result = await response.json() as { message?: string }
+    assert.match(result.message ?? '', /registered with Google/i)
+  } finally {
+    await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM users WHERE id = $1', [account.rows[0].id])
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => error ? reject(error) : resolve())

@@ -11,6 +11,8 @@ import './AccountRegistrationPage.css'
 type AccountType = 'student' | 'school_admin'
 
 type SchoolAdminDetails = {
+  schoolName: string
+  contactEmail: string
   country: string
   state: string
   city: string
@@ -26,6 +28,8 @@ type SchoolAdminDetails = {
   alternateMobileNumber: string
   agreeTerms: boolean
 }
+
+const formatNameInput = (value: string) => value.toLocaleLowerCase('en').replace(/(^|[\s'’-])([\p{L}])/gu, (_match, separator: string, letter: string) => separator + letter.toLocaleUpperCase('en'))
 
 const getFirstFieldError = (data: unknown): string | undefined => {
   if (typeof data !== 'object' || data === null || !('errors' in data)
@@ -293,11 +297,11 @@ const StudentRegistrationForm = () => {
         <div className="registration-step-panel registration-step-panel--single">
           <div className="student-field">
             <label htmlFor="register-mobile-number">Mobile Number <span>(optional)</span></label>
-            <input id="register-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. 08012345678 or +2348012345678" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
+            <input id="register-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. 08012345678 or +2348012345678" maxLength={32} pattern="[\s'’\-]?[0-9 ()-]{7,32}" />
           </div>
           <div className="student-field">
             <label htmlFor="register-alternate-mobile-number">Alternate Mobile Number <span>(optional)</span></label>
-            <input id="register-alternate-mobile-number" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
+            <input id="register-alternate-mobile-number" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} maxLength={32} pattern="[\s'’\-]?[0-9 ()-]{7,32}" />
           </div>
         </div>
       )}
@@ -377,15 +381,19 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   notice: string
   setNotice: (message: string) => void
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8>(1)
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
-    country: '', state: '', city: '', address: '',
+    schoolName: '', contactEmail: '', country: '', state: '', city: '', address: '',
     postalCode: '', website: '',
     firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
     mobileNumber: '', alternateMobileNumber: '', agreeTerms: false,
   })
+  const [authMethod, setAuthMethod] = useState<'google' | 'kids_tech' | ''>('')
   const [googleCredential, setGoogleCredential] = useState('')
   const [googleEmail, setGoogleEmail] = useState('')
+  const [keystechUsername, setKeystechUsername] = useState('')
+  const [keystechPassword, setKeystechPassword] = useState('')
+  const [keystechPasswordConfirm, setKeystechPasswordConfirm] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -397,7 +405,11 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step < 8) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)
+    if (step === 8 && !authMethod) {
+      setNotice('Choose Google authentication or Keystech authentication to continue.')
+      return
+    }
+    if (step < 9) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)
   }
 
   const goPrevious = () => {
@@ -409,19 +421,65 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     event.preventDefault()
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (!googleCredential) {
-      setNotice('Verify your Google account before submitting your School Admin application.')
+    if (!authMethod) {
+      setNotice('Choose an authentication method before submitting your application.')
       return
+    }
+    if (authMethod === 'google' && !googleCredential) {
+      setNotice('Complete Google authentication before submitting your application. If you cancelled Google sign-in, go back and choose Keystech authentication.')
+      return
+    }
+    if (authMethod === 'kids_tech') {
+      if (!/^[A-Za-z0-9._-]{3,64}$/.test(keystechUsername.trim())) {
+        setNotice('Choose a username using 3–64 letters, numbers, dots, underscores or hyphens.')
+        return
+      }
+      if (keystechPassword.length < 10 || keystechPassword.length > 128 || keystechPassword !== keystechPasswordConfirm) {
+        setNotice('Use a password of 10–128 characters and make sure both password fields match.')
+        return
+      }
     }
 
     setSubmitting(true)
     try {
+      const identityPayload = {
+        schoolName: details.schoolName,
+        contactEmail: details.contactEmail.trim().toLowerCase(),
+        country: details.country,
+        state: details.state,
+        city: details.city,
+        address: details.address,
+        mobileNumber: details.mobileNumber,
+        alternateMobileNumber: details.alternateMobileNumber,
+        authMethod,
+        ...(authMethod === 'google' ? { googleCredential } : { username: keystechUsername.trim().toLowerCase() }),
+      }
+      const identityResponse = await fetch('/api/school-admins/check-identity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(identityPayload),
+      })
+      const identityResult: unknown = await identityResponse.json()
+      if (!identityResponse.ok) {
+        const identityMessage = typeof identityResult === 'object' && identityResult !== null && 'message' in identityResult && typeof identityResult.message === 'string'
+          ? identityResult.message
+          : 'These details could not be verified. Please review them and try again.'
+        setNotice(identityMessage)
+        return
+      }
+
       const response = await fetch('/api/school-admins', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           ...details,
-          googleCredential,
+          contactEmail: details.contactEmail.trim().toLowerCase(),
+          authMethod,
+          ...(authMethod === 'google' ? { googleCredential } : {
+            username: keystechUsername.trim().toLowerCase(),
+            password: keystechPassword,
+            confirmPassword: keystechPasswordConfirm,
+          }),
           termsVersion: '2026-12-26',
           privacyVersion: '2026-12-26',
           acceptableUseVersion: '2026-12-26',
@@ -440,13 +498,17 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       setNotice(message)
       if (response.ok) {
         setDetails({
-          country: '', state: '', city: '', address: '',
+          schoolName: '', contactEmail: '', country: '', state: '', city: '', address: '',
           postalCode: '', website: '',
           firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
           mobileNumber: '', alternateMobileNumber: '', agreeTerms: false,
         })
         setGoogleCredential('')
         setGoogleEmail('')
+        setAuthMethod('')
+        setKeystechUsername('')
+        setKeystechPassword('')
+        setKeystechPasswordConfirm('')
         setStep(1)
       }
     } catch {
@@ -462,9 +524,10 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     'Administrator Contact',
     'Alternate Contact & Country',
     'State / Region & City',
-    'School Address',
+    'School Name & Address',
     'School Website',
-    'Google Authentication & Terms Acceptance',
+    'Choose Your Sign-in Method',
+    authMethod === 'google' ? 'Google Authentication' : 'Keystech Authentication',
   ]
 
   return (
@@ -477,7 +540,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-first-name">First Name</label>
-            <input id="admin-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
+            <input id="admin-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', formatNameInput(event.target.value))} onBlur={(event) => updateDetail('firstName', formatNameInput(event.target.value))} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
           </div>
           <div className="student-field">
             <label htmlFor="admin-middle-name">Middle Name <span>(optional)</span></label>
@@ -490,7 +553,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-last-name">Last Name</label>
-            <input id="admin-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" placeholder="Enter your last name" minLength={1} maxLength={80} required />
+            <input id="admin-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', formatNameInput(event.target.value))} onBlur={(event) => updateDetail('lastName', formatNameInput(event.target.value))} autoComplete="family-name" placeholder="Enter your last name" minLength={1} maxLength={80} required />
           </div>
           <fieldset className="student-field admin-gender-field" aria-required="true">
             <legend>Gender</legend>
@@ -516,12 +579,17 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       {step === 3 && (
         <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
+            <label htmlFor="admin-contact-email">Contact Email</label>
+            <input id="admin-contact-email" type="email" value={details.contactEmail} onChange={(event) => updateDetail('contactEmail', event.target.value)} autoComplete="email" placeholder="name@example.com" maxLength={254} required />
+            <small>For Google registration, this must match the Google account you select.</small>
+          </div>
+          <div className="student-field">
             <label htmlFor="admin-job-title">Job Title / Position</label>
             <input id="admin-job-title" value={details.jobTitle} onChange={(event) => updateDetail('jobTitle', event.target.value)} placeholder="e.g. Principal, Head Teacher, Proprietor" minLength={2} maxLength={100} required />
           </div>
           <div className="student-field">
             <label htmlFor="admin-mobile-number">Mobile Number</label>
-            <input id="admin-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="\+?[0-9 ()-]{7,32}" required />
+            <input id="admin-mobile-number" type="tel" value={details.mobileNumber} onChange={(event) => updateDetail('mobileNumber', event.target.value)} autoComplete="tel" placeholder="e.g. +234 800 000 0000" minLength={7} maxLength={32} pattern="[\s'’\-]?[0-9 ()-]{7,32}" required />
           </div>
         </div>
       )}
@@ -530,7 +598,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-alternate-mobile">Alternate Mobile Number <span>(optional)</span></label>
-            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number (if available)" maxLength={32} pattern="\+?[0-9 ()-]{7,32}" />
+            <input id="admin-alternate-mobile" type="tel" value={details.alternateMobileNumber} onChange={(event) => updateDetail('alternateMobileNumber', event.target.value)} placeholder="Enter an alternative contact number (if available)" maxLength={32} pattern="[\s'’\-]?[0-9 ()-]{7,32}" />
           </div>
           <div className="student-field">
             <label htmlFor="admin-school-country">Country</label>
@@ -554,6 +622,10 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
       {step === 6 && (
         <div className="registration-step-panel registration-admin-step-grid">
+          <div className="student-field">
+            <label htmlFor="admin-school-name">School Name</label>
+            <input id="admin-school-name" value={details.schoolName} onChange={(event) => updateDetail('schoolName', formatNameInput(event.target.value))} onBlur={(event) => updateDetail('schoolName', formatNameInput(event.target.value))} placeholder="Enter the registered school name" minLength={2} maxLength={160} required />
+          </div>
           <div className="student-field">
             <label htmlFor="admin-school-address">School Address <span>(optional)</span></label>
             <input id="admin-school-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} placeholder="Street address and area (optional)" maxLength={200} />
@@ -588,34 +660,149 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {step === 8 && (
-        <div className="registration-step-panel registration-step-panel--admin-verification">
-          <div className="registration-admin-verification-content">
-            <section className="google-verification" aria-label="Google account verification">
-              <p className="google-verification__instruction">Select the Google account you want to associate with this application.</p>
+        <div className="registration-step-panel registration-step-panel--admin-auth-choice">
+          <p className="registration-auth-intro">Choose how you want to sign in to your School Admin account. You must complete the selected authentication before submitting your application.</p>
+          <div className="registration-auth-options" role="radiogroup" aria-label="Choose School Admin sign-in method">
+            <label className={authMethod === 'google' ? 'registration-auth-option is-selected' : 'registration-auth-option'}>
+              <input type="radio" name="school-admin-auth-method" value="google" checked={authMethod === 'google'} onChange={() => {
+                setAuthMethod('google')
+                setGoogleCredential('')
+                setStep(9)
+                setGoogleEmail('')
+                setNotice('')
+              }} required />
+              <span><strong>Continue with Google authentication</strong><small>Use your Google account email to sign in later.</small></span>
+            </label>
+            <label className={authMethod === 'kids_tech' ? 'registration-auth-option is-selected' : 'registration-auth-option'}>
+              <input type="radio" name="school-admin-auth-method" value="kids_tech" checked={authMethod === 'kids_tech'} onChange={() => {
+                setAuthMethod('kids_tech')
+                setGoogleCredential('')
+                setStep(9)
+                setGoogleEmail('')
+                setNotice('')
+              }} required />
+              <span><strong>Use Keystech authentication</strong><small>Create a Keystech username and password for future sign-in.</small></span>
+            </label>
+          </div>
+          <label className="student-terms registration-full-width registration-admin-terms">
+            <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
+            <span>I confirm that I have read and agree to the <Link to="/legal/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</Link>, <Link to="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link> and <Link to="/legal/acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable Use Policy</Link>.</span>
+          </label>
+        </div>
+      )}
+
+      {step === 9 && (
+        <div className="registration-step-panel registration-step-panel--admin-auth">
+          {authMethod === 'google' ? (
+            <section className="google-verification" aria-label="Google account authentication">
+              <p className="google-verification__instruction">Continue with the Google account you want to use for School Admin sign-in.</p>
               <GoogleSignInButton onCredential={(credential) => {
                 setGoogleCredential(credential)
-                setGoogleEmail(getGoogleEmailForDisplay(credential))
+                const selectedEmail = getGoogleEmailForDisplay(credential)
+                setGoogleEmail(selectedEmail)
+                setDetails((current) => ({ ...current, contactEmail: selectedEmail }))
                 setNotice('')
+                void fetch('/api/school-admins/check-identity', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                  body: JSON.stringify({
+                    schoolName: details.schoolName,
+                    contactEmail: selectedEmail,
+                    country: details.country,
+                    state: details.state,
+                    city: details.city,
+                    address: details.address,
+                    mobileNumber: details.mobileNumber,
+                    alternateMobileNumber: details.alternateMobileNumber,
+                    authMethod: 'google',
+                    googleCredential: credential,
+                  }),
+                }).then(async (response) => {
+                  const result: unknown = await response.json()
+                  if (!response.ok && typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string') {
+                    setNotice(result.message)
+                  }
+                }).catch(() => setNotice('The identity check is unavailable. Please try again before submitting.'))
               }} />
               {googleEmail ? (
                 <div className="google-verification__result is-matched" role="status" aria-live="polite">
                   <span className="google-verification__result-icon" aria-hidden="true">✓</span>
-                  <span><strong>{googleEmail}</strong> is verified for this application.</span>
+                  <span><strong>{googleEmail}</strong> is selected. Registration details will be checked before submission.</span>
                 </div>
               ) : (
-                <p className="google-verification__waiting" role="status">Google account not yet verified.</p>
+                <p className="google-verification__waiting" role="status">Google authentication is not yet complete. If you cancel, select Previous to choose Keystech authentication.</p>
               )}
+              <button className="student-submit student-submit--secondary registration-auth-cancel" type="button" onClick={() => {
+                setGoogleCredential('')
+                setGoogleEmail('')
+                setAuthMethod('')
+                setStep(8)
+                setNotice('Google sign-in was cancelled. Choose Keystech authentication or try Google again.')
+              }}>
+                Google sign-in cancelled? Choose another method
+              </button>
             </section>
-            <label className="student-terms registration-full-width registration-admin-terms">
-              <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
-              <span>I confirm that I have read and agree to the <Link to="/legal/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</Link>, <Link to="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link> and <Link to="/legal/acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable Use Policy</Link>.</span>
-            </label>
-          </div>
+          ) : authMethod === 'kids_tech' ? (
+            <>
+              <p className="registration-auth-intro">Create the Keystech credentials you will use whenever you sign in.</p>
+              <div className="student-field">
+                <label htmlFor="admin-keystech-username">Keystech Username</label>
+                <input
+                  id="admin-keystech-username"
+                  value={keystechUsername}
+                  onChange={(event) => setKeystechUsername(event.target.value)}
+                  onBlur={() => {
+                    const username = keystechUsername.trim().toLowerCase()
+                    if (!/^[A-Za-z0-9._-]{3,64}$/.test(username) || !details.contactEmail || !details.schoolName) return
+                    void fetch('/api/school-admins/check-identity', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                      body: JSON.stringify({
+                        schoolName: details.schoolName,
+                        contactEmail: details.contactEmail.trim().toLowerCase(),
+                        country: details.country,
+                        state: details.state,
+                        city: details.city,
+                        address: details.address,
+                        mobileNumber: details.mobileNumber,
+                        alternateMobileNumber: details.alternateMobileNumber,
+                        authMethod: 'kids_tech',
+                        username,
+                      }),
+                    }).then(async (response) => {
+                      const result: unknown = await response.json()
+                      if (!response.ok && typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string') {
+                        setNotice(result.message)
+                      }
+                    }).catch(() => setNotice('The identity check is unavailable. Please try again before submitting.'))
+                  }}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  minLength={3}
+                  maxLength={64}
+                  pattern="[A-Za-z0-9._-]+"
+                  placeholder="Choose a username"
+                  required
+                />
+              </div>
+              <div className="student-field">
+                <label htmlFor="admin-keystech-password">Password</label>
+                <input id="admin-keystech-password" type="password" value={keystechPassword} onChange={(event) => setKeystechPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={128} placeholder="Create a password (10–128 characters)" required />
+              </div>
+              <div className="student-field">
+                <label htmlFor="admin-keystech-password-confirm">Confirm Password</label>
+                <input id="admin-keystech-password-confirm" type="password" value={keystechPasswordConfirm} onChange={(event) => setKeystechPasswordConfirm(event.target.value)} autoComplete="new-password" minLength={10} maxLength={128} placeholder="Re-enter your password" required />
+              </div>
+            </>
+          ) : (
+            <p className="student-form-notice" role="alert">Select an authentication method before continuing.</p>
+          )}
         </div>
       )}
 
-      {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
-      {step < 8 ? (
+      {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice} {/(already registered|already has|already exists|sign in with)/i.test(notice) && <Link to="/login">Go to sign in</Link>}</p>}
+      {step < 9 ? (
         <div className={'registration-navigation' + (step === 1 ? ' registration-navigation--first' : '')}>
           {step > 1 && (
             <button className="student-submit registration-previous" type="button" onClick={goPrevious}>
@@ -629,7 +816,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
           <button className="student-submit registration-previous" type="button" disabled={submitting} onClick={goPrevious}>
             <span aria-hidden="true">←</span> Previous
           </button>
-          <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms || !googleCredential}>
+          <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms || !authMethod || (authMethod === 'google' ? !googleCredential : !keystechUsername.trim() || keystechPassword.length < 10 || keystechPassword !== keystechPasswordConfirm)}>
             {submitting ? 'Submitting…' : 'Submit application'}
           </button>
         </div>

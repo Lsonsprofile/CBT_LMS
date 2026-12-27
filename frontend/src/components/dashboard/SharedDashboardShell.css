@@ -1,0 +1,1932 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+.ktg-dashboard-page {
+  --ktg-backdrop-a: #e4eef7;
+  --ktg-backdrop-b: #eef4fa;
+  --ktg-shell: #f6f9fc;
+  --ktg-surface: #fff;
+  --ktg-surface-soft: #f1f5f9;
+  --ktg-border: #e5ebf2;
+  --ktg-border-strong: #d3dde8;
+  --ktg-ink: #14171a;
+  --ktg-ink-navy: #141a29;
+  --ktg-muted: #5e6a78;
+  --ktg-orange: #f5923e;
+  --ktg-orange-hover: #e47f2a;
+  --ktg-radius-shell: 32px;
+  --ktg-radius-card: 24px;
+  --ktg-radius-pill: 999px;
+  --ktg-shadow-shell: 0 28px 64px -24px rgb(20 26 41 / 14%);
+  --ktg-shadow-card: 0 4px 18px -6px rgb(20 26 41 / 5%);
+  --ktg-shadow-float: 0 10px 26px -10px rgb(20 26 41 / 12%);
+  min-height: 100vh;
+  padding: clamp(.75rem, 2.2vw, 2rem);
+  color: var(--ktg-ink);
+  background: linear-gradient(135deg, var(--ktg-backdrop-a) 0%, var(--ktg-backdrop-b) 55%, #e6f0f8 100%);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.ktg-dashboard-page *, .ktg-dashboard-page *::before, .ktg-dashboard-page *::after { box-sizing: border-box; }
+.ktg-dashboard-shell {
+  display: flex;
+  width: 100%;
+  max-width: 1380px;
+  min-height: calc(100vh - 4rem);
+  flex-direction: column;
+  gap: 1.5rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2vw, 1.75rem) clamp(1rem, 2.2vw, 2rem) clamp(1.5rem, 2.5vw, 2.25rem);
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--ktg-radius-shell);
+  background: var(--ktg-shell);
+  box-shadow: var(--ktg-shadow-shell);
+}
+
+.ktg-dashboard-topbar {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ktg-dashboard-brand {
+  display: inline-flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .7rem;
+  padding: .25rem;
+  border: 0;
+  color: var(--ktg-ink);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ktg-dashboard-brand-emblem {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ktg-ink);
+  box-shadow: var(--ktg-shadow-float);
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.ktg-dashboard-brand-copy { display: grid; min-width: 0; gap: 1px; }
+.ktg-dashboard-brand-copy strong { color: var(--ktg-ink); font-size: 1.05rem; font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
+.ktg-dashboard-brand-copy small { overflow: hidden; color: var(--ktg-muted); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+
+.ktg-dashboard-nav-dock-wrap { display: flex; min-width: 0; flex: 1 1 auto; justify-content: center; }
+.ktg-dashboard-nav-dock {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: .35rem;
+  overflow-x: auto;
+  padding: .38rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  background: rgb(255 255 255 / 78%);
+  box-shadow: var(--ktg-shadow-card);
+  backdrop-filter: blur(10px);
+  scrollbar-width: none;
+}
+.ktg-dashboard-nav-dock::-webkit-scrollbar { display: none; }
+.ktg-dashboard-dock-button {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--ktg-muted);
+  background: var(--ktg-surface);
+  font: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.ktg-dashboard-dock-button:hover { transform: translateY(-1px); border-color: var(--ktg-border-strong); color: var(--ktg-ink); background: #fff; }
+.ktg-dashboard-dock-button.is-active { border-color: var(--ktg-ink); color: #fff; background: var(--ktg-ink); box-shadow: 0 8px 18px -6px rgb(20 23 26 / 45%); }
+.ktg-dashboard-dock-button::after {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 10px);
+  left: 50%;
+  padding: .3rem .65rem;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--ktg-ink-navy);
+  box-shadow: var(--ktg-shadow-float);
+  content: attr(data-tooltip);
+  font-size: .72rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: opacity .18s ease, transform .18s ease;
+  white-space: nowrap;
+}
+.ktg-dashboard-dock-button:hover::after, .ktg-dashboard-dock-button:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+
+.ktg-dashboard-topbar-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .65rem; }
+.ktg-dashboard-user-name { max-width: 180px; overflow: hidden; color: var(--ktg-muted); font-size: .76rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ktg-dashboard-topbar-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ktg-ink-navy);
+  box-shadow: var(--ktg-shadow-float);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s ease;
+}
+.ktg-dashboard-topbar-avatar:hover { transform: scale(1.04); }
+.ktg-dashboard-signout {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: 0 .9rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  color: var(--ktg-muted);
+  background: #fff;
+  box-shadow: var(--ktg-shadow-card);
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.ktg-dashboard-signout:hover { transform: translateY(-1px); border-color: var(--ktg-border-strong); color: var(--ktg-ink); }
+.ktg-dashboard-signout > span:first-child { font-size: 1rem; }
+
+.ktg-dashboard-mobile-menu-toggle { display: none; }
+.ktg-dashboard-mobile-nav { display: none; }
+.ktg-dashboard-mobile-nav button {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  gap: .6rem;
+  padding: .6rem .75rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--ktg-muted);
+  background: var(--ktg-shell);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.ktg-dashboard-mobile-nav button.is-active { color: #fff; background: var(--ktg-ink); }
+.ktg-dashboard-mobile-nav button > span:first-child { display: inline-grid; width: 20px; flex: 0 0 20px; place-items: center; }
+
+.ktg-dashboard-content { width: 100%; min-width: 0; flex: 1 0 auto; }
+.ktg-dashboard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--ktg-border);
+  color: #8b96a5;
+  font-size: .68rem;
+  font-weight: 600;
+}
+.ktg-dashboard-page button:focus-visible, .ktg-dashboard-page a:focus-visible { outline: 2px solid var(--ktg-ink); outline-offset: 2px; }
+
+.ktg-dashboard-route-state {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .85rem;
+  padding: 2rem;
+  color: var(--ktg-ink);
+  background: var(--ktg-shell);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  text-align: center;
+}
+.ktg-dashboard-route-state p { max-width: 34rem; color: var(--ktg-muted); font-size: .9rem; line-height: 1.6; }
+.ktg-dashboard-route-state button { padding: .7rem 1.15rem; border: 0; border-radius: var(--ktg-radius-pill); color: #fff; background: var(--ktg-ink); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.ktg-dashboard-route-state a { color: #2563eb; font-size: .82rem; font-weight: 700; }
+
+@media (max-width: 1080px) {
+  .ktg-dashboard-brand-copy small { max-width: 130px; }
+  .ktg-dashboard-user-name { max-width: 130px; }
+}
+@media (max-width: 900px) {
+  .ktg-dashboard-page { padding: .75rem; }
+  .ktg-dashboard-shell { min-height: calc(100vh - 1.5rem); border-radius: 24px; }
+  .ktg-dashboard-nav-dock-wrap { display: none; }
+  .ktg-dashboard-mobile-menu-toggle {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--ktg-border);
+    border-radius: 50%;
+    color: var(--ktg-ink);
+    background: #fff;
+    box-shadow: var(--ktg-shadow-card);
+    font: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .ktg-dashboard-mobile-nav.is-open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+    padding: .75rem;
+    border: 1px solid var(--ktg-border);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--ktg-shadow-float);
+  }
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-page { padding: .5rem; }
+  .ktg-dashboard-shell { min-height: calc(100vh - 1rem); padding: 1rem; border-radius: 22px; gap: 1.1rem; }
+  .ktg-dashboard-topbar { gap: .5rem; }
+  .ktg-dashboard-brand { gap: .5rem; }
+  .ktg-dashboard-brand-emblem { width: 36px; height: 36px; }
+  .ktg-dashboard-brand-copy strong { font-size: .9rem; }
+  .ktg-dashboard-brand-copy small { max-width: 100px; font-size: .54rem; }
+  .ktg-dashboard-user-name, .ktg-dashboard-signout > span:last-child { display: none; }
+  .ktg-dashboard-topbar-actions { gap: .4rem; }
+  .ktg-dashboard-topbar-avatar, .ktg-dashboard-signout, .ktg-dashboard-mobile-menu-toggle { width: 38px; height: 38px; min-height: 38px; padding: 0; }
+  .ktg-dashboard-signout { display: grid; place-items: center; }
+  .ktg-dashboard-mobile-nav.is-open { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ktg-dashboard-footer { flex-wrap: wrap; font-size: .62rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ktg-dashboard-dock-button, .ktg-dashboard-topbar-avatar, .ktg-dashboard-signout { transition: none; }
+}
+
+
+/* Shared dashboard visual refinement: richer canvas, layered cards and consistent surfaces. */
+.ktg-dashboard-page {
+  background:
+    radial-gradient(ellipse at 8% 5%, rgb(255 255 255 / 88%) 0, rgb(255 255 255 / 0%) 34%),
+    radial-gradient(ellipse at 92% 12%, rgb(196 222 244 / 62%) 0, rgb(196 222 244 / 0%) 30%),
+    linear-gradient(145deg, #dceaf6 0%, #edf4fb 46%, #e4eff8 100%);
+}
+.ktg-dashboard-shell {
+  position: relative;
+  isolation: isolate;
+  border-color: rgb(255 255 255 / 94%);
+  background: linear-gradient(145deg, rgb(255 255 255 / 97%) 0%, #f7faff 42%, #f1f6fb 100%);
+  box-shadow:
+    0 34px 80px -34px rgb(30 58 88 / 24%),
+    0 3px 12px rgb(48 78 108 / 5%),
+    inset 0 1px 0 rgb(255 255 255 / 96%);
+}
+.ktg-dashboard-shell::before {
+  position: absolute;
+  z-index: -1;
+  top: -150px;
+  right: -110px;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(218 235 249 / 68%) 0%, rgb(218 235 249 / 0%) 70%);
+  content: "";
+  pointer-events: none;
+}
+.ktg-dashboard-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* The role pages keep their own content and behavior, but share one visual language. */
+.ktg-dashboard-page .school-admin,
+.ktg-dashboard-page .platform-admin {
+  color: var(--ktg-ink);
+  background: transparent;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.ktg-dashboard-page .school-admin__main,
+.ktg-dashboard-page .platform-admin__main {
+  width: 100%;
+  max-width: none;
+  padding: clamp(.25rem, 1.1vw, 1rem) 0;
+}
+.ktg-dashboard-page .school-admin__welcome,
+.ktg-dashboard-page .platform-admin__welcome,
+.ktg-dashboard-page .teacher-dashboard__welcome {
+  padding: clamp(1.35rem, 2.4vw, 2rem);
+  border: 1px solid #e2eaf3;
+  border-radius: 25px;
+  background:
+    radial-gradient(circle at 92% 8%, rgb(221 237 250 / 76%), transparent 34%),
+    linear-gradient(135deg, #fff 0%, #f8fbff 100%);
+  box-shadow: 0 14px 34px -22px rgb(34 62 91 / 22%), inset 0 1px 0 #fff;
+}
+.ktg-dashboard-page .school-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .teacher-dashboard__welcome h1 {
+  color: #172b45;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -.055em;
+}
+.ktg-dashboard-page .school-admin__welcome p,
+.ktg-dashboard-page .platform-admin__welcome p,
+.ktg-dashboard-page .teacher-dashboard__welcome p {
+  color: #718198;
+}
+.ktg-dashboard-page .school-admin__metrics,
+.ktg-dashboard-page .platform-admin__metrics,
+.ktg-dashboard-page .teacher-dashboard__overview {
+  gap: 16px;
+}
+.ktg-dashboard-page .school-admin__metric,
+.ktg-dashboard-page .platform-admin__metric,
+.ktg-dashboard-page .teacher-dashboard__overview-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 132px;
+  padding: 20px 21px;
+  border: 1px solid #e4ebf3;
+  border-radius: 21px;
+  background: linear-gradient(145deg, #fff 0%, #f9fbfe 100%);
+  box-shadow: 0 12px 28px -22px rgb(29 57 88 / 25%), inset 0 1px 0 #fff;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.ktg-dashboard-page .school-admin__metric::after,
+.ktg-dashboard-page .platform-admin__metric::after,
+.ktg-dashboard-page .teacher-dashboard__overview-card::after {
+  position: absolute;
+  top: -28px;
+  right: -24px;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(219 235 249 / 62%), rgb(219 235 249 / 0%) 72%);
+  content: "";
+  pointer-events: none;
+}
+.ktg-dashboard-page .school-admin__metric:hover,
+.ktg-dashboard-page .platform-admin__metric:hover,
+.ktg-dashboard-page .teacher-dashboard__overview-card:hover {
+  transform: translateY(-3px);
+  border-color: #d2e1ef;
+  box-shadow: 0 18px 34px -22px rgb(29 57 88 / 32%);
+}
+.ktg-dashboard-page .school-admin__metric-value,
+.ktg-dashboard-page .platform-admin__metric > strong,
+.ktg-dashboard-page .teacher-dashboard__overview-card strong {
+  color: #1c3554;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -.055em;
+}
+.ktg-dashboard-page .school-admin__panel,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .teacher-dashboard__panel,
+.ktg-dashboard-page .teacher-dashboard__class-summary,
+.ktg-dashboard-page .teacher-dashboard__profile-grid > *,
+.ktg-dashboard-page .teacher-dashboard__notice {
+  padding: clamp(1.1rem, 2vw, 1.55rem);
+  border: 1px solid #e4ebf3;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #fff 0%, #fbfdff 100%);
+  box-shadow: 0 12px 30px -24px rgb(29 57 88 / 26%), inset 0 1px 0 #fff;
+}
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 {
+  color: #1e3551;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  letter-spacing: -.035em;
+}
+.ktg-dashboard-page .school-admin__placeholder-card,
+.ktg-dashboard-page .platform-admin__section-placeholder,
+.ktg-dashboard-page .platform-admin__auth-card {
+  border: 1px solid #e3ebf4;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #fff, #f8fbff);
+  box-shadow: 0 18px 42px -28px rgb(29 57 88 / 28%);
+}
+.ktg-dashboard-page .platform-admin__action-grid button,
+.ktg-dashboard-page .teacher-dashboard__subject-card,
+.ktg-dashboard-page .teacher-dashboard__student-row {
+  border-color: #e4ebf3;
+  border-radius: 16px;
+  background: #f9fbfe;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.ktg-dashboard-page .platform-admin__action-grid button:hover,
+.ktg-dashboard-page .teacher-dashboard__subject-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbddec;
+  background: #fff;
+  box-shadow: 0 12px 24px -18px rgb(29 57 88 / 30%);
+}
+
+/* Student cards already use the reference palette; give them the same depth and finish. */
+.ktg-dashboard-page .student-pastel-card,
+.ktg-dashboard-page .student-exam-panel,
+.ktg-dashboard-page .student-activity-card,
+.ktg-dashboard-page .student-kpi-card,
+.ktg-dashboard-page .student-progress-card,
+.ktg-dashboard-page .student-profile-card,
+.ktg-dashboard-page .student-settings-card {
+  border-radius: 22px;
+  box-shadow: 0 12px 28px -22px rgb(29 57 88 / 28%), inset 0 1px 0 rgb(255 255 255 / 72%);
+}
+.ktg-dashboard-page .student-pastel-card,
+.ktg-dashboard-page .student-activity-card,
+.ktg-dashboard-page .student-kpi-card,
+.ktg-dashboard-page .student-progress-card,
+.ktg-dashboard-page .student-profile-card,
+.ktg-dashboard-page .student-settings-card,
+.ktg-dashboard-page .teacher-dashboard__subject-card {
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.ktg-dashboard-page .student-pastel-card:hover,
+.ktg-dashboard-page .student-activity-card:hover,
+.ktg-dashboard-page .student-kpi-card:hover,
+.ktg-dashboard-page .student-progress-card:hover,
+.ktg-dashboard-page .student-profile-card:hover,
+.ktg-dashboard-page .student-settings-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -22px rgb(29 57 88 / 34%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ktg-dashboard-page .school-admin__metric,
+  .ktg-dashboard-page .platform-admin__metric,
+  .ktg-dashboard-page .teacher-dashboard__overview-card,
+  .ktg-dashboard-page .platform-admin__action-grid button,
+  .ktg-dashboard-page .student-pastel-card,
+  .ktg-dashboard-page .student-activity-card,
+  .ktg-dashboard-page .student-kpi-card,
+  .ktg-dashboard-page .student-progress-card,
+  .ktg-dashboard-page .student-profile-card,
+  .ktg-dashboard-page .student-settings-card {
+    transition: none;
+  }
+}
+
+
+.ktg-dashboard-brand-logo {
+  display: inline-flex;
+  width: 154px;
+  height: 52px;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.ktg-dashboard-brand-logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ktg-dashboard-brand-copy {
+  display: flex;
+  align-items: center;
+}
+.ktg-dashboard-brand-copy small {
+  max-width: 150px;
+  color: var(--ktg-muted);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-brand-logo {
+    width: 116px;
+    height: 40px;
+  }
+}
+
+
+/* KidsTech brand palette refinement shared by every dashboard role. */
+.ktg-dashboard-page {
+  --ktg-brand-green: #176b55;
+  --ktg-brand-green-dark: #0b4939;
+  --ktg-brand-green-soft: #e5f3ec;
+  --ktg-brand-gold: #f6b73c;
+  --ktg-brand-blue: #4d86ad;
+  --ktg-brand-purple: #8064a8;
+  background:
+    radial-gradient(ellipse at 7% 9%, rgb(224 243 233 / 76%) 0, transparent 30%),
+    radial-gradient(ellipse at 92% 10%, rgb(255 238 203 / 52%) 0, transparent 25%),
+    linear-gradient(145deg, #e3eef5 0%, #f0f6f8 48%, #e7f1f7 100%);
+}
+.ktg-dashboard-shell {
+  border-color: rgb(255 255 255 / 96%);
+  background:
+    radial-gradient(circle at 0 0, rgb(230 245 237 / 62%), transparent 34%),
+    linear-gradient(145deg, #fff 0%, #f8fbfd 52%, #f3f8f6 100%);
+}
+.ktg-dashboard-dock-button.is-active {
+  border-color: var(--ktg-brand-green-dark);
+  background: linear-gradient(145deg, var(--ktg-brand-green) 0%, var(--ktg-brand-green-dark) 100%);
+  box-shadow: 0 9px 20px -8px rgb(11 73 57 / 58%);
+}
+.ktg-dashboard-dock-button:hover {
+  color: var(--ktg-brand-green-dark);
+}
+.ktg-dashboard-topbar-avatar {
+  background: linear-gradient(145deg, var(--ktg-brand-green) 0%, #123d32 100%);
+}
+.ktg-dashboard-signout:hover,
+.ktg-dashboard-mobile-nav button:hover {
+  border-color: #c7dfd2;
+  color: var(--ktg-brand-green-dark);
+}
+.ktg-dashboard-mobile-nav button.is-active {
+  background: linear-gradient(145deg, var(--ktg-brand-green) 0%, var(--ktg-brand-green-dark) 100%);
+}
+.ktg-dashboard-route-state button {
+  background: var(--ktg-brand-green);
+}
+.ktg-dashboard-route-state a {
+  color: var(--ktg-brand-green);
+}
+
+/* Shared page headings and surfaces use the full KidsTech accent palette. */
+.ktg-dashboard-page .school-admin__eyebrow,
+.ktg-dashboard-page .platform-admin__eyebrow {
+  color: var(--ktg-brand-green);
+}
+.ktg-dashboard-page .school-admin__welcome h1 span {
+  color: var(--ktg-brand-gold);
+}
+.ktg-dashboard-page .school-admin__panel,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .teacher-dashboard__panel {
+  border-color: #dcebe2;
+  background: linear-gradient(145deg, #fff 0%, #fbfefc 100%);
+}
+.ktg-dashboard-page .school-admin__text-action,
+.ktg-dashboard-page .school-admin__action-list strong {
+  color: var(--ktg-brand-green-dark);
+}
+
+
+/* Typography and contrast pass: crisp Manrope type with stronger hierarchy. */
+.ktg-dashboard-page {
+  font-family: 'Manrope', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #172b3b;
+  background:
+    radial-gradient(ellipse at 8% 7%, rgb(197 235 213 / 88%) 0, transparent 31%),
+    radial-gradient(ellipse at 92% 12%, rgb(255 224 160 / 70%) 0, transparent 27%),
+    radial-gradient(ellipse at 55% 100%, rgb(197 220 244 / 56%) 0, transparent 36%),
+    linear-gradient(135deg, #dcece5 0%, #edf3f8 46%, #f4ead5 100%);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+
+.ktg-dashboard-shell {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgb(221 244 230 / 88%) 0, transparent 36%),
+    radial-gradient(ellipse at 100% 0%, rgb(255 241 211 / 78%) 0, transparent 31%),
+    linear-gradient(145deg, #ffffff 0%, #f8fcfa 52%, #f3f7fb 100%);
+  box-shadow:
+    0 36px 86px -34px rgb(23 67 49 / 28%),
+    0 8px 24px -16px rgb(34 57 78 / 18%),
+    inset 0 1px 0 rgb(255 255 255 / 98%);
+}
+
+.ktg-dashboard-page h1,
+.ktg-dashboard-page h2,
+.ktg-dashboard-page h3,
+.ktg-dashboard-page h4 {
+  color: #142f26;
+  font-family: 'Manrope', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-wrap: pretty;
+}
+
+.ktg-dashboard-page h1 {
+  font-size: clamp(1.8rem, 3vw, 2.55rem);
+  line-height: 1.12;
+  font-weight: 800;
+}
+
+.ktg-dashboard-page h2 {
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  line-height: 1.25;
+}
+
+.ktg-dashboard-page h3,
+.ktg-dashboard-page h4 {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.ktg-dashboard-page p,
+.ktg-dashboard-page li,
+.ktg-dashboard-page label,
+.ktg-dashboard-page td {
+  color: #42566a;
+  font-weight: 550;
+  line-height: 1.65;
+}
+
+.ktg-dashboard-page small,
+.ktg-dashboard-page .school-admin__eyebrow,
+.ktg-dashboard-page .platform-admin__eyebrow {
+  color: #536b60;
+  font-weight: 750;
+}
+
+.ktg-dashboard-page strong,
+.ktg-dashboard-page b {
+  color: #173b2e;
+  font-weight: 800;
+}
+
+.ktg-dashboard-page button,
+.ktg-dashboard-page input,
+.ktg-dashboard-page select,
+.ktg-dashboard-page textarea {
+  font-family: 'Manrope', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+}
+
+.ktg-dashboard-page .school-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .teacher-dashboard__welcome h1 {
+  color: #123b2d;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 850;
+  letter-spacing: -0.06em;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 70%);
+}
+
+.ktg-dashboard-page .school-admin__welcome p,
+.ktg-dashboard-page .platform-admin__welcome p,
+.ktg-dashboard-page .teacher-dashboard__welcome p {
+  color: #465f55;
+  font-size: .96rem;
+  font-weight: 600;
+}
+
+.ktg-dashboard-page .school-admin__metric-value,
+.ktg-dashboard-page .platform-admin__metric > strong,
+.ktg-dashboard-page .teacher-dashboard__overview-card strong {
+  color: #123b2d;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 850;
+  letter-spacing: -.06em;
+}
+
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 {
+  color: #173d30;
+  font-family: 'Manrope', sans-serif;
+  font-size: 1rem;
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+
+.ktg-dashboard-brand-copy strong,
+.ktg-dashboard-user-name,
+.ktg-dashboard-signout,
+.ktg-dashboard-dock-button,
+.ktg-dashboard-mobile-nav button {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 800;
+}
+
+.ktg-dashboard-footer {
+  color: #536b60;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .ktg-dashboard-page h1 {
+    font-size: clamp(1.55rem, 7vw, 2rem);
+  }
+}
+
+
+/* ==========================================================================
+   Reference dashboard specification — exact ice-blue / pastel bento system
+   Shared by Student, Teacher, School Admin and Platform Admin workspaces.
+   ========================================================================== */
+.ktg-dashboard-page {
+  --ktg-backdrop-a: #e4eef7;
+  --ktg-backdrop-b: #eef4fa;
+  --ktg-shell: #f6f9fc;
+  --ktg-surface: #ffffff;
+  --ktg-surface-soft: #f1f5f9;
+  --ktg-surface-border: rgb(20 26 41 / 6%);
+  --ktg-border: #e5ebf2;
+  --ktg-border-strong: #d3dde8;
+  --ktg-ink: #14171a;
+  --ktg-navy: #141a29;
+  --ktg-muted: #5e6a78;
+  --ktg-subtle: #8b96a5;
+  --ktg-mint: #a5dfd4;
+  --ktg-pink: #f4b8bc;
+  --ktg-lavender: #cbc7dc;
+  --ktg-orange: #f5923e;
+  --ktg-orange-hover: #e47f2a;
+  --ktg-radius-shell: 32px;
+  --ktg-radius-card: 24px;
+  --ktg-radius-md: 16px;
+  --ktg-radius-sm: 12px;
+  --ktg-radius-pill: 999px;
+  --ktg-shadow-shell: 0 28px 64px -24px rgb(20 26 41 / 14%);
+  --ktg-shadow-card: 0 4px 18px -6px rgb(20 26 41 / 5%);
+  --ktg-shadow-float: 0 10px 26px -10px rgb(20 26 41 / 12%);
+  min-height: 100vh;
+  padding: clamp(.75rem, 2.2vw, 2rem);
+  color: var(--ktg-ink);
+  background: linear-gradient(135deg, var(--ktg-backdrop-a) 0%, var(--ktg-backdrop-b) 55%, #e6f0f8 100%);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.ktg-dashboard-page *, .ktg-dashboard-page *::before, .ktg-dashboard-page *::after { box-sizing: border-box; }
+.ktg-dashboard-page h1, .ktg-dashboard-page h2, .ktg-dashboard-page h3, .ktg-dashboard-page h4 {
+  color: var(--ktg-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  letter-spacing: -.035em;
+  text-wrap: initial;
+}
+.ktg-dashboard-page h1 { font-size: clamp(1.5rem, 2.2vw, 1.95rem); line-height: 1.15; }
+.ktg-dashboard-page h2 { font-size: .96rem; line-height: 1.3; }
+.ktg-dashboard-page h3, .ktg-dashboard-page h4 { font-size: 1rem; line-height: 1.3; }
+.ktg-dashboard-page p, .ktg-dashboard-page li, .ktg-dashboard-page label, .ktg-dashboard-page td {
+  color: var(--ktg-muted);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ktg-dashboard-page button, .ktg-dashboard-page input, .ktg-dashboard-page select, .ktg-dashboard-page textarea {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ktg-dashboard-shell {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  width: 100%;
+  max-width: 1380px;
+  min-height: calc(100vh - 4rem);
+  flex-direction: column;
+  gap: 1.5rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2vw, 1.75rem) clamp(1rem, 2.2vw, 2rem) clamp(1.5rem, 2.5vw, 2.25rem);
+  overflow: visible;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--ktg-radius-shell);
+  background: var(--ktg-shell);
+  box-shadow: var(--ktg-shadow-shell);
+}
+.ktg-dashboard-shell::before { content: none; }
+.ktg-dashboard-content { position: relative; z-index: 1; width: 100%; min-width: 0; flex: 1 0 auto; }
+.ktg-dashboard-topbar {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ktg-dashboard-brand { gap: .7rem; padding: .25rem; }
+.ktg-dashboard-brand-logo { display: inline-flex; width: 154px; height: 52px; flex: 0 0 auto; align-items: center; }
+.ktg-dashboard-brand-logo svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ktg-dashboard-brand-copy { display: flex; min-width: 0; align-items: center; }
+.ktg-dashboard-brand-copy small {
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--ktg-muted);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ktg-dashboard-nav-dock-wrap { display: flex; min-width: 0; flex: 1 1 auto; justify-content: center; }
+.ktg-dashboard-nav-dock {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: .35rem;
+  overflow-x: auto;
+  padding: .38rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  background: rgb(255 255 255 / 78%);
+  box-shadow: var(--ktg-shadow-card);
+  backdrop-filter: blur(10px);
+  scrollbar-width: none;
+}
+.ktg-dashboard-nav-dock::-webkit-scrollbar { display: none; }
+.ktg-dashboard-dock-button {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--ktg-muted);
+  background: var(--ktg-surface);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.ktg-dashboard-dock-button:hover { transform: translateY(-1px); border-color: var(--ktg-border-strong); color: var(--ktg-ink); background: #fff; }
+.ktg-dashboard-dock-button.is-active {
+  border-color: var(--ktg-ink);
+  color: #fff;
+  background: var(--ktg-ink);
+  box-shadow: 0 8px 18px -6px rgb(20 23 26 / 45%);
+}
+.ktg-dashboard-dock-button::after {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 10px);
+  left: 50%;
+  padding: .3rem .65rem;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--ktg-navy);
+  box-shadow: var(--ktg-shadow-float);
+  content: attr(data-tooltip);
+  font-size: .72rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: opacity .18s ease, transform .18s ease;
+  white-space: nowrap;
+}
+.ktg-dashboard-dock-button:hover::after, .ktg-dashboard-dock-button:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.ktg-dashboard-topbar-actions { display: flex; min-width: 0; flex: 0 0 auto; align-items: center; gap: .65rem; }
+.ktg-dashboard-user-name { max-width: 180px; overflow: hidden; color: var(--ktg-muted); font-size: .76rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ktg-dashboard-topbar-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ktg-navy);
+  box-shadow: var(--ktg-shadow-float);
+  font-size: .85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s ease;
+}
+.ktg-dashboard-topbar-avatar:hover { transform: scale(1.04); }
+.ktg-dashboard-signout {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: 0 .9rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  color: var(--ktg-ink);
+  background: #fff;
+  box-shadow: var(--ktg-shadow-card);
+  font-size: .75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease;
+}
+.ktg-dashboard-signout:hover { transform: translateY(-1px); border-color: var(--ktg-border-strong); }
+.ktg-dashboard-mobile-menu-toggle { display: none; }
+.ktg-dashboard-mobile-nav { display: none; }
+.ktg-dashboard-mobile-nav button {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  gap: .6rem;
+  padding: .6rem .75rem;
+  border: 1px solid transparent;
+  border-radius: var(--ktg-radius-sm);
+  color: var(--ktg-muted);
+  background: var(--ktg-shell);
+  font-size: .82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ktg-dashboard-mobile-nav button.is-active { color: #fff; background: var(--ktg-ink); }
+.ktg-dashboard-mobile-nav button > span:first-child { display: inline-grid; width: 20px; flex: 0 0 20px; place-items: center; }
+.ktg-dashboard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--ktg-border);
+  color: var(--ktg-subtle);
+  font-size: .68rem;
+  font-weight: 600;
+}
+
+/* Student overview follows the reference's 3-column bento proportions. */
+.ktg-dashboard-page .student-dashboard-content { width: 100%; }
+.ktg-dashboard-page .student-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(255px, .96fr) minmax(320px, 1.25fr) minmax(340px, 1.38fr);
+  gap: 1.3rem;
+  align-items: start;
+}
+.ktg-dashboard-page .student-dashboard-column { min-width: 0; display: flex; flex-direction: column; gap: 1.1rem; }
+.ktg-dashboard-page .student-greeting h1 { font-size: clamp(1.6rem, 2.2vw, 2rem); line-height: 1.15; letter-spacing: -.03em; }
+.ktg-dashboard-page .student-greeting p { margin-top: .3rem; color: var(--ktg-muted); font-size: .85rem; }
+.ktg-dashboard-page .student-pastel-card { min-height: 145px; padding: 1.15rem 1.2rem; border-radius: var(--ktg-radius-card); }
+.ktg-dashboard-page .student-pastel-card--mint { background: var(--ktg-mint); color: #0e332c; }
+.ktg-dashboard-page .student-pastel-card--pink { background: var(--ktg-pink); color: #4a1a1f; }
+.ktg-dashboard-page .student-pastel-card--lavender { background: var(--ktg-lavender); color: #2a243e; }
+.ktg-dashboard-page .student-exam-panel { border-radius: var(--ktg-radius-card); background: linear-gradient(135deg, #141a29 0%, #1e2840 100%); }
+.ktg-dashboard-page .student-exam-copy button { border-radius: var(--ktg-radius-pill); background: var(--ktg-orange); }
+.ktg-dashboard-page .student-exam-copy button:hover { background: var(--ktg-orange-hover); }
+.ktg-dashboard-page .student-empty-list,
+.ktg-dashboard-page .student-activity-card,
+.ktg-dashboard-page .student-kpi-card,
+.ktg-dashboard-page .student-progress-card,
+.ktg-dashboard-page .student-profile-card,
+.ktg-dashboard-page .student-settings-card {
+  border: 1px solid var(--ktg-surface-border);
+  border-radius: var(--ktg-radius-card);
+  background: var(--ktg-surface);
+  box-shadow: var(--ktg-shadow-card);
+}
+.ktg-dashboard-page .student-kpi-grid { gap: .8rem; }
+.ktg-dashboard-page .student-secondary-view { min-height: 540px; }
+.ktg-dashboard-page .student-view-heading { margin-bottom: 1.35rem; }
+.ktg-dashboard-page .student-view-heading h1 { font-size: clamp(1.5rem, 2.2vw, 1.95rem); }
+.ktg-dashboard-page .student-profile-grid { gap: 1rem; }
+
+/* Teacher, School Admin and Platform Admin: same reference surfaces and hierarchy. */
+.ktg-dashboard-page .teacher-dashboard__content,
+.ktg-dashboard-page .school-admin__main,
+.ktg-dashboard-page .platform-admin__main {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  gap: 1.1rem;
+  margin: 0;
+  padding: .25rem 0 1rem;
+}
+.ktg-dashboard-page .teacher-dashboard__welcome,
+.ktg-dashboard-page .school-admin__welcome,
+.ktg-dashboard-page .platform-admin__welcome {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.35rem 1.4rem;
+  border: 1px solid var(--ktg-surface-border);
+  border-radius: var(--ktg-radius-card);
+  background: #fff;
+  box-shadow: var(--ktg-shadow-card);
+}
+.ktg-dashboard-page .teacher-dashboard__welcome h1,
+.ktg-dashboard-page .school-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__welcome h1 {
+  margin: 0;
+  color: var(--ktg-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  text-shadow: none;
+}
+.ktg-dashboard-page .teacher-dashboard__welcome p,
+.ktg-dashboard-page .school-admin__welcome p:not(.school-admin__eyebrow),
+.ktg-dashboard-page .platform-admin__welcome p:not(.platform-admin__eyebrow) {
+  margin-top: .3rem;
+  color: var(--ktg-muted);
+  font-size: .85rem;
+  font-weight: 500;
+}
+.ktg-dashboard-page .teacher-dashboard__eyebrow,
+.ktg-dashboard-page .school-admin__eyebrow,
+.ktg-dashboard-page .platform-admin__eyebrow {
+  margin: 0 0 .35rem;
+  color: var(--ktg-muted);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.ktg-dashboard-page .teacher-dashboard__overview,
+.ktg-dashboard-page .school-admin__metrics,
+.ktg-dashboard-page .platform-admin__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.ktg-dashboard-page .teacher-dashboard__overview-card,
+.ktg-dashboard-page .school-admin__metric,
+.ktg-dashboard-page .platform-admin__metric {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 132px;
+  flex-direction: column;
+  justify-content: center;
+  gap: .45rem;
+  overflow: hidden;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid var(--ktg-surface-border);
+  border-radius: var(--ktg-radius-card);
+  background: var(--ktg-surface);
+  box-shadow: var(--ktg-shadow-card);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.ktg-dashboard-page .teacher-dashboard__overview-card:hover,
+.ktg-dashboard-page .school-admin__metric:hover,
+.ktg-dashboard-page .platform-admin__metric:hover { transform: translateY(-2px); box-shadow: var(--ktg-shadow-float); }
+.ktg-dashboard-page .teacher-dashboard__overview-card strong,
+.ktg-dashboard-page .school-admin__metric-value,
+.ktg-dashboard-page .platform-admin__metric > strong {
+  color: var(--ktg-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1.05;
+}
+.ktg-dashboard-page .teacher-dashboard__card-label,
+.ktg-dashboard-page .school-admin__metric-top,
+.ktg-dashboard-page .platform-admin__metric > div {
+  color: var(--ktg-muted);
+  font-size: .76rem;
+  font-weight: 700;
+}
+.ktg-dashboard-page .school-admin__metric-icon,
+.ktg-dashboard-page .platform-admin__metric > div span:last-child {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--ktg-ink);
+  background: var(--ktg-surface-soft);
+}
+.ktg-dashboard-page .school-admin__metric--highlight { border-color: #f1d8b8; background: #fffaf4; }
+.ktg-dashboard-page .school-admin__content-grid,
+.ktg-dashboard-page .platform-admin__dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, .85fr);
+  gap: 1rem;
+}
+.ktg-dashboard-page .school-admin__panel,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .teacher-dashboard__panel,
+.ktg-dashboard-page .teacher-dashboard__class-summary,
+.ktg-dashboard-page .teacher-dashboard__profile-grid > *,
+.ktg-dashboard-page .teacher-dashboard__notice,
+.ktg-dashboard-page .school-admin__placeholder-card,
+.ktg-dashboard-page .platform-admin__section-placeholder {
+  min-width: 0;
+  padding: 1.2rem;
+  border: 1px solid var(--ktg-surface-border);
+  border-radius: var(--ktg-radius-card);
+  background: var(--ktg-surface);
+  box-shadow: var(--ktg-shadow-card);
+}
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 {
+  margin: 0;
+  color: var(--ktg-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: .96rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+.ktg-dashboard-page .school-admin__panel-heading p,
+.ktg-dashboard-page .platform-admin__section-heading p,
+.ktg-dashboard-page .teacher-dashboard__section-heading p {
+  margin-top: .25rem;
+  color: var(--ktg-muted);
+  font-size: .75rem;
+}
+.ktg-dashboard-page .platform-admin__action-grid button,
+.ktg-dashboard-page .teacher-dashboard__subject-card,
+.ktg-dashboard-page .school-admin__action-list button {
+  border: 1px solid var(--ktg-border);
+  border-radius: 16px;
+  background: #fff;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.ktg-dashboard-page .platform-admin__action-grid button:hover,
+.ktg-dashboard-page .teacher-dashboard__subject-card:hover,
+.ktg-dashboard-page .school-admin__action-list button:hover {
+  transform: translateY(-2px);
+  border-color: var(--ktg-border-strong);
+  background: #fff;
+  box-shadow: var(--ktg-shadow-float);
+}
+.ktg-dashboard-page .platform-admin__table-wrap th,
+.ktg-dashboard-page .platform-admin__table-wrap td,
+.ktg-dashboard-page .school-admin__students-table th,
+.ktg-dashboard-page .school-admin__students-table td {
+  padding: .8rem 1rem;
+  border-bottom: 1px solid var(--ktg-border);
+  font-size: .8rem;
+}
+.ktg-dashboard-page .platform-admin__table-wrap th,
+.ktg-dashboard-page .school-admin__students-table th {
+  color: var(--ktg-subtle);
+  background: var(--ktg-surface-soft);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.ktg-dashboard-page .platform-admin__table-wrap td,
+.ktg-dashboard-page .school-admin__students-table td { color: var(--ktg-muted); }
+.ktg-dashboard-page .platform-admin__table-wrap table,
+.ktg-dashboard-page .school-admin__students-table { border-collapse: collapse; }
+.ktg-dashboard-page .platform-admin__table-wrap,
+.ktg-dashboard-page .school-admin__students-table-wrap { overflow-x: auto; border-radius: 14px; }
+.ktg-dashboard-page .platform-admin__section-placeholder h1,
+.ktg-dashboard-page .school-admin__section-placeholder h1 { color: var(--ktg-ink); font-size: clamp(1.5rem, 2.2vw, 1.95rem); }
+.ktg-dashboard-page .school-admin__date-chip,
+.ktg-dashboard-page .platform-admin__welcome time,
+.ktg-dashboard-page .teacher-dashboard__account-status {
+  padding: .45rem .75rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  color: var(--ktg-muted);
+  background: #fff;
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+/* Consistent controls across all role workspaces. */
+.ktg-dashboard-page .school-admin button,
+.ktg-dashboard-page .platform-admin button,
+.ktg-dashboard-page .teacher-dashboard__content button,
+.ktg-dashboard-page .student-dashboard-content button {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+}
+.ktg-dashboard-page .school-admin__panel button,
+.ktg-dashboard-page .platform-admin__panel button,
+.ktg-dashboard-page .platform-admin__quick-actions button,
+.ktg-dashboard-page .teacher-dashboard__content button,
+.ktg-dashboard-page .student-secondary-view button {
+  border-radius: var(--ktg-radius-pill);
+}
+.ktg-dashboard-page .platform-admin__schools-heading > button,
+.ktg-dashboard-page .school-admin__empty-state button,
+.ktg-dashboard-page .school-admin__placeholder-card button,
+.ktg-dashboard-page .platform-admin__section-placeholder button {
+  border: 0;
+  color: #fff;
+  background: var(--ktg-ink);
+  box-shadow: none;
+}
+.ktg-dashboard-page .platform-admin__schools-heading > button::before { color: var(--ktg-ink); background: #fff; }
+.ktg-dashboard-page input,
+.ktg-dashboard-page select,
+.ktg-dashboard-page textarea {
+  min-height: 40px;
+  border: 1px solid var(--ktg-border-strong);
+  border-radius: var(--ktg-radius-sm);
+  color: var(--ktg-ink);
+  background: #fff;
+  font-size: .84rem;
+}
+.ktg-dashboard-page input:focus-visible,
+.ktg-dashboard-page select:focus-visible,
+.ktg-dashboard-page textarea:focus-visible,
+.ktg-dashboard-page button:focus-visible,
+.ktg-dashboard-page a:focus-visible { outline: 2px solid var(--ktg-ink); outline-offset: 2px; }
+
+@media (max-width: 1180px) {
+  .ktg-dashboard-page .student-overview-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .ktg-dashboard-page .student-dashboard-column--third {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+  .ktg-dashboard-page .school-admin__metrics,
+  .ktg-dashboard-page .platform-admin__metrics,
+  .ktg-dashboard-page .teacher-dashboard__overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ktg-dashboard-page { padding: .75rem; }
+  .ktg-dashboard-shell { min-height: calc(100vh - 1.5rem); border-radius: 24px; }
+  .ktg-dashboard-nav-dock-wrap { display: none; }
+  .ktg-dashboard-mobile-menu-toggle {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--ktg-border);
+    border-radius: 50%;
+    color: var(--ktg-ink);
+    background: #fff;
+    box-shadow: var(--ktg-shadow-card);
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .ktg-dashboard-mobile-nav.is-open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+    padding: .75rem;
+    border: 1px solid var(--ktg-border);
+    border-radius: var(--ktg-radius-md);
+    background: #fff;
+    box-shadow: var(--ktg-shadow-float);
+  }
+  .ktg-dashboard-page .student-overview-grid,
+  .ktg-dashboard-page .student-dashboard-column--third,
+  .ktg-dashboard-page .school-admin__content-grid,
+  .ktg-dashboard-page .platform-admin__dashboard-grid { grid-template-columns: 1fr; }
+  .ktg-dashboard-page .student-dashboard-column--third { grid-column: auto; }
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-page { padding: .5rem; }
+  .ktg-dashboard-shell { min-height: calc(100vh - 1rem); padding: 1rem; border-radius: 22px; gap: 1.1rem; }
+  .ktg-dashboard-topbar { gap: .5rem; }
+  .ktg-dashboard-brand { gap: .5rem; }
+  .ktg-dashboard-brand-logo { width: 116px; height: 40px; }
+  .ktg-dashboard-brand-copy small { max-width: 100px; font-size: .54rem; }
+  .ktg-dashboard-user-name, .ktg-dashboard-signout > span:last-child { display: none; }
+  .ktg-dashboard-topbar-actions { gap: .4rem; }
+  .ktg-dashboard-topbar-avatar, .ktg-dashboard-signout, .ktg-dashboard-mobile-menu-toggle { width: 38px; height: 38px; min-height: 38px; padding: 0; }
+  .ktg-dashboard-signout { display: grid; place-items: center; }
+  .ktg-dashboard-mobile-nav.is-open { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ktg-dashboard-page .student-dashboard-column--third,
+  .ktg-dashboard-page .student-kpi-grid,
+  .ktg-dashboard-page .student-profile-grid,
+  .ktg-dashboard-page .school-admin__metrics,
+  .ktg-dashboard-page .platform-admin__metrics,
+  .ktg-dashboard-page .teacher-dashboard__overview { grid-template-columns: 1fr; }
+  .ktg-dashboard-page .teacher-dashboard__welcome,
+  .ktg-dashboard-page .school-admin__welcome,
+  .ktg-dashboard-page .platform-admin__welcome { align-items: flex-start; flex-direction: column; }
+  .ktg-dashboard-footer { flex-wrap: wrap; font-size: .62rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ktg-dashboard-page *,
+  .ktg-dashboard-page *::before,
+  .ktg-dashboard-page *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; }
+}
+
+
+/* Exact reference-dashboard design tokens and component finish.
+   Role-specific content and behavior remain owned by each dashboard page. */
+.ktg-dashboard-page {
+  --ktg-backdrop-a: #e4eef7;
+  --ktg-backdrop-b: #eef4fa;
+  --ktg-shell: #f6f9fc;
+  --ktg-surface: #ffffff;
+  --ktg-surface-soft: #f1f5f9;
+  --ktg-border: #e5ebf2;
+  --ktg-border-strong: #d3dde8;
+  --ktg-ink: #14171a;
+  --ktg-ink-navy: #141a29;
+  --ktg-muted: #5e6a78;
+  --ktg-orange: #f5923e;
+  --ktg-orange-hover: #e47f2a;
+  --ktg-mint: #a5dfd4;
+  --ktg-mint-deep: #155c50;
+  --ktg-pink: #f4b8bc;
+  --ktg-pink-deep: #7a2d33;
+  --ktg-lavender: #cbc7dc;
+  --ktg-lavender-deep: #433c61;
+  --ktg-radius-shell: 32px;
+  --ktg-radius-card: 24px;
+  --ktg-radius-md: 16px;
+  --ktg-radius-sm: 12px;
+  --ktg-radius-pill: 999px;
+  --ktg-shadow-shell: 0 28px 64px -24px rgb(20 26 41 / 14%);
+  --ktg-shadow-card: 0 4px 18px -6px rgb(20 26 41 / 5%);
+  --ktg-shadow-float: 0 10px 26px -10px rgb(20 26 41 / 12%);
+  padding: clamp(.75rem, 2.2vw, 2rem);
+  color: var(--ktg-ink);
+  background: linear-gradient(135deg, #e4eef7 0%, #eef4fa 55%, #e6f0f8 100%);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+.ktg-dashboard-shell {
+  max-width: 1380px;
+  min-height: calc(100vh - 4rem);
+  gap: 1.5rem;
+  padding: clamp(1rem, 2vw, 1.75rem) clamp(1rem, 2.2vw, 2rem) clamp(1.5rem, 2.5vw, 2.25rem);
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 32px;
+  background: #f6f9fc;
+  box-shadow: 0 28px 64px -24px rgb(20 26 41 / 14%);
+}
+.ktg-dashboard-brand-logo { width: 154px; height: 52px; }
+.ktg-dashboard-brand-copy small { color: #5e6a78; }
+.ktg-dashboard-nav-dock {
+  gap: .35rem;
+  padding: .38rem;
+  border-color: #e5ebf2;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 78%);
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-dock-button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: #5e6a78;
+  background: #fff;
+}
+.ktg-dashboard-dock-button:hover {
+  border-color: #d3dde8;
+  color: #14171a;
+  background: #fff;
+}
+.ktg-dashboard-dock-button.is-active {
+  border-color: #14171a;
+  color: #fff;
+  background: #14171a;
+  box-shadow: 0 8px 18px -6px rgb(20 23 26 / 45%);
+}
+.ktg-dashboard-topbar-avatar {
+  width: 44px;
+  height: 44px;
+  background: #141a29;
+}
+.ktg-dashboard-signout {
+  min-height: 40px;
+  padding: 0 .9rem;
+  border-color: #e5ebf2;
+  border-radius: 999px;
+  color: #5e6a78;
+  background: #fff;
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-mobile-nav.is-open {
+  border-color: #e5ebf2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 26px -10px rgb(20 26 41 / 12%);
+}
+.ktg-dashboard-mobile-nav button {
+  border-radius: 12px;
+  color: #5e6a78;
+  background: #f6f9fc;
+}
+.ktg-dashboard-mobile-nav button.is-active {
+  color: #fff;
+  background: #14171a;
+}
+.ktg-dashboard-footer {
+  border-color: #e5ebf2;
+  color: #8b96a5;
+  font-size: .68rem;
+}
+
+/* Platform Admin keeps its data and controls but uses the reference shell,
+   cards, typography, buttons, and page canvas instead of the legacy sidebar. */
+.ktg-dashboard-page .platform-admin {
+  min-height: 0;
+  color: #14171a;
+  background: transparent;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 13px;
+}
+.ktg-dashboard-page .platform-admin__sidebar,
+.ktg-dashboard-page .platform-admin__topbar {
+  display: none;
+}
+.ktg-dashboard-page .platform-admin__workspace {
+  min-height: 0;
+  margin-left: 0;
+}
+.ktg-dashboard-page .platform-admin__main {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.ktg-dashboard-page .platform-admin__welcome {
+  align-items: flex-end;
+  margin: 0 0 1.35rem;
+  padding: 1.35rem 1.5rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-page .platform-admin__eyebrow {
+  color: #8b96a5;
+  font-size: .7rem;
+  letter-spacing: .1em;
+}
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__schools-heading h1,
+.ktg-dashboard-page .platform-admin__section-placeholder h1 {
+  color: #14171a;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  letter-spacing: -.03em;
+}
+.ktg-dashboard-page .platform-admin__welcome p:not(.platform-admin__eyebrow) {
+  color: #5e6a78;
+  font-size: .85rem;
+}
+.ktg-dashboard-page .platform-admin__welcome time {
+  padding: .55rem .8rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 999px;
+  color: #5e6a78;
+  background: #f1f5f9;
+  font-size: .72rem;
+}
+.ktg-dashboard-page .platform-admin__metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+  margin-bottom: 1.1rem;
+}
+.ktg-dashboard-page .platform-admin__metric {
+  min-height: 132px;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-page .platform-admin__metric > div {
+  color: #5e6a78;
+  font-size: .8rem;
+}
+.ktg-dashboard-page .platform-admin__metric > div span:last-child {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #14171a;
+  background: #f1f5f9;
+  font-size: 1.1rem;
+}
+.ktg-dashboard-page .platform-admin__metric > strong {
+  margin-top: .65rem;
+  color: #141a29;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 2rem;
+  letter-spacing: -.04em;
+}
+.ktg-dashboard-page .platform-admin__metric > small {
+  color: #8b96a5;
+  font-size: .72rem;
+}
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__section-placeholder,
+.ktg-dashboard-page .platform-admin__auth-card {
+  padding: 1.25rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-page .platform-admin__quick-actions { margin-bottom: 1.1rem; }
+.ktg-dashboard-page .platform-admin__section-heading h2 {
+  color: #14171a;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: .96rem;
+  letter-spacing: -.01em;
+}
+.ktg-dashboard-page .platform-admin__section-heading p {
+  color: #5e6a78;
+  font-size: .78rem;
+}
+.ktg-dashboard-page .platform-admin__section-heading > button,
+.ktg-dashboard-page .platform-admin__table-wrap a {
+  color: #5e6a78;
+  font-size: .8rem;
+}
+.ktg-dashboard-page .platform-admin__action-grid {
+  gap: .65rem;
+  margin-top: 1rem;
+}
+.ktg-dashboard-page .platform-admin__action-grid button {
+  min-height: 76px;
+  padding: .85rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 16px;
+  color: #14171a;
+  background: #f6f9fc;
+}
+.ktg-dashboard-page .platform-admin__action-grid strong { font-size: .82rem; }
+.ktg-dashboard-page .platform-admin__action-grid span { color: #5e6a78; font-size: .72rem; }
+.ktg-dashboard-page .platform-admin__dashboard-grid {
+  gap: 1.1rem;
+  margin-bottom: 1.1rem;
+}
+.ktg-dashboard-page .platform-admin__growth { min-height: 230px; }
+.ktg-dashboard-page .platform-admin__empty strong { color: #141a29; font-size: .82rem; }
+.ktg-dashboard-page .platform-admin__empty p { color: #5e6a78; font-size: .75rem; }
+.ktg-dashboard-page .platform-admin__table-wrap th {
+  color: #5e6a78;
+  background: #f1f5f9;
+  font-size: .68rem;
+}
+.ktg-dashboard-page .platform-admin__table-wrap td {
+  color: #5e6a78;
+  font-size: .75rem;
+}
+.ktg-dashboard-page .platform-admin__overview-grid {
+  gap: 1.1rem;
+  margin-top: 1.1rem;
+}
+.ktg-dashboard-page .platform-admin__overview-grid .platform-admin__panel { min-height: 130px; }
+.ktg-dashboard-page .platform-admin__section-placeholder button,
+.ktg-dashboard-page .platform-admin__auth-card button {
+  min-height: 40px;
+  padding: 0 1.2rem;
+  border-radius: 999px;
+  color: #fff;
+  background: #14171a;
+  font-size: .82rem;
+}
+@media (max-width: 1180px) {
+  .ktg-dashboard-page .platform-admin__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ktg-dashboard-page { padding: .75rem; }
+  .ktg-dashboard-page .platform-admin__dashboard-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-page { padding: .5rem; }
+  .ktg-dashboard-shell { min-height: calc(100vh - 1rem); padding: 1rem; border-radius: 22px; gap: 1rem; }
+  .ktg-dashboard-page .platform-admin__welcome { align-items: flex-start; flex-direction: column; }
+  .ktg-dashboard-page .platform-admin__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .ktg-dashboard-page .platform-admin__metric { min-height: 112px; padding: .9rem; border-radius: 18px; }
+  .ktg-dashboard-page .platform-admin__metric > strong { font-size: 1.65rem; }
+  .ktg-dashboard-page .platform-admin__overview-grid { grid-template-columns: 1fr; }
+  .ktg-dashboard-page .platform-admin__quick-actions,
+  .ktg-dashboard-page .platform-admin__panel { padding: 1rem; border-radius: 20px; }
+}
+
+ 
+/* Public-homepage colour palette only.
+   Layout, sizing, spacing, typography, component structure and interactions are unchanged. */
+.ktg-dashboard-page {
+  --ktg-backdrop-a: #f3f8f4;
+  --ktg-backdrop-b: #edf5ef;
+  --ktg-shell: #f3f8f4;
+  --ktg-surface: #ffffff;
+  --ktg-surface-soft: #f2f4ec;
+  --ktg-border: #dce4d9;
+  --ktg-border-strong: #cbd9cf;
+  --ktg-ink: #18372d;
+  --ktg-ink-navy: #102f25;
+  --ktg-muted: #65766b;
+  --ktg-orange: #c9a45b;
+  --ktg-orange-hover: #a9791c;
+  color: #18372d;
+  background:
+    radial-gradient(ellipse at 8% 5%, rgb(255 255 255 / 88%) 0, rgb(255 255 255 / 0%) 34%),
+    radial-gradient(ellipse at 92% 12%, rgb(130 169 111 / 10%) 0, rgb(130 169 111 / 0%) 30%),
+    #f3f8f4;
+}
+.ktg-dashboard-shell {
+  border-color: rgb(255 255 255 / 94%);
+  background: linear-gradient(145deg, #fff 0%, #f8fcf9 58%, #f2f4ec 100%);
+  box-shadow: 0 34px 80px -34px rgb(20 54 42 / 18%), 0 3px 12px rgb(20 54 42 / 5%), inset 0 1px 0 rgb(255 255 255 / 96%);
+}
+.ktg-dashboard-shell::before {
+  background: radial-gradient(circle, rgb(130 169 111 / 12%) 0%, rgb(130 169 111 / 0%) 70%);
+}
+.ktg-dashboard-brand,
+.ktg-dashboard-brand-copy strong { color: #18372d; }
+.ktg-dashboard-brand-copy small,
+.ktg-dashboard-user-name { color: #65766b; }
+.ktg-dashboard-nav-dock {
+  border-color: #dce4d9;
+  background: rgb(255 255 255 / 84%);
+}
+.ktg-dashboard-dock-button { color: #65766b; }
+.ktg-dashboard-dock-button:hover {
+  border-color: #cbd9cf;
+  color: #18372d;
+}
+.ktg-dashboard-dock-button.is-active,
+.ktg-dashboard-mobile-nav button.is-active {
+  border-color: #1d6849;
+  color: #fff;
+  background: #1d6849;
+  box-shadow: 0 8px 18px -6px rgb(16 47 37 / 32%);
+}
+.ktg-dashboard-dock-button::after {
+  color: #fff;
+  background: #102f25;
+}
+.ktg-dashboard-topbar-avatar {
+  color: #fff;
+  background: #102f25;
+}
+.ktg-dashboard-signout {
+  border-color: #dce4d9;
+  color: #18372d;
+  background: #fff;
+}
+.ktg-dashboard-signout:hover { border-color: #1d6849; color: #1d6849; }
+.ktg-dashboard-mobile-menu-toggle {
+  border-color: #dce4d9;
+  color: #18372d;
+  background: #fff;
+}
+.ktg-dashboard-mobile-nav.is-open {
+  border-color: #dce4d9;
+  background: #fff;
+}
+.ktg-dashboard-mobile-nav button {
+  color: #65766b;
+  background: #f2f4ec;
+}
+.ktg-dashboard-footer {
+  border-color: #dce4d9;
+  color: #65766b;
+}
+.ktg-dashboard-page button:focus-visible,
+.ktg-dashboard-page a:focus-visible { outline-color: #1d6849; }
+.ktg-dashboard-route-state {
+  color: #18372d;
+  background: #f3f8f4;
+}
+.ktg-dashboard-route-state p { color: #65766b; }
+.ktg-dashboard-route-state button { background: #1d6849; }
+.ktg-dashboard-route-state a { color: #1d6849; }
+
+/* Platform Admin colour substitutions; all existing dimensions and layout rules remain intact. */
+.ktg-dashboard-page .platform-admin {
+  color: #18372d;
+  background: transparent;
+}
+.ktg-dashboard-page .platform-admin__welcome,
+.ktg-dashboard-page .platform-admin__schools-heading,
+.ktg-dashboard-page .platform-admin__section-placeholder h1 {
+  color: #18372d;
+}
+.ktg-dashboard-page .platform-admin__welcome,
+.ktg-dashboard-page .platform-admin__metric,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__section-placeholder,
+.ktg-dashboard-page .platform-admin__auth-card {
+  border-color: #dce4d9;
+  background: #fff;
+}
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__schools-heading h1,
+.ktg-dashboard-page .platform-admin__section-placeholder h1,
+.ktg-dashboard-page .platform-admin__metric > strong,
+.ktg-dashboard-page .platform-admin__section-heading h2 {
+  color: #18372d;
+}
+.ktg-dashboard-page .platform-admin__eyebrow,
+.ktg-dashboard-page .platform-admin__coming-soon { color: #8a6b2f; }
+.ktg-dashboard-page .platform-admin__welcome p:not(.platform-admin__eyebrow),
+.ktg-dashboard-page .platform-admin__section-heading p,
+.ktg-dashboard-page .platform-admin__metric > div,
+.ktg-dashboard-page .platform-admin__metric > small,
+.ktg-dashboard-page .platform-admin__empty p,
+.ktg-dashboard-page .platform-admin__table-wrap td {
+  color: #65766b;
+}
+.ktg-dashboard-page .platform-admin__welcome time {
+  border-color: #dce4d9;
+  color: #65766b;
+  background: #f2f4ec;
+}
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 1) { background: #e1f3e9; }
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 2) { background: #e5f1fa; }
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 3) { background: #fbf1d8; }
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 4) { background: #f0eafa; }
+.ktg-dashboard-page .platform-admin__metric > div span:last-child {
+  color: #1d6849;
+  background: rgb(255 255 255 / 78%);
+}
+.ktg-dashboard-page .platform-admin__action-grid button {
+  border-color: #dce4d9;
+  color: #18372d;
+  background: #f8fcf9;
+}
+.ktg-dashboard-page .platform-admin__action-grid button:hover {
+  border-color: #b8d8c8;
+  background: #edf5ef;
+}
+.ktg-dashboard-page .platform-admin__action-grid span,
+.ktg-dashboard-page .platform-admin__action-grid b { color: #65766b; }
+.ktg-dashboard-page .platform-admin__coming-soon {
+  background: #fbf1d8;
+}
+.ktg-dashboard-page .platform-admin__empty > span {
+  color: #1d6849;
+  background: #e1f3e9;
+}
+.ktg-dashboard-page .platform-admin__empty strong { color: #18372d; }
+.ktg-dashboard-page .platform-admin__table-wrap th {
+  color: #65766b;
+  background: #f2f4ec;
+}
+.ktg-dashboard-page .platform-admin__table-wrap th,
+.ktg-dashboard-page .platform-admin__table-wrap td { border-color: #e6ece5; }
+.ktg-dashboard-page .platform-admin__section-placeholder button,
+.ktg-dashboard-page .platform-admin__auth-card button {
+  color: #fff;
+  background: #1d6849;
+}
+.ktg-dashboard-page .platform-admin__section-placeholder button:hover,
+.ktg-dashboard-page .platform-admin__auth-card button:hover { background: #102f25; }
+
+/* Role dashboards use the same public-site greens and restrained pastel accents. */
+.ktg-dashboard-page .school-admin__welcome,
+.ktg-dashboard-page .platform-admin__welcome,
+.ktg-dashboard-page .teacher-dashboard__welcome {
+  border-color: #dce4d9;
+  background: linear-gradient(135deg, #fff 0%, #f8fcf9 100%);
+}
+.ktg-dashboard-page .school-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .teacher-dashboard__welcome h1,
+.ktg-dashboard-page .school-admin__metric-value,
+.ktg-dashboard-page .platform-admin__metric > strong,
+.ktg-dashboard-page .teacher-dashboard__overview-card strong {
+  color: #18372d;
+}
+.ktg-dashboard-page .school-admin__welcome p,
+.ktg-dashboard-page .platform-admin__welcome p,
+.ktg-dashboard-page .teacher-dashboard__welcome p { color: #65766b; }
+.ktg-dashboard-page .school-admin__metric,
+.ktg-dashboard-page .platform-admin__metric,
+.ktg-dashboard-page .teacher-dashboard__overview-card,
+.ktg-dashboard-page .school-admin__panel,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .teacher-dashboard__panel,
+.ktg-dashboard-page .teacher-dashboard__class-summary,
+.ktg-dashboard-page .teacher-dashboard__profile-grid > *,
+.ktg-dashboard-page .teacher-dashboard__notice {
+  border-color: #dce4d9;
+  background: #fff;
+}
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 { color: #18372d; }
+.ktg-dashboard-page .platform-admin__action-grid button,
+.ktg-dashboard-page .teacher-dashboard__subject-card,
+.ktg-dashboard-page .teacher-dashboard__student-row {
+  border-color: #dce4d9;
+  background: #f8fcf9;
+}
+.ktg-dashboard-page .platform-admin__action-grid button:hover,
+.ktg-dashboard-page .teacher-dashboard__subject-card:hover {
+  border-color: #b8d8c8;
+  background: #edf5ef;
+}
+.ktg-dashboard-page .student-dashboard-page,
+.ktg-dashboard-page .student-dashboard-shell { color: #18372d; }
+.ktg-dashboard-page .student-pastel-card--mint { background: #e1f3e9; color: #176448; }
+.ktg-dashboard-page .student-pastel-card--pink { background: #f8e7e5; color: #7a3434; }
+.ktg-dashboard-page .student-pastel-card--lavender { background: #f0eafa; color: #704b9a; }
+.ktg-dashboard-page .student-exam-panel {
+  background: linear-gradient(135deg, #102f25 0%, #1d6849 100%);
+}
+.ktg-dashboard-page .student-exam-copy button {
+  background: #c9a45b;
+  color: #18372d;
+}
+.ktg-dashboard-page .student-exam-copy button:hover { background: #f4c95d; }
+.ktg-dashboard-page .student-empty-icon,
+.ktg-dashboard-page .student-empty-state-icon {
+  color: #24638e;
+  background: #e5f1fa;
+}
+.ktg-dashboard-page .student-card-heading > span { color: #c9a45b; }
+.ktg-dashboard-page .student-progress-placeholder span { background: #1d6849; }
+.ktg-dashboard-page .student-dashboard-footer { border-color: #dce4d9; color: #65766b; }
+
+
+/* One reusable welcome surface for Student, Teacher, School Admin and Platform Admin. */
+.ktg-dashboard-page .ktg-dashboard-welcome {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 2.4vw, 2rem);
+  border: 1px solid #dce4d9;
+  border-radius: 25px;
+  background: linear-gradient(135deg, #fff 0%, #f8fcf9 100%);
+  box-shadow: 0 14px 34px -22px rgb(24 55 45 / 18%), inset 0 1px 0 #fff;
+}
+.ktg-dashboard-page .ktg-dashboard-welcome__copy { min-width: 0; }
+.ktg-dashboard-page .ktg-dashboard-welcome h1 {
+  margin: 0;
+  color: #18372d;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.2;
+}
+.ktg-dashboard-page .ktg-dashboard-welcome__copy > p:not(.ktg-dashboard-welcome__eyebrow) {
+  margin: .4rem 0 0;
+  color: #65766b;
+  font-size: .84rem;
+  line-height: 1.6;
+}
+.ktg-dashboard-page .ktg-dashboard-welcome__eyebrow {
+  margin: 0 0 .35rem;
+  color: #1d6849;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.ktg-dashboard-page .ktg-dashboard-welcome__aside { flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .ktg-dashboard-page .ktg-dashboard-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .9rem;
+    padding: 1.1rem;
+    border-radius: 20px;
+  }
+  .ktg-dashboard-page .ktg-dashboard-welcome__aside { align-self: flex-start; }
+}
+
+
+/* Consistent bento-card treatment across all role dashboards. */
+.ktg-dashboard-page .school-admin__metric,
+.ktg-dashboard-page .platform-admin__metric,
+.ktg-dashboard-page .teacher-dashboard__overview-card {
+  border: 1px solid #dce4d9;
+  border-radius: 22px;
+  box-shadow: 0 10px 26px -22px rgb(24 55 45 / 24%), inset 0 1px 0 rgb(255 255 255 / 70%);
+}
+.ktg-dashboard-page .school-admin__metric:nth-child(4n + 1),
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 1),
+.ktg-dashboard-page .teacher-dashboard__overview-card:nth-child(4n + 1) { background: #e1f3e9; }
+.ktg-dashboard-page .school-admin__metric:nth-child(4n + 2),
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 2),
+.ktg-dashboard-page .teacher-dashboard__overview-card:nth-child(4n + 2) { background: #e5f1fa; }
+.ktg-dashboard-page .school-admin__metric:nth-child(4n + 3),
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 3),
+.ktg-dashboard-page .teacher-dashboard__overview-card:nth-child(4n + 3) { background: #fbf1d8; }
+.ktg-dashboard-page .school-admin__metric:nth-child(4n + 4),
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 4),
+.ktg-dashboard-page .teacher-dashboard__overview-card:nth-child(4n + 4) { background: #f0eafa; }
+.ktg-dashboard-page .school-admin__panel,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .teacher-dashboard__panel,
+.ktg-dashboard-page .teacher-dashboard__class-summary,
+.ktg-dashboard-page .teacher-dashboard__profile-grid > * {
+  border: 1px solid #dce4d9;
+  border-radius: 22px;
+  box-shadow: 0 10px 26px -22px rgb(24 55 45 / 20%);
+}
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 {
+  color: #18372d;
+  letter-spacing: -.025em;
+}

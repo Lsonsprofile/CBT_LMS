@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
+import SharedDashboardShell, { type DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
+import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
+import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
+import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
+import PlatformCourseAssignments from './PlatformCourseAssignments'
+import PlatformAccessControl from './PlatformAccessControl'
 
-type AdminProfile = { id: string; username: string; email: string | null }
+type AdminProfile = { id: string; username: string; email: string | null; isSuperAdmin: boolean }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
 type SchoolStatus = 'suspended' | 'active' | 'deactivated'
 type School = {
@@ -24,7 +30,11 @@ const SCHOOL_ADMIN_PERMISSIONS = [
   { key: 'viewTeachers', label: 'View teachers' },
   { key: 'approveTeachers', label: 'Approve teachers' },
   { key: 'rejectTeachers', label: 'Reject teachers' },
-  { key: 'manageClasses', label: 'Manage classes' },
+  { key: 'manageClasses', label: 'View academic management' },
+  { key: 'manageCourses', label: 'Create and manage courses' },
+  { key: 'manageSubjects', label: 'Create and manage subjects' },
+  { key: 'assignStudentsToClasses', label: 'Assign students to classes' },
+  { key: 'manageTeacherSubjects', label: 'Assign teachers to subjects' },
   { key: 'manageExaminations', label: 'Manage examinations' },
   { key: 'viewResults', label: 'View results' },
   { key: 'manageSchoolSettings', label: 'Manage school settings' },
@@ -36,7 +46,9 @@ const EMPTY_SCHOOL_ADMIN_PERMISSIONS: SchoolAdminPermissionSet = {
   viewDashboard: false, viewStudents: false, registerStudents: false,
   editStudents: false, deleteStudents: false, resetStudentPasswords: false,
   viewTeachers: false, approveTeachers: false, rejectTeachers: false,
-  manageClasses: false, manageExaminations: false, viewResults: false,
+  manageClasses: false, manageCourses: false, manageSubjects: false,
+  assignStudentsToClasses: false, manageTeacherSubjects: false,
+  manageExaminations: false, viewResults: false,
   manageSchoolSettings: false,
 }
 
@@ -48,7 +60,9 @@ type SchoolAdminApplication = {
   first_name: string
   middle_name: string | null
   last_name: string
-  email: string
+  email: string | null
+  auth_method: 'google' | 'kids_tech'
+  username: string | null
   phone_number: string | null
   submitted_at: string
   applicationDetails?: {
@@ -69,8 +83,8 @@ const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
   | 'Administrators' | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
-  | 'Audit Logs'
-  | 'Notifications' | 'Support' | 'Platform Settings'
+  | 'Audit Logs' | 'Access Control'
+  | 'Notifications' | 'Messages' | 'Support' | 'Platform Settings' | 'My Profile'
 
 const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
@@ -78,9 +92,15 @@ const navigation: { group: string; items: { label: Section; icon: string; availa
   { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'Administrators', icon: '♧' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
   { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Question Bank', icon: '▧' }, { label: 'CBT & Examinations', icon: '▣' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Audit Logs', icon: '≡' }] },
-  { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Support', icon: '?' }] },
-  { group: 'SYSTEM', items: [{ label: 'Platform Settings', icon: '⚙' }] },
+  { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Messages', icon: '✉' }, { label: 'Support', icon: '?' }] },
+  { group: 'SYSTEM', items: [{ label: 'Access Control', icon: '⌘' }, { label: 'Platform Settings', icon: '⚙' }] },
 ]
+
+const platformAdminNavItems: DashboardNavItem[] = navigation.flatMap((group) =>
+  group.items
+    .filter((item) => item.available !== false)
+    .map((item) => ({ id: item.label, label: item.label, icon: item.icon, group: group.group })),
+)
 
 const PlatformAdminDashboard = () => {
   const [admin, setAdmin] = useState<AdminProfile | null>(null)
@@ -88,7 +108,6 @@ const PlatformAdminDashboard = () => {
   const [error, setError] = useState('')
   const [redirect, setRedirect] = useState(false)
   const [activeSection, setActiveSection] = useState<Section>('Dashboard')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [statistics, setStatistics] = useState<PlatformStatistics | null>(null)
   const [statisticsLoading, setStatisticsLoading] = useState(false)
@@ -109,6 +128,7 @@ const PlatformAdminDashboard = () => {
   const [applicationsReload, setApplicationsReload] = useState(0)
   const [applicationsNotice, setApplicationsNotice] = useState('')
   const [reviewingApplicationId, setReviewingApplicationId] = useState<string | null>(null)
+  const visiblePlatformAdminNavItems = platformAdminNavItems.filter((item) => item.id !== 'Access Control' || admin?.isSuperAdmin === true)
   const schoolSearch = searchParams.get('q') ?? ''
   const requestedStatus = searchParams.get('status')
   const schoolStatus: 'all' | SchoolStatus = SCHOOL_STATUSES.includes(requestedStatus as SchoolStatus)
@@ -183,10 +203,11 @@ const PlatformAdminDashboard = () => {
           typeof result.admin !== 'object' || result.admin === null ||
           !('id' in result.admin) || typeof result.admin.id !== 'string' ||
           !('username' in result.admin) || typeof result.admin.username !== 'string' ||
-          !('email' in result.admin) || (result.admin.email !== null && typeof result.admin.email !== 'string')
+          !('email' in result.admin) || (result.admin.email !== null && typeof result.admin.email !== 'string') ||
+          !('isSuperAdmin' in result.admin) || typeof result.admin.isSuperAdmin !== 'boolean'
         ) throw new Error('The platform administrator profile response is invalid.')
 
-        setAdmin({ id: result.admin.id, username: result.admin.username, email: result.admin.email })
+        setAdmin({ id: result.admin.id, username: result.admin.username, email: result.admin.email, isSuperAdmin: result.admin.isSuperAdmin })
       } catch (cause) {
         if (cause instanceof Error && cause.name === 'AbortError') return
         setError(cause instanceof Error ? cause.message : 'Unable to verify your account.')
@@ -531,66 +552,39 @@ const PlatformAdminDashboard = () => {
   }
 
   const displayName = admin?.username.replace(/[._-]+/g, ' ') || 'Platform Administrator'
-  const title = activeSection === 'Dashboard' ? 'Platform overview' : activeSection
+  const handleShellNavigation = (itemId: string) => {
+    if (itemId === 'profile') {
+      setActiveSection('My Profile')
+      return
+    }
+    if (visiblePlatformAdminNavItems.some((item) => item.id === itemId)) {
+      setActiveSection(itemId as Section)
+    }
+  }
 
   return (
-    <div className="platform-admin">
-      <aside className={`platform-admin__sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Platform administration">
-        <a className="platform-admin__brand" href="/" aria-label="Kids Tech Global home">
-          <img className="platform-admin__home-logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
-        </a>
-        <div className="platform-admin__role"><span>GLOBAL ADMINISTRATION</span><strong>Platform Administrator</strong></div>
-        <nav className="platform-admin__nav" aria-label="Main menu">
-          {navigation.map((group) => (
-            <section className="platform-admin__nav-group" key={group.group} aria-label={group.group}>
-              <h2>{group.group}</h2>
-              {group.items.map((item) => (
-                <button
-                  className={`platform-admin__nav-item ${activeSection === item.label ? 'is-active' : ''}`}
-                  key={item.label}
-                  type="button"
-                  disabled={item.available === false}
-                  title={item.available === false ? 'Available when the payment system is implemented' : undefined}
-                  onClick={() => {
-                    setActiveSection(item.label)
-                    setMenuOpen(false)
-                  }}
-                  aria-current={activeSection === item.label ? 'page' : undefined}
-                >
-                  <span aria-hidden="true">{item.icon}</span>{item.label}
-                  {item.available === false && <small>Later</small>}
-                </button>
-              ))}
-            </section>
-          ))}
-        </nav>
-        <div className="platform-admin__sidebar-footer">
-          <div className="platform-admin__help"><strong>Need assistance?</strong><p>Contact the platform support team.</p><a href="mailto:support@kidstechglobal.com">Get support →</a></div>
-          <button className="platform-admin__signout" type="button" onClick={() => void signOut()} disabled={signingOut}>
-            <span aria-hidden="true">↪</span>{signingOut ? 'Signing out…' : 'Sign out'}
-          </button>
-        </div>
-      </aside>
-
-      {menuOpen && <button className="platform-admin__backdrop" type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
-
-      <div className="platform-admin__workspace">
-        <header className="platform-admin__topbar">
-          <button className="platform-admin__menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><span /><span /><span /></button>
-          <div className="platform-admin__breadcrumb"><span>Platform console</span><span aria-hidden="true">/</span><strong>{title}</strong></div>
-          <div className="platform-admin__topbar-profile">
-            <span className="platform-admin__avatar" aria-hidden="true">{admin?.username.slice(0, 1).toUpperCase() || 'A'}</span>
-            <span><strong>{displayName}</strong><small>Platform Administrator</small></span>
-          </div>
-        </header>
-
+    <SharedDashboardShell
+      roleLabel="Platform Administration"
+      navItems={visiblePlatformAdminNavItems}
+      activeItem={activeSection}
+      onNavigate={handleShellNavigation}
+      initials={admin?.username.slice(0, 1).toUpperCase() || 'A'}
+      userName={displayName}
+      onSignOut={() => void signOut()}
+    >
+      <div className="platform-admin">
         <main className="platform-admin__main">
           {activeSection === 'Dashboard' ? (
             <>
-              <section className="platform-admin__welcome" aria-labelledby="platform-dashboard-title">
-                <div><p className="platform-admin__eyebrow">KIDS TECH GLOBAL</p><h1 id="platform-dashboard-title">Welcome back, {displayName}</h1><p>Monitor schools, users and academic services across the Kids Tech Global platform.</p></div>
-                <time dateTime={new Date().toISOString().slice(0, 10)}>{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</time>
-              </section>
+              <DashboardWelcome
+                className="platform-admin__welcome"
+                eyebrow="KIDS TECH GLOBAL"
+                eyebrowClassName="platform-admin__eyebrow"
+                title={`Welcome back, ${displayName}`}
+                titleId="platform-dashboard-title"
+                description="Monitor schools, users and academic services across the Kids Tech Global platform."
+                aside={<time dateTime={new Date().toISOString().slice(0, 10)}>{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</time>}
+              />
 
               <section className="platform-admin__metrics" aria-label="Platform totals" aria-live="polite">
                 {[
@@ -620,14 +614,7 @@ const PlatformAdminDashboard = () => {
 
               <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Review the latest administrative events recorded across Kids Tech Global.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div><div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>User or school</th><th>Date & time</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colSpan={6}>No activity records are available yet. Entries will appear here when the audit log service is connected.</td></tr></tbody></table></div></section>
 
-              <section className="platform-admin__overview-grid">
-                {[
-                  ['Schools overview', 'Review registered schools, registration access and account status.', 'Schools'],
-                  ['User overview', 'Monitor student, teacher and administrator accounts across the platform.', 'Users'],
-                  ['Academic overview', 'Access platform courses, question banks and examination activity.', 'Courses'],
-                  ['Support overview', 'Track support requests and their current resolution status.', 'Support'],
-                ].map(([heading, description, section]) => <article className="platform-admin__panel" key={heading}><div className="platform-admin__section-heading"><div><h2>{heading}</h2><p>{description}</p></div><button type="button" onClick={() => setActiveSection(section as Section)}>View →</button></div><p className="platform-admin__not-connected">Data will display when the relevant platform service is available.</p></article>)}
-              </section>
+
             </>
           ) : activeSection === 'Schools' ? (
             <section className="platform-admin__schools" aria-labelledby="schools-title">
@@ -812,7 +799,7 @@ const PlatformAdminDashboard = () => {
                       <tr>
                         <th scope="col">Applicant</th>
                         <th scope="col">Applicant school details &amp; assignment</th>
-                        <th scope="col">Email</th>
+                        <th scope="col">Sign-in method / identity</th>
                         <th scope="col">Phone</th>
                         <th scope="col">Submitted</th>
                         <th scope="col">Actions</th>
@@ -892,7 +879,7 @@ const PlatformAdminDashboard = () => {
                                 </fieldset>
                               </div>
                             </td>
-                            <td><a href={`mailto:${application.email}`}>{application.email}</a></td>
+                            <td>{application.auth_method === 'google' ? (application.email ? <a href={`mailto:${application.email}`}>{application.email}</a> : 'Google account') : <>Keystech · {application.username || 'Username pending'}</>}</td>
                             <td>{application.phone_number || '—'}</td>
                             <td><time dateTime={application.submitted_at}>{new Date(application.submitted_at).toLocaleDateString()}</time></td>
                             <td>
@@ -925,14 +912,33 @@ const PlatformAdminDashboard = () => {
                 </div>
               </section>
             </section>
+           ) : activeSection === 'Access Control' ? (
+            <PlatformAccessControl />
           ) : activeSection === 'Teachers' ? (
             <TeacherManagement />
+          ) : activeSection === 'Courses' ? (
+            <PlatformCourseAssignments />
+          ) : activeSection === 'Messages' ? (
+            <SharedMessagesPage role="Platform Admin" token={sessionStorage.getItem("kidstech.platform.session") ?? ""} platformAdmin currentUserId={admin?.id ?? ""} />
+          ) : activeSection === 'My Profile' ? (
+            <SharedProfilePage
+              role="Platform Admin"
+              name={displayName}
+              initials={admin?.username.slice(0, 1).toUpperCase() || 'A'}
+              description="Your platform administrator account information."
+              fields={[
+                { label: 'Platform Admin ID', value: admin?.id },
+                { label: 'Username', value: admin?.username },
+                { label: 'Email address', value: admin?.email },
+                { label: 'Account role', value: 'Platform Admin' },
+              ]}
+            />
           ) : (
             <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>The {activeSection.toLowerCase()} workspace is not available yet. Its information and actions will be enabled when the secured platform service is ready.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
           )}
         </main>
       </div>
-    </div>
+    </SharedDashboardShell>
   )
 }
 

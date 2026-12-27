@@ -1,6 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import * as Sentry from '@sentry/node'
 import { rateLimit } from 'express-rate-limit'
 import registrationRoutes from './routes/registration.js'
 import prototypeRoutes from './routes/prototype.js'
@@ -11,6 +12,13 @@ import authRoutes from './routes/auth.js'
 import schoolAdminRoutes from './routes/school-admin.js'
 import platformStatsRoutes from './routes/platform-stats.js'
 import platformTeacherRoutes from './routes/platform-teachers.js'
+import platformAccessControlRoutes from './routes/platform-access-control.js'
+import platformAcademicRoutes from './routes/platform-academic.js'
+import schoolAdminAcademicRoutes from './routes/school-admin-academic.js'
+import schoolAdminTimetableRoutes from './routes/school-admin-timetable.js'
+import studentRoutes from './routes/student.js'
+import teacherRoutes from './routes/teacher.js'
+import messagingRoutes from './routes/messages.js'
 import { errorHandler } from './middleware/error-handler.js'
 
 const app = express()
@@ -28,7 +36,7 @@ app.use(helmet({
     },
   },
 }))
-app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] }))
+app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'] }))
 app.use(express.json({ limit: '20kb', strict: true }))
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -44,8 +52,18 @@ app.use('/api/platform/auth', platformAuthRoutes)
 app.use('/api/platform/schools', platformSchoolRoutes)
 app.use('/api/platform/statistics', platformStatsRoutes)
 app.use('/api/platform/teachers', platformTeacherRoutes)
+app.use('/api/platform/access-control', platformAccessControlRoutes)
+app.use('/api/platform/academic', platformAcademicRoutes)
 app.use('/api/platform/school-admin-applications', platformSchoolAdminRoutes)
 app.use('/api/school-admin', schoolAdminRoutes)
+app.use('/api/school-admin/academic', schoolAdminAcademicRoutes)
+app.use('/api/school-admin/timetable', schoolAdminTimetableRoutes)
+app.use('/api/student', studentRoutes)
+app.use('/api/teacher', teacherRoutes)
+app.use('/api/messages', messagingRoutes)
+
+// Sentry must be registered after routes and before the application's error handler.
+Sentry.setupExpressErrorHandler(app)
 app.use(errorHandler)
 
 export default app

@@ -1,4 +1,5 @@
-import 'dotenv/config'
+import './instrument.js'
+import * as Sentry from '@sentry/node'
 import app from './app.js'
 import { platformPool, pool } from './config/database.js'
 
@@ -13,6 +14,7 @@ const shutdown = async () => {
     await Promise.all([
       pool.end(),
       platformPool?.end(),
+      Sentry.flush(2000),
     ])
     process.exit(0)
   })

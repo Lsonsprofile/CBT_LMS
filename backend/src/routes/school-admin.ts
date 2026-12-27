@@ -3,7 +3,8 @@ import { createHash, randomInt } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import { pool, withSchoolTransaction } from '../config/database.js'
-import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
+import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
+import { requireUserPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
 
@@ -11,51 +12,40 @@ type SchoolAdminPermissionKey =
   | 'viewDashboard' | 'viewStudents' | 'registerStudents' | 'editStudents'
   | 'deleteStudents' | 'resetStudentPasswords' | 'viewTeachers'
   | 'approveTeachers' | 'rejectTeachers' | 'manageClasses'
-  | 'manageExaminations' | 'viewResults' | 'manageSchoolSettings'
+  | 'manageCourses' | 'manageSubjects' | 'assignStudentsToClasses'
+  | 'manageTeacherSubjects' | 'manageExaminations' | 'viewResults'
+  | 'manageSchoolSettings'
 
-const requireSchoolAdmin: RequestHandler = (_request, response, next) => {
-  const user = response.locals.schoolUser as SchoolUserIdentity | undefined
-  if (!user || user.role !== 'school_admin') {
-    response.status(403).json({ message: 'School administrator access required.' })
-    return
-  }
-  next()
+const SCHOOL_ADMIN_PERMISSION_MAP: Record<SchoolAdminPermissionKey, string> = {
+  viewDashboard: 'dashboard.view',
+  viewStudents: 'students.view',
+  registerStudents: 'students.create',
+  editStudents: 'students.edit',
+  deleteStudents: 'students.delete',
+  resetStudentPasswords: 'students.reset_password',
+  viewTeachers: 'teachers.view',
+  approveTeachers: 'teachers.approve',
+  rejectTeachers: 'teachers.reject',
+  manageClasses: 'academics.view',
+  manageCourses: 'academics.manage_courses',
+  manageSubjects: 'academics.manage_subjects',
+  assignStudentsToClasses: 'academics.assign_students',
+  manageTeacherSubjects: 'academics.assign_teachers',
+  manageExaminations: 'exams.manage',
+  viewResults: 'results.view',
+  manageSchoolSettings: 'settings.manage',
 }
 
 const requireSchoolAdminPermission = (permission: SchoolAdminPermissionKey): RequestHandler =>
-  async (_request, response, next) => {
-    const user = response.locals.schoolUser as SchoolUserIdentity | undefined
-    if (!user?.email || !user.schoolId) {
-      response.status(403).json({ message: 'This administrator account has no assigned platform permissions.' })
-      return
-    }
-    try {
-      const application = await pool.query<{ granted: string | null }>(
-        `SELECT permissions ->> $3 AS granted
-         FROM school_admin_applications
-         WHERE status = 'approved'
-           AND LOWER(google_email) = LOWER($1)
-           AND assigned_school_id = $2
-         LIMIT 1`,
-        [user.email, user.schoolId, permission],
-      )
-      if (application.rows[0]?.granted !== 'true') {
-        response.status(403).json({ message: 'The Super Admin has not granted this permission for your assigned school.' })
-        return
-      }
-      next()
-    } catch (error) {
-      next(error)
-    }
-  }
+  requireUserPermission(SCHOOL_ADMIN_PERMISSION_MAP[permission])
 
 const reviewSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 }).strict()
 
-router.use(requireSchoolUser, requireSchoolAdmin)
+router.use(requireSchoolUser, requireSchoolRole('school_admin'))
 
-router.get('/assignment', async (_request, response, next) => {
+router.get('/assignment', requireSchoolAdminPermission('viewDashboard'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const result = await pool.query(

@@ -526,3 +526,98 @@
     overflow-wrap: anywhere;
   }
 }
+
+
+/* School Admin sign-in method selection and credential screens. */
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-auth-choice,
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-auth {
+  gap: 0.9rem;
+  overflow-y: auto;
+}
+
+.student-auth--register .registration-auth-intro {
+  margin: 0;
+  color: #52675d;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.student-auth--register .registration-auth-options {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.student-auth--register .registration-auth-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.95rem;
+  border: 1px solid #dce8e1;
+  border-radius: 12px;
+  background: #fbfdfb;
+  color: #29483b;
+  cursor: pointer;
+}
+
+.student-auth--register .registration-auth-option.is-selected {
+  border-color: #36845e;
+  background: #f0f8f3;
+  box-shadow: 0 0 0 2px rgb(54 132 94 / 10%);
+}
+
+.student-auth--register .registration-auth-option input {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  min-height: 1rem;
+  margin: 0.15rem 0 0;
+  accent-color: #28734f;
+}
+
+.student-auth--register .registration-auth-option span {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.student-auth--register .registration-auth-option strong {
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.student-auth--register .registration-auth-option small {
+  color: #63776c;
+  font-size: 0.73rem;
+  line-height: 1.45;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-auth > .student-field {
+  min-width: 0;
+  margin: 0;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-auth > .student-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-auth .google-verification {
+  margin: 0;
+  padding: 1rem;
+}
+
+.student-auth--register .school-admin-registration-form .registration-step-panel--admin-auth .google-signin-control {
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .student-auth--register .registration-auth-option {
+    padding: 0.8rem;
+  }
+
+  .student-auth--register .school-admin-registration-form .registration-step-panel--admin-auth {
+    gap: 0.75rem;
+  }
+}
