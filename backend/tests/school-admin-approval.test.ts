@@ -163,6 +163,107 @@ test('an approved School Admin cannot be assigned to an inactive school', {
   }
 })
 
+test('School Admin access is restricted to the assigned school and granted permissions', {
+  skip: !connectionString,
+}, async () => {
+  const firstFixture = await createFixture()
+  const secondFixture = await createFixture()
+  let server: import('node:http').Server | undefined
+  const token = randomBytes(32).toString('base64url')
+  const tokenHash = createHash('sha256').update(token).digest('hex')
+
+  try {
+    const firstAdmin = await addUnassignedSchoolAdmin(firstFixture, 10)
+    const secondAdmin = await addUnassignedSchoolAdmin(secondFixture, 11)
+    const permissions = {
+      viewDashboard: true, viewStudents: true, registerStudents: false,
+      editStudents: false, deleteStudents: false, resetStudentPasswords: false,
+      viewTeachers: false, approveTeachers: false, rejectTeachers: false,
+      manageClasses: false, manageExaminations: false, viewResults: false,
+      manageSchoolSettings: false,
+    }
+    const firstAssignment = await pool!.query<{ assigned: boolean }>(
+      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [firstAdmin.applicationId, firstFixture.schoolId, JSON.stringify(permissions)],
+    )
+    const secondAssignment = await pool!.query<{ assigned: boolean }>(
+      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [secondAdmin.applicationId, secondFixture.schoolId, JSON.stringify(permissions)],
+    )
+    assert.equal(firstAssignment.rows[0].assigned, true)
+    assert.equal(secondAssignment.rows[0].assigned, true)
+
+    const firstStudent = await pool!.query<{ id: string }>(
+      `INSERT INTO users
+        (school_id, first_name, last_name, username, email, password_hash, role, status)
+       VALUES ($1, 'Ada', 'Local Student', $2, $3, NULL, 'student', 'active')
+       RETURNING id`,
+      [firstFixture.schoolId, `sa_local_student_${randomUUID()}`, `sa-local-${randomUUID()}@example.test`],
+    )
+    const secondStudent = await pool!.query<{ id: string }>(
+      `INSERT INTO users
+        (school_id, first_name, last_name, username, email, password_hash, role, status)
+       VALUES ($1, 'Grace', 'Foreign Student', $2, $3, NULL, 'student', 'active')
+       RETURNING id`,
+      [secondFixture.schoolId, `sa_foreign_student_${randomUUID()}`, `sa-foreign-${randomUUID()}@example.test`],
+    )
+
+    await pool!.query(
+      `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
+      [firstFixture.schoolId, firstAdmin.userId, tokenHash],
+    )
+
+    process.env.DATABASE_URL = connectionString!
+    process.env.PLATFORM_DATABASE_URL = connectionString!
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' }
+
+    const ownStudentResponse = await fetch(
+      `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
+      { headers },
+    )
+    assert.equal(ownStudentResponse.status, 200)
+
+    const otherSchoolStudentResponse = await fetch(
+      `${baseUrl}/api/school-admin/students/${secondStudent.rows[0].id}`,
+      { headers },
+    )
+    assert.equal(otherSchoolStudentResponse.status, 404)
+
+    await pool!.query(
+      `UPDATE school_admin_applications
+       SET permissions = jsonb_set(permissions, '{viewStudents}', 'false'::jsonb)
+       WHERE id = $1`,
+      [firstAdmin.applicationId],
+    )
+    const deniedPermissionResponse = await fetch(
+      `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
+      { headers },
+    )
+    assert.equal(deniedPermissionResponse.status, 403)
+
+    const platformApiResponse = await fetch(
+      `${baseUrl}/api/platform/academic/schools/${secondFixture.schoolId}/courses`,
+      { headers },
+    )
+    assert.equal(platformApiResponse.status, 401)
+  } finally {
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => error ? reject(error) : resolve())
+      })
+    }
+    await cleanFixture(firstFixture)
+    await cleanFixture(secondFixture)
+  }
+})
+
 test('School Admin registration stores a pending application in PostgreSQL', {
   skip: !connectionString,
 }, async () => {
