@@ -27,6 +27,41 @@ router.get('/schools/:schoolId/courses', async (request, response, next) => {
   } catch (error) { next(error) }
 })
 
+router.get('/schools/:schoolId/assignments', async (request, response, next) => {
+  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
+  const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
+  if (!schoolId.success) return response.status(400).json({ message: 'Invalid school identifier.' })
+  try {
+    const result = await platformPool.query(
+      `SELECT class_course.class_id AS "classId",
+              class.name AS "className",
+              class_course.course_id AS "courseId",
+              course.name AS "courseName",
+              course.course_code AS "courseCode",
+              COUNT(DISTINCT student_assignment.student_id)::int AS "studentCount",
+              class_course.assigned_at AS "assignedAt"
+       FROM class_courses AS class_course
+       JOIN schools AS school ON school.id = class_course.school_id
+       JOIN classes AS class
+         ON class.id = class_course.class_id
+        AND class.school_id = class_course.school_id
+       JOIN courses AS course
+         ON course.id = class_course.course_id
+        AND course.school_id = class_course.school_id
+       LEFT JOIN student_class_assignments AS student_assignment
+         ON student_assignment.class_id = class_course.class_id
+        AND student_assignment.school_id = class_course.school_id
+       WHERE class_course.school_id = $1 AND school.status = 'active'
+       GROUP BY class_course.class_id, class.name, class_course.course_id,
+                course.name, course.course_code, class_course.assigned_at
+       ORDER BY class.name, course.name`,
+      [schoolId.data],
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ assignments: result.rows })
+  } catch (error) { next(error) }
+})
+
 router.get('/schools/:schoolId/classes', async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
