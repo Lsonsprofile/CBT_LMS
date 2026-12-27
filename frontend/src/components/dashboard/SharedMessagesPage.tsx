@@ -32,6 +32,8 @@ type SharedMessagesPageProps = {
   schoolId?: string
   platformAdmin?: boolean
   currentUserId?: string
+  canSend?: boolean
+  canManage?: boolean
 }
 
 const folders: { id: MessageFolder; label: string; icon: string }[] = [
@@ -52,7 +54,9 @@ const readMessage = (data: unknown, fallback: string) => (
     : fallback
 )
 
-const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false, currentUserId = '' }: SharedMessagesPageProps) => {
+const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false, currentUserId = '', canSend = false, canManage = false }: SharedMessagesPageProps) => {
+  const maySend = platformAdmin || canSend
+  const mayManage = platformAdmin || canManage
   const [folder, setFolder] = useState<MessageFolder>('inbox')
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [selectedId, setSelectedId] = useState('')
@@ -349,9 +353,9 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
           <h1 id="ktg-messages-title">Messages</h1>
           <p>Secure conversations for your {role.toLowerCase()} account.</p>
         </div>
-        <button type="button" className="ktg-messages__compose-button" onClick={openComposer} disabled={!activeSchoolId}>
+        {maySend && <button type="button" className="ktg-messages__compose-button" onClick={openComposer} disabled={!activeSchoolId}>
           + New message
-        </button>
+        </button>}
       </header>
 
       {platformAdmin && (
@@ -370,7 +374,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
       {error && <p className="ktg-messages__error" role="alert">{error}</p>}
       {notice && <p className="ktg-messages__notice" role="status">{notice}</p>}
 
-      {composeOpen && (
+      {maySend && composeOpen && (
         <form className="ktg-messages__composer-panel" onSubmit={(event) => void createConversation(event)}>
           <div className="ktg-messages__panel-heading">
             <div><h2>Start a conversation</h2><p>Only active members of this school can be added.</p></div>
@@ -437,10 +441,10 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
             <>
               <header className="ktg-messages__thread-heading">
                 <div><h2>{participantNames(selectedConversation)}</h2><p>{selectedConversation.conversationType === 'group' ? 'Group conversation' : 'Direct conversation'}</p></div>
-                <div className="ktg-messages__thread-actions">
+                {mayManage && <div className="ktg-messages__thread-actions">
                   <button type="button" onClick={() => void updateConversation({ starred: !selectedConversation.starredAt })}>{selectedConversation.starredAt ? '★ Unstar' : '☆ Star'}</button>
                   <button type="button" onClick={() => void updateConversation({ archived: !selectedConversation.archivedAt })}>{selectedConversation.archivedAt ? 'Unarchive' : 'Archive'}</button>
-                </div>
+                </div>}
               </header>
               <div className="ktg-messages__thread-body" aria-live="polite">
                 {messagesLoading ? <p>Loading messages…</p> : visibleMessages.length === 0 ? <p className="ktg-messages__list-state">No messages yet. Send the first message below.</p> : visibleMessages.map((message) => {
@@ -448,10 +452,10 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
                   return <article key={message.id} className={'ktg-messages__bubble' + (ownMessage ? ' is-own' : '')}><p>{message.body}</p><time>{new Date(message.createdAt).toLocaleString()}</time></article>
                 })}
               </div>
-              <form className="ktg-messages__send-form" onSubmit={(event) => void sendMessage(event)}>
+              {maySend && <form className="ktg-messages__send-form" onSubmit={(event) => void sendMessage(event)}>
                 <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} rows={2} placeholder="Write a message…" aria-label="Message text" />
                 <button type="submit" disabled={sending || !draft.trim()}>{sending ? 'Sending…' : 'Send'}</button>
-              </form>
+              </form>}
             </>
           )}
         </section>
