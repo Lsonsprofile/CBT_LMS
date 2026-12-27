@@ -71,12 +71,7 @@ const PlatformCourseAssignments = () => {
   }, [])
 
   useEffect(() => {
-    if (!schoolId) {
-      setCourses([])
-      setClasses([])
-      setAssignments([])
-      return
-    }
+    if (!schoolId) return
     const controller = new AbortController()
     const loadSchoolRecords = async () => {
       const session = token()
