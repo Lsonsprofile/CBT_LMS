@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { requirePlatformAdmin, requireSuperAdmin } from '../middleware/platform-auth.js'
 import { platformPool } from '../config/database.js'
 
 const router = Router()
@@ -122,7 +122,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   }
 })
 
-router.post('/:userId/review', requirePlatformAdmin, async (request, response, next) => {
+router.post('/:userId/review', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
@@ -281,7 +281,7 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
 })
 
 
-router.patch('/:userId/assignment', requirePlatformAdmin, async (request, response, next) => {
+router.patch('/:userId/assignment', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
