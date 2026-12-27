@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
+import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import { getTeacherDashboardData } from '../../services/authService'
 import type { TeacherDashboardData } from '../../services/authService'
@@ -12,6 +13,7 @@ const teacherNavItems: DashboardNavItem[] = [
   { id: 'profile', label: 'My profile', icon: '◎' },
   { id: 'subjects', label: 'My subjects', icon: '▤' },
   { id: 'class', label: 'My class', icon: '♧' },
+  { id: 'messages', label: 'Messages', icon: '✉' },
 ]
 
 const TeacherDashboard = () => {
@@ -71,10 +73,12 @@ const TeacherDashboard = () => {
       subjects: 'teacher-subjects',
       class: 'teacher-class',
     }
-    document.getElementById(sectionId[itemId] ?? 'teacher-overview')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    })
+    if (itemId !== 'messages') {
+      document.getElementById(sectionId[itemId] ?? 'teacher-overview')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }
   }
 
   if (!token || authInvalid) return <Navigate to="/login" replace />
@@ -115,7 +119,9 @@ const TeacherDashboard = () => {
           </section>
         )}
 
-        {!loading && dashboard && (() => {
+        {!loading && dashboard && activeItem === 'messages' && <SharedMessagesPage role="Teacher" />}
+
+        {!loading && dashboard && activeItem !== 'messages' && (() => {
           const { user, school, assignedSubjects, class: assignedClass, students } = dashboard
 
           return (
