@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './TeacherInvitationAcceptancePage.css'
 
-type Invitation = { first_name: string; last_name: string; email: string; expires_at: string; status: 'active' | 'expired' | 'revoked' | 'used' }
+type Invitation = { first_name: string; last_name: string; email: string; expires_at: string; status: 'active' | 'expired' | 'revoked' | 'used'; assignment_status: 'assigned' | 'unassigned' }
 
 const TeacherInvitationAcceptancePage = () => {
   const { token = '' } = useParams()
@@ -68,7 +68,7 @@ const TeacherInvitationAcceptancePage = () => {
             <div><dt>Email</dt><dd>{invitation.email}</dd></div>
             <div><dt>Status</dt><dd><span className={`teacher-invitation__status is-${invitation.status}`}>{invitation.status === 'used' ? 'Already used' : invitation.status.charAt(0).toUpperCase() + invitation.status.slice(1)}</span></dd></div>
             <div><dt>Expires</dt><dd>{new Date(invitation.expires_at).toLocaleString()}</dd></div>
-            <div><dt>School assignment</dt><dd>Pending Platform Admin assignment</dd></div>
+            <div><dt>School assignment</dt><dd>{invitation.assignment_status === 'assigned' ? 'Assigned to a school' : 'Not assigned to a school'}</dd></div>
           </dl>
           {invitation.status === 'active' ? <>
             <p className="teacher-invitation__instruction">This invitation is active and reserved for <strong>{invitation.email}</strong>. Choose one of the registration methods below. Your teacher account will be created without a school assignment.</p>
