@@ -701,6 +701,26 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
                 setGoogleEmail(selectedEmail)
                 setDetails((current) => ({ ...current, contactEmail: selectedEmail }))
                 setNotice('')
+                void fetch('/api/school-admins/check-identity', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                  body: JSON.stringify({
+                    schoolName: details.schoolName,
+                    contactEmail: selectedEmail,
+                    country: details.country,
+                    state: details.state,
+                    city: details.city,
+                    address: details.address,
+                    mobileNumber: details.mobileNumber,
+                    authMethod: 'google',
+                    googleCredential: credential,
+                  }),
+                }).then(async (response) => {
+                  const result: unknown = await response.json()
+                  if (!response.ok && typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string') {
+                    setNotice(result.message)
+                  }
+                }).catch(() => setNotice('The identity check is unavailable. Please try again before submitting.'))
               }} />
               {googleEmail ? (
                 <div className="google-verification__result is-matched" role="status" aria-live="polite">
