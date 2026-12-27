@@ -273,10 +273,10 @@ const schoolAdminIdentityCheckSchema = z.object({
   state: locationField('State / Region'),
   city: locationField('City'),
   address: optionalAddress,
+  mobileNumber: z.string().trim().min(7).max(32)
+    .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid mobile number.')
+    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
   alternateMobileNumber: optionalPhone.optional().default(''),
-    .regex(/^\+?[0-9 ()-]{7,32}$/)
-    .regex(/^\\+?[0-9 ()-]{7,32}$/)
-    .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
   authMethod: z.enum(['google', 'kids_tech']),
   username: z.string().trim().min(3).max(64).regex(/^[A-Za-z0-9._-]+$/).optional(),
   googleCredential: z.string().trim().min(1).max(10_000).optional(),
