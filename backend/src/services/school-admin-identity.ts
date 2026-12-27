@@ -66,10 +66,14 @@ export async function findSchoolAdminIdentityDuplicate(
         )
         OR ($3::text IS NOT NULL AND normalized_username = $3)
         OR ($4 <> '' AND normalized_school_key = $4)
-        OR ($5::text IS NOT NULL AND normalized_alternate_phone = $5)
      ORDER BY CASE
        WHEN normalized_email = $1 THEN 1
-       WHEN normalized_phone = $2 THEN 2
+       WHEN EXISTS (
+         SELECT 1 FROM school_admin_identity_phone_keys phone_key
+         WHERE phone_key.identity_id = school_admin_identity_registry.id
+           AND phone_key.normalized_phone = ANY(ARRAY[$2, $5]::text[])
+           AND phone_key.normalized_phone <> ''
+       ) THEN 2
        WHEN normalized_username = $3 THEN 3
        WHEN normalized_school_key = $4 THEN 4
        ELSE 5
@@ -92,10 +96,9 @@ export async function insertSchoolAdminIdentity(
   const keys = schoolAdminIdentityValues(input)
   const result = await client.query<{ id: string }>(
     `INSERT INTO school_admin_identity_registry
-       (application_id, auth_method, normalized_email, normalized_phone, normalized_alternate_phone,
-        normalized_username, normalized_school_key, google_sub)
-     VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), NULLIF($5, ''),
-             $6, NULLIF($7, ''), $8)`,
+       (application_id, auth_method, normalized_email, normalized_username, normalized_school_key, google_sub)
+     VALUES ($1, $2, NULLIF($3, ''), $4, NULLIF($5, ''), $6)
+     RETURNING id`,
     [
       input.applicationId,
       input.authMethod,
