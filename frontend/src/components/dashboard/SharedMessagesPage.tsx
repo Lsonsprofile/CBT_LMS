@@ -30,6 +30,7 @@ type SharedMessagesPageProps = {
   token: string
   schoolId?: string
   platformAdmin?: boolean
+  currentUserId?: string
 }
 
 const folders: { id: MessageFolder; label: string; icon: string }[] = [
@@ -45,7 +46,7 @@ const readMessage = (data: unknown, fallback: string) => (
     : fallback
 )
 
-const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false }: SharedMessagesPageProps) => {
+const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false, currentUserId = '' }: SharedMessagesPageProps) => {
   const [folder, setFolder] = useState<MessageFolder>('inbox')
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [selectedId, setSelectedId] = useState('')
@@ -449,7 +450,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false 
               </header>
               <div className="ktg-messages__thread-body" aria-live="polite">
                 {messagesLoading ? <p>Loading messages…</p> : messages.length === 0 ? <p className="ktg-messages__list-state">No messages yet. Send the first message below.</p> : messages.map((message) => {
-                  const ownMessage = message.senderId === (role === 'Student' ? '' : '__not_current__')
+                  const ownMessage = message.senderId === currentUserId
                   return <article key={message.id} className={'ktg-messages__bubble' + (ownMessage ? ' is-own' : '')}><p>{message.body}</p><time>{new Date(message.createdAt).toLocaleString()}</time></article>
                 })}
               </div>
