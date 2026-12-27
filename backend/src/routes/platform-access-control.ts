@@ -41,9 +41,9 @@ router.get('/users', async (request, response, next) => {
     const result = await platformPool.query(
       `SELECT account.id, account.first_name AS "firstName",
               account.last_name AS "lastName", account.username, account.email,
-              account.role, COALESCE(grant.permissions, '{}'::jsonb) AS permissions
+              account.role, COALESCE(access_grant.permissions, '{}'::jsonb) AS permissions
        FROM public.users AS account
-       LEFT JOIN public.user_access_permissions AS grant ON grant.user_id = account.id
+       LEFT JOIN public.user_access_permissions AS access_grant ON access_grant.user_id = account.id
        WHERE account.role = $1
        ORDER BY account.first_name, account.last_name, account.username
        LIMIT 500`,
