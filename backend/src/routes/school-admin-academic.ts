@@ -6,11 +6,18 @@ import { requireUserPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
 
-const requireSchoolAdminPermission = (permission: 'manageClasses' | 'manageCourses' | 'manageSubjects' | 'assignStudentsToClasses' | 'manageTeacherSubjects'): RequestHandler => {
+const requireSchoolAdminPermission = (permission:
+  | 'manageClasses' | 'createCourse' | 'editCourse' | 'deleteCourse'
+  | 'createSubject' | 'editSubject' | 'deleteSubject'
+  | 'assignStudentsToClasses' | 'manageTeacherSubjects'): RequestHandler => {
   const permissionMap = {
     manageClasses: 'academics.view',
-    manageCourses: 'academics.manage_courses',
-    manageSubjects: 'academics.manage_subjects',
+    createCourse: 'academics.courses.create',
+    editCourse: 'academics.courses.edit',
+    deleteCourse: 'academics.courses.delete',
+    createSubject: 'academics.subjects.create',
+    editSubject: 'academics.subjects.edit',
+    deleteSubject: 'academics.subjects.delete',
     assignStudentsToClasses: 'academics.assign_students',
     manageTeacherSubjects: 'academics.assign_teachers',
   } as const
@@ -109,7 +116,7 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
   }
 })
 
-router.post('/courses', requireSchoolAdminPermission('manageCourses'), async (request, response, next) => {
+router.post('/courses', requireSchoolAdminPermission('createCourse'), async (request, response, next) => {
   const parsed = courseSchema.safeParse(request.body)
   if (!parsed.success) {
     response.status(400).json({ message: 'Provide a course name and a description of at most 500 characters.' })
@@ -129,7 +136,7 @@ router.post('/courses', requireSchoolAdminPermission('manageCourses'), async (re
   }
 })
 
-router.patch('/courses/:id', requireSchoolAdminPermission('manageCourses'), async (request, response, next) => {
+router.patch('/courses/:id', requireSchoolAdminPermission('editCourse'), async (request, response, next) => {
   const id = idSchema.safeParse(request.params.id)
   const parsed = courseSchema.safeParse(request.body)
   if (!id.success || !parsed.success) {
@@ -156,7 +163,7 @@ router.patch('/courses/:id', requireSchoolAdminPermission('manageCourses'), asyn
   }
 })
 
-router.delete('/courses/:id', requireSchoolAdminPermission('manageCourses'), async (request, response, next) => {
+router.delete('/courses/:id', requireSchoolAdminPermission('deleteCourse'), async (request, response, next) => {
   const id = idSchema.safeParse(request.params.id)
   if (!id.success) {
     response.status(400).json({ message: 'Invalid course identifier.' })
@@ -177,7 +184,7 @@ router.delete('/courses/:id', requireSchoolAdminPermission('manageCourses'), asy
   }
 })
 
-router.post('/subjects', requireSchoolAdminPermission('manageSubjects'), async (request, response, next) => {
+router.post('/subjects', requireSchoolAdminPermission('createSubject'), async (request, response, next) => {
   const parsed = subjectSchema.safeParse(request.body)
   if (!parsed.success) {
     response.status(400).json({ message: 'Provide a subject name and a valid course.' })
@@ -203,7 +210,7 @@ router.post('/subjects', requireSchoolAdminPermission('manageSubjects'), async (
   }
 })
 
-router.patch('/subjects/:id', requireSchoolAdminPermission('manageSubjects'), async (request, response, next) => {
+router.patch('/subjects/:id', requireSchoolAdminPermission('editSubject'), async (request, response, next) => {
   const id = idSchema.safeParse(request.params.id)
   const parsed = subjectSchema.safeParse(request.body)
   if (!id.success || !parsed.success) {
@@ -232,7 +239,7 @@ router.patch('/subjects/:id', requireSchoolAdminPermission('manageSubjects'), as
   }
 })
 
-router.delete('/subjects/:id', requireSchoolAdminPermission('manageSubjects'), async (request, response, next) => {
+router.delete('/subjects/:id', requireSchoolAdminPermission('deleteSubject'), async (request, response, next) => {
   const id = idSchema.safeParse(request.params.id)
   if (!id.success) {
     response.status(400).json({ message: 'Invalid subject identifier.' })
