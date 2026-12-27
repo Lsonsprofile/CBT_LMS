@@ -2,7 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcrypt'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { pool, withSchoolTransaction } from '../config/database.js'
+import { platformPool, pool, withSchoolTransaction } from '../config/database.js'
 
 const router = Router()
 
@@ -142,14 +142,30 @@ router.post('/students/register', registrationLimiter, async (request, response,
     }
     const schoolId = schoolRecord.rows[0].id
 
+    if (!platformPool) {
+      response.status(503).json({ message: 'Student registration is not configured.' })
+      return
+    }
+    const permissionAdmin = await platformPool.query<{ id: string }>(
+      `SELECT id FROM public.platform_admins
+       ORDER BY is_super_admin DESC, created_at ASC, id ASC
+       LIMIT 1`,
+    )
+    const permissionAdminId = permissionAdmin.rows[0]?.id
+    if (!permissionAdminId) {
+      response.status(503).json({ message: 'Student registration is temporarily unavailable.' })
+      return
+    }
+
     const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
     try {
       await withSchoolTransaction(schoolId, async (client) => {
-        await client.query(
+        const student = await client.query<{ id: string }>(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, password_hash,
              profile_data, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'student', 'active', NOW())`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'student', 'active', NOW())
+           RETURNING id`,
           [
             schoolId,
             parsed.data.firstName,
@@ -168,6 +184,12 @@ router.post('/students/register', registrationLimiter, async (request, response,
               alternateMobileNumber: parsed.data.alternateMobileNumber,
             }),
           ],
+        )
+        await client.query(
+          `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
+           VALUES ($1, 'student', jsonb_build_object('dashboard.view', TRUE), $2)
+           ON CONFLICT (user_id) DO NOTHING`,
+          [student.rows[0].id, permissionAdminId],
         )
       })
     } catch (error) {
