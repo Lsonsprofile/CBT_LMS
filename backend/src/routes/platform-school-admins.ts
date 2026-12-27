@@ -53,7 +53,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   try {
     const result = await platformPool.query(
       `SELECT id, status, assigned_school_id, first_name, middle_name, last_name,
-              google_email, mobile_number, submitted_at,
+              google_email, auth_method, username, mobile_number, submitted_at,
               country, state, city, address, postal_code, website,
               school_phone, school_email, gender, job_title,
               alternate_mobile_number, permissions
@@ -71,6 +71,8 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
       middle_name: application.middle_name,
       last_name: application.last_name,
       email: application.google_email,
+      auth_method: application.auth_method,
+      username: application.username,
       phone_number: application.mobile_number,
       submitted_at: application.submitted_at,
       applicationDetails: {
