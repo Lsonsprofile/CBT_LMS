@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ProtectedDashboardRoute from './components/dashboard/ProtectedDashboardRoute'
+import CookieConsent from './components/common/CookieConsent'
 
 const HomePage = lazy(() => import('./pages/public/HomePage'))
 const ExploreResourcesPage = lazy(() => import('./pages/public/ExploreResourcesPage'))
@@ -64,6 +65,7 @@ const App = () => (
         <Route path='*' element={<Navigate to='/' replace />} />
       </Routes>
     </Suspense>
+    <CookieConsent />
   </>
 )
 
