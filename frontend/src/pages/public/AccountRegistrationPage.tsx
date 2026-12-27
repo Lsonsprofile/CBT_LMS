@@ -377,15 +377,19 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   notice: string
   setNotice: (message: string) => void
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8>(1)
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
     country: '', state: '', city: '', address: '',
     postalCode: '', website: '',
     firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
     mobileNumber: '', alternateMobileNumber: '', agreeTerms: false,
   })
+  const [authMethod, setAuthMethod] = useState<'google' | 'kids_tech' | ''>('')
   const [googleCredential, setGoogleCredential] = useState('')
   const [googleEmail, setGoogleEmail] = useState('')
+  const [keystechUsername, setKeystechUsername] = useState('')
+  const [keystechPassword, setKeystechPassword] = useState('')
+  const [keystechPasswordConfirm, setKeystechPasswordConfirm] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -397,7 +401,11 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
   const goNext = () => {
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (step < 8) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8)
+    if (step === 8 && !authMethod) {
+      setNotice('Choose Google authentication or Keystech authentication to continue.')
+      return
+    }
+    if (step < 9) setStep((current) => (current + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)
   }
 
   const goPrevious = () => {
@@ -409,9 +417,23 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     event.preventDefault()
     setNotice('')
     if (!formRef.current?.reportValidity()) return
-    if (!googleCredential) {
-      setNotice('Verify your Google account before submitting your School Admin application.')
+    if (!authMethod) {
+      setNotice('Choose an authentication method before submitting your application.')
       return
+    }
+    if (authMethod === 'google' && !googleCredential) {
+      setNotice('Complete Google authentication before submitting your application. If you cancelled Google sign-in, go back and choose Keystech authentication.')
+      return
+    }
+    if (authMethod === 'kids_tech') {
+      if (!/^[A-Za-z0-9._-]{3,64}$/.test(keystechUsername.trim())) {
+        setNotice('Choose a username using 3–64 letters, numbers, dots, underscores or hyphens.')
+        return
+      }
+      if (keystechPassword.length < 10 || keystechPassword.length > 128 || keystechPassword !== keystechPasswordConfirm) {
+        setNotice('Use a password of 10–128 characters and make sure both password fields match.')
+        return
+      }
     }
 
     setSubmitting(true)
@@ -421,7 +443,12 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           ...details,
-          googleCredential,
+          authMethod,
+          ...(authMethod === 'google' ? { googleCredential } : {
+            username: keystechUsername.trim().toLowerCase(),
+            password: keystechPassword,
+            confirmPassword: keystechPasswordConfirm,
+          }),
           termsVersion: '2026-12-26',
           privacyVersion: '2026-12-26',
           acceptableUseVersion: '2026-12-26',
@@ -447,6 +474,10 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         })
         setGoogleCredential('')
         setGoogleEmail('')
+        setAuthMethod('')
+        setKeystechUsername('')
+        setKeystechPassword('')
+        setKeystechPasswordConfirm('')
         setStep(1)
       }
     } catch {
@@ -464,7 +495,8 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     'State / Region & City',
     'School Address',
     'School Website',
-    'Google Authentication & Terms Acceptance',
+    'Choose Your Sign-in Method',
+    authMethod === 'google' ? 'Google Authentication' : 'Keystech Authentication',
   ]
 
   return (
@@ -588,10 +620,40 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {step === 8 && (
-        <div className="registration-step-panel registration-step-panel--admin-verification">
-          <div className="registration-admin-verification-content">
-            <section className="google-verification" aria-label="Google account verification">
-              <p className="google-verification__instruction">Select the Google account you want to associate with this application.</p>
+        <div className="registration-step-panel registration-step-panel--admin-auth-choice">
+          <p className="registration-auth-intro">Choose how you want to sign in to your School Admin account. You must complete the selected authentication before submitting your application.</p>
+          <div className="registration-auth-options" role="radiogroup" aria-label="Choose School Admin sign-in method">
+            <label className={authMethod === 'google' ? 'registration-auth-option is-selected' : 'registration-auth-option'}>
+              <input type="radio" name="school-admin-auth-method" value="google" checked={authMethod === 'google'} onChange={() => {
+                setAuthMethod('google')
+                setGoogleCredential('')
+                setGoogleEmail('')
+                setNotice('')
+              }} required />
+              <span><strong>Continue with Google authentication</strong><small>Use your Google account email to sign in later.</small></span>
+            </label>
+            <label className={authMethod === 'kids_tech' ? 'registration-auth-option is-selected' : 'registration-auth-option'}>
+              <input type="radio" name="school-admin-auth-method" value="kids_tech" checked={authMethod === 'kids_tech'} onChange={() => {
+                setAuthMethod('kids_tech')
+                setGoogleCredential('')
+                setGoogleEmail('')
+                setNotice('')
+              }} required />
+              <span><strong>Use Keystech authentication</strong><small>Create a Keystech username and password for future sign-in.</small></span>
+            </label>
+          </div>
+          <label className="student-terms registration-full-width registration-admin-terms">
+            <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
+            <span>I confirm that I have read and agree to the <Link to="/legal/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</Link>, <Link to="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link> and <Link to="/legal/acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable Use Policy</Link>.</span>
+          </label>
+        </div>
+      )}
+
+      {step === 9 && (
+        <div className="registration-step-panel registration-step-panel--admin-auth">
+          {authMethod === 'google' ? (
+            <section className="google-verification" aria-label="Google account authentication">
+              <p className="google-verification__instruction">Continue with the Google account you want to use for School Admin sign-in.</p>
               <GoogleSignInButton onCredential={(credential) => {
                 setGoogleCredential(credential)
                 setGoogleEmail(getGoogleEmailForDisplay(credential))
@@ -603,14 +665,28 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
                   <span><strong>{googleEmail}</strong> is verified for this application.</span>
                 </div>
               ) : (
-                <p className="google-verification__waiting" role="status">Google account not yet verified.</p>
+                <p className="google-verification__waiting" role="status">Google authentication is not yet complete. If you cancel, select Previous to choose Keystech authentication.</p>
               )}
             </section>
-            <label className="student-terms registration-full-width registration-admin-terms">
-              <input type="checkbox" checked={details.agreeTerms} onChange={(event) => updateDetail('agreeTerms', event.target.checked)} required />
-              <span>I confirm that I have read and agree to the <Link to="/legal/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</Link>, <Link to="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link> and <Link to="/legal/acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable Use Policy</Link>.</span>
-            </label>
-          </div>
+          ) : authMethod === 'kids_tech' ? (
+            <>
+              <p className="registration-auth-intro">Create the Keystech credentials you will use whenever you sign in.</p>
+              <div className="student-field">
+                <label htmlFor="admin-keystech-username">Keystech Username</label>
+                <input id="admin-keystech-username" value={keystechUsername} onChange={(event) => setKeystechUsername(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
+              </div>
+              <div className="student-field">
+                <label htmlFor="admin-keystech-password">Password</label>
+                <input id="admin-keystech-password" type="password" value={keystechPassword} onChange={(event) => setKeystechPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={128} placeholder="Create a password (10–128 characters)" required />
+              </div>
+              <div className="student-field">
+                <label htmlFor="admin-keystech-password-confirm">Confirm Password</label>
+                <input id="admin-keystech-password-confirm" type="password" value={keystechPasswordConfirm} onChange={(event) => setKeystechPasswordConfirm(event.target.value)} autoComplete="new-password" minLength={10} maxLength={128} placeholder="Re-enter your password" required />
+              </div>
+            </>
+          ) : (
+            <p className="student-form-notice" role="alert">Select an authentication method before continuing.</p>
+          )}
         </div>
       )}
 
@@ -629,7 +705,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
           <button className="student-submit registration-previous" type="button" disabled={submitting} onClick={goPrevious}>
             <span aria-hidden="true">←</span> Previous
           </button>
-          <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms || !googleCredential}>
+          <button className="student-submit registration-create-submit" type="submit" disabled={submitting || !details.agreeTerms || !authMethod || (authMethod === 'google' ? !googleCredential : !keystechUsername.trim() || keystechPassword.length < 10 || keystechPassword !== keystechPasswordConfirm)}>
             {submitting ? 'Submitting…' : 'Submit application'}
           </button>
         </div>
