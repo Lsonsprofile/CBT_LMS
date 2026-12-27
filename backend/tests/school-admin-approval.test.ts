@@ -42,14 +42,15 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
   if (!pool) throw new Error('TEST_DATABASE_URL is required.')
   const email = `${fixture.emailPrefix}-${index}@example.test`
   const googleSub = randomUUID()
+  const mobileNumber = `+234${randomInt(7000000000, 9999999999)}`
   const application = await pool.query<{ id: string }>(
     `INSERT INTO school_admin_applications
       (country, state, city, first_name, middle_name, last_name, gender,
        job_title, mobile_number, google_email, google_sub, status)
      VALUES ('Nigeria', 'Lagos', 'Lagos', 'Test', 'Admin', 'User', 'Other',
-             'Principal', '+2348000000000', $1, $2, 'approved')
+             'Principal', $3, $1, $2, 'approved')
      RETURNING id`,
-    [email, googleSub],
+    [email, googleSub, mobileNumber],
   )
   const user = await pool.query<{ id: string }>(
     `INSERT INTO users
@@ -275,6 +276,9 @@ test('School Admin registration stores a pending application in PostgreSQL', {
   const originalFetch = globalThis.fetch
   const googleSubject = randomUUID()
   const registeredEmail = `database-admin-${googleSubject}@example.test`
+  const registeredMobileNumber = `+234${randomInt(7000000000, 9999999999)}`
+  const registeredAlternateMobileNumber = `+234${randomInt(7000000000, 9999999999)}`
+  const registeredSchoolName = `st. mary's school ${googleSubject.slice(0, 8)}`
 
   try {
     const { default: app } = await import('../src/app.js')
@@ -318,7 +322,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        schoolName: "st. mary's school",
+        schoolName: registeredSchoolName,
         contactEmail: registeredEmail,
         country: 'Nigeria',
         state: 'Lagos',
@@ -331,8 +335,8 @@ test('School Admin registration stores a pending application in PostgreSQL', {
         lastName: 'lovelace',
         gender: 'Female',
         jobTitle: 'Principal',
-        mobileNumber: '+2348000000000',
-        alternateMobileNumber: '+2348000000002',
+        mobileNumber: registeredMobileNumber,
+        alternateMobileNumber: registeredAlternateMobileNumber,
         authMethod: 'google',
         googleCredential,
         termsVersion: '2026-12-26',
@@ -341,14 +345,13 @@ test('School Admin registration stores a pending application in PostgreSQL', {
         agreeTerms: true,
       }),
     })
-    console.log('REGISTRATION ERROR:', await registrationResponse.clone().json())
     assert.equal(registrationResponse.status, 201)
 
     const crossMethodDuplicate = await fetch(`${baseUrl}/api/school-admins`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        schoolName: 'ST MARYS SCHOOL',
+        schoolName: `ST MARYS SCHOOL ${googleSubject.slice(0, 8)}`,
         contactEmail: `different-${googleSubject}@example.test`,
         country: 'nigeria',
         state: 'LAGOS',
@@ -427,7 +430,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
         lastName: 'Hopper',
         gender: 'Female',
         jobTitle: 'Principal',
-        mobileNumber: '+234 800 000 0002',
+        mobileNumber: registeredAlternateMobileNumber,
         alternateMobileNumber: '',
         authMethod: 'kids_tech',
         username: `phone-duplicate-${googleSubject.slice(0, 10)}`,
@@ -514,7 +517,7 @@ test('School Admin Keystech registration stores only a password hash and the sel
         lastName: 'Lovelace',
         gender: 'Female',
         jobTitle: 'Principal',
-        mobileNumber: '+2348000000000',
+        mobileNumber: `+234${randomInt(7000000000, 9999999999)}`,
         alternateMobileNumber: '',
         authMethod: 'kids_tech',
         username,
@@ -526,7 +529,6 @@ test('School Admin Keystech registration stores only a password hash and the sel
         agreeTerms: true,
       }),
     })
-    console.log('KEYSTECH ERROR:', await response.clone().json())
     assert.equal(response.status, 201)
 
     const saved = await pool!.query<{
