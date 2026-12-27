@@ -3,11 +3,12 @@ import './SharedMessagesPage.css'
 
 type MessageFolder = 'inbox' | 'sent' | 'starred' | 'archived'
 type DirectoryEntry = { id: string; role: string; name: string }
+type ConversationParticipant = { id: string; type: string; name: string }
 type Conversation = {
   id: string
   conversationType: 'direct' | 'group'
   title: string | null
-  participants: DirectoryEntry[]
+  participants: ConversationParticipant[]
   lastMessageBody: string | null
   lastMessageAt: string | null
   lastMessageSenderType: string | null
