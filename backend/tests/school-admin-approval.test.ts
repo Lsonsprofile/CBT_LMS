@@ -556,3 +556,48 @@ test('Keystech School Admin applications can be assigned to an active school', {
     await cleanFixture(fixture)
   }
 })
+
+
+test('Google School Admin accounts cannot authenticate with Keystech credentials', {
+  skip: !connectionString,
+}, async () => {
+  process.env.DATABASE_URL = connectionString!
+  process.env.PLATFORM_DATABASE_URL = connectionString!
+  let server: import('node:http').Server | undefined
+  const email = `google-method-${randomUUID()}@example.test`
+  const account = await pool!.query<{ id: string }>(
+    `INSERT INTO users
+      (school_id, first_name, last_name, username, email, password_hash,
+       google_sub, auth_method, role, status, approved_at)
+     VALUES (NULL, 'Google', 'Admin', $1, $2, NULL, $3,
+             'google', 'school_admin', 'active', NOW())
+     RETURNING id`,
+    [`google-admin-${randomUUID().slice(0, 12)}`, email, randomUUID()],
+  )
+
+  try {
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+
+    const response = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'school_admin', identity: email, password: 'Some-password-123' }),
+    })
+    assert.equal(response.status, 401)
+    const result = await response.json() as { message?: string }
+    assert.match(result.message ?? '', /registered with Google/i)
+  } finally {
+    await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM users WHERE id = $1', [account.rows[0].id])
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => error ? reject(error) : resolve())
+      })
+    }
+  }
+})
