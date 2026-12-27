@@ -178,6 +178,41 @@ function resolveSchoolId(actor: MessagingActor, requestedSchoolId: unknown): str
   return actor.schoolId
 }
 
+
+router.get('/directory', async (request, response, next) => {
+  const actor = getActor(response)
+  const schoolId = resolveSchoolId(actor, request.query.schoolId)
+  if (!schoolId) {
+    response.status(400).json({ message: 'Provide a valid schoolId for this messaging request.' })
+    return
+  }
+  const query = z.string().trim().max(80).optional().safeParse(request.query.q)
+  if (!query.success) {
+    response.status(400).json({ message: 'Directory search must be 80 characters or fewer.' })
+    return
+  }
+  try {
+    const result = await withSchoolTransaction(schoolId, async (client) => client.query(
+      `SELECT id, role,
+              COALESCE(NULLIF(BTRIM(CONCAT_WS(' ', first_name, last_name)), ''), username) AS name
+       FROM public.users
+       WHERE school_id = $1
+         AND status = 'active'
+         AND role IN ('student', 'teacher', 'school_admin')
+         AND id <> $2
+         AND ($3::text IS NULL OR first_name ILIKE '%' || $3 || '%'
+              OR last_name ILIKE '%' || $3 || '%' OR username ILIKE '%' || $3 || '%')
+       ORDER BY first_name, last_name, username
+       LIMIT 50`,
+      [schoolId, actor.id, query.data || null],
+    ))
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ directory: result.rows })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.get('/conversations', async (request, response, next) => {
   const actor = getActor(response)
   const folder = z.enum(['inbox', 'sent', 'starred', 'archived']).safeParse(request.query.folder ?? 'inbox')
