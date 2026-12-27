@@ -1842,3 +1842,53 @@
 .ktg-dashboard-page .student-card-heading > span { color: #c9a45b; }
 .ktg-dashboard-page .student-progress-placeholder span { background: #1d6849; }
 .ktg-dashboard-page .student-dashboard-footer { border-color: #dce4d9; color: #65766b; }
+
+
+/* One reusable welcome surface for Student, Teacher, School Admin and Platform Admin. */
+.ktg-dashboard-page .ktg-dashboard-welcome {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 2.4vw, 2rem);
+  border: 1px solid #dce4d9;
+  border-radius: 25px;
+  background: linear-gradient(135deg, #fff 0%, #f8fcf9 100%);
+  box-shadow: 0 14px 34px -22px rgb(24 55 45 / 18%), inset 0 1px 0 #fff;
+}
+.ktg-dashboard-page .ktg-dashboard-welcome__copy { min-width: 0; }
+.ktg-dashboard-page .ktg-dashboard-welcome h1 {
+  margin: 0;
+  color: #18372d;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.2;
+}
+.ktg-dashboard-page .ktg-dashboard-welcome__copy > p:not(.ktg-dashboard-welcome__eyebrow) {
+  margin: .4rem 0 0;
+  color: #65766b;
+  font-size: .84rem;
+  line-height: 1.6;
+}
+.ktg-dashboard-page .ktg-dashboard-welcome__eyebrow {
+  margin: 0 0 .35rem;
+  color: #1d6849;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.ktg-dashboard-page .ktg-dashboard-welcome__aside { flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .ktg-dashboard-page .ktg-dashboard-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .9rem;
+    padding: 1.1rem;
+    border-radius: 20px;
+  }
+  .ktg-dashboard-page .ktg-dashboard-welcome__aside { align-self: flex-start; }
+}
