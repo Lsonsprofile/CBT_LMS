@@ -729,3 +729,587 @@
     font-size: clamp(1.55rem, 7vw, 2rem);
   }
 }
+
+
+/* ==========================================================================
+   Reference dashboard specification — exact ice-blue / pastel bento system
+   Shared by Student, Teacher, School Admin and Platform Admin workspaces.
+   ========================================================================== */
+.ktg-dashboard-page {
+  --ktg-backdrop-a: #e4eef7;
+  --ktg-backdrop-b: #eef4fa;
+  --ktg-shell: #f6f9fc;
+  --ktg-surface: #ffffff;
+  --ktg-surface-soft: #f1f5f9;
+  --ktg-surface-border: rgb(20 26 41 / 6%);
+  --ktg-border: #e5ebf2;
+  --ktg-border-strong: #d3dde8;
+  --ktg-ink: #14171a;
+  --ktg-navy: #141a29;
+  --ktg-muted: #5e6a78;
+  --ktg-subtle: #8b96a5;
+  --ktg-mint: #a5dfd4;
+  --ktg-pink: #f4b8bc;
+  --ktg-lavender: #cbc7dc;
+  --ktg-orange: #f5923e;
+  --ktg-orange-hover: #e47f2a;
+  --ktg-radius-shell: 32px;
+  --ktg-radius-card: 24px;
+  --ktg-radius-md: 16px;
+  --ktg-radius-sm: 12px;
+  --ktg-radius-pill: 999px;
+  --ktg-shadow-shell: 0 28px 64px -24px rgb(20 26 41 / 14%);
+  --ktg-shadow-card: 0 4px 18px -6px rgb(20 26 41 / 5%);
+  --ktg-shadow-float: 0 10px 26px -10px rgb(20 26 41 / 12%);
+  min-height: 100vh;
+  padding: clamp(.75rem, 2.2vw, 2rem);
+  color: var(--ktg-ink);
+  background: linear-gradient(135deg, var(--ktg-backdrop-a) 0%, var(--ktg-backdrop-b) 55%, #e6f0f8 100%);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.ktg-dashboard-page *, .ktg-dashboard-page *::before, .ktg-dashboard-page *::after { box-sizing: border-box; }
+.ktg-dashboard-page h1, .ktg-dashboard-page h2, .ktg-dashboard-page h3, .ktg-dashboard-page h4 {
+  color: var(--ktg-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  letter-spacing: -.035em;
+  text-wrap: initial;
+}
+.ktg-dashboard-page h1 { font-size: clamp(1.5rem, 2.2vw, 1.95rem); line-height: 1.15; }
+.ktg-dashboard-page h2 { font-size: .96rem; line-height: 1.3; }
+.ktg-dashboard-page h3, .ktg-dashboard-page h4 { font-size: 1rem; line-height: 1.3; }
+.ktg-dashboard-page p, .ktg-dashboard-page li, .ktg-dashboard-page label, .ktg-dashboard-page td {
+  color: var(--ktg-muted);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ktg-dashboard-page button, .ktg-dashboard-page input, .ktg-dashboard-page select, .ktg-dashboard-page textarea {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ktg-dashboard-shell {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  width: 100%;
+  max-width: 1380px;
+  min-height: calc(100vh - 4rem);
+  flex-direction: column;
+  gap: 1.5rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2vw, 1.75rem) clamp(1rem, 2.2vw, 2rem) clamp(1.5rem, 2.5vw, 2.25rem);
+  overflow: visible;
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--ktg-radius-shell);
+  background: var(--ktg-shell);
+  box-shadow: var(--ktg-shadow-shell);
+}
+.ktg-dashboard-shell::before { content: none; }
+.ktg-dashboard-content { position: relative; z-index: 1; width: 100%; min-width: 0; flex: 1 0 auto; }
+.ktg-dashboard-topbar {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ktg-dashboard-brand { gap: .7rem; padding: .25rem; }
+.ktg-dashboard-brand-logo { display: inline-flex; width: 154px; height: 52px; flex: 0 0 auto; align-items: center; }
+.ktg-dashboard-brand-logo svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ktg-dashboard-brand-copy { display: flex; min-width: 0; align-items: center; }
+.ktg-dashboard-brand-copy small {
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--ktg-muted);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ktg-dashboard-nav-dock-wrap { display: flex; min-width: 0; flex: 1 1 auto; justify-content: center; }
+.ktg-dashboard-nav-dock {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: .35rem;
+  overflow-x: auto;
+  padding: .38rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  background: rgb(255 255 255 / 78%);
+  box-shadow: var(--ktg-shadow-card);
+  backdrop-filter: blur(10px);
+  scrollbar-width: none;
+}
+.ktg-dashboard-nav-dock::-webkit-scrollbar { display: none; }
+.ktg-dashboard-dock-button {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--ktg-muted);
+  background: var(--ktg-surface);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.ktg-dashboard-dock-button:hover { transform: translateY(-1px); border-color: var(--ktg-border-strong); color: var(--ktg-ink); background: #fff; }
+.ktg-dashboard-dock-button.is-active {
+  border-color: var(--ktg-ink);
+  color: #fff;
+  background: var(--ktg-ink);
+  box-shadow: 0 8px 18px -6px rgb(20 23 26 / 45%);
+}
+.ktg-dashboard-dock-button::after {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 10px);
+  left: 50%;
+  padding: .3rem .65rem;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--ktg-navy);
+  box-shadow: var(--ktg-shadow-float);
+  content: attr(data-tooltip);
+  font-size: .72rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -4px);
+  transition: opacity .18s ease, transform .18s ease;
+  white-space: nowrap;
+}
+.ktg-dashboard-dock-button:hover::after, .ktg-dashboard-dock-button:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.ktg-dashboard-topbar-actions { display: flex; min-width: 0; flex: 0 0 auto; align-items: center; gap: .65rem; }
+.ktg-dashboard-user-name { max-width: 180px; overflow: hidden; color: var(--ktg-muted); font-size: .76rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ktg-dashboard-topbar-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ktg-navy);
+  box-shadow: var(--ktg-shadow-float);
+  font-size: .85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s ease;
+}
+.ktg-dashboard-topbar-avatar:hover { transform: scale(1.04); }
+.ktg-dashboard-signout {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: 0 .9rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  color: var(--ktg-ink);
+  background: #fff;
+  box-shadow: var(--ktg-shadow-card);
+  font-size: .75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease;
+}
+.ktg-dashboard-signout:hover { transform: translateY(-1px); border-color: var(--ktg-border-strong); }
+.ktg-dashboard-mobile-menu-toggle { display: none; }
+.ktg-dashboard-mobile-nav { display: none; }
+.ktg-dashboard-mobile-nav button {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  gap: .6rem;
+  padding: .6rem .75rem;
+  border: 1px solid transparent;
+  border-radius: var(--ktg-radius-sm);
+  color: var(--ktg-muted);
+  background: var(--ktg-shell);
+  font-size: .82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.ktg-dashboard-mobile-nav button.is-active { color: #fff; background: var(--ktg-ink); }
+.ktg-dashboard-mobile-nav button > span:first-child { display: inline-grid; width: 20px; flex: 0 0 20px; place-items: center; }
+.ktg-dashboard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--ktg-border);
+  color: var(--ktg-subtle);
+  font-size: .68rem;
+  font-weight: 600;
+}
+
+/* Student overview follows the reference's 3-column bento proportions. */
+.ktg-dashboard-page .student-dashboard-content { width: 100%; }
+.ktg-dashboard-page .student-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(255px, .96fr) minmax(320px, 1.25fr) minmax(340px, 1.38fr);
+  gap: 1.3rem;
+  align-items: start;
+}
+.ktg-dashboard-page .student-dashboard-column { min-width: 0; display: flex; flex-direction: column; gap: 1.1rem; }
+.ktg-dashboard-page .student-greeting h1 { font-size: clamp(1.6rem, 2.2vw, 2rem); line-height: 1.15; letter-spacing: -.03em; }
+.ktg-dashboard-page .student-greeting p { margin-top: .3rem; color: var(--ktg-muted); font-size: .85rem; }
+.ktg-dashboard-page .student-pastel-card { min-height: 145px; padding: 1.15rem 1.2rem; border-radius: var(--ktg-radius-card); }
+.ktg-dashboard-page .student-pastel-card--mint { background: var(--ktg-mint); color: #0e332c; }
+.ktg-dashboard-page .student-pastel-card--pink { background: var(--ktg-pink); color: #4a1a1f; }
+.ktg-dashboard-page .student-pastel-card--lavender { background: var(--ktg-lavender); color: #2a243e; }
+.ktg-dashboard-page .student-exam-panel { border-radius: var(--ktg-radius-card); background: linear-gradient(135deg, #141a29 0%, #1e2840 100%); }
+.ktg-dashboard-page .student-exam-copy button { border-radius: var(--ktg-radius-pill); background: var(--ktg-orange); }
+.ktg-dashboard-page .student-exam-copy button:hover { background: var(--ktg-orange-hover); }
+.ktg-dashboard-page .student-empty-list,
+.ktg-dashboard-page .student-activity-card,
+.ktg-dashboard-page .student-kpi-card,
+.ktg-dashboard-page .student-progress-card,
+.ktg-dashboard-page .student-profile-card,
+.ktg-dashboard-page .student-settings-card {
+  border: 1px solid var(--ktg-surface-border);
+  border-radius: var(--ktg-radius-card);
+  background: var(--ktg-surface);
+  box-shadow: var(--ktg-shadow-card);
+}
+.ktg-dashboard-page .student-kpi-grid { gap: .8rem; }
+.ktg-dashboard-page .student-secondary-view { min-height: 540px; }
+.ktg-dashboard-page .student-view-heading { margin-bottom: 1.35rem; }
+.ktg-dashboard-page .student-view-heading h1 { font-size: clamp(1.5rem, 2.2vw, 1.95rem); }
+.ktg-dashboard-page .student-profile-grid { gap: 1rem; }
+
+/* Teacher, School Admin and Platform Admin: same reference surfaces and hierarchy. */
+.ktg-dashboard-page .teacher-dashboard__content,
+.ktg-dashboard-page .school-admin__main,
+.ktg-dashboard-page .platform-admin__main {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  gap: 1.1rem;
+  margin: 0;
+  padding: .25rem 0 1rem;
+}
+.ktg-dashboard-page .teacher-dashboard__welcome,
+.ktg-dashboard-page .school-admin__welcome,
+.ktg-dashboard-page .platform-admin__welcome {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.35rem 1.4rem;
+  border: 1px solid var(--ktg-surface-border);
+  border-radius: var(--ktg-radius-card);
+  background: #fff;
+  box-shadow: var(--ktg-shadow-card);
+}
+.ktg-dashboard-page .teacher-dashboard__welcome h1,
+.ktg-dashboard-page .school-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__welcome h1 {
+  margin: 0;
+  color: var(--ktg-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  text-shadow: none;
+}
+.ktg-dashboard-page .teacher-dashboard__welcome p,
+.ktg-dashboard-page .school-admin__welcome p:not(.school-admin__eyebrow),
+.ktg-dashboard-page .platform-admin__welcome p:not(.platform-admin__eyebrow) {
+  margin-top: .3rem;
+  color: var(--ktg-muted);
+  font-size: .85rem;
+  font-weight: 500;
+}
+.ktg-dashboard-page .teacher-dashboard__eyebrow,
+.ktg-dashboard-page .school-admin__eyebrow,
+.ktg-dashboard-page .platform-admin__eyebrow {
+  margin: 0 0 .35rem;
+  color: var(--ktg-muted);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.ktg-dashboard-page .teacher-dashboard__overview,
+.ktg-dashboard-page .school-admin__metrics,
+.ktg-dashboard-page .platform-admin__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.ktg-dashboard-page .teacher-dashboard__overview-card,
+.ktg-dashboard-page .school-admin__metric,
+.ktg-dashboard-page .platform-admin__metric {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 132px;
+  flex-direction: column;
+  justify-content: center;
+  gap: .45rem;
+  overflow: hidden;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid var(--ktg-surface-border);
+  border-radius: var(--ktg-radius-card);
+  background: var(--ktg-surface);
+  box-shadow: var(--ktg-shadow-card);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.ktg-dashboard-page .teacher-dashboard__overview-card:hover,
+.ktg-dashboard-page .school-admin__metric:hover,
+.ktg-dashboard-page .platform-admin__metric:hover { transform: translateY(-2px); box-shadow: var(--ktg-shadow-float); }
+.ktg-dashboard-page .teacher-dashboard__overview-card strong,
+.ktg-dashboard-page .school-admin__metric-value,
+.ktg-dashboard-page .platform-admin__metric > strong {
+  color: var(--ktg-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1.05;
+}
+.ktg-dashboard-page .teacher-dashboard__card-label,
+.ktg-dashboard-page .school-admin__metric-top,
+.ktg-dashboard-page .platform-admin__metric > div {
+  color: var(--ktg-muted);
+  font-size: .76rem;
+  font-weight: 700;
+}
+.ktg-dashboard-page .school-admin__metric-icon,
+.ktg-dashboard-page .platform-admin__metric > div span:last-child {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--ktg-ink);
+  background: var(--ktg-surface-soft);
+}
+.ktg-dashboard-page .school-admin__metric--highlight { border-color: #f1d8b8; background: #fffaf4; }
+.ktg-dashboard-page .school-admin__content-grid,
+.ktg-dashboard-page .platform-admin__dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, .85fr);
+  gap: 1rem;
+}
+.ktg-dashboard-page .school-admin__panel,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .teacher-dashboard__panel,
+.ktg-dashboard-page .teacher-dashboard__class-summary,
+.ktg-dashboard-page .teacher-dashboard__profile-grid > *,
+.ktg-dashboard-page .teacher-dashboard__notice,
+.ktg-dashboard-page .school-admin__placeholder-card,
+.ktg-dashboard-page .platform-admin__section-placeholder {
+  min-width: 0;
+  padding: 1.2rem;
+  border: 1px solid var(--ktg-surface-border);
+  border-radius: var(--ktg-radius-card);
+  background: var(--ktg-surface);
+  box-shadow: var(--ktg-shadow-card);
+}
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 {
+  margin: 0;
+  color: var(--ktg-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: .96rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+.ktg-dashboard-page .school-admin__panel-heading p,
+.ktg-dashboard-page .platform-admin__section-heading p,
+.ktg-dashboard-page .teacher-dashboard__section-heading p {
+  margin-top: .25rem;
+  color: var(--ktg-muted);
+  font-size: .75rem;
+}
+.ktg-dashboard-page .platform-admin__action-grid button,
+.ktg-dashboard-page .teacher-dashboard__subject-card,
+.ktg-dashboard-page .school-admin__action-list button {
+  border: 1px solid var(--ktg-border);
+  border-radius: 16px;
+  background: #fff;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.ktg-dashboard-page .platform-admin__action-grid button:hover,
+.ktg-dashboard-page .teacher-dashboard__subject-card:hover,
+.ktg-dashboard-page .school-admin__action-list button:hover {
+  transform: translateY(-2px);
+  border-color: var(--ktg-border-strong);
+  background: #fff;
+  box-shadow: var(--ktg-shadow-float);
+}
+.ktg-dashboard-page .platform-admin__table-wrap th,
+.ktg-dashboard-page .platform-admin__table-wrap td,
+.ktg-dashboard-page .school-admin__students-table th,
+.ktg-dashboard-page .school-admin__students-table td {
+  padding: .8rem 1rem;
+  border-bottom: 1px solid var(--ktg-border);
+  font-size: .8rem;
+}
+.ktg-dashboard-page .platform-admin__table-wrap th,
+.ktg-dashboard-page .school-admin__students-table th {
+  color: var(--ktg-subtle);
+  background: var(--ktg-surface-soft);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.ktg-dashboard-page .platform-admin__table-wrap td,
+.ktg-dashboard-page .school-admin__students-table td { color: var(--ktg-muted); }
+.ktg-dashboard-page .platform-admin__table-wrap table,
+.ktg-dashboard-page .school-admin__students-table { border-collapse: collapse; }
+.ktg-dashboard-page .platform-admin__table-wrap,
+.ktg-dashboard-page .school-admin__students-table-wrap { overflow-x: auto; border-radius: 14px; }
+.ktg-dashboard-page .platform-admin__section-placeholder h1,
+.ktg-dashboard-page .school-admin__section-placeholder h1 { color: var(--ktg-ink); font-size: clamp(1.5rem, 2.2vw, 1.95rem); }
+.ktg-dashboard-page .school-admin__date-chip,
+.ktg-dashboard-page .platform-admin__welcome time,
+.ktg-dashboard-page .teacher-dashboard__account-status {
+  padding: .45rem .75rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  color: var(--ktg-muted);
+  background: #fff;
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+/* Consistent controls across all role workspaces. */
+.ktg-dashboard-page .school-admin button,
+.ktg-dashboard-page .platform-admin button,
+.ktg-dashboard-page .teacher-dashboard__content button,
+.ktg-dashboard-page .student-dashboard-content button {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+}
+.ktg-dashboard-page .school-admin__panel button,
+.ktg-dashboard-page .platform-admin__panel button,
+.ktg-dashboard-page .platform-admin__quick-actions button,
+.ktg-dashboard-page .teacher-dashboard__content button,
+.ktg-dashboard-page .student-secondary-view button {
+  border-radius: var(--ktg-radius-pill);
+}
+.ktg-dashboard-page .platform-admin__schools-heading > button,
+.ktg-dashboard-page .school-admin__empty-state button,
+.ktg-dashboard-page .school-admin__placeholder-card button,
+.ktg-dashboard-page .platform-admin__section-placeholder button {
+  border: 0;
+  color: #fff;
+  background: var(--ktg-ink);
+  box-shadow: none;
+}
+.ktg-dashboard-page .platform-admin__schools-heading > button::before { color: var(--ktg-ink); background: #fff; }
+.ktg-dashboard-page input,
+.ktg-dashboard-page select,
+.ktg-dashboard-page textarea {
+  min-height: 40px;
+  border: 1px solid var(--ktg-border-strong);
+  border-radius: var(--ktg-radius-sm);
+  color: var(--ktg-ink);
+  background: #fff;
+  font-size: .84rem;
+}
+.ktg-dashboard-page input:focus-visible,
+.ktg-dashboard-page select:focus-visible,
+.ktg-dashboard-page textarea:focus-visible,
+.ktg-dashboard-page button:focus-visible,
+.ktg-dashboard-page a:focus-visible { outline: 2px solid var(--ktg-ink); outline-offset: 2px; }
+
+@media (max-width: 1180px) {
+  .ktg-dashboard-page .student-overview-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .ktg-dashboard-page .student-dashboard-column--third {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+  .ktg-dashboard-page .school-admin__metrics,
+  .ktg-dashboard-page .platform-admin__metrics,
+  .ktg-dashboard-page .teacher-dashboard__overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ktg-dashboard-page { padding: .75rem; }
+  .ktg-dashboard-shell { min-height: calc(100vh - 1.5rem); border-radius: 24px; }
+  .ktg-dashboard-nav-dock-wrap { display: none; }
+  .ktg-dashboard-mobile-menu-toggle {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid var(--ktg-border);
+    border-radius: 50%;
+    color: var(--ktg-ink);
+    background: #fff;
+    box-shadow: var(--ktg-shadow-card);
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .ktg-dashboard-mobile-nav.is-open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+    padding: .75rem;
+    border: 1px solid var(--ktg-border);
+    border-radius: var(--ktg-radius-md);
+    background: #fff;
+    box-shadow: var(--ktg-shadow-float);
+  }
+  .ktg-dashboard-page .student-overview-grid,
+  .ktg-dashboard-page .student-dashboard-column--third,
+  .ktg-dashboard-page .school-admin__content-grid,
+  .ktg-dashboard-page .platform-admin__dashboard-grid { grid-template-columns: 1fr; }
+  .ktg-dashboard-page .student-dashboard-column--third { grid-column: auto; }
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-page { padding: .5rem; }
+  .ktg-dashboard-shell { min-height: calc(100vh - 1rem); padding: 1rem; border-radius: 22px; gap: 1.1rem; }
+  .ktg-dashboard-topbar { gap: .5rem; }
+  .ktg-dashboard-brand { gap: .5rem; }
+  .ktg-dashboard-brand-logo { width: 116px; height: 40px; }
+  .ktg-dashboard-brand-copy small { max-width: 100px; font-size: .54rem; }
+  .ktg-dashboard-user-name, .ktg-dashboard-signout > span:last-child { display: none; }
+  .ktg-dashboard-topbar-actions { gap: .4rem; }
+  .ktg-dashboard-topbar-avatar, .ktg-dashboard-signout, .ktg-dashboard-mobile-menu-toggle { width: 38px; height: 38px; min-height: 38px; padding: 0; }
+  .ktg-dashboard-signout { display: grid; place-items: center; }
+  .ktg-dashboard-mobile-nav.is-open { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ktg-dashboard-page .student-dashboard-column--third,
+  .ktg-dashboard-page .student-kpi-grid,
+  .ktg-dashboard-page .student-profile-grid,
+  .ktg-dashboard-page .school-admin__metrics,
+  .ktg-dashboard-page .platform-admin__metrics,
+  .ktg-dashboard-page .teacher-dashboard__overview { grid-template-columns: 1fr; }
+  .ktg-dashboard-page .teacher-dashboard__welcome,
+  .ktg-dashboard-page .school-admin__welcome,
+  .ktg-dashboard-page .platform-admin__welcome { align-items: flex-start; flex-direction: column; }
+  .ktg-dashboard-footer { flex-wrap: wrap; font-size: .62rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ktg-dashboard-page *,
+  .ktg-dashboard-page *::before,
+  .ktg-dashboard-page *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; }
+}
