@@ -49,7 +49,13 @@ router.get('/dashboard', async (_request, response, next) => {
 
     response.setHeader('Cache-Control', 'no-store')
     response.json({
-      user: { ...dashboard.profile, studentId: dashboard.profile.id, role: 'student' },
+      user: {
+        ...dashboard.profile,
+        username: permissions['profile.view'] === true ? dashboard.profile.username : '',
+        schoolName: permissions['profile.view'] === true ? dashboard.profile.schoolName : '',
+        studentId: dashboard.profile.id,
+        role: 'student',
+      },
       courses: permissions['student.courses.view'] === true ? dashboard.courses : [],
       permissions,
     })
