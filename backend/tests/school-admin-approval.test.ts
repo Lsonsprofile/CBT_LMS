@@ -331,6 +331,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
         jobTitle: 'Principal',
         mobileNumber: '+2348000000000',
         alternateMobileNumber: '+2348000000002',
+        authMethod: 'google',
         googleCredential,
         termsVersion: '2026-12-26',
         privacyVersion: '2026-12-26',
