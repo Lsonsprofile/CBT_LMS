@@ -165,7 +165,7 @@ router.post('/', requireUserPermission('timetable.manage'), async (request, resp
       response.status(entry.error === 'conflict' ? 409 : 400).json({
         message: entry.error === 'conflict'
           ? 'This class or teacher already has a timetable entry during that time.'
-          : 'The subject's course must be assigned to the selected class, and the teacher must be assigned to that subject.',
+          : "The subject's course must be assigned to the selected class, and the teacher must be assigned to that subject.",
       })
       return
     }
