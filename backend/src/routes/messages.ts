@@ -34,7 +34,7 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         session_id: string
         school_id: string
         user_id: string
-        role: 'student' | 'school_admin'
+        role: 'student' | 'teacher' | 'school_admin'
       }
       await withSchoolTransaction(session.school_id, async (client) => {
         await client.query(
@@ -157,6 +157,17 @@ function isUuid(value: string): boolean {
   return z.string().uuid().safeParse(value).success
 }
 
+function resolveSchoolId(actor: MessagingActor, requestedSchoolId: unknown): string | null {
+  if (actor.type === 'platform_admin') {
+    return typeof requestedSchoolId === 'string' && isUuid(requestedSchoolId)
+      ? requestedSchoolId
+      : null
+  }
+  if (!actor.schoolId) return null
+  if (requestedSchoolId !== undefined && requestedSchoolId !== actor.schoolId) return null
+  return actor.schoolId
+}
+
 router.get('/conversations', async (request, response, next) => {
   const actor = getActor(response)
   const folder = z.enum(['inbox', 'sent', 'starred', 'archived']).safeParse(request.query.folder ?? 'inbox')
@@ -165,13 +176,14 @@ router.get('/conversations', async (request, response, next) => {
     return
   }
 
-  if (!actor.schoolId) {
-    response.status(400).json({ message: 'Select a school when starting a conversation.' })
+  const schoolId = resolveSchoolId(actor, request.query.schoolId)
+  if (!schoolId) {
+    response.status(400).json({ message: 'Provide a valid schoolId for this messaging request.' })
     return
   }
 
   try {
-    const conversations = await withSchoolTransaction(actor.schoolId, async (client) => {
+    const conversations = await withSchoolTransaction(schoolId, async (client) => {
       const result = await client.query(
         `SELECT conversation.id, conversation.conversation_type AS "conversationType",
                 conversation.title, conversation.created_at AS "createdAt",
@@ -222,7 +234,7 @@ router.get('/conversations', async (request, response, next) => {
            )
          ORDER BY conversation.updated_at DESC
          LIMIT 100`,
-        [actor.schoolId, actor.type, actor.id, folder.data],
+        [schoolId, actor.type, actor.id, folder.data],
       )
       return result.rows
     })
@@ -319,18 +331,19 @@ router.get('/conversations/:conversationId/messages', async (request, response, 
     response.status(400).json({ message: 'Conversation ID is invalid.' })
     return
   }
-  if (!actor.schoolId) {
-    response.status(400).json({ message: 'A school context is required.' })
+  const schoolId = resolveSchoolId(actor, request.query.schoolId)
+  if (!schoolId) {
+    response.status(400).json({ message: 'Provide a valid schoolId for this messaging request.' })
     return
   }
 
   try {
-    const messages = await withSchoolTransaction(actor.schoolId, async (client) => {
+    const messages = await withSchoolTransaction(schoolId, async (client) => {
       const membership = await client.query(
         `SELECT 1 FROM public.conversation_participants
          WHERE conversation_id = $1 AND school_id = $2
            AND participant_type = $3 AND participant_id = $4`,
-        [conversationId, actor.schoolId, actor.type, actor.id],
+        [conversationId, schoolId, actor.type, actor.id],
       )
       if (!membership.rowCount) return null
 
@@ -348,7 +361,7 @@ router.get('/conversations/:conversationId/messages', async (request, response, 
          WHERE conversation_id = $1 AND school_id = $2 AND deleted_at IS NULL
          ORDER BY created_at ASC, id ASC
          LIMIT 200`,
-        [conversationId, actor.schoolId],
+        [conversationId, schoolId],
       )
       return result.rows
     })
@@ -376,13 +389,14 @@ router.post('/conversations/:conversationId/messages', async (request, response,
     response.status(400).json({ message: 'Message must contain between 1 and 10,000 non-whitespace characters.' })
     return
   }
-  if (!actor.schoolId) {
-    response.status(400).json({ message: 'A school context is required.' })
+  const schoolId = resolveSchoolId(actor, request.query.schoolId)
+  if (!schoolId) {
+    response.status(400).json({ message: 'Provide a valid schoolId for this messaging request.' })
     return
   }
 
   try {
-    const message = await withSchoolTransaction(actor.schoolId, async (client) => {
+    const message = await withSchoolTransaction(schoolId, async (client) => {
       const membership = await client.query(
         `SELECT 1 FROM public.conversation_participants
          WHERE conversation_id = $1 AND school_id = $2
@@ -397,7 +411,7 @@ router.post('/conversations/:conversationId/messages', async (request, response,
          VALUES ($1, $2, $3, $4, $5)
          RETURNING id, sender_type AS "senderType", sender_id AS "senderId",
                    body, created_at AS "createdAt"`,
-        [conversationId, actor.schoolId, actor.type, actor.id, parsed.data.body.trim()],
+        [conversationId, schoolId, actor.type, actor.id, parsed.data.body.trim()],
       )
       await client.query(
         'UPDATE public.conversations SET updated_at = NOW() WHERE id = $1 AND school_id = $2',
@@ -428,13 +442,14 @@ router.patch('/conversations/:conversationId/state', async (request, response, n
     response.status(400).json({ message: 'Provide a valid archived or starred state.' })
     return
   }
-  if (!actor.schoolId) {
-    response.status(400).json({ message: 'A school context is required.' })
+  const schoolId = resolveSchoolId(actor, request.query.schoolId)
+  if (!schoolId) {
+    response.status(400).json({ message: 'Provide a valid schoolId for this messaging request.' })
     return
   }
 
   try {
-    const updated = await withSchoolTransaction(actor.schoolId, async (client) => {
+    const updated = await withSchoolTransaction(schoolId, async (client) => {
       const result = await client.query(
         `UPDATE public.conversation_participants
          SET archived_at = CASE WHEN $5::BOOLEAN IS NULL THEN archived_at
@@ -447,7 +462,7 @@ router.patch('/conversations/:conversationId/state', async (request, response, n
                    archived_at AS "archivedAt", starred_at AS "starredAt"`,
         [
           conversationId,
-          actor.schoolId,
+          schoolId,
           actor.type,
           actor.id,
           parsed.data.archived ?? null,
