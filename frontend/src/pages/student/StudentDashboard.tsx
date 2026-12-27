@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
 import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import './StudentDashboard.css'
 
 type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'profile' | 'settings'
@@ -155,14 +156,18 @@ const StudentDashboard = () => {
                   {dashboardLoading ? <div className="student-activity-card"><h2>Loading assigned courses…</h2></div> : dashboardError ? <div className="student-activity-card"><h2>Courses unavailable</h2><p>{dashboardError}</p></div> : dashboard?.courses.length ? dashboard.courses.map((course) => <article className="student-activity-card" key={course.id}><h2>{course.name}</h2><p>{course.description || 'No course description has been added yet.'}</p><span className="student-course-assignment-note">Assigned to your student account</span></article>) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin will assign your courses. They will appear here when available.</p></div>}
                 </div>
               ) : view === 'profile' ? (
-                <div className="student-profile-grid">
-                  <div className="student-activity-card student-profile-card">
-                    <div className="student-profile-avatar">{initials}</div>
-                    <h2>{fullName}</h2><p>Student account</p>
-                    <dl><div><dt>Student ID</dt><dd>{student.id}</dd></div><div><dt>Username</dt><dd>{student.username}</dd></div><div><dt>School</dt><dd>{'schoolName' in student ? student.schoolName : '—'}</dd></div><div><dt>Account role</dt><dd>Student</dd></div></dl>
-                  </div>
-                  <div className="student-activity-card"><h2>Account information</h2><p>Your student identity is linked to your school account. Contact your School Admin if any details need to be corrected.</p></div>
-                </div>
+                <SharedProfilePage
+                  role="Student"
+                  name={fullName}
+                  initials={initials}
+                  description="Your student identity and school registration details."
+                  fields={[
+                    { label: 'Student ID', value: student.id },
+                    { label: 'Username', value: student.username },
+                    { label: 'School', value: dashboard?.user.schoolName },
+                    { label: 'Account role', value: 'Student' },
+                  ]}
+                />
               ) : view === 'settings' ? (
                 <div className="student-activity-card student-settings-card"><h2>Account settings</h2><p>Account security and notification preferences will be available here when those services are connected.</p><button type="button" className="student-outline-button" onClick={signOut}>Sign out of account</button></div>
               ) : (
