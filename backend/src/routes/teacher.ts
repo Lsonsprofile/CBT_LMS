@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { createHash } from 'node:crypto'
 import { platformPool, withSchoolTransaction } from '../config/database.js'
+import { getUserPermissions, userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
 
@@ -29,6 +30,12 @@ router.get('/dashboard', async (request, response, next) => {
       return
     }
 
+    if (!await userHasPermission(teacher.teacher_id, 'teacher', 'dashboard.view')) {
+      response.status(403).json({ message: 'This action is not permitted.' })
+      return
+    }
+    const permissions = await getUserPermissions(teacher.teacher_id, 'teacher')
+
     await platformPool.query(
       'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
       [teacher.session_id],
@@ -47,7 +54,7 @@ router.get('/dashboard', async (request, response, next) => {
 
     if (!teacher.school_id) {
       response.setHeader('Cache-Control', 'no-store')
-      response.json({ user: profile, school: null, assignedSubjects: [], class: null, students: [] })
+      response.json({ user: profile, school: null, assignedSubjects: [], class: null, students: [], permissions })
       return
     }
 
@@ -109,7 +116,7 @@ router.get('/dashboard', async (request, response, next) => {
     }
 
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ user: profile, ...dashboard })
+    response.json({ user: profile, ...dashboard, permissions })
   } catch (error) {
     next(error)
   }
