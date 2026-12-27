@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import './TeacherInvitationAcceptancePage.css'
@@ -12,6 +13,8 @@ const TeacherInvitationAcceptancePage = () => {
   const [submitting, setSubmitting] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [error, setError] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
 
   useEffect(() => {
     let active = true
@@ -26,18 +29,27 @@ const TeacherInvitationAcceptancePage = () => {
     return () => { active = false }
   }, [token])
 
-  const acceptInvitation = async (googleCredential: string) => {
+  const acceptInvitation = async (credentials: { googleCredential: string } | { password: string }) => {
     setSubmitting(true); setError('')
     try {
       const response = await fetch(`/api/platform/teachers/accept/${encodeURIComponent(token)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ googleCredential }),
+        body: JSON.stringify(credentials),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message ?? 'Invitation could not be accepted.')
       setAccepted(true)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Invitation could not be accepted.') }
     finally { setSubmitting(false) }
+  }
+
+  const registerWithPassword = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (password !== confirmPassword) {
+      setError('The passwords do not match.')
+      return
+    }
+    void acceptInvitation({ password })
   }
 
   return (
@@ -53,8 +65,21 @@ const TeacherInvitationAcceptancePage = () => {
           <h1>Accept your invitation</h1>
           <p>You have been invited to join KidsTech Global as a teacher.</p>
           <dl><div><dt>Name</dt><dd>{invitation.first_name} {invitation.last_name}</dd></div><div><dt>Email</dt><dd>{invitation.email}</dd></div><div><dt>Expires</dt><dd>{new Date(invitation.expires_at).toLocaleString()}</dd></div></dl>
-          <p className="teacher-invitation__instruction">Continue with the Google account for <strong>{invitation.email}</strong>. Your teacher account will be created without a school assignment.</p>
-          <div className={submitting ? 'is-disabled' : ''}><GoogleSignInButton onCredential={(credential) => { if (!submitting) void acceptInvitation(credential) }} /></div>
+          <p className="teacher-invitation__instruction">Your invitation is reserved for <strong>{invitation.email}</strong>. Choose one of the registration methods below. Your teacher account will be created without a school assignment.</p>
+          <section className={submitting ? 'is-disabled' : ''} aria-label="Register with Google">
+            <p className="teacher-invitation__method-title">Option 1: Continue with Google</p>
+            <GoogleSignInButton onCredential={(credential) => { if (!submitting) void acceptInvitation({ googleCredential: credential }) }} />
+          </section>
+          <div className="teacher-invitation__divider"><span>OR</span></div>
+          <form className="teacher-invitation__form" onSubmit={registerWithPassword}>
+            <p className="teacher-invitation__method-title">Option 2: Register with KidsTech</p>
+            <label htmlFor="teacher-invite-password">Create password</label>
+            <input id="teacher-invite-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={128} required disabled={submitting} />
+            <small>Use at least 10 characters.</small>
+            <label htmlFor="teacher-invite-confirm-password">Confirm password</label>
+            <input id="teacher-invite-confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={10} maxLength={128} required disabled={submitting} />
+            <button type="submit" disabled={submitting || password.length < 10 || !confirmPassword}>{submitting ? 'Creating account…' : 'Create teacher account'}</button>
+          </form>
           {submitting && <p>Creating your teacher account…</p>}
         </> : <>
           <h1>Invitation unavailable</h1><p>{error || 'This invitation cannot be used.'}</p><Link to="/login">Go to login</Link>
