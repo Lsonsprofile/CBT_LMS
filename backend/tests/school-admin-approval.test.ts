@@ -318,15 +318,17 @@ test('School Admin registration stores a pending application in PostgreSQL', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        schoolName: "st. mary's school",
+        contactEmail: registeredEmail,
         country: 'Nigeria',
         state: 'Lagos',
         city: 'Lagos',
         address: '1 Test Street',
         postalCode: '100001',
         website: '',
-        firstName: 'Ada',
+        firstName: 'ada',
         middleName: 'Augusta',
-        lastName: 'Lovelace',
+        lastName: 'lovelace',
         gender: 'Female',
         jobTitle: 'Principal',
         mobileNumber: '+2348000000000',
@@ -341,8 +343,44 @@ test('School Admin registration stores a pending application in PostgreSQL', {
     })
     assert.equal(registrationResponse.status, 201)
 
+    const crossMethodDuplicate = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        schoolName: 'ST MARYS SCHOOL',
+        contactEmail: `different-${googleSubject}@example.test`,
+        country: 'nigeria',
+        state: 'LAGOS',
+        city: 'Lagos',
+        address: '1 Test Street',
+        postalCode: '100001',
+        website: '',
+        firstName: 'Grace',
+        middleName: '',
+        lastName: 'Hopper',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: '+234 800 000 0099',
+        alternateMobileNumber: '',
+        authMethod: 'kids_tech',
+        username: `duplicate-${googleSubject.slice(0, 12)}`,
+        password: 'A-secure-test-password-123',
+        confirmPassword: 'A-secure-test-password-123',
+        termsVersion: '2026-12-26',
+        privacyVersion: '2026-12-26',
+        acceptableUseVersion: '2026-12-26',
+        agreeTerms: true,
+      }),
+    })
+    assert.equal(crossMethodDuplicate.status, 409)
+    const duplicateResult = await crossMethodDuplicate.json() as { message?: string }
+    assert.match(duplicateResult.message ?? '', /already registered.*Google/i)
+
     const saved = await pool!.query<{
       google_email: string
+      school_name: string
+      first_name: string
+      last_name: string
       google_sub: string
       auth_method: string
       status: string
@@ -350,12 +388,15 @@ test('School Admin registration stores a pending application in PostgreSQL', {
       gender: string
       job_title: string
     }>(
-      `SELECT google_email, google_sub, auth_method, status, assigned_school_id, gender, job_title
+      `SELECT google_email, school_name, first_name, last_name, google_sub, auth_method, status, assigned_school_id, gender, job_title
        FROM school_admin_applications WHERE google_sub = $1`,
       [googleSubject],
     )
     assert.equal(saved.rowCount, 1)
     assert.equal(saved.rows[0].google_email, registeredEmail)
+    assert.equal(saved.rows[0].school_name, "St Mary's School")
+    assert.equal(saved.rows[0].first_name, 'Ada')
+    assert.equal(saved.rows[0].last_name, 'Lovelace')
     assert.equal(saved.rows[0].auth_method, 'google')
     assert.equal(saved.rows[0].status, 'pending_approval')
     assert.equal(saved.rows[0].assigned_school_id, null)
@@ -393,6 +434,8 @@ test('School Admin Keystech registration stores only a password hash and the sel
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        schoolName: `Keystech School ${username}`,
+        contactEmail: `contact-${username}@example.test`,
         country: 'Nigeria',
         state: 'Lagos',
         city: 'Lagos',
