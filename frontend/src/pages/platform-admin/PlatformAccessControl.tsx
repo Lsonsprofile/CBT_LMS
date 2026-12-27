@@ -59,6 +59,14 @@ const PERMISSION_GROUPS = [
 const permissionDefaults = (): Record<string, boolean> =>
   Object.fromEntries(PERMISSION_GROUPS.flatMap((group) => group.items.map(([key]) => [key, false] as const)))
 
+const normalizePermissions = (value: Record<string, boolean>): Record<string, boolean> => {
+  const allowed = permissionDefaults()
+  for (const key of Object.keys(allowed)) {
+    allowed[key] = value[key] === true
+  }
+  return allowed
+}
+
 const PlatformAccessControl = () => {
   const [role, setRole] = useState<UserRole>('school_admin')
   const [users, setUsers] = useState<AccessUser[]>([])
@@ -161,7 +169,7 @@ const PlatformAccessControl = () => {
               const userId = event.target.value
               const user = users.find((item) => item.id === userId)
               setSelectedUserId(userId)
-              setPermissions(user ? { ...permissionDefaults(), ...user.permissions } : permissionDefaults())
+              setPermissions(user ? normalizePermissions(user.permissions) : permissionDefaults())
             }}
             disabled={loading || users.length === 0}
           >
