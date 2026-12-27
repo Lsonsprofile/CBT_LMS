@@ -36,6 +36,9 @@ const PERMISSION_GROUPS = [
     ['academics.assign_students', 'Assign students to classes'],
     ['academics.assign_teachers', 'Assign teachers to subjects'],
   ] },
+  { title: 'Timetable', items: [
+    ['timetable.view', 'View timetable'], ['timetable.manage', 'Create, edit and publish timetable'],
+  ] },
   { title: 'Exams and results', items: [
     ['exams.view', 'View examinations'], ['exams.manage', 'Manage examinations'],
     ['results.view', 'View results'],
