@@ -136,7 +136,7 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
       await client.query('BEGIN')
       const application = await client.query(
         `SELECT id, google_email, contact_email, google_sub, auth_method, username, password_hash,
-                first_name, middle_name, last_name
+                first_name, middle_name, last_name, mobile_number
          FROM school_admin_applications
          WHERE id = $1 AND status = 'pending_approval'
          FOR UPDATE`,
@@ -165,15 +165,15 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
       if (schoolId) await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
       await client.query(
         `INSERT INTO users
-          (school_id, first_name, middle_name, last_name, username, email,
+          (school_id, first_name, middle_name, last_name, username, email, phone_number,
            password_hash, google_sub, auth_method, role, status, approved_at)
          VALUES ($1, $2, NULLIF($3, ''), $4,
                  CASE WHEN $5 = 'kids_tech' THEN $6
                       ELSE 'sa-' || LEFT(REPLACE($10::text, '-', ''), 24) END,
-                 $7, $8, $9, $5, 'school_admin', 'active', NOW())`,
+                 COALESCE($7, $11), $12, $8, $9, $5, 'school_admin', 'active', NOW())`,
         [schoolId, record.first_name, record.middle_name, record.last_name,
           record.auth_method, record.username, record.google_email, record.password_hash,
-          record.google_sub, applicationId.data],
+          record.google_sub, applicationId.data, record.contact_email, record.mobile_number],
       )
       const createdUser = await client.query<{ id: string }>(
         `SELECT id FROM users
