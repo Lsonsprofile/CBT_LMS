@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import SharedDashboardShell, { type DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
+import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import './PlatformAdminDashboard.css'
@@ -575,10 +576,15 @@ const PlatformAdminDashboard = () => {
         <main className="platform-admin__main">
           {activeSection === 'Dashboard' ? (
             <>
-              <section className="platform-admin__welcome" aria-labelledby="platform-dashboard-title">
-                <div><p className="platform-admin__eyebrow">KIDS TECH GLOBAL</p><h1 id="platform-dashboard-title">Welcome back, {displayName}</h1><p>Monitor schools, users and academic services across the Kids Tech Global platform.</p></div>
-                <time dateTime={new Date().toISOString().slice(0, 10)}>{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</time>
-              </section>
+              <DashboardWelcome
+                className="platform-admin__welcome"
+                eyebrow="KIDS TECH GLOBAL"
+                eyebrowClassName="platform-admin__eyebrow"
+                title={`Welcome back, ${displayName}`}
+                titleId="platform-dashboard-title"
+                description="Monitor schools, users and academic services across the Kids Tech Global platform."
+                aside={<time dateTime={new Date().toISOString().slice(0, 10)}>{new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</time>}
+              />
 
               <section className="platform-admin__metrics" aria-label="Platform totals" aria-live="polite">
                 {[
