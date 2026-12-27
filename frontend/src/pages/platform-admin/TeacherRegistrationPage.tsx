@@ -12,6 +12,8 @@ const TeacherRegistrationPage = () => {
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [sending, setSending] = useState(false)
+  const [invitationUrl, setInvitationUrl] = useState('')
+  const [linkCopied, setLinkCopied] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -53,6 +55,8 @@ const TeacherRegistrationPage = () => {
     setSending(true)
     setError('')
     setNotice('')
+    setInvitationUrl('')
+    setLinkCopied(false)
     try {
       const sessionToken = sessionStorage.getItem('kidstech.platform.session') ?? ''
       const response = await fetch('/api/platform/teachers/invitations', {
@@ -65,8 +69,9 @@ const TeacherRegistrationPage = () => {
         body: JSON.stringify({ firstName, lastName, email }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.message ?? 'Teacher invitation could not be sent.')
-      setNotice(result.message ?? 'Teacher invitation sent.')
+      if (!response.ok) throw new Error(result.message ?? 'Teacher invitation could not be created.')
+      setNotice(result.message ?? 'Teacher invitation created.')
+      setInvitationUrl(typeof result.invitationUrl === 'string' ? result.invitationUrl : '')
       setFirstName('')
       setLastName('')
       setEmail('')
@@ -93,6 +98,16 @@ const TeacherRegistrationPage = () => {
         <p>Invite a teacher to create a KidsTech Global account. The teacher will remain unassigned until a school and teaching responsibilities are assigned.</p>
         {notice && <p className="teacher-management__notice" role="status">{notice}</p>}
         {error && <p className="teacher-management__error" role="alert">{error}</p>}
+        {invitationUrl && (
+          <section aria-label="Secure teacher registration link">
+            <h2>Secure registration link</h2>
+            <p>Share this one-time link with the invited teacher. It expires after 7 days.</p>
+            <p><a href={invitationUrl}>{invitationUrl}</a></p>
+            <button type="button" onClick={() => {
+              void navigator.clipboard.writeText(invitationUrl).then(() => setLinkCopied(true)).catch(() => setError('The link could not be copied. Select and copy the link above.'))
+            }}>{linkCopied ? 'Link copied' : 'Copy registration link'}</button>
+          </section>
+        )}
         <form className="teacher-registration-page__form" onSubmit={(event) => void sendInvitation(event)}>
           <label>First name<input value={firstName} onChange={(event) => setFirstName(event.target.value)} maxLength={80} autoComplete="given-name" required /></label>
           <label>Last name<input value={lastName} onChange={(event) => setLastName(event.target.value)} maxLength={80} autoComplete="family-name" required /></label>
