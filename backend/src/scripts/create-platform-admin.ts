@@ -80,9 +80,9 @@ try {
   }
 
   const created = await client.query(
-    `INSERT INTO platform_admins (username, email, password_hash)
-     VALUES ($1, $2, $3)
-     RETURNING id, username, email, status, created_at`,
+    `INSERT INTO platform_admins (username, email, password_hash, is_super_admin)
+     VALUES ($1, $2, $3, TRUE)
+     RETURNING id, username, email, status, created_at, is_super_admin`,
     [username, email, passwordHash],
   )
 
