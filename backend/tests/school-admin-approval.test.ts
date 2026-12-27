@@ -492,3 +492,67 @@ test('Keystech School Admin accounts authenticate with their registered username
     }
   }
 })
+
+
+test('Keystech School Admin applications can be assigned to an active school', {
+  skip: !connectionString,
+}, async () => {
+  const fixture = await createFixture()
+  const username = `keystech-assign-${randomUUID().slice(0, 12)}`
+  const passwordHash = await bcrypt.hash('Assignment-test-password-123', 4)
+  let applicationId: string | null = null
+  let userId: string | null = null
+
+  try {
+    const application = await pool!.query<{ id: string }>(
+      `INSERT INTO school_admin_applications
+        (country, state, city, first_name, middle_name, last_name, gender,
+         job_title, mobile_number, auth_method, username, password_hash, status)
+       VALUES ('Nigeria', 'Lagos', 'Lagos', 'Test', '', 'Admin', 'Other',
+               'Principal', '+2348000000000', 'kids_tech', $1, $2, 'approved')
+       RETURNING id`,
+      [username, passwordHash],
+    )
+    applicationId = application.rows[0].id
+
+    const user = await pool!.query<{ id: string }>(
+      `INSERT INTO users
+        (school_id, first_name, last_name, username, email, password_hash,
+         google_sub, auth_method, role, status, approved_at)
+       VALUES (NULL, 'Test', 'Admin', $1, NULL, $2, NULL,
+               'kids_tech', 'school_admin', 'active', NOW())
+       RETURNING id`,
+      [username, passwordHash],
+    )
+    userId = user.rows[0].id
+
+    const permissions = {
+      viewDashboard: true, viewStudents: false, registerStudents: false,
+      editStudents: false, deleteStudents: false, resetStudentPasswords: false,
+      viewTeachers: false, approveTeachers: false, rejectTeachers: false,
+      manageClasses: false, manageCourses: false, manageSubjects: false,
+      assignStudentsToClasses: false, manageTeacherSubjects: false,
+      manageExaminations: false, viewResults: false, manageSchoolSettings: false,
+    }
+    const assigned = await pool!.query<{ assigned: boolean }>(
+      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [applicationId, fixture.schoolId, JSON.stringify(permissions)],
+    )
+    assert.equal(assigned.rows[0].assigned, true)
+
+    const savedUser = await pool!.query<{ school_id: string }>(
+      'SELECT school_id FROM users WHERE id = $1',
+      [userId],
+    )
+    assert.equal(savedUser.rows[0].school_id, fixture.schoolId)
+  } finally {
+    if (userId) {
+      await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM users WHERE id = $1', [userId])
+    }
+    if (applicationId) {
+      await pool!.query('DELETE FROM school_admin_applications WHERE id = $1', [applicationId])
+    }
+    await cleanFixture(fixture)
+  }
+})
