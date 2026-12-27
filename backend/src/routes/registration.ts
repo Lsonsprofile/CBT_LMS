@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool } from '../config/database.js'
+import { platformPool, pool } from '../config/database.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 import { duplicateIdentityMessage, findSchoolAdminIdentityDuplicate, formatRegistrationName, insertSchoolAdminIdentity } from '../services/school-admin-identity.js'
 
@@ -175,6 +175,21 @@ router.post(
         return
       }
 
+      if (!platformPool) {
+        response.status(503).json({ message: 'Student registration is not configured.' })
+        return
+      }
+      const permissionAdmin = await platformPool.query<{ id: string }>(
+        `SELECT id FROM public.platform_admins
+         ORDER BY is_super_admin DESC, created_at ASC, id ASC
+         LIMIT 1`,
+      )
+      const permissionAdminId = permissionAdmin.rows[0]?.id
+      if (!permissionAdminId) {
+        response.status(503).json({ message: 'Student registration is temporarily unavailable.' })
+        return
+      }
+
       const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
       const studentPin = String(randomInt(100000, 1000000))
       const studentPinHash = await bcrypt.hash(studentPin, Number(process.env.BCRYPT_ROUNDS ?? 12))
@@ -182,11 +197,18 @@ router.post(
       try {
         await client.query('BEGIN')
         await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
-        await client.query(
+        const student = await client.query<{ id: string }>(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, password_hash, student_pin_hash, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, 'student', 'active', NOW())`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, 'student', 'active', NOW())
+           RETURNING id`,
           [schoolId, firstName, middleName, lastName, username.toLowerCase(), passwordHash, studentPinHash],
+        )
+        await client.query(
+          `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
+           VALUES ($1, 'student', jsonb_build_object('dashboard.view', TRUE), $2)
+           ON CONFLICT (user_id) DO NOTHING`,
+          [student.rows[0].id, permissionAdminId],
         )
         await client.query('COMMIT')
         response.status(201).json({
