@@ -148,21 +148,23 @@ const TeacherDashboard = () => {
               </section>
 
               <section className="teacher-dashboard__overview" aria-label="Teacher overview">
-                <article className="teacher-dashboard__overview-card">
+                {permissions['teacher.subjects.view'] === true && <article className="teacher-dashboard__overview-card">
                   <span className="teacher-dashboard__card-label">Assigned subjects</span>
                   <strong>{assignedSubjects.length}</strong>
                   <span>Subjects allocated to you</span>
-                </article>
-                <article className="teacher-dashboard__overview-card">
-                  <span className="teacher-dashboard__card-label">Class responsibility</span>
-                  <strong>{assignedClass ? '1' : '—'}</strong>
-                  <span>{assignedClass ? assignedClass.name : 'No class assigned'}</span>
-                </article>
-                <article className="teacher-dashboard__overview-card">
-                  <span className="teacher-dashboard__card-label">Class students</span>
-                  <strong>{students.length}</strong>
-                  <span>{assignedClass ? 'Active students in your class' : 'Available when a class is assigned'}</span>
-                </article>
+                </article>}
+                {permissions['teacher.class.view'] === true && <>
+                  <article className="teacher-dashboard__overview-card">
+                    <span className="teacher-dashboard__card-label">Class responsibility</span>
+                    <strong>{assignedClass ? '1' : '—'}</strong>
+                    <span>{assignedClass ? assignedClass.name : 'No class assigned'}</span>
+                  </article>
+                  <article className="teacher-dashboard__overview-card">
+                    <span className="teacher-dashboard__card-label">Class students</span>
+                    <strong>{students.length}</strong>
+                    <span>{assignedClass ? 'Active students in your class' : 'Available when a class is assigned'}</span>
+                  </article>
+                </>}
               </section>
 
               {permissions['profile.view'] === true && <div id="teacher-profile">
