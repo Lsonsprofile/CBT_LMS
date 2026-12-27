@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
 import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import './StudentDashboard.css'
@@ -101,10 +102,11 @@ const StudentDashboard = () => {
           {view === 'overview' && (
             <section className="student-overview-grid">
               <div className="student-dashboard-column">
-                <div className="student-greeting">
-                  <h1>Welcome back!<br />{student.firstName}</h1>
-                  <p>Your learning space is ready. Continue with your assigned courses and activities.</p>
-                </div>
+                <DashboardWelcome
+                  className="student-greeting"
+                  title={<>Welcome back!<br />{student.firstName}</>}
+                  description="Your learning space is ready. Continue with your assigned courses and activities."
+                />
                 {permissions['student.courses.view'] === true && <><div className="student-mini-heading"><h2>My Courses</h2><button type="button" onClick={() => selectView('courses')}>View All</button></div>
                 {dashboardLoading ? (
                   <EmptyCard title="Loading your courses" description="Retrieving the courses assigned to your student account." tone="mint" />
