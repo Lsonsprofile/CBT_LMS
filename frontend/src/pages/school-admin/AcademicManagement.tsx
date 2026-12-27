@@ -151,7 +151,7 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
     }
   }
 
-  const handleCreate = (event: FormEvent<HTMLFormElement>, kind: 'courses' | 'subjects') => {
+  const handleCreate = (event: FormEvent<HTMLFormElement>, kind: 'classes' | 'courses' | 'subjects') => {
     event.preventDefault()
     const form = event.currentTarget
     const formData = new FormData(form)
@@ -171,7 +171,7 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
 
   const handleEdit = (
     event: FormEvent<HTMLFormElement>,
-    kind: 'courses' | 'subjects',
+    kind: 'classes' | 'courses' | 'subjects',
     id: string,
   ) => {
     event.preventDefault()
@@ -217,7 +217,7 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
       'Assignment removed.',
     )
 
-  const handleDelete = (kind: 'courses' | 'subjects', id: string, name: string) => {
+  const handleDelete = (kind: 'classes' | 'courses' | 'subjects', id: string, name: string) => {
     if (!window.confirm(`Delete "${name}"? Its linked assignments will also be removed.`)) return
     void handleAction(
       () => runRequest(`/${kind}/${id}`, 'DELETE'),
@@ -246,6 +246,11 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
       ) : data ? (
         <>
           <div className="school-academic__create-grid">
+            {permissions['academics.classes.create'] === true && <form className="school-academic__form" onSubmit={(event) => handleCreate(event, 'classes')}>
+              <h2>Create a class</h2>
+              <label>Class name<input name="name" required maxLength={120} placeholder="e.g. JSS 1A" /></label>
+              <button type="submit" disabled={busy}>Add class</button>
+            </form>}
             {permissions['academics.courses.create'] === true && <form className="school-academic__form" onSubmit={(event) => handleCreate(event, 'courses')}>
               <h2>Create a course</h2>
               <label>Course name<input name="name" required maxLength={120} placeholder="e.g. Junior Computing" /></label>
@@ -296,7 +301,13 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
               <h2 id="classes-heading">Classes <span>{data.classes.length}</span></h2>
               {data.classes.length === 0 ? <p>No classes have been created.</p> : data.classes.map((item) => (
                 <article className="school-academic__record" key={item.id}>
-                  <h3>{item.name}</h3>
+                  {permissions['academics.classes.edit'] === true
+                    ? <form onSubmit={(event) => handleEdit(event, 'classes', item.id)}>
+                        <input aria-label={`Class name: ${item.name}`} name="name" required maxLength={120} defaultValue={item.name} />
+                        <button type="submit" disabled={busy}>Save</button>
+                      </form>
+                    : <h3>{item.name}</h3>}
+                  {permissions['academics.classes.delete'] === true && <button className="school-academic__delete" type="button" disabled={busy} onClick={() => handleDelete('classes', item.id, item.name)}>Delete class</button>}
                   <div className="school-academic__nested-record">
                     <strong>Assigned courses</strong>
                     {data.assignments.classCourses.filter((link) => link.classId === item.id).length === 0
