@@ -1892,3 +1892,41 @@
   }
   .ktg-dashboard-page .ktg-dashboard-welcome__aside { align-self: flex-start; }
 }
+
+
+/* Consistent bento-card treatment across all role dashboards. */
+.ktg-dashboard-page .school-admin__metric,
+.ktg-dashboard-page .platform-admin__metric,
+.ktg-dashboard-page .teacher-dashboard__overview-card {
+  border: 1px solid #dce4d9;
+  border-radius: 22px;
+  box-shadow: 0 10px 26px -22px rgb(24 55 45 / 24%), inset 0 1px 0 rgb(255 255 255 / 70%);
+}
+.ktg-dashboard-page .school-admin__metric:nth-child(4n + 1),
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 1),
+.ktg-dashboard-page .teacher-dashboard__overview-card:nth-child(4n + 1) { background: #e1f3e9; }
+.ktg-dashboard-page .school-admin__metric:nth-child(4n + 2),
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 2),
+.ktg-dashboard-page .teacher-dashboard__overview-card:nth-child(4n + 2) { background: #e5f1fa; }
+.ktg-dashboard-page .school-admin__metric:nth-child(4n + 3),
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 3),
+.ktg-dashboard-page .teacher-dashboard__overview-card:nth-child(4n + 3) { background: #fbf1d8; }
+.ktg-dashboard-page .school-admin__metric:nth-child(4n + 4),
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 4),
+.ktg-dashboard-page .teacher-dashboard__overview-card:nth-child(4n + 4) { background: #f0eafa; }
+.ktg-dashboard-page .school-admin__panel,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .teacher-dashboard__panel,
+.ktg-dashboard-page .teacher-dashboard__class-summary,
+.ktg-dashboard-page .teacher-dashboard__profile-grid > * {
+  border: 1px solid #dce4d9;
+  border-radius: 22px;
+  box-shadow: 0 10px 26px -22px rgb(24 55 45 / 20%);
+}
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 {
+  color: #18372d;
+  letter-spacing: -.025em;
+}
