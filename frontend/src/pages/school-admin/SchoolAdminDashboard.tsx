@@ -356,7 +356,7 @@ const SchoolAdminDashboard = () => {
         roleLabel="School Administration"
         navItems={permittedNavItems}
         showProfile={permissions['profile.view'] === true}
-        activeItem={activeSection === 'My Profile' ? 'profile' : 'dashboard'}
+        activeItem={permittedNavItems.find((item) => item.label === activeSection)?.id ?? 'dashboard'}
         onNavigate={handleShellNavigation}
         initials={administratorInitials}
         userName={administratorName}
