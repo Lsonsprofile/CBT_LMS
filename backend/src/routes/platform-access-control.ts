@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { platformPool, pool } from '../config/database.js'
+import { platformPool, withSchoolTransaction } from '../config/database.js'
 import { requirePlatformAdmin, requireSuperAdmin } from '../middleware/platform-auth.js'
 
 const router = Router()
@@ -91,10 +91,19 @@ router.put('/users/:userId', async (request, response, next) => {
           [userId.data],
         )
       } else {
-        await pool.query(
-          'UPDATE school_user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
-          [userId.data],
+        const account = await platformPool.query<{ school_id: string | null }>(
+          'SELECT school_id FROM public.users WHERE id = $1 AND role = $2 LIMIT 1',
+          [userId.data, parsed.data.role],
         )
+        const schoolId = account.rows[0]?.school_id
+        if (schoolId) {
+          await withSchoolTransaction(schoolId, (schoolClient) =>
+            schoolClient.query(
+              'UPDATE school_user_sessions SET revoked_at = NOW() WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL',
+              [schoolId, userId.data],
+            ),
+          )
+        }
       }
       response.setHeader('Cache-Control', 'no-store')
       response.json({
