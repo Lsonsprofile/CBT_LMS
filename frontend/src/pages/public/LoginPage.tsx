@@ -133,7 +133,7 @@ const LoginPage = () => {
           <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
           <p>Sign in to access student learning or manage your school.</p>
         </div>
-        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers accept a Platform Admin invitation and use Google. School Admins can use Google or their Kids Tech username and password.</p>
+        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers accept a Platform Admin invitation and use Google. School Admins can use Google or their Keystech username and password.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
