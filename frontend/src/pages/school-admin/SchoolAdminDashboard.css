@@ -1319,3 +1319,167 @@
 .school-admin__unassigned-card {
   margin: 2rem auto;
 }
+
+
+/* School dashboard: turn the overview into a clear vertical card stack. */
+.ktg-dashboard-page .school-admin__main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ktg-dashboard-page .school-admin__welcome {
+  margin: 0;
+  align-items: center;
+  border-color: #d7e9de;
+  background:
+    radial-gradient(circle at 92% 8%, rgb(246 183 60 / 18%), transparent 28%),
+    radial-gradient(circle at 0 100%, rgb(218 240 227 / 72%), transparent 42%),
+    linear-gradient(135deg, #fff 0%, #f7fcf8 100%);
+}
+.ktg-dashboard-page .school-admin__welcome h1 {
+  color: #104b3a;
+}
+.ktg-dashboard-page .school-admin__date-chip {
+  border-color: #d8e9df;
+  border-radius: 999px;
+  color: #176b55;
+  background: #f4faf6;
+}
+.ktg-dashboard-page .school-admin__date-chip span {
+  color: #d99a22;
+}
+.ktg-dashboard-page .school-admin__metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.ktg-dashboard-page .school-admin__metric {
+  min-height: 142px;
+  padding: 20px;
+  border-radius: 22px;
+  border-color: #e0ebe4;
+  background: linear-gradient(150deg, #fff 0%, #f7fcf8 100%);
+  box-shadow: 0 13px 28px -22px rgb(18 74 54 / 34%), inset 0 1px 0 #fff;
+}
+.ktg-dashboard-page .school-admin__metric:nth-child(2) {
+  background: linear-gradient(150deg, #fff 0%, #fffaf0 100%);
+}
+.ktg-dashboard-page .school-admin__metric:nth-child(3) {
+  background: linear-gradient(150deg, #fff 0%, #f2f8fc 100%);
+}
+.ktg-dashboard-page .school-admin__metric:nth-child(4) {
+  background: linear-gradient(150deg, #fff 0%, #f8f4fc 100%);
+}
+.ktg-dashboard-page .school-admin__metric-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  color: #176b55;
+  background: #e3f3e9;
+}
+.ktg-dashboard-page .school-admin__metric:nth-child(2) .school-admin__metric-icon {
+  color: #98630e;
+  background: #fff0ca;
+}
+.ktg-dashboard-page .school-admin__metric:nth-child(3) .school-admin__metric-icon {
+  color: #356b91;
+  background: #e6f1f8;
+}
+.ktg-dashboard-page .school-admin__metric:nth-child(4) .school-admin__metric-icon {
+  color: #765a9b;
+  background: #f0eaf8;
+}
+.ktg-dashboard-page .school-admin__metric-value {
+  color: #124c3b;
+}
+.ktg-dashboard-page .school-admin__content-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+}
+.ktg-dashboard-page .school-admin__panel {
+  padding: clamp(18px, 2vw, 25px);
+  border-radius: 24px;
+  border-color: #dfebe3;
+  box-shadow: 0 14px 34px -26px rgb(18 74 54 / 32%), inset 0 1px 0 #fff;
+}
+.ktg-dashboard-page .school-admin__panel-heading h2 {
+  color: #164c3b;
+  font-size: 15px;
+}
+.ktg-dashboard-page .school-admin__action-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin-top: 16px;
+}
+.ktg-dashboard-page .school-admin__action-list button {
+  min-height: 76px;
+  padding: 13px;
+  border: 1px solid #e2ece5;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #fff 0%, #f8fcf9 100%);
+  box-shadow: 0 7px 18px -15px rgb(18 74 54 / 38%);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.ktg-dashboard-page .school-admin__action-list button:hover {
+  transform: translateY(-2px);
+  border-color: #bcd9c7;
+  box-shadow: 0 13px 24px -18px rgb(18 74 54 / 42%);
+}
+.ktg-dashboard-page .school-admin__action-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+}
+.ktg-dashboard-page .school-admin__students-panel {
+  margin: 0;
+}
+.ktg-dashboard-page .school-admin__empty-state {
+  min-height: 170px;
+  margin-top: 12px;
+  border: 1px dashed #d6e6dc;
+  border-radius: 18px;
+  background: #fbfefc;
+}
+.ktg-dashboard-page .school-admin__empty-state button,
+.ktg-dashboard-page .school-admin__placeholder-card button {
+  min-height: 38px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, #197354 0%, #10513e 100%);
+  box-shadow: 0 8px 18px -10px rgb(16 81 62 / 65%);
+}
+.ktg-dashboard-page .school-admin__placeholder-card {
+  border-radius: 24px;
+}
+@media (max-width: 1000px) {
+  .ktg-dashboard-page .school-admin__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .ktg-dashboard-page .school-admin__main {
+    gap: 15px;
+  }
+  .ktg-dashboard-page .school-admin__metrics,
+  .ktg-dashboard-page .school-admin__action-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ktg-dashboard-page .school-admin__metric {
+    min-height: 118px;
+  }
+  .ktg-dashboard-page .school-admin__panel {
+    padding: 17px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ktg-dashboard-page .school-admin__action-list button {
+    transition: none;
+  }
+  .ktg-dashboard-page .school-admin__action-list button:hover {
+    transform: none;
+  }
+}
