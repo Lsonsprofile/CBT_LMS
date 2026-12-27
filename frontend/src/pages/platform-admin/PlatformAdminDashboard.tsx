@@ -913,7 +913,7 @@ const PlatformAdminDashboard = () => {
           ) : activeSection === 'Courses' ? (
             <PlatformCourseAssignments />
           ) : activeSection === 'Messages' ? (
-            <SharedMessagesPage role="Platform Admin" />
+            <SharedMessagesPage role="Platform Admin" token={sessionStorage.getItem("kidstech.platform.session") ?? ""} platformAdmin currentUserId={admin?.id ?? ""} />
           ) : activeSection === 'My Profile' ? (
             <SharedProfilePage
               role="Platform Admin"
