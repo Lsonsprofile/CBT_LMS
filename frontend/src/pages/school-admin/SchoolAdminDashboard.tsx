@@ -6,12 +6,14 @@ import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import './SchoolAdminDashboard.css'
 import AcademicManagement from './AcademicManagement'
+import TimetableManagement from './TimetableManagement'
 
 type DashboardSection =
   | 'Dashboard'
   | 'Teachers'
   | 'Students'
   | 'Academic Management'
+  | 'Timetable'
   | 'CBT & Exams'
   | 'Reports'
   | 'School Settings'
@@ -23,6 +25,7 @@ const navigation: { label: DashboardSection; icon: string; description: string }
   { label: 'Teachers', icon: '♙', description: 'Review teacher applications and manage teaching staff.' },
   { label: 'Students', icon: '♧', description: 'View and manage student accounts.' },
   { label: 'Academic Management', icon: '▤', description: 'Manage classes, courses, subjects and school learning assignments.' },
+  { label: 'Timetable', icon: '◷', description: 'Create, assign and publish class timetables.' },
   { label: 'CBT & Exams', icon: '▣', description: 'Manage examinations, question banks and assessments.' },
   { label: 'Reports', icon: '▥', description: 'Review student progress and school performance.' },
   { label: 'School Settings', icon: '⚙', description: 'Manage your school profile and administrator details.' },
@@ -35,6 +38,7 @@ const schoolAdminNavItems: DashboardNavItem[] = [
   { id: 'teachers', label: 'Teachers', icon: '♙' },
   { id: 'students', label: 'Students', icon: '♧' },
   { id: 'academics', label: 'Academic Management', icon: '▤' },
+  { id: 'timetable', label: 'Timetable', icon: '◷' },
   { id: 'exams', label: 'CBT & Exams', icon: '▣' },
   { id: 'reports', label: 'Reports', icon: '▥' },
   { id: 'settings', label: 'School Settings', icon: '⚙' },
@@ -47,6 +51,7 @@ const SCHOOL_ADMIN_NAV_PERMISSIONS: Record<string, string> = {
   teachers: 'teachers.view',
   students: 'students.view',
   academics: 'academics.view',
+  timetable: 'timetable.view',
   exams: 'exams.view',
   reports: 'results.view',
   settings: 'settings.view',
@@ -539,6 +544,8 @@ const SchoolAdminDashboard = () => {
               </>
             ) : activeSection === 'Academic Management' ? (
               <AcademicManagement permissions={permissions} />
+            ) : activeSection === 'Timetable' ? (
+              <TimetableManagement permissions={permissions} />
             ) : activeSection === 'Students' ? (
               <section className="school-admin__students-management" aria-labelledby="students-management-title">
                 <div className="school-admin__welcome">
