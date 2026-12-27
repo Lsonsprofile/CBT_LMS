@@ -2,37 +2,20 @@ import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
 import { withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
+import { requireUserPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
 
-const requireSchoolAdminPermission = (permission: 'manageClasses' | 'manageCourses' | 'manageSubjects' | 'assignStudentsToClasses' | 'manageTeacherSubjects'): RequestHandler =>
-  async (_request, response, next) => {
-    const user = response.locals.schoolUser as SchoolUserIdentity | undefined
-    if (!user?.email || !user.schoolId) {
-      response.status(403).json({ message: 'This administrator account has no assigned platform permissions.' })
-      return
-    }
-    try {
-      const result = await withSchoolTransaction(user.schoolId, (client) =>
-        client.query<{ granted: string | null }>(
-          `SELECT permissions ->> $3 AS granted
-           FROM school_admin_applications
-           WHERE status = 'approved'
-             AND LOWER(google_email) = LOWER($1)
-             AND assigned_school_id = $2
-           LIMIT 1`,
-          [user.email, user.schoolId, permission],
-        ),
-      )
-      if (result.rows[0]?.granted !== 'true') {
-        response.status(403).json({ message: 'The Super Admin has not granted this permission for your assigned school.' })
-        return
-      }
-      next()
-    } catch (error) {
-      next(error)
-    }
-  }
+const requireSchoolAdminPermission = (permission: 'manageClasses' | 'manageCourses' | 'manageSubjects' | 'assignStudentsToClasses' | 'manageTeacherSubjects'): RequestHandler => {
+  const permissionMap = {
+    manageClasses: 'academics.view',
+    manageCourses: 'academics.manage_courses',
+    manageSubjects: 'academics.manage_subjects',
+    assignStudentsToClasses: 'academics.assign_students',
+    manageTeacherSubjects: 'academics.assign_teachers',
+  } as const
+  return requireUserPermission(permissionMap[permission])
+}
 
 const nameSchema = z.object({
   name: z.string().trim().min(1).max(120),
