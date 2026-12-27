@@ -101,14 +101,6 @@ const PlatformAccessControl = () => {
     return () => controller.abort()
   }, [role, token])
 
-  useEffect(() => {
-    if (!selectedUser) {
-      setPermissions(permissionDefaults())
-      return
-    }
-    setPermissions({ ...permissionDefaults(), ...selectedUser.permissions })
-  }, [selectedUser])
-
   const savePermissions = async () => {
     if (!selectedUser) return
     setSaving(true)
@@ -154,7 +146,16 @@ const PlatformAccessControl = () => {
         </label>
         <label>
           Select user
-          <select value={selectedUserId} onChange={(event) => setSelectedUserId(event.target.value)} disabled={loading || users.length === 0}>
+          <select
+            value={selectedUserId}
+            onChange={(event) => {
+              const userId = event.target.value
+              const user = users.find((item) => item.id === userId)
+              setSelectedUserId(userId)
+              setPermissions(user ? { ...permissionDefaults(), ...user.permissions } : permissionDefaults())
+            }}
+            disabled={loading || users.length === 0}
+          >
             <option value="">Choose a user</option>
             {users.map((user) => (
               <option key={user.id} value={user.id}>
