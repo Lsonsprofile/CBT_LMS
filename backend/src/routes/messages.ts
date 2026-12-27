@@ -67,14 +67,24 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         teacher_id: string
         school_id: string | null
       }
-      await platformPool.query(
-        'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
-        [session.session_id],
-      )
       if (!session.school_id) {
         response.status(403).json({ message: 'A teacher must be assigned to an active school before using messages.' })
         return
       }
+      const activeSchool = await withSchoolTransaction(session.school_id, async (client) => (
+        client.query(
+          "SELECT id FROM public.schools WHERE id = $1 AND status = 'active'",
+          [session.school_id],
+        )
+      ))
+      if (!activeSchool.rowCount) {
+        response.status(403).json({ message: 'The teacher’s assigned school is not active.' })
+        return
+      }
+      await platformPool.query(
+        'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
+        [session.session_id],
+      )
       response.locals.messagingActor = {
         id: session.teacher_id,
         type: 'teacher',
@@ -196,6 +206,7 @@ router.get('/conversations', async (request, response, next) => {
                 last_message.sender_type AS "lastMessageSenderType",
                 last_message.sender_id AS "lastMessageSenderId",
                 last_message.created_at AS "lastMessageAt",
+                other_participants.participants AS participants,
                 (
                   SELECT COUNT(*)::INTEGER
                   FROM public.messages AS unread
@@ -218,6 +229,29 @@ router.get('/conversations', async (request, response, next) => {
            ORDER BY message.created_at DESC, message.id DESC
            LIMIT 1
          ) AS last_message ON TRUE
+         LEFT JOIN LATERAL (
+           SELECT COALESCE(
+             json_agg(
+               json_build_object(
+                 'id', member.participant_id,
+                 'type', member.participant_type,
+                 'name', CASE
+                   WHEN member.participant_type = 'platform_admin' THEN 'Platform Admin'
+                   ELSE COALESCE(NULLIF(BTRIM(CONCAT_WS(' ', account.first_name, account.last_name)), ''), 'School member')
+                 END
+               )
+               ORDER BY account.first_name, account.last_name, member.participant_id
+             ),
+             '[]'::JSON
+           ) AS participants
+           FROM public.conversation_participants AS member
+           LEFT JOIN public.users AS account
+             ON account.id = member.school_user_id
+            AND account.school_id = member.school_id
+           WHERE member.conversation_id = conversation.id
+             AND member.school_id = conversation.school_id
+             AND NOT (member.participant_type = $2 AND member.participant_id = $3)
+         ) AS other_participants ON TRUE
          WHERE participant.school_id = $1
            AND participant.participant_type = $2
            AND participant.participant_id = $3
