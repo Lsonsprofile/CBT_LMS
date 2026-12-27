@@ -538,7 +538,7 @@ const SchoolAdminDashboard = () => {
                 </section>}
               </>
             ) : activeSection === 'Academic Management' ? (
-              <AcademicManagement />
+              <AcademicManagement permissions={permissions} />
             ) : activeSection === 'Students' ? (
               <section className="school-admin__students-management" aria-labelledby="students-management-title">
                 <div className="school-admin__welcome">
