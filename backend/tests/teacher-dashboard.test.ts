@@ -14,6 +14,7 @@ test('teacher dashboard returns only the authenticated teacher school assignment
   const suffix = randomUUID()
   let schoolId: string | undefined
   let teacherId: string | undefined
+  let secondTeacherId: string | undefined
   let classId: string | undefined
   let courseId: string | undefined
   let subjectId: string | undefined
@@ -42,6 +43,16 @@ test('teacher dashboard returns only the authenticated teacher school assignment
       [schoolId, `Class A ${suffix}`],
     )
     classId = classResult.rows[0].id
+    const otherTeacher = await pool!.query<{ id: string }>(
+      `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
+       VALUES ($1, 'Alan', 'Other Teacher', $2, $3, 'teacher', 'active') RETURNING id`,
+      [schoolId, `teacher_dashboard_other_${suffix}`, `teacher_dashboard_other_${suffix}@example.test`],
+    )
+    secondTeacherId = otherTeacher.rows[0].id
+    const otherClass = await pool!.query<{ id: string }>(
+      'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id',
+      [schoolId, `Class B ${suffix}`],
+    )
 
     const course = await pool!.query<{ id: string }>(
       'INSERT INTO courses (school_id, name) VALUES ($1, $2) RETURNING id',
@@ -61,11 +72,21 @@ test('teacher dashboard returns only the authenticated teacher school assignment
       [schoolId, `teacher_dashboard_student_${suffix}`, `teacher_dashboard_student_${suffix}@example.test`],
     )
     studentId = student.rows[0].id
+    const otherStudent = await pool!.query<{ id: string }>(
+      `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
+       VALUES ($1, 'Lin', 'Other Student', $2, $3, 'student', 'active') RETURNING id`,
+      [schoolId, `teacher_dashboard_other_student_${suffix}`, `teacher_dashboard_other_student_${suffix}@example.test`],
+    )
 
     await pool!.query(
       `INSERT INTO teacher_assignments (teacher_id, school_id, is_class_teacher, class_id, assigned_by)
        VALUES ($1, $2, TRUE, $3, $4)`,
       [teacherId, schoolId, classId, randomUUID()],
+    )
+    await pool!.query(
+      `INSERT INTO teacher_assignments (teacher_id, school_id, is_class_teacher, class_id, assigned_by)
+       VALUES ($1, $2, TRUE, $3, $4)`,
+      [secondTeacherId, schoolId, otherClass.rows[0].id, randomUUID()],
     )
     await pool!.query(
       'INSERT INTO teacher_subject_assignments (school_id, subject_id, teacher_id) VALUES ($1, $2, $3)',
@@ -74,6 +95,10 @@ test('teacher dashboard returns only the authenticated teacher school assignment
     await pool!.query(
       'INSERT INTO student_class_assignments (school_id, class_id, student_id) VALUES ($1, $2, $3)',
       [schoolId, classId, studentId],
+    )
+    await pool!.query(
+      'INSERT INTO student_class_assignments (school_id, class_id, student_id) VALUES ($1, $2, $3)',
+      [schoolId, otherClass.rows[0].id, otherStudent.rows[0].id],
     )
     await pool!.query(
       'INSERT INTO teacher_sessions (teacher_id, token_hash, expires_at) VALUES ($1, $2, NOW() + INTERVAL \'1 hour\')',
@@ -115,12 +140,14 @@ test('teacher dashboard returns only the authenticated teacher school assignment
     assert.equal(body.class.id, classId)
     assert.equal(body.students.length, 1)
     assert.equal(body.students[0].id, studentId)
+    assert.notEqual(body.students[0].id, otherStudent.rows[0].id)
+    assert.notEqual(body.class.id, otherClass.rows[0].id)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
     if (teacherId) {
       await pool!.query('DELETE FROM teacher_sessions WHERE teacher_id = $1', [teacherId])
-      await pool!.query('DELETE FROM teacher_subject_assignments WHERE teacher_id = $1', [teacherId])
-      await pool!.query('DELETE FROM teacher_assignments WHERE teacher_id = $1', [teacherId])
+      await pool!.query('DELETE FROM teacher_subject_assignments WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM teacher_assignments WHERE school_id = $1', [schoolId])
     }
     if (schoolId) {
       await pool!.query('DELETE FROM student_class_assignments WHERE school_id = $1', [schoolId])
