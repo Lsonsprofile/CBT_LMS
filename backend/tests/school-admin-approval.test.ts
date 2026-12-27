@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { generateKeyPairSync, randomInt, randomUUID, sign as signJwt } from 'node:crypto'
+import { createHash, generateKeyPairSync, randomBytes, randomInt, randomUUID, sign as signJwt } from 'node:crypto'
 import { after, test } from 'node:test'
 import pg from 'pg'
 
