@@ -45,7 +45,7 @@ const reviewSchema = z.object({
 
 router.use(requireSchoolUser, requireSchoolRole('school_admin'))
 
-router.get('/assignment', async (_request, response, next) => {
+router.get('/assignment', requireSchoolAdminPermission('viewDashboard'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const result = await pool.query(
