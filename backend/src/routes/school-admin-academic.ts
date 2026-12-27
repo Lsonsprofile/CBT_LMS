@@ -347,8 +347,17 @@ router.delete('/assignments', requireAssignmentPermission, async (request, respo
   const user = response.locals.schoolUser as SchoolUserIdentity
   const assignment = parsed.data
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) => {
+    const result = await withSchoolTransaction(user.schoolId, async (client) => {
       if (assignment.type === 'class-course') {
+        await client.query(
+          `UPDATE timetable_entries
+           SET status = 'draft', updated_at = NOW()
+           WHERE school_id = $1 AND class_id = $2
+             AND subject_id IN (
+               SELECT id FROM subjects WHERE school_id = $1 AND course_id = $3
+             )`,
+          [user.schoolId, assignment.classId, assignment.courseId],
+        )
         return client.query(
           'DELETE FROM class_courses WHERE school_id = $1 AND class_id = $2 AND course_id = $3',
           [user.schoolId, assignment.classId, assignment.courseId],
