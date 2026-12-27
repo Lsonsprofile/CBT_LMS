@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import nodemailer from 'nodemailer'
+import bcrypt from 'bcrypt'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
@@ -171,10 +172,18 @@ router.get('/accept/:token', acceptLimiter, async (request, response, next) => {
 router.post('/accept/:token', acceptLimiter, async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Teacher invitations are not configured.' })
   const token = z.string().regex(/^[A-Za-z0-9_-]{40,60}$/).safeParse(request.params.token)
-  const body = z.object({ googleCredential: z.string().min(1).max(10_000) }).strict().safeParse(request.body)
-  if (!token.success || !body.success) return response.status(400).json({ message: 'A valid invitation and Google sign-in are required.' })
+  const body = z.union([
+    z.object({ googleCredential: z.string().min(1).max(10_000) }).strict(),
+    z.object({ password: z.string().min(10).max(128) }).strict(),
+  ]).safeParse(request.body)
+  if (!token.success || !body.success) return response.status(400).json({ message: 'Choose Google sign-in or create a password of at least 10 characters.' })
   try {
-    const identity = await verifyGoogleIdentity(body.data.googleCredential)
+    const identity = 'googleCredential' in body.data
+      ? await verifyGoogleIdentity(body.data.googleCredential)
+      : null
+    const passwordHash = 'password' in body.data
+      ? await bcrypt.hash(body.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+      : null
     const client = await platformPool.connect()
     try {
       await client.query('BEGIN')
@@ -184,21 +193,27 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
            AND expires_at > NOW() FOR UPDATE`, [tokenHash(token.data)],
       )
       const invite = invitation.rows[0]
-      if (!invite || invite.email.toLowerCase() !== identity.email) {
+      if (!invite || (identity && invite.email.toLowerCase() !== identity.email)) {
         await client.query('ROLLBACK')
         return response.status(400).json({ message: 'The Google account must match the email address invited.' })
       }
       const username = `teacher_${randomUUID().slice(0, 8)}`
       const account = await client.query(
         `INSERT INTO users
-           (school_id, first_name, last_name, username, email, google_sub, role, status)
-         VALUES (NULL, $1, $2, $3, $4, $5, 'teacher', 'active')
+           (school_id, first_name, last_name, username, email, password_hash, google_sub, role, status)
+         VALUES (NULL, $1, $2, $3, $4, $5, $6, 'teacher', 'active')
          RETURNING id, first_name, last_name, email, username`,
-        [invite.first_name, invite.last_name, username, invite.email, identity.subject],
+        [invite.first_name, invite.last_name, username, invite.email, passwordHash, identity?.subject ?? null],
       )
       await client.query('UPDATE teacher_invitations SET accepted_at = NOW() WHERE id = $1', [invite.id])
       await client.query('COMMIT')
-      response.status(201).json({ message: 'Teacher account created. You can now sign in with Google.', teacher: account.rows[0], unassigned: true })
+      response.status(201).json({
+        message: identity
+          ? 'Teacher account created. You can now sign in with Google.'
+          : 'Teacher account created. You can now sign in with your email and password.',
+        teacher: account.rows[0],
+        unassigned: true,
+      })
     } catch (error) {
       await client.query('ROLLBACK')
       if (error instanceof Error && 'code' in error && error.code === '23505') return response.status(409).json({ message: 'A teacher account already exists for this email or Google account.' })
@@ -272,15 +287,42 @@ router.patch('/:teacherId/assignment', requirePlatformAdmin, async (request, res
 // Teacher Google login and independent session lifecycle.
 router.post('/login', teacherLoginLimiter, async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Teacher sign-in is not configured.' })
-  const parsed = z.object({ googleCredential: z.string().min(1).max(10_000) }).strict().safeParse(request.body)
-  if (!parsed.success) return response.status(400).json({ message: 'Sign in with Google.' })
+  const parsed = z.union([
+    z.object({ googleCredential: z.string().min(1).max(10_000) }).strict(),
+    z.object({ identity: z.string().trim().email().max(254), password: z.string().min(1).max(128) }).strict(),
+  ]).safeParse(request.body)
+  if (!parsed.success) return response.status(400).json({ message: 'Use your linked Google account or your invited email and password.' })
   try {
-    const identity = await verifyGoogleIdentity(parsed.data.googleCredential)
-    const account = await platformPool.query('SELECT * FROM find_teacher_login_account($1)', [identity.email])
-    const teacher = account.rows[0]
-    if (!teacher || teacher.status !== 'active' || teacher.google_sub !== identity.subject) {
-      return response.status(401).json({ message: 'No active teacher account is linked to this Google account. Accept your invitation first.' })
+    let teacher: {
+      id: string
+      first_name: string
+      last_name: string
+      email: string
+      school_id: string | null
+      status: string
+      google_sub?: string | null
+      password_hash?: string | null
+    } | undefined
+
+    if ('googleCredential' in parsed.data) {
+      const identity = await verifyGoogleIdentity(parsed.data.googleCredential)
+      const account = await platformPool.query('SELECT * FROM find_teacher_login_account($1)', [identity.email])
+      teacher = account.rows[0]
+      if (!teacher || teacher.status !== 'active' || teacher.google_sub !== identity.subject) {
+        return response.status(401).json({ message: 'No active teacher account is linked to this Google account. Accept your invitation first.' })
+      }
+    } else {
+      const account = await platformPool.query(
+        'SELECT * FROM find_teacher_password_login_account($1)',
+        [parsed.data.identity],
+      )
+      teacher = account.rows[0]
+      if (!teacher || teacher.status !== 'active' || !teacher.password_hash
+        || !await bcrypt.compare(parsed.data.password, teacher.password_hash)) {
+        return response.status(401).json({ message: 'Invalid teacher email or password.' })
+      }
     }
+
     const token = randomBytes(32).toString('base64url')
     const session = await platformPool.query(
       `INSERT INTO teacher_sessions (teacher_id, token_hash, expires_at)
