@@ -86,9 +86,16 @@ const PlatformAccessControl = () => {
           cache: 'no-store',
           signal: controller.signal,
         })
-        if (!response.ok) throw new Error(response.status === 403 ? 'Super Admin access is required.' : 'Users could not be loaded.')
-        const data = await response.json() as { users: AccessUser[] }
-        setUsers(data.users)
+        const data = await response.json().catch(() => null) as { users?: unknown; message?: string } | null
+        if (!response.ok) {
+          throw new Error(data?.message ?? (response.status === 403
+            ? 'Super Admin access is required.'
+            : `Users could not be loaded (HTTP ${response.status}).`))
+        }
+        if (!data || !Array.isArray(data.users)) {
+          throw new Error('The server returned an invalid user list. Check the backend response.')
+        }
+        setUsers(data.users as AccessUser[])
       } catch (cause) {
         if (cause instanceof Error && cause.name === 'AbortError') return
         setError(cause instanceof Error ? cause.message : 'Users could not be loaded.')
@@ -116,8 +123,10 @@ const PlatformAccessControl = () => {
         },
         body: JSON.stringify({ role, permissions }),
       })
-      const result = await response.json() as { message?: string }
-      if (!response.ok) throw new Error(result.message ?? 'Permissions could not be saved.')
+      const result = await response.json().catch(() => null) as { message?: string } | null
+      if (!response.ok) {
+        throw new Error(result?.message ?? `Permissions could not be saved (HTTP ${response.status}).`)
+      }
       setUsers((current) => current.map((user) => user.id === selectedUser.id ? { ...user, permissions: { ...permissions } } : user))
       setNotice('Permissions saved. Changes apply to the user’s next protected request.')
     } catch (cause) {
