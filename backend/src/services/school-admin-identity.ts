@@ -58,7 +58,12 @@ export async function findSchoolAdminIdentityDuplicate(
             CASE WHEN normalized_school_key = $4 THEN 'school' ELSE 'account' END AS match_type
      FROM school_admin_identity_registry
      WHERE ($1 <> '' AND normalized_email = $1)
-        OR ($2 <> '' AND normalized_phone = $2)
+        OR EXISTS (
+          SELECT 1 FROM school_admin_identity_phone_keys phone_key
+          WHERE phone_key.identity_id = school_admin_identity_registry.id
+            AND phone_key.normalized_phone = ANY(ARRAY[$2, $5]::text[])
+            AND phone_key.normalized_phone <> ''
+        )
         OR ($3::text IS NOT NULL AND normalized_username = $3)
         OR ($4 <> '' AND normalized_school_key = $4)
         OR ($5::text IS NOT NULL AND normalized_alternate_phone = $5)
@@ -85,7 +90,7 @@ export async function insertSchoolAdminIdentity(
   },
 ): Promise<void> {
   const keys = schoolAdminIdentityValues(input)
-  await client.query(
+  const result = await client.query<{ id: string }>(
     `INSERT INTO school_admin_identity_registry
        (application_id, auth_method, normalized_email, normalized_phone, normalized_alternate_phone,
         normalized_username, normalized_school_key, google_sub)
@@ -95,13 +100,19 @@ export async function insertSchoolAdminIdentity(
       input.applicationId,
       input.authMethod,
       keys.email,
-      keys.phone,
-      keys.alternatePhone,
       keys.username,
       keys.school,
       input.googleSubject ?? null,
     ],
   )
+  const phoneKeys = [...new Set([keys.phone, keys.alternatePhone].filter((value): value is string => Boolean(value)))]
+  if (phoneKeys.length) {
+    await client.query(
+      `INSERT INTO school_admin_identity_phone_keys (identity_id, normalized_phone)
+       SELECT $1, phone FROM UNNEST($2::text[]) AS phone`,
+      [result.rows[0].id, phoneKeys],
+    )
+  }
 }
 
 export const duplicateIdentityMessage = (
