@@ -31,7 +31,8 @@ const PERMISSION_GROUPS = [
   ] },
   { title: 'Academic management', items: [
     ['academics.view', 'View academic management'], ['academics.manage_classes', 'Manage classes'],
-    ['academics.manage_courses', 'Manage courses'], ['academics.manage_subjects', 'Manage subjects'],
+    ['academics.courses.create', 'Create courses'], ['academics.courses.edit', 'Edit courses'], ['academics.courses.delete', 'Delete courses'],
+    ['academics.subjects.create', 'Create subjects'], ['academics.subjects.edit', 'Edit subjects'], ['academics.subjects.delete', 'Delete subjects'],
     ['academics.assign_students', 'Assign students to classes'],
     ['academics.assign_teachers', 'Assign teachers to subjects'],
   ] },
