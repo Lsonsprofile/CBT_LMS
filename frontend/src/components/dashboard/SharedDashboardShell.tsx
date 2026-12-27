@@ -29,8 +29,15 @@ const SharedDashboardShell = ({
       <div className="ktg-dashboard-shell">
         <header className="ktg-dashboard-topbar">
           <button className="ktg-dashboard-brand" type="button" onClick={() => handleNavigate(navItems[0]?.id ?? 'overview')} aria-label="Kids Tech Global dashboard home">
-            <span className="ktg-dashboard-brand-emblem" aria-hidden="true">⌁</span>
-            <span className="ktg-dashboard-brand-copy"><strong>Kids Tech Global</strong><small>{roleLabel}</small></span>
+            <span className="ktg-dashboard-brand-logo" aria-hidden="true">
+              <svg viewBox="0 0 170 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <text x="0" y="27" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="22" letterSpacing="0.5">
+                  <tspan fill="#EF4444">K</tspan><tspan fill="#FACC15">I</tspan><tspan fill="#22C55E">D</tspan><tspan fill="#38BDF8">S</tspan><tspan fill="#64748B" dx="4">TECH</tspan>
+                </text>
+                <text x="16" y="48" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#1E3A5F">GLOBAL</text>
+              </svg>
+            </span>
+            <span className="ktg-dashboard-brand-copy"><small>{roleLabel}</small></span>
           </button>
 
           <div className="ktg-dashboard-nav-dock-wrap">
