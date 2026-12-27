@@ -468,6 +468,14 @@
   border-top: 1px solid #e8f0eb;
 }
 
+.student-auth--login .login-admin-method__help {
+  display: block;
+  margin: 0 0 0.55rem;
+  color: #66776e;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
 @media (max-width: 560px) {
   .student-auth--login .student-auth__form-container {
     min-height: 36rem;
