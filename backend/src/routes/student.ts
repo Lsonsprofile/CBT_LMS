@@ -30,11 +30,23 @@ router.get('/dashboard', async (_request, response, next) => {
         client.query(
           `SELECT course.id, course.name, course.description,
                   course.course_code AS "courseCode",
-                  assignment.assigned_at AS "assignedAt"
-           FROM student_course_assignments AS assignment
-           JOIN courses AS course
-             ON course.id = assignment.course_id AND course.school_id = assignment.school_id
-           WHERE assignment.school_id = $1 AND assignment.student_id = $2
+                  MIN(assigned.assigned_at) AS "assignedAt"
+           FROM courses AS course
+           JOIN (
+             SELECT class_course.course_id, class_assignment.school_id,
+                    class_assignment.student_id, class_course.assigned_at
+             FROM student_class_assignments AS class_assignment
+             JOIN class_courses AS class_course
+               ON class_course.class_id = class_assignment.class_id
+              AND class_course.school_id = class_assignment.school_id
+             UNION
+             SELECT course_assignment.course_id, course_assignment.school_id,
+                    course_assignment.student_id, course_assignment.assigned_at
+             FROM student_course_assignments AS course_assignment
+           ) AS assigned
+             ON assigned.course_id = course.id AND assigned.school_id = course.school_id
+           WHERE course.school_id = $1 AND assigned.student_id = $2
+           GROUP BY course.id, course.name, course.description, course.course_code
            ORDER BY course.name`,
           [user.schoolId, user.id],
         ),
