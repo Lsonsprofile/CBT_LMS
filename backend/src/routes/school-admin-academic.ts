@@ -2,7 +2,7 @@ import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
 import { withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
-import { requireUserPermission } from '../middleware/user-permissions.js'
+import { requireUserPermission, userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
 
@@ -109,8 +109,23 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         },
       }
     })
+    const [canViewStudents, canAssignStudents, canAssignTeachers] = await Promise.all([
+      userHasPermission(user.id, 'school_admin', 'students.view'),
+      userHasPermission(user.id, 'school_admin', 'academics.assign_students'),
+      userHasPermission(user.id, 'school_admin', 'academics.assign_teachers'),
+    ])
     response.setHeader('Cache-Control', 'no-store')
-    response.json(data)
+    response.json({
+      ...data,
+      students: canViewStudents || canAssignStudents ? data.students : [],
+      teachers: canAssignTeachers ? data.teachers : [],
+      assignments: {
+        ...data.assignments,
+        classStudents: canViewStudents || canAssignStudents ? data.assignments.classStudents : [],
+        subjectTeachers: canAssignTeachers ? data.assignments.subjectTeachers : [],
+        courseStudents: [],
+      },
+    })
   } catch (error) {
     next(error)
   }
