@@ -141,7 +141,8 @@ const StudentDashboard = () => {
               </div>
 
               <div className="student-dashboard-column student-dashboard-column--third">
-                {permissions['student.results.view'] === true && <div className="student-activity-card">
+                {permissions['student.results.view'] === true && <>
+                <div className="student-activity-card">
                   <div className="student-card-heading"><div><h2>Learning Activity</h2><p>Activity data will appear as you learn.</p></div><span>◷</span></div>
                   <div className="student-empty-chart"><div className="student-chart-line" /><span>No activity recorded yet</span></div>
                 </div>
@@ -155,7 +156,8 @@ const StudentDashboard = () => {
                   <div className="student-progress-placeholder"><span /></div>
                   <div className="student-progress-placeholder"><span /></div>
                   <div className="student-progress-placeholder"><span /></div>
-                </div>}
+                </div>
+                </>}
                 {permissions['student.timetable.view'] === true && <div className="student-activity-card">
                   <div className="student-card-heading"><div><span className="student-eyebrow">Your schedule</span><h2>Upcoming Activities</h2></div><button type="button" onClick={() => selectView('timetable')}>↗</button></div>
                   <div className="student-empty-calendar">No timetable has been published yet.</div>
