@@ -16,6 +16,7 @@ type SharedDashboardShellProps = {
   userName: string
   children: ReactNode
   onSignOut: () => void
+  showProfile?: boolean
 }
 
 const SharedDashboardShell = ({
@@ -27,6 +28,7 @@ const SharedDashboardShell = ({
   userName,
   children,
   onSignOut,
+  showProfile = true,
 }: SharedDashboardShellProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -69,7 +71,7 @@ const SharedDashboardShell = ({
         </nav>
 
         <div className="ktg-dashboard-actions">
-          <button
+          {showProfile && (          <button
             className="ktg-dashboard-avatar"
             type="button"
             onClick={() => handleNavigate('profile')}
@@ -77,6 +79,7 @@ const SharedDashboardShell = ({
           >
             {initials}
           </button>
+          )}
           <button className="ktg-dashboard-signout" type="button" onClick={onSignOut}>
             Sign out
           </button>
