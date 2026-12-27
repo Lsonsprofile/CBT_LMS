@@ -614,14 +614,7 @@ const PlatformAdminDashboard = () => {
 
               <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Review the latest administrative events recorded across Kids Tech Global.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div><div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>User or school</th><th>Date & time</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colSpan={6}>No activity records are available yet. Entries will appear here when the audit log service is connected.</td></tr></tbody></table></div></section>
 
-              <section className="platform-admin__overview-grid">
-                {[
-                  ['Schools overview', 'Review registered schools, registration access and account status.', 'Schools'],
-                  ['User overview', 'Monitor student, teacher and administrator accounts across the platform.', 'Users'],
-                  ['Academic overview', 'Access platform courses, question banks and examination activity.', 'Courses'],
-                  ['Support overview', 'Track support requests and their current resolution status.', 'Support'],
-                ].map(([heading, description, section]) => <article className="platform-admin__panel" key={heading}><div className="platform-admin__section-heading"><div><h2>{heading}</h2><p>{description}</p></div><button type="button" onClick={() => setActiveSection(section as Section)}>View →</button></div><p className="platform-admin__not-connected">Data will display when the relevant platform service is available.</p></article>)}
-              </section>
+
             </>
           ) : activeSection === 'Schools' ? (
             <section className="platform-admin__schools" aria-labelledby="schools-title">
