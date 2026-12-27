@@ -11,7 +11,7 @@ const permissionKeys = [
   'dashboard.view',
   'students.view', 'students.create', 'students.edit', 'students.delete', 'students.reset_password',
   'teachers.view', 'teachers.approve', 'teachers.reject',
-  'academics.view', 'academics.manage_classes',
+  'academics.view',
   'academics.courses.create', 'academics.courses.edit', 'academics.courses.delete',
   'academics.subjects.create', 'academics.subjects.edit', 'academics.subjects.delete',
   'academics.assign_students', 'academics.assign_teachers',
