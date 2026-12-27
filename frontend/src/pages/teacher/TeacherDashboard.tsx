@@ -131,7 +131,7 @@ const TeacherDashboard = () => {
           </section>
         )}
 
-        {!loading && dashboard && permissions['messages.view'] === true && activeItem === 'messages' && <SharedMessagesPage role="Teacher" token={token ?? ''} schoolId={dashboard.school?.id ?? ''} currentUserId={dashboard.user.id} />}
+        {!loading && dashboard && permissions['messages.view'] === true && activeItem === 'messages' && <SharedMessagesPage role="Teacher" token={token ?? ''} schoolId={dashboard.school?.id ?? ''} currentUserId={dashboard.user.id} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />}
 
         {!loading && dashboard && activeItem !== 'messages' && (() => {
           const { user, school, assignedSubjects, class: assignedClass, students } = dashboard
