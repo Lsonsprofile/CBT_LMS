@@ -135,15 +135,6 @@ const Footer = () => {
           <nav className="kt-footer__legal" aria-label="Legal information">
             <a href="/legal/terms">Terms &amp; Conditions</a>
             <a href="/legal/privacy">Privacy Policy</a>
-            <a
-              href="#cookie-settings"
-              onClick={(event) => {
-                event.preventDefault()
-                window.dispatchEvent(new Event('kidstech:open-cookie-settings'))
-              }}
-            >
-              Cookie Settings
-            </a>
             <a href="/legal/acceptable-use">Acceptable Use Policy</a>
           </nav>
         </div>
