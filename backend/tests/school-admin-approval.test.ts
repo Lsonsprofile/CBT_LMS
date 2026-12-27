@@ -341,6 +341,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
         agreeTerms: true,
       }),
     })
+    console.log('REGISTRATION ERROR:', await registrationResponse.clone().json())
     assert.equal(registrationResponse.status, 201)
 
     const crossMethodDuplicate = await fetch(`${baseUrl}/api/school-admins`, {
@@ -525,6 +526,7 @@ test('School Admin Keystech registration stores only a password hash and the sel
         agreeTerms: true,
       }),
     })
+    console.log('KEYSTECH ERROR:', await response.clone().json())
     assert.equal(response.status, 201)
 
     const saved = await pool!.query<{
