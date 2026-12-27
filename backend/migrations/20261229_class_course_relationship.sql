@@ -27,6 +27,14 @@ JOIN public.student_course_assignments AS course_assignment
  AND course_assignment.student_id = class_assignment.student_id
 ON CONFLICT (class_id, course_id) DO NOTHING;
 
+-- Existing timetable entries also represent a class/course relationship.
+INSERT INTO public.class_courses (school_id, class_id, course_id)
+SELECT DISTINCT entry.school_id, entry.class_id, subject.course_id
+FROM public.timetable_entries AS entry
+JOIN public.subjects AS subject
+  ON subject.id = entry.subject_id AND subject.school_id = entry.school_id
+ON CONFLICT (class_id, course_id) DO NOTHING;
+
 ALTER TABLE public.class_courses ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS class_courses_school_isolation ON public.class_courses;
