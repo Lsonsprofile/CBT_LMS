@@ -15,6 +15,7 @@ const permissionKeys = [
   'academics.courses.create', 'academics.courses.edit', 'academics.courses.delete',
   'academics.subjects.create', 'academics.subjects.edit', 'academics.subjects.delete',
   'academics.assign_students', 'academics.assign_teachers',
+  'timetable.view', 'timetable.manage',
   'exams.view', 'exams.manage', 'results.view',
   'settings.view', 'settings.manage',
   'messages.view', 'messages.send', 'messages.manage',
