@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import './SharedDashboardShell.css'
 
 export type DashboardNavItem = {
@@ -27,14 +27,22 @@ const SharedDashboardShell = ({
   userName,
   children,
   onSignOut,
-}: SharedDashboardShellProps) => (
+}: SharedDashboardShellProps) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const handleNavigate = (itemId: string) => {
+    onNavigate(itemId)
+    setMobileMenuOpen(false)
+  }
+
+  return (
   <main className="ktg-dashboard-page">
     <div className="ktg-dashboard-shell">
       <header className="ktg-dashboard-topbar">
         <button
           className="ktg-dashboard-brand"
           type="button"
-          onClick={() => onNavigate(navItems[0]?.id ?? 'overview')}
+          onClick={() => handleNavigate(navItems[0]?.id ?? 'overview')}
           aria-label="Kids Tech Global dashboard home"
         >
           <img src="/images/kidstech-logo.png" alt="Kids Tech Global" />
@@ -50,7 +58,7 @@ const SharedDashboardShell = ({
               key={item.id}
               type="button"
               className={activeItem === item.id ? 'is-active' : ''}
-              onClick={() => onNavigate(item.id)}
+              onClick={() => handleNavigate(item.id)}
               aria-label={item.label}
               aria-current={activeItem === item.id ? 'page' : undefined}
               title={item.label}
@@ -64,7 +72,7 @@ const SharedDashboardShell = ({
           <button
             className="ktg-dashboard-avatar"
             type="button"
-            onClick={() => onNavigate('profile')}
+            onClick={() => handleNavigate('profile')}
             aria-label="Open profile"
           >
             {initials}
@@ -75,7 +83,28 @@ const SharedDashboardShell = ({
         </div>
       </header>
 
-      <nav className="ktg-dashboard-mobile-nav" aria-label={`Mobile ${roleLabel} navigation`}>
+      <button
+        className="ktg-dashboard-mobile-menu-toggle"
+        type="button"
+        aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        aria-expanded={mobileMenuOpen}
+        aria-controls="ktg-dashboard-mobile-navigation"
+        onClick={() => setMobileMenuOpen((open) => !open)}
+      >
+        <span aria-hidden="true" className="ktg-dashboard-hamburger">
+          <span />
+          <span />
+          <span />
+        </span>
+        <span>{mobileMenuOpen ? 'Close menu' : 'Menu'}</span>
+      </button>
+
+      <nav
+        id="ktg-dashboard-mobile-navigation"
+        className={`ktg-dashboard-mobile-nav${mobileMenuOpen ? ' is-open' : ''}`}
+        aria-label={`Mobile ${roleLabel} navigation`}
+        hidden={!mobileMenuOpen}
+      >
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -99,6 +128,7 @@ const SharedDashboardShell = ({
       </footer>
     </div>
   </main>
-)
+  )
+}
 
 export default SharedDashboardShell
