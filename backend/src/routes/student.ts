@@ -97,6 +97,13 @@ router.get('/timetable', async (_request, response, next) => {
            ON entry.class_id = class_assignment.class_id
           AND entry.school_id = class_assignment.school_id
           AND entry.status = 'published'
+         JOIN class_courses AS class_course
+           ON class_course.class_id = entry.class_id
+          AND class_course.course_id = (
+            SELECT subject.course_id FROM subjects AS subject
+            WHERE subject.id = entry.subject_id AND subject.school_id = entry.school_id
+          )
+          AND class_course.school_id = entry.school_id
          JOIN classes AS class
            ON class.id = entry.class_id AND class.school_id = entry.school_id
          JOIN subjects AS subject
