@@ -747,7 +747,44 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               <p className="registration-auth-intro">Create the Keystech credentials you will use whenever you sign in.</p>
               <div className="student-field">
                 <label htmlFor="admin-keystech-username">Keystech Username</label>
-                <input id="admin-keystech-username" value={keystechUsername} onChange={(event) => setKeystechUsername(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Choose a username" required />
+                <input
+                  id="admin-keystech-username"
+                  value={keystechUsername}
+                  onChange={(event) => setKeystechUsername(event.target.value)}
+                  onBlur={() => {
+                    const username = keystechUsername.trim().toLowerCase()
+                    if (!/^[A-Za-z0-9._-]{3,64}$/.test(username) || !details.contactEmail || !details.schoolName) return
+                    void fetch('/api/school-admins/check-identity', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                      body: JSON.stringify({
+                        schoolName: details.schoolName,
+                        contactEmail: details.contactEmail.trim().toLowerCase(),
+                        country: details.country,
+                        state: details.state,
+                        city: details.city,
+                        address: details.address,
+                        mobileNumber: details.mobileNumber,
+                        alternateMobileNumber: details.alternateMobileNumber,
+                        authMethod: 'kids_tech',
+                        username,
+                      }),
+                    }).then(async (response) => {
+                      const result: unknown = await response.json()
+                      if (!response.ok && typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string') {
+                        setNotice(result.message)
+                      }
+                    }).catch(() => setNotice('The identity check is unavailable. Please try again before submitting.'))
+                  }}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  minLength={3}
+                  maxLength={64}
+                  pattern="[A-Za-z0-9._-]+"
+                  placeholder="Choose a username"
+                  required
+                />
               </div>
               <div className="student-field">
                 <label htmlFor="admin-keystech-password">Password</label>
