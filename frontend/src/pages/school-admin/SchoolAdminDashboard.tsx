@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
+import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import './SchoolAdminDashboard.css'
 import AcademicManagement from './AcademicManagement'
@@ -15,6 +16,7 @@ type DashboardSection =
   | 'Reports'
   | 'School Settings'
   | 'My Profile'
+  | 'Messages'
 
 const navigation: { label: DashboardSection; icon: string; description: string }[] = [
   { label: 'Dashboard', icon: '⌂', description: 'Your school at a glance.' },
@@ -24,6 +26,7 @@ const navigation: { label: DashboardSection; icon: string; description: string }
   { label: 'CBT & Exams', icon: '▣', description: 'Manage examinations, question banks and assessments.' },
   { label: 'Reports', icon: '▥', description: 'Review student progress and school performance.' },
   { label: 'School Settings', icon: '⚙', description: 'Manage your school profile and administrator details.' },
+  { label: 'Messages', icon: '✉', description: 'Open your school communication inbox.' },
   { label: 'My Profile', icon: '◎', description: 'Review your School Admin account information.' },
 ]
 
@@ -35,6 +38,7 @@ const schoolAdminNavItems: DashboardNavItem[] = [
   { id: 'exams', label: 'CBT & Exams', icon: '▣' },
   { id: 'reports', label: 'Reports', icon: '▥' },
   { id: 'settings', label: 'School Settings', icon: '⚙' },
+  { id: 'messages', label: 'Messages', icon: '✉' },
   { id: 'profile', label: 'My Profile', icon: '◎' },
 ]
 
@@ -320,7 +324,9 @@ const SchoolAdminDashboard = () => {
       >
         <div className="school-admin">
           <main className="school-admin__main">
-            {activeSection === 'My Profile' ? (
+            {activeSection === 'Messages' ? (
+              <SharedMessagesPage role="School Admin" />
+            ) : activeSection === 'My Profile' ? (
               <SharedProfilePage
                 role="School Admin"
                 name={administratorName}
@@ -392,7 +398,9 @@ const SchoolAdminDashboard = () => {
     >
       <div className="school-admin">
           <main className="school-admin__main">
-            {activeSection === 'My Profile' ? (
+            {activeSection === 'Messages' ? (
+              <SharedMessagesPage role="School Admin" />
+            ) : activeSection === 'My Profile' ? (
               <SharedProfilePage
                 role="School Admin"
                 name={administratorName}
