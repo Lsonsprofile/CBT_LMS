@@ -25,6 +25,26 @@ const permissionsSchema = z.object({
   manageSchoolSettings: z.boolean(),
 }).strict()
 
+const toManagedPermissions = (permissions: z.infer<typeof permissionsSchema>) => ({
+  'dashboard.view': permissions.viewDashboard,
+  'students.view': permissions.viewStudents,
+  'students.create': permissions.registerStudents,
+  'students.edit': permissions.editStudents,
+  'students.delete': permissions.deleteStudents,
+  'students.reset_password': permissions.resetStudentPasswords,
+  'teachers.view': permissions.viewTeachers,
+  'teachers.approve': permissions.approveTeachers,
+  'teachers.reject': permissions.rejectTeachers,
+  'academics.view': permissions.manageClasses,
+  'academics.manage_courses': permissions.manageCourses,
+  'academics.manage_subjects': permissions.manageSubjects,
+  'academics.assign_students': permissions.assignStudentsToClasses,
+  'academics.assign_teachers': permissions.manageTeacherSubjects,
+  'exams.manage': permissions.manageExaminations,
+  'results.view': permissions.viewResults,
+  'settings.manage': permissions.manageSchoolSettings,
+})
+
 const reviewSchema = z.object({
   action: z.enum(['approve', 'reject']),
   rejectionReason: z.string().trim().max(500).optional(),
@@ -221,6 +241,16 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
           parsed.data.permissions ? JSON.stringify(parsed.data.permissions) : null],
       )
       if (updated.rowCount !== 1) throw new Error('Application approval could not be saved.')
+      if (schoolId && parsed.data.permissions) {
+        await client.query(
+          `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by, updated_at)
+           VALUES ($1, 'school_admin', $2::jsonb, $3, NOW())
+           ON CONFLICT (user_id) DO UPDATE
+           SET role = EXCLUDED.role, permissions = EXCLUDED.permissions,
+               granted_by = EXCLUDED.granted_by, updated_at = NOW()`,
+          [createdUser.rows[0].id, JSON.stringify(toManagedPermissions(parsed.data.permissions)), response.locals.platformAdmin.id],
+        )
+      }
       await client.query('COMMIT')
     } catch (error) {
       await client.query('ROLLBACK')
