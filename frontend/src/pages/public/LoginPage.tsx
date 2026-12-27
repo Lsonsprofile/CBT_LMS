@@ -9,6 +9,7 @@ import './AuthPageDesign.css'
 
 type LoginRole = 'student' | 'teacher' | 'school_admin'
 type SchoolAdminLoginMethod = 'google' | 'kids_tech'
+type TeacherLoginMethod = 'google' | 'kids_tech'
 
 const LoginPage = () => {
   const navigate = useNavigate()
@@ -19,6 +20,7 @@ const LoginPage = () => {
   const [schoolVerifiedName, setSchoolVerifiedName] = useState('')
   const [schoolVerifying, setSchoolVerifying] = useState(false)
   const [schoolAdminLoginMethod, setSchoolAdminLoginMethod] = useState<SchoolAdminLoginMethod>('google')
+  const [teacherLoginMethod, setTeacherLoginMethod] = useState<TeacherLoginMethod>('google')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [googleNotice, setGoogleNotice] = useState('')
@@ -50,8 +52,9 @@ const LoginPage = () => {
       }
 
       const payload = { role, identity, password }
+      const isTeacherPasswordLogin = role === 'teacher' && teacherLoginMethod === 'kids_tech'
 
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch(isTeacherPasswordLogin ? '/api/platform/teachers/login' : '/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
@@ -67,12 +70,14 @@ const LoginPage = () => {
         return
       }
 
-      const storageKey = 'kidstech.school.session'
+      const storageKey = role === 'teacher' ? 'kidstech.teacher.session' : 'kidstech.school.session'
       sessionStorage.setItem(storageKey, resultObject.token)
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
       setNotice('Signed in successfully.')
+      if (role === 'teacher') navigate('/teacher/dashboard', { replace: true })
+      if (role === 'school_admin') navigate('/school-admin', { replace: true })
     } catch {
       setNotice('The sign-in service is unavailable. Please try again later.')
     } finally {
@@ -133,7 +138,7 @@ const LoginPage = () => {
           <h1 id="login-brand-heading">Your learning and assessments, all in one place.</h1>
           <p>Sign in to access student learning or manage your school.</p>
         </div>
-        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers accept a Platform Admin invitation and use Google. School Admins can use Google or their Keystech username and password.</p>
+        <p className="student-auth__footnote">Select your account type to continue. Students use their school username and password. Teachers accept a Platform Admin invitation and can use Google or an email and password. School Admins can use Google or their Keystech username and password.</p>
       </section>
 
       <section className="student-auth__form-panel" aria-labelledby="login-heading">
@@ -144,9 +149,11 @@ const LoginPage = () => {
               {step === 1
                 ? role === 'student'
                   ? 'Use your school username and password to continue.'
-                  : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech'
-                    ? 'Enter the username and password you registered with.'
-                    : 'Continue with the Google account linked to your teacher or School Admin profile.'
+                  : role === 'teacher' && teacherLoginMethod === 'kids_tech'
+                    ? 'Enter the invited email address and the password you created.'
+                    : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech'
+                      ? 'Enter the username and password you registered with.'
+                      : 'Continue with the Google account linked to your teacher or School Admin profile.'
                 : 'Enter your login credentials to continue.'}
             </p>
           </header>
@@ -220,6 +227,40 @@ const LoginPage = () => {
                     {schoolVerifiedName ? `Verified: ${schoolVerifiedName}` : 'Enter the six-digit code provided by your school. Select Next to verify it.'}
                   </small>
                 </div>
+              )}
+
+              {role === 'teacher' && (
+                <fieldset className="account-type-choice login-admin-method">
+                  <legend>Teacher sign-in method</legend>
+                  <label>
+                    <input
+                      type="radio"
+                      name="teacherLoginMethod"
+                      value="google"
+                      checked={teacherLoginMethod === 'google'}
+                      onChange={() => {
+                        setTeacherLoginMethod('google')
+                        setNotice('')
+                        setGoogleNotice('')
+                      }}
+                    />
+                    <span>Continue with Google</span>
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="teacherLoginMethod"
+                      value="kids_tech"
+                      checked={teacherLoginMethod === 'kids_tech'}
+                      onChange={() => {
+                        setTeacherLoginMethod('kids_tech')
+                        setNotice('')
+                        setGoogleNotice('')
+                      }}
+                    />
+                    <span>Use email and password</span>
+                  </label>
+                </fieldset>
               )}
 
               {role === 'school_admin' && (
@@ -302,7 +343,7 @@ const LoginPage = () => {
 
           {step === 2 && (
             <>
-              {(role === 'student' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech')) && (
+              {(role === 'student' || (role === 'teacher' && teacherLoginMethod === 'kids_tech') || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech')) && (
                 <form className="student-register-form login-credentials-form" onSubmit={handleSubmit}>
                   <div className="student-field">
                     <label htmlFor="login-identity">{identityLabel}</label>
@@ -363,7 +404,7 @@ const LoginPage = () => {
                 </form>
               )}
 
-              {role !== 'student' && (role !== 'school_admin' || schoolAdminLoginMethod === 'google') && (
+              {role !== 'student' && (role === 'teacher' ? teacherLoginMethod === 'google' : schoolAdminLoginMethod === 'google') && (
                 <section className="google-signin-section" aria-label="Staff Google sign-in">
                   <p className="google-signin-section__label">Log in with your signed-in Google account</p>
                   <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
