@@ -450,6 +450,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         city: details.city,
         address: details.address,
         mobileNumber: details.mobileNumber,
+        alternateMobileNumber: details.alternateMobileNumber,
         authMethod,
         ...(authMethod === 'google' ? { googleCredential } : { username: keystechUsername.trim().toLowerCase() }),
       }
@@ -712,6 +713,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
                     city: details.city,
                     address: details.address,
                     mobileNumber: details.mobileNumber,
+                    alternateMobileNumber: details.alternateMobileNumber,
                     authMethod: 'google',
                     googleCredential: credential,
                   }),
