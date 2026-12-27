@@ -115,11 +115,10 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         },
       }
     })
-    const [canViewStudents, canAssignStudents, canAssignTeachers, userHasCourseEditPermission] = await Promise.all([
+    const [canViewStudents, canAssignStudents, canAssignTeachers] = await Promise.all([
       userHasPermission(user.id, 'school_admin', 'students.view'),
       userHasPermission(user.id, 'school_admin', 'academics.assign_students'),
       userHasPermission(user.id, 'school_admin', 'academics.assign_teachers'),
-      userHasPermission(user.id, 'school_admin', 'academics.courses.edit'),
     ])
     response.setHeader('Cache-Control', 'no-store')
     response.json({
@@ -130,7 +129,7 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         ...data.assignments,
         classStudents: canViewStudents || canAssignStudents ? data.assignments.classStudents : [],
         subjectTeachers: canAssignTeachers ? data.assignments.subjectTeachers : [],
-        classCourses: userHasCourseEditPermission ? data.assignments.classCourses : [],
+        classCourses: data.assignments.classCourses,
         courseStudents: [],
       },
     })
@@ -300,7 +299,7 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
            FROM classes AS class
            JOIN courses AS course ON course.id = $3 AND course.school_id = $1
            WHERE class.id = $2 AND class.school_id = $1
-           ON CONFLICT (class_id, course_id) DO NOTHING`,
+           ON CONFLICT (class_id, course_id) DO UPDATE SET assigned_at = NOW()`,
           [user.schoolId, assignment.classId, assignment.courseId],
         )
       }
