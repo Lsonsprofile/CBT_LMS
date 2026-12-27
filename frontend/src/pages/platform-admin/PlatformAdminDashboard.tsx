@@ -6,6 +6,7 @@ import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
 import PlatformCourseAssignments from './PlatformCourseAssignments'
+import PlatformAccessControl from './PlatformAccessControl'
 
 type AdminProfile = { id: string; username: string; email: string | null }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
@@ -81,7 +82,7 @@ const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
   | 'Administrators' | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
-  | 'Audit Logs'
+  | 'Audit Logs' | 'Access Control'
   | 'Notifications' | 'Messages' | 'Support' | 'Platform Settings' | 'My Profile'
 
 const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
@@ -91,7 +92,7 @@ const navigation: { group: string; items: { label: Section; icon: string; availa
   { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Question Bank', icon: '▧' }, { label: 'CBT & Examinations', icon: '▣' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Audit Logs', icon: '≡' }] },
   { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Messages', icon: '✉' }, { label: 'Support', icon: '?' }] },
-  { group: 'SYSTEM', items: [{ label: 'Platform Settings', icon: '⚙' }] },
+  { group: 'SYSTEM', items: [{ label: 'Access Control', icon: '⌘' }, { label: 'Platform Settings', icon: '⚙' }] },
 ]
 
 const platformAdminNavItems: DashboardNavItem[] = navigation.flatMap((group) =>
@@ -910,6 +911,8 @@ const PlatformAdminDashboard = () => {
                 </div>
               </section>
             </section>
+           ) : activeSection === 'Access Control' ? (
+            <PlatformAccessControl />
           ) : activeSection === 'Teachers' ? (
             <TeacherManagement />
           ) : activeSection === 'Courses' ? (
