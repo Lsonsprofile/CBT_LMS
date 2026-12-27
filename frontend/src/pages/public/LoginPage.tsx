@@ -226,6 +226,7 @@ const LoginPage = () => {
                 <fieldset className="account-type-choice login-admin-method">
                   <legend>School Admin sign-in method</legend>
                   <small className="login-admin-method__help">Select the same method you chose during registration. The server verifies that it matches your account.</small>
+                  <small className="login-admin-method__help">If you cannot access your original sign-in method, contact Kids Tech Global support for account recovery.</small>
                   <label>
                     <input
                       type="radio"
