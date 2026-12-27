@@ -352,7 +352,7 @@ router.get('/conversations/:conversationId/messages', async (request, response, 
          SET last_read_at = NOW()
          WHERE conversation_id = $1 AND school_id = $2
            AND participant_type = $3 AND participant_id = $4`,
-        [conversationId, actor.schoolId, actor.type, actor.id],
+        [conversationId, schoolId, actor.type, actor.id],
       )
       const result = await client.query(
         `SELECT id, sender_type AS "senderType", sender_id AS "senderId",
@@ -401,7 +401,7 @@ router.post('/conversations/:conversationId/messages', async (request, response,
         `SELECT 1 FROM public.conversation_participants
          WHERE conversation_id = $1 AND school_id = $2
            AND participant_type = $3 AND participant_id = $4`,
-        [conversationId, actor.schoolId, actor.type, actor.id],
+        [conversationId, schoolId, actor.type, actor.id],
       )
       if (!membership.rowCount) return null
 
@@ -415,7 +415,7 @@ router.post('/conversations/:conversationId/messages', async (request, response,
       )
       await client.query(
         'UPDATE public.conversations SET updated_at = NOW() WHERE id = $1 AND school_id = $2',
-        [conversationId, actor.schoolId],
+        [conversationId, schoolId],
       )
       return inserted.rows[0]
     })
