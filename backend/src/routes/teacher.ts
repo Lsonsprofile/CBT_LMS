@@ -65,7 +65,7 @@ router.get('/dashboard', async (request, response, next) => {
         [teacher.school_id],
       )
       const subjects = await client.query(
-        `SELECT subject.id, subject.name,
+        `SELECT DISTINCT subject.id, subject.name,
                 course.id AS "courseId", course.name AS "courseName",
                 course.course_code AS "courseCode"
          FROM teacher_subject_assignments AS assignment
@@ -73,6 +73,8 @@ router.get('/dashboard', async (request, response, next) => {
            ON subject.id = assignment.subject_id AND subject.school_id = assignment.school_id
          JOIN courses AS course
            ON course.id = subject.course_id AND course.school_id = subject.school_id
+         JOIN class_courses AS class_course
+           ON class_course.course_id = course.id AND class_course.school_id = course.school_id
          WHERE assignment.school_id = $1 AND assignment.teacher_id = $2
          ORDER BY course.name, subject.name`,
         [teacher.school_id, teacher.teacher_id],
