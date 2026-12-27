@@ -114,6 +114,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       email: string | null
       password_hash: string | null
       google_sub: string | null
+      auth_method: string
       role: string
       status: string
     } | null = null
@@ -141,7 +142,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         selectedSchoolId!,
         async (client) => client.query(
           `SELECT id, first_name, middle_name, last_name,
-                  username, email, password_hash, google_sub, role, status
+                  username, email, password_hash, google_sub, auth_method, role, status
            FROM users
            WHERE school_id = $1
              AND role = 'student'
@@ -214,9 +215,21 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       return
     }
 
-    // Students and Kids Tech School Admin accounts use password authentication.
+    if (role === 'school_admin') {
+      const requestedMethod = password ? 'kids_tech' : 'google'
+      if (account.auth_method !== requestedMethod) {
+        response.status(401).json({
+          message: account.auth_method === 'google'
+            ? 'This School Admin account was registered with Google. Continue with Google to sign in.'
+            : 'This School Admin account was registered with Keystech authentication. Use your Keystech username and password.',
+        })
+        return
+      }
+    }
+
+    // Students and Keystech School Admin accounts use password authentication.
     if (role === 'student' || (role === 'school_admin' && password)) {
-      if (!account.password_hash || !password || (role === 'school_admin' && account.google_sub)) {
+      if (!account.password_hash || !password || (role === 'school_admin' && account.auth_method !== 'kids_tech')) {
         response.status(401).json({ message: 'Invalid school or sign-in details.' })
         return
       }
@@ -227,6 +240,12 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       }
     } else if (googleIdentity) {
       // GOOGLE IDENTITY VALIDATION
+      if (role === 'school_admin' && account.auth_method !== 'google') {
+        response.status(401).json({
+          message: 'This School Admin account uses Keystech username and password sign-in.',
+        })
+        return
+      }
       if (account.email?.toLowerCase() !== googleIdentity.email) {
         response.status(401).json({
           message: 'The selected Google account does not match your registered staff account.',
@@ -244,14 +263,6 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         return
       }
 
-      // School Admin Google identities must already be linked at registration;
-      // do not allow switching a Kids Tech password account to Google.
-      if (!account.google_sub && role === 'school_admin') {
-        response.status(401).json({
-          message: 'This School Admin account uses Kids Tech username and password sign-in.',
-        })
-        return
-      }
     }
 
     // ACCOUNT STATUS VALIDATION
