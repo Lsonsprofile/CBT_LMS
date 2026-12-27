@@ -122,7 +122,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   }
 })
 
-router.post('/:userId/review', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
+router.post('/:userId/review', requirePlatformAdmin, async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
@@ -134,6 +134,12 @@ router.post('/:userId/review', requirePlatformAdmin, requireSuperAdmin, async (r
       message: 'Provide a valid application ID and review decision.',
       errors: parsed.success ? undefined : parsed.error.flatten().fieldErrors,
     })
+    return
+  }
+
+  if (parsed.data.action === 'approve'
+    && !(response.locals.platformAdmin as { isSuperAdmin?: boolean } | undefined)?.isSuperAdmin) {
+    response.status(403).json({ message: 'Only the Super Admin can grant School Admin permissions.' })
     return
   }
 
