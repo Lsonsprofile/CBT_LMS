@@ -196,6 +196,33 @@ test('School Admin access is restricted to the assigned school and granted permi
     assert.equal(firstAssignment.rows[0].assigned, true)
     assert.equal(secondAssignment.rows[0].assigned, true)
 
+    const accessPermissions = {
+      'dashboard.view': true,
+      'students.view': true,
+      'students.create': false,
+      'students.edit': false,
+      'students.delete': false,
+      'students.reset_password': false,
+      'teachers.view': false,
+      'teachers.approve': false,
+      'teachers.reject': false,
+      'academics.view': false,
+      'academics.manage_courses': false,
+      'academics.manage_subjects': false,
+      'academics.assign_students': false,
+      'academics.assign_teachers': false,
+      'exams.manage': false,
+      'results.view': false,
+      'settings.manage': false,
+    }
+    for (const [account, fixture] of [[firstAdmin, firstFixture], [secondAdmin, secondFixture]] as const) {
+      await pool!.query(
+        `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by)
+         VALUES ($1, 'school_admin', $2::jsonb, $3)`,
+        [account.userId, JSON.stringify(accessPermissions), fixture.platformAdminId],
+      )
+    }
+
     const firstStudent = await pool!.query<{ id: string }>(
       `INSERT INTO users
         (school_id, first_name, last_name, username, email, password_hash, role, status)
@@ -240,10 +267,10 @@ test('School Admin access is restricted to the assigned school and granted permi
     assert.equal(otherSchoolStudentResponse.status, 404)
 
     await pool!.query(
-      `UPDATE school_admin_applications
-       SET permissions = jsonb_set(permissions, '{viewStudents}', 'false'::jsonb)
-       WHERE id = $1`,
-      [firstAdmin.applicationId],
+      `UPDATE user_access_permissions
+       SET permissions = jsonb_set(permissions, '{students.view}', 'false'::jsonb)
+       WHERE user_id = $1 AND role = 'school_admin'`,
+      [firstAdmin.userId],
     )
     const deniedPermissionResponse = await fetch(
       `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,

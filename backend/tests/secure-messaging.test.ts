@@ -90,6 +90,25 @@ test('secure messaging enforces authenticated participants, school isolation, an
       [platformAdminId, tokenHash(tokens.platformAdmin)],
     )
 
+    const messagingPermissions = {
+      'messages.view': true,
+      'messages.send': true,
+      'messages.manage': true,
+    }
+    for (const [userId, role] of [
+      [studentId, 'student'],
+      [schoolAdminId, 'school_admin'],
+      [outsiderId, 'student'],
+      [teacherId, 'teacher'],
+      [otherSchoolStudentId, 'student'],
+    ] as const) {
+      await pool!.query(
+        `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by)
+         VALUES ($1, $2, $3::jsonb, $4)`,
+        [userId, role, JSON.stringify(messagingPermissions), platformAdminId],
+      )
+    }
+
     process.env.DATABASE_URL = connectionString!
     process.env.PLATFORM_DATABASE_URL = connectionString!
     const { default: app } = await import('../src/app.js')

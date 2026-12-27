@@ -16,6 +16,7 @@ test('student dashboard returns only the authenticated student profile and assig
   let studentId: string | undefined
   let secondStudentId: string | undefined
   let teacherId: string | undefined
+  let permissionAdminId: string | undefined
   let server: import('node:http').Server | undefined
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
@@ -47,6 +48,26 @@ test('student dashboard returns only the authenticated student profile and assig
       [schoolId, `student_dashboard_teacher_${suffix}`, `student_dashboard_teacher_${suffix}@example.test`],
     )
     teacherId = teacher.rows[0].id
+
+    const permissionAdmin = await pool!.query<{ id: string }>(
+      `INSERT INTO platform_admins (username, email, password_hash, status)
+       VALUES ($1, $2, 'test-only-hash', 'active') RETURNING id`,
+      [`student-dashboard-admin_${suffix}`, `student-dashboard-admin_${suffix}@example.test`],
+    )
+    permissionAdminId = permissionAdmin.rows[0].id
+    await pool!.query(
+      `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by)
+       VALUES
+         ($1, 'student', $3::jsonb, $5),
+         ($2, 'teacher', $4::jsonb, $5)`,
+      [
+        studentId,
+        teacherId,
+        JSON.stringify({ 'dashboard.view': true, 'profile.view': true, 'student.courses.view': true }),
+        JSON.stringify({ 'dashboard.view': true, 'profile.view': true }),
+        permissionAdminId,
+      ],
+    )
     const course = await pool!.query<{ id: string }>(
       'INSERT INTO courses (school_id, name, description) VALUES ($1, $2, $3) RETURNING id',
       [schoolId, `Assigned Course ${suffix}`, 'A course assigned by the Platform Admin.'],
@@ -75,6 +96,7 @@ test('student dashboard returns only the authenticated student profile and assig
     )
 
     process.env.DATABASE_URL = connectionString!
+    process.env.PLATFORM_DATABASE_URL = connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
@@ -117,5 +139,6 @@ test('student dashboard returns only the authenticated student profile and assig
       await pool!.query('DELETE FROM courses WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM schools WHERE id = $1', [schoolId])
     }
+    if (permissionAdminId) await pool!.query('DELETE FROM platform_admins WHERE id = $1', [permissionAdminId])
   }
 })
