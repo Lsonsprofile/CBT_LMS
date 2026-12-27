@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg'
 export type SchoolAdminIdentityInput = {
   email: string
   phone: string
+  alternatePhone?: string | null
   username?: string | null
   schoolName: string
   country: string
@@ -33,6 +34,7 @@ export const formatRegistrationName = (value: string): string =>
 export const schoolAdminIdentityValues = (input: SchoolAdminIdentityInput) => ({
   email: normalizeSchoolAdminIdentity(input.email),
   phone: normalizeSchoolAdminPhone(input.phone),
+  alternatePhone: input.alternatePhone ? normalizeSchoolAdminPhone(input.alternatePhone) : null,
   username: input.username ? normalizeSchoolAdminIdentity(input.username) : null,
   school: [
     normalizeSchoolAdminIdentity(input.schoolName),
@@ -59,14 +61,16 @@ export async function findSchoolAdminIdentityDuplicate(
         OR ($2 <> '' AND normalized_phone = $2)
         OR ($3::text IS NOT NULL AND normalized_username = $3)
         OR ($4 <> '' AND normalized_school_key = $4)
+        OR ($5::text IS NOT NULL AND normalized_alternate_phone = $5)
      ORDER BY CASE
        WHEN normalized_email = $1 THEN 1
        WHEN normalized_phone = $2 THEN 2
        WHEN normalized_username = $3 THEN 3
-       ELSE 4
+       WHEN normalized_school_key = $4 THEN 4
+       ELSE 5
      END
      LIMIT 1`,
-    [keys.email, keys.phone, keys.username, keys.school],
+    [keys.email, keys.phone, keys.username, keys.school, keys.alternatePhone],
   )
   const match = result.rows[0]
   return match ? { authMethod: match.auth_method, kind: match.match_type } : null
@@ -83,15 +87,16 @@ export async function insertSchoolAdminIdentity(
   const keys = schoolAdminIdentityValues(input)
   await client.query(
     `INSERT INTO school_admin_identity_registry
-       (application_id, auth_method, normalized_email, normalized_phone,
+       (application_id, auth_method, normalized_email, normalized_phone, normalized_alternate_phone,
         normalized_username, normalized_school_key, google_sub)
-     VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''),
-             $5, NULLIF($6, ''), $7)`,
+     VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), NULLIF($5, ''),
+             $6, NULLIF($7, ''), $8)`,
     [
       input.applicationId,
       input.authMethod,
       keys.email,
       keys.phone,
+      keys.alternatePhone,
       keys.username,
       keys.school,
       input.googleSubject ?? null,
