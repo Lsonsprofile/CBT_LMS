@@ -62,7 +62,13 @@ router.put('/users/:userId', async (request, response, next) => {
     permissions: permissionSchema,
   }).strict().safeParse(request.body)
   if (!userId.success || !parsed.success) {
-    return response.status(400).json({ message: 'Provide a valid user, role and permission set.' })
+    const validationIssues = [
+      ...(!userId.success ? userId.error.issues.map((issue) => `userId: ${issue.message}`) : []),
+      ...(!parsed.success ? parsed.error.issues.map((issue) => `${issue.path.join('.') || 'request'}: ${issue.message}`) : []),
+    ]
+    return response.status(400).json({
+      message: `Invalid permission request: ${validationIssues.join('; ')}`,
+    })
   }
   try {
     const client = await platformPool.connect()
