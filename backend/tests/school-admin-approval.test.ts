@@ -619,6 +619,7 @@ test('Keystech School Admin applications can be assigned to an active school', {
 }, async () => {
   const fixture = await createFixture()
   const username = `keystech-assign-${randomUUID().slice(0, 12)}`
+  const mobileNumber = `+234${randomInt(7000000000, 9999999999)}`
   const passwordHash = await bcrypt.hash('Assignment-test-password-123', 4)
   let applicationId: string | null = null
   let userId: string | null = null
@@ -629,9 +630,9 @@ test('Keystech School Admin applications can be assigned to an active school', {
         (country, state, city, first_name, middle_name, last_name, gender,
          job_title, mobile_number, auth_method, username, password_hash, status)
        VALUES ('Nigeria', 'Lagos', 'Lagos', 'Test', '', 'Admin', 'Other',
-               'Principal', '+2348000000000', 'kids_tech', $1, $2, 'approved')
+               'Principal', $3, 'kids_tech', $1, $2, 'approved')
        RETURNING id`,
-      [username, passwordHash],
+      [username, passwordHash, mobileNumber],
     )
     applicationId = application.rows[0].id
 
