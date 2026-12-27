@@ -17,7 +17,6 @@ const locationPattern = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,'’()&/-]*$/u
 const personName = (label: string) => z.string().trim().min(1, label + ' is required.')
   .max(80)
   .regex(personNamePattern, 'Use letters and valid name separators such as spaces, hyphens or apostrophes.')
-  .transform(formatRegistrationName)
   // eslint-disable-next-line no-control-regex
   .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid name.')
 
@@ -96,13 +95,13 @@ const schoolAdminRegistrationSchema = z.object({
       }
     }, 'Enter a valid website address beginning with http:// or https://.')
     .optional().default(''),
-  firstName: personName('First name'),
+  firstName: personName('First name').transform(formatRegistrationName),
   middleName: z.string().trim().max(80)
     .refine((value) => value === '' || personNamePattern.test(value), 'Enter a valid middle name.')
     // eslint-disable-next-line no-control-regex
     .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
     .optional().default(''),
-  lastName: personName('Last name'),
+  lastName: personName('Last name').transform(formatRegistrationName),
   gender: z.enum(['Male', 'Female', 'Other']),
   jobTitle: z.string().trim().min(2, 'Job title must contain at least 2 characters.')
     .max(100, 'Job title cannot exceed 100 characters.')
