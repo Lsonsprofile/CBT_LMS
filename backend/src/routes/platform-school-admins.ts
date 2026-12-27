@@ -53,7 +53,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   try {
     const result = await platformPool.query(
       `SELECT id, status, assigned_school_id, first_name, middle_name, last_name,
-              google_email, auth_method, username, mobile_number, submitted_at,
+              google_email, contact_email, school_name, auth_method, username, mobile_number, submitted_at,
               country, state, city, address, postal_code, website,
               school_phone, school_email, gender, job_title,
               alternate_mobile_number, permissions
@@ -66,11 +66,11 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
       user_id: application.id,
       school_id: application.assigned_school_id,
       status: application.status,
-      school_name: null,
+      school_name: application.school_name,
       first_name: application.first_name,
       middle_name: application.middle_name,
       last_name: application.last_name,
-      email: application.google_email,
+      email: application.contact_email ?? application.google_email,
       auth_method: application.auth_method,
       username: application.username,
       phone_number: application.mobile_number,
@@ -135,7 +135,7 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
     try {
       await client.query('BEGIN')
       const application = await client.query(
-        `SELECT id, google_email, google_sub, auth_method, username, password_hash,
+        `SELECT id, google_email, contact_email, google_sub, auth_method, username, password_hash,
                 first_name, middle_name, last_name
          FROM school_admin_applications
          WHERE id = $1 AND status = 'pending_approval'
@@ -175,6 +175,23 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
           record.auth_method, record.username, record.google_email, record.password_hash,
           record.google_sub, applicationId.data],
       )
+      const createdUser = await client.query<{ id: string }>(
+        `SELECT id FROM users
+         WHERE role = 'school_admin'
+           AND ((google_sub IS NOT NULL AND google_sub = $1)
+             OR (auth_method = 'kids_tech' AND LOWER(username) = LOWER($2)))
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [record.google_sub, record.username],
+      )
+      if (createdUser.rowCount !== 1) throw new Error('The approved School Admin identity could not be linked.')
+      await client.query(
+        `UPDATE school_admin_identity_registry
+         SET user_id = $2
+         WHERE application_id = $1`,
+        [applicationId.data, createdUser.rows[0].id],
+      )
+
       const updated = await client.query(
         `UPDATE school_admin_applications
          SET status = 'approved',
