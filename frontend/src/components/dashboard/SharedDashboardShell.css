@@ -491,3 +491,36 @@
     transition: none;
   }
 }
+
+
+.ktg-dashboard-brand-logo {
+  display: inline-flex;
+  width: 154px;
+  height: 52px;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.ktg-dashboard-brand-logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ktg-dashboard-brand-copy {
+  display: flex;
+  align-items: center;
+}
+.ktg-dashboard-brand-copy small {
+  max-width: 150px;
+  color: var(--ktg-muted);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-brand-logo {
+    width: 116px;
+    height: 40px;
+  }
+}
