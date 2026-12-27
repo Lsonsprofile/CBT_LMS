@@ -265,6 +265,22 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
     }
 
+    if (role === 'school_admin') {
+      const canonicalIdentity = await platformPool!.query<{ auth_method: string }>(
+        `SELECT auth_method
+         FROM school_admin_identity_registry
+         WHERE user_id = $1
+         LIMIT 1`,
+        [account.id],
+      )
+      if (canonicalIdentity.rowCount !== 1 || canonicalIdentity.rows[0].auth_method !== account.auth_method) {
+        response.status(409).json({
+          message: 'Your School Admin identity needs account verification. Please contact Kids Tech Global support before continuing.',
+        })
+        return
+      }
+    }
+
     // ACCOUNT STATUS VALIDATION
     if (account.status === 'pending_approval') {
       response.status(403).json({
