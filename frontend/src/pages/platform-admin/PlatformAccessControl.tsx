@@ -44,6 +44,15 @@ const PERMISSION_GROUPS = [
     ['messages.view', 'View messages'], ['messages.send', 'Send messages'],
     ['profile.view', 'View profile'], ['profile.edit', 'Edit profile'],
   ] },
+  { title: 'Teacher workspace', items: [
+    ['teacher.subjects.view', 'View assigned subjects'], ['teacher.class.view', 'View assigned class and students'],
+  ] },
+  { title: 'Student learning', items: [
+    ['student.courses.view', 'View courses'], ['student.materials.view', 'View learning materials'],
+    ['student.assignments.view', 'View assignments'], ['student.exams.view', 'View examinations'],
+    ['student.results.view', 'View results'], ['student.timetable.view', 'View timetable'],
+    ['student.notifications.view', 'View notifications'], ['student.settings.view', 'View account settings'],
+  ] },
 ] as const
 
 const permissionDefaults = (): Record<string, boolean> =>
