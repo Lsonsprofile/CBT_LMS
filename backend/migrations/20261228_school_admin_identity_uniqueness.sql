@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS public.school_admin_identity_registry (
   auth_method VARCHAR(16) CHECK (auth_method IN ('google', 'kids_tech') OR auth_method IS NULL),
   normalized_email TEXT,
   normalized_phone TEXT,
+  normalized_alternate_phone TEXT,
   normalized_username TEXT,
   normalized_school_key TEXT,
   google_sub VARCHAR(255),
@@ -43,13 +44,14 @@ CREATE TABLE IF NOT EXISTS public.school_admin_identity_registry (
 
 -- Backfill pending and approved applications. Rejected applications do not reserve an identity.
 INSERT INTO public.school_admin_identity_registry
-  (application_id, auth_method, normalized_email, normalized_phone,
+  (application_id, auth_method, normalized_email, normalized_phone, normalized_alternate_phone,
    normalized_username, normalized_school_key, google_sub)
 SELECT
   application.id,
   application.auth_method,
   NULLIF(public.normalize_school_admin_identity(COALESCE(application.google_email, application.contact_email)), ''),
   NULLIF(REGEXP_REPLACE(application.mobile_number, '[^0-9]', '', 'g'), ''),
+  NULLIF(REGEXP_REPLACE(COALESCE(application.alternate_mobile_number, ''), '[^0-9]', '', 'g'), ''),
   NULLIF(public.normalize_school_admin_identity(application.username), ''),
   CASE WHEN NULLIF(application.school_name, '') IS NULL THEN NULL ELSE
     public.normalize_school_admin_identity(application.school_name) || '|' ||
@@ -77,12 +79,13 @@ WHERE registry.application_id = application.id
 
 -- Preserve legacy School Admin accounts that predate the application registry.
 INSERT INTO public.school_admin_identity_registry
-  (user_id, auth_method, normalized_email, normalized_phone, normalized_username, google_sub)
+  (user_id, auth_method, normalized_email, normalized_phone, normalized_alternate_phone, normalized_username, google_sub)
 SELECT
   account.id,
   account.auth_method,
   NULLIF(public.normalize_school_admin_identity(account.email), ''),
   NULLIF(REGEXP_REPLACE(COALESCE(account.phone_number, ''), '[^0-9]', '', 'g'), ''),
+  NULL,
   NULLIF(public.normalize_school_admin_identity(account.username), ''),
   account.google_sub
 FROM public.users account
@@ -121,6 +124,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_email_unique
 CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_phone_unique
   ON public.school_admin_identity_registry (normalized_phone)
   WHERE normalized_phone IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_alternate_phone_unique
+  ON public.school_admin_identity_registry (normalized_alternate_phone)
+  WHERE normalized_alternate_phone IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_username_unique
   ON public.school_admin_identity_registry (normalized_username)
   WHERE normalized_username IS NOT NULL;
