@@ -627,6 +627,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               <input type="radio" name="school-admin-auth-method" value="google" checked={authMethod === 'google'} onChange={() => {
                 setAuthMethod('google')
                 setGoogleCredential('')
+                setStep(9)
                 setGoogleEmail('')
                 setNotice('')
               }} required />
@@ -636,6 +637,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               <input type="radio" name="school-admin-auth-method" value="kids_tech" checked={authMethod === 'kids_tech'} onChange={() => {
                 setAuthMethod('kids_tech')
                 setGoogleCredential('')
+                setStep(9)
                 setGoogleEmail('')
                 setNotice('')
               }} required />
