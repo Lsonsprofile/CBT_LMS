@@ -90,6 +90,27 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
           return
         }
 
+        if (role === 'student' || role === 'school_admin') {
+          const permissionsResponse = await fetch('/api/auth/permissions', {
+            headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+            cache: 'no-store',
+          })
+          if (!permissionsResponse.ok) {
+            update(permissionsResponse.status === 401 || permissionsResponse.status === 403 ? 'denied' : 'error')
+            return
+          }
+          const permissionData: unknown = await permissionsResponse.json()
+          if (typeof permissionData !== 'object' || permissionData === null
+            || !('permissions' in permissionData) || typeof permissionData.permissions !== 'object'
+            || permissionData.permissions === null
+            || !('dashboard.view' in permissionData.permissions)
+            || permissionData.permissions['dashboard.view'] !== true) {
+            update('denied')
+            return
+          }
+        }
+
         update('allowed')
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
