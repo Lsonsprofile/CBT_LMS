@@ -1313,3 +1313,292 @@
   .ktg-dashboard-page *::before,
   .ktg-dashboard-page *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; }
 }
+
+
+/* Exact reference-dashboard design tokens and component finish.
+   Role-specific content and behavior remain owned by each dashboard page. */
+.ktg-dashboard-page {
+  --ktg-backdrop-a: #e4eef7;
+  --ktg-backdrop-b: #eef4fa;
+  --ktg-shell: #f6f9fc;
+  --ktg-surface: #ffffff;
+  --ktg-surface-soft: #f1f5f9;
+  --ktg-border: #e5ebf2;
+  --ktg-border-strong: #d3dde8;
+  --ktg-ink: #14171a;
+  --ktg-ink-navy: #141a29;
+  --ktg-muted: #5e6a78;
+  --ktg-orange: #f5923e;
+  --ktg-orange-hover: #e47f2a;
+  --ktg-mint: #a5dfd4;
+  --ktg-mint-deep: #155c50;
+  --ktg-pink: #f4b8bc;
+  --ktg-pink-deep: #7a2d33;
+  --ktg-lavender: #cbc7dc;
+  --ktg-lavender-deep: #433c61;
+  --ktg-radius-shell: 32px;
+  --ktg-radius-card: 24px;
+  --ktg-radius-md: 16px;
+  --ktg-radius-sm: 12px;
+  --ktg-radius-pill: 999px;
+  --ktg-shadow-shell: 0 28px 64px -24px rgb(20 26 41 / 14%);
+  --ktg-shadow-card: 0 4px 18px -6px rgb(20 26 41 / 5%);
+  --ktg-shadow-float: 0 10px 26px -10px rgb(20 26 41 / 12%);
+  padding: clamp(.75rem, 2.2vw, 2rem);
+  color: var(--ktg-ink);
+  background: linear-gradient(135deg, #e4eef7 0%, #eef4fa 55%, #e6f0f8 100%);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+.ktg-dashboard-shell {
+  max-width: 1380px;
+  min-height: calc(100vh - 4rem);
+  gap: 1.5rem;
+  padding: clamp(1rem, 2vw, 1.75rem) clamp(1rem, 2.2vw, 2rem) clamp(1.5rem, 2.5vw, 2.25rem);
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: 32px;
+  background: #f6f9fc;
+  box-shadow: 0 28px 64px -24px rgb(20 26 41 / 14%);
+}
+.ktg-dashboard-brand-logo { width: 154px; height: 52px; }
+.ktg-dashboard-brand-copy small { color: #5e6a78; }
+.ktg-dashboard-nav-dock {
+  gap: .35rem;
+  padding: .38rem;
+  border-color: #e5ebf2;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 78%);
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-dock-button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: #5e6a78;
+  background: #fff;
+}
+.ktg-dashboard-dock-button:hover {
+  border-color: #d3dde8;
+  color: #14171a;
+  background: #fff;
+}
+.ktg-dashboard-dock-button.is-active {
+  border-color: #14171a;
+  color: #fff;
+  background: #14171a;
+  box-shadow: 0 8px 18px -6px rgb(20 23 26 / 45%);
+}
+.ktg-dashboard-topbar-avatar {
+  width: 44px;
+  height: 44px;
+  background: #141a29;
+}
+.ktg-dashboard-signout {
+  min-height: 40px;
+  padding: 0 .9rem;
+  border-color: #e5ebf2;
+  border-radius: 999px;
+  color: #5e6a78;
+  background: #fff;
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-mobile-nav.is-open {
+  border-color: #e5ebf2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 26px -10px rgb(20 26 41 / 12%);
+}
+.ktg-dashboard-mobile-nav button {
+  border-radius: 12px;
+  color: #5e6a78;
+  background: #f6f9fc;
+}
+.ktg-dashboard-mobile-nav button.is-active {
+  color: #fff;
+  background: #14171a;
+}
+.ktg-dashboard-footer {
+  border-color: #e5ebf2;
+  color: #8b96a5;
+  font-size: .68rem;
+}
+
+/* Platform Admin keeps its data and controls but uses the reference shell,
+   cards, typography, buttons, and page canvas instead of the legacy sidebar. */
+.ktg-dashboard-page .platform-admin {
+  min-height: 0;
+  color: #14171a;
+  background: transparent;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 13px;
+}
+.ktg-dashboard-page .platform-admin__sidebar,
+.ktg-dashboard-page .platform-admin__topbar {
+  display: none;
+}
+.ktg-dashboard-page .platform-admin__workspace {
+  min-height: 0;
+  margin-left: 0;
+}
+.ktg-dashboard-page .platform-admin__main {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.ktg-dashboard-page .platform-admin__welcome {
+  align-items: flex-end;
+  margin: 0 0 1.35rem;
+  padding: 1.35rem 1.5rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-page .platform-admin__eyebrow {
+  color: #8b96a5;
+  font-size: .7rem;
+  letter-spacing: .1em;
+}
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__schools-heading h1,
+.ktg-dashboard-page .platform-admin__section-placeholder h1 {
+  color: #14171a;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  letter-spacing: -.03em;
+}
+.ktg-dashboard-page .platform-admin__welcome p:not(.platform-admin__eyebrow) {
+  color: #5e6a78;
+  font-size: .85rem;
+}
+.ktg-dashboard-page .platform-admin__welcome time {
+  padding: .55rem .8rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 999px;
+  color: #5e6a78;
+  background: #f1f5f9;
+  font-size: .72rem;
+}
+.ktg-dashboard-page .platform-admin__metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+  margin-bottom: 1.1rem;
+}
+.ktg-dashboard-page .platform-admin__metric {
+  min-height: 132px;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-page .platform-admin__metric > div {
+  color: #5e6a78;
+  font-size: .8rem;
+}
+.ktg-dashboard-page .platform-admin__metric > div span:last-child {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #14171a;
+  background: #f1f5f9;
+  font-size: 1.1rem;
+}
+.ktg-dashboard-page .platform-admin__metric > strong {
+  margin-top: .65rem;
+  color: #141a29;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 2rem;
+  letter-spacing: -.04em;
+}
+.ktg-dashboard-page .platform-admin__metric > small {
+  color: #8b96a5;
+  font-size: .72rem;
+}
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__section-placeholder,
+.ktg-dashboard-page .platform-admin__auth-card {
+  padding: 1.25rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 18px -6px rgb(20 26 41 / 5%);
+}
+.ktg-dashboard-page .platform-admin__quick-actions { margin-bottom: 1.1rem; }
+.ktg-dashboard-page .platform-admin__section-heading h2 {
+  color: #14171a;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: .96rem;
+  letter-spacing: -.01em;
+}
+.ktg-dashboard-page .platform-admin__section-heading p {
+  color: #5e6a78;
+  font-size: .78rem;
+}
+.ktg-dashboard-page .platform-admin__section-heading > button,
+.ktg-dashboard-page .platform-admin__table-wrap a {
+  color: #5e6a78;
+  font-size: .8rem;
+}
+.ktg-dashboard-page .platform-admin__action-grid {
+  gap: .65rem;
+  margin-top: 1rem;
+}
+.ktg-dashboard-page .platform-admin__action-grid button {
+  min-height: 76px;
+  padding: .85rem;
+  border: 1px solid #e5ebf2;
+  border-radius: 16px;
+  color: #14171a;
+  background: #f6f9fc;
+}
+.ktg-dashboard-page .platform-admin__action-grid strong { font-size: .82rem; }
+.ktg-dashboard-page .platform-admin__action-grid span { color: #5e6a78; font-size: .72rem; }
+.ktg-dashboard-page .platform-admin__dashboard-grid {
+  gap: 1.1rem;
+  margin-bottom: 1.1rem;
+}
+.ktg-dashboard-page .platform-admin__growth { min-height: 230px; }
+.ktg-dashboard-page .platform-admin__empty strong { color: #141a29; font-size: .82rem; }
+.ktg-dashboard-page .platform-admin__empty p { color: #5e6a78; font-size: .75rem; }
+.ktg-dashboard-page .platform-admin__table-wrap th {
+  color: #5e6a78;
+  background: #f1f5f9;
+  font-size: .68rem;
+}
+.ktg-dashboard-page .platform-admin__table-wrap td {
+  color: #5e6a78;
+  font-size: .75rem;
+}
+.ktg-dashboard-page .platform-admin__overview-grid {
+  gap: 1.1rem;
+  margin-top: 1.1rem;
+}
+.ktg-dashboard-page .platform-admin__overview-grid .platform-admin__panel { min-height: 130px; }
+.ktg-dashboard-page .platform-admin__section-placeholder button,
+.ktg-dashboard-page .platform-admin__auth-card button {
+  min-height: 40px;
+  padding: 0 1.2rem;
+  border-radius: 999px;
+  color: #fff;
+  background: #14171a;
+  font-size: .82rem;
+}
+@media (max-width: 1180px) {
+  .ktg-dashboard-page .platform-admin__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ktg-dashboard-page { padding: .75rem; }
+  .ktg-dashboard-page .platform-admin__dashboard-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-page { padding: .5rem; }
+  .ktg-dashboard-shell { min-height: calc(100vh - 1rem); padding: 1rem; border-radius: 22px; gap: 1rem; }
+  .ktg-dashboard-page .platform-admin__welcome { align-items: flex-start; flex-direction: column; }
+  .ktg-dashboard-page .platform-admin__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .ktg-dashboard-page .platform-admin__metric { min-height: 112px; padding: .9rem; border-radius: 18px; }
+  .ktg-dashboard-page .platform-admin__metric > strong { font-size: 1.65rem; }
+  .ktg-dashboard-page .platform-admin__overview-grid { grid-template-columns: 1fr; }
+  .ktg-dashboard-page .platform-admin__quick-actions,
+  .ktg-dashboard-page .platform-admin__panel { padding: 1rem; border-radius: 20px; }
+}
