@@ -1,63 +1,7 @@
-.teacher-dashboard {
-  min-height: 100vh;
-  padding: 26px 32px 56px;
-  background: #f4f7f5;
-  color: #203b2d;
-  font-family: Inter, Arial, sans-serif;
-}
-
-.teacher-dashboard__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 1180px;
-  margin: 0 auto 34px;
-}
-
-.teacher-dashboard__brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 13px;
-  color: #234c38;
-  text-decoration: none;
-}
-
-.teacher-dashboard__brand img {
-  display: block;
-  width: 116px;
-  height: 48px;
-  object-fit: contain;
-}
-
-.teacher-dashboard__brand span {
-  padding-left: 13px;
-  border-left: 1px solid #d9e4dc;
-  color: #6b7e72;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .13em;
-}
-
-.teacher-dashboard__signout {
-  min-height: 39px;
-  padding: 0 16px;
-  border: 1px solid #d8e4dc;
-  border-radius: 8px;
-  background: #fff;
-  color: #315b43;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.teacher-dashboard__signout:hover {
-  border-color: #8caf99;
-  background: #f8fbf8;
-}
-
 .teacher-dashboard__content {
   display: grid;
   gap: 20px;
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
 }
@@ -403,7 +347,6 @@
 }
 
 @media (max-width: 760px) {
-  .teacher-dashboard { padding: 20px 18px 40px; }
   .teacher-dashboard__welcome { align-items: flex-start; flex-direction: column; padding: 24px; }
   .teacher-dashboard__overview { grid-template-columns: 1fr; gap: 10px; }
   .teacher-dashboard__overview-card { min-height: 0; }
@@ -411,12 +354,6 @@
 }
 
 @media (max-width: 480px) {
-  .teacher-dashboard { padding: 16px 13px 32px; }
-  .teacher-dashboard__header { margin-bottom: 22px; }
-  .teacher-dashboard__brand { gap: 8px; }
-  .teacher-dashboard__brand img { width: 88px; height: 40px; }
-  .teacher-dashboard__brand span { padding-left: 8px; font-size: 8px; }
-  .teacher-dashboard__signout { min-height: 35px; padding: 0 11px; font-size: 11px; }
   .teacher-dashboard__welcome { padding: 21px 18px; }
   .teacher-dashboard__panel { padding: 20px 16px; }
   .teacher-dashboard__profile-grid { grid-template-columns: 1fr; gap: 15px; }
