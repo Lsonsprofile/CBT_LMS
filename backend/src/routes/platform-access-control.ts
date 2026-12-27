@@ -17,6 +17,10 @@ const permissionKeys = [
   'settings.view', 'settings.manage',
   'messages.view', 'messages.send',
   'profile.view', 'profile.edit',
+  'teacher.subjects.view', 'teacher.class.view',
+  'student.courses.view', 'student.materials.view', 'student.assignments.view',
+  'student.exams.view', 'student.results.view', 'student.timetable.view',
+  'student.notifications.view', 'student.settings.view',
 ] as const
 
 const permissionSchema = z.record(z.string(), z.boolean()).superRefine((value, context) => {
