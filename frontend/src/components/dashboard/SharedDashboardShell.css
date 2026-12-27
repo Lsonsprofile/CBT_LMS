@@ -38,6 +38,7 @@
   position: relative;
   z-index: 3;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -85,36 +86,47 @@
 }
 
 .ktg-dashboard-dock {
+  order: 3;
   display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
   align-items: center;
-  gap: .35rem;
+  gap: .45rem;
   max-width: 100%;
-  overflow-x: auto;
-  padding: .38rem;
+  padding: .65rem;
   border: 1px solid var(--ktg-border);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .78);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .82);
   box-shadow: 0 4px 18px -6px rgba(20, 26, 41, .05);
-  scrollbar-width: none;
-}
-
-.ktg-dashboard-dock::-webkit-scrollbar {
-  display: none;
 }
 
 .ktg-dashboard-dock button {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  place-items: center;
+  display: inline-flex;
+  min-height: 40px;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: .55rem .8rem;
   border: 1px solid transparent;
-  border-radius: 50%;
+  border-radius: 11px;
   background: #fff;
   color: var(--ktg-muted);
-  font-size: 1.05rem;
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.ktg-dashboard-dock-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.ktg-dashboard-dock-label {
+  display: inline;
 }
 
 .ktg-dashboard-dock button:hover {
@@ -132,6 +144,7 @@
 }
 
 .ktg-dashboard-actions {
+  order: 2;
   display: flex;
   align-items: center;
   gap: .65rem;
