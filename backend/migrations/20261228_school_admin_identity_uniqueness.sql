@@ -34,8 +34,6 @@ CREATE TABLE IF NOT EXISTS public.school_admin_identity_registry (
   user_id UUID UNIQUE REFERENCES public.users(id) ON DELETE CASCADE,
   auth_method VARCHAR(16) CHECK (auth_method IN ('google', 'kids_tech') OR auth_method IS NULL),
   normalized_email TEXT,
-  normalized_phone TEXT,
-  normalized_alternate_phone TEXT,
   normalized_username TEXT,
   normalized_school_key TEXT,
   google_sub VARCHAR(255),
@@ -44,14 +42,12 @@ CREATE TABLE IF NOT EXISTS public.school_admin_identity_registry (
 
 -- Backfill pending and approved applications. Rejected applications do not reserve an identity.
 INSERT INTO public.school_admin_identity_registry
-  (application_id, auth_method, normalized_email, normalized_phone, normalized_alternate_phone,
+  (application_id, auth_method, normalized_email,
    normalized_username, normalized_school_key, google_sub)
 SELECT
   application.id,
   application.auth_method,
   NULLIF(public.normalize_school_admin_identity(COALESCE(application.google_email, application.contact_email)), ''),
-  NULLIF(REGEXP_REPLACE(application.mobile_number, '[^0-9]', '', 'g'), ''),
-  NULLIF(REGEXP_REPLACE(COALESCE(application.alternate_mobile_number, ''), '[^0-9]', '', 'g'), ''),
   NULLIF(public.normalize_school_admin_identity(application.username), ''),
   CASE WHEN NULLIF(application.school_name, '') IS NULL THEN NULL ELSE
     public.normalize_school_admin_identity(application.school_name) || '|' ||
@@ -79,13 +75,11 @@ WHERE registry.application_id = application.id
 
 -- Preserve legacy School Admin accounts that predate the application registry.
 INSERT INTO public.school_admin_identity_registry
-  (user_id, auth_method, normalized_email, normalized_phone, normalized_alternate_phone, normalized_username, google_sub)
+  (user_id, auth_method, normalized_email, normalized_username, google_sub)
 SELECT
   account.id,
   account.auth_method,
   NULLIF(public.normalize_school_admin_identity(account.email), ''),
-  NULLIF(REGEXP_REPLACE(COALESCE(account.phone_number, ''), '[^0-9]', '', 'g'), ''),
-  NULL,
   NULLIF(public.normalize_school_admin_identity(account.username), ''),
   account.google_sub
 FROM public.users account
@@ -117,16 +111,33 @@ WHERE COALESCE(school.country, school.state, school.city, school.address) IS NOT
       public.normalize_school_admin_identity(school.address)
   );
 
+CREATE TABLE IF NOT EXISTS public.school_admin_identity_phone_keys (
+  normalized_phone TEXT PRIMARY KEY,
+  identity_id UUID NOT NULL REFERENCES public.school_admin_identity_registry(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO public.school_admin_identity_phone_keys (identity_id, normalized_phone)
+SELECT registry.id, phone.normalized_phone
+FROM public.school_admin_identity_registry registry
+JOIN LATERAL (
+  SELECT NULLIF(REGEXP_REPLACE(application.mobile_number, '[^0-9]', '', 'g'), '') AS normalized_phone
+  FROM public.school_admin_applications application
+  WHERE application.id = registry.application_id
+  UNION
+  SELECT NULLIF(REGEXP_REPLACE(COALESCE(application.alternate_mobile_number, ''), '[^0-9]', '', 'g'), '')
+  FROM public.school_admin_applications application
+  WHERE application.id = registry.application_id
+  UNION
+  SELECT NULLIF(REGEXP_REPLACE(COALESCE(account.phone_number, ''), '[^0-9]', '', 'g'), '')
+  FROM public.users account
+  WHERE account.id = registry.user_id
+) phone ON phone.normalized_phone IS NOT NULL;
+
 -- Unique indexes make the cross-method checks race-safe.
 CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_email_unique
   ON public.school_admin_identity_registry (normalized_email)
   WHERE normalized_email IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_phone_unique
-  ON public.school_admin_identity_registry (normalized_phone)
-  WHERE normalized_phone IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_alternate_phone_unique
-  ON public.school_admin_identity_registry (normalized_alternate_phone)
-  WHERE normalized_alternate_phone IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_username_unique
   ON public.school_admin_identity_registry (normalized_username)
   WHERE normalized_username IS NOT NULL;
@@ -138,13 +149,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS school_admin_identity_google_sub_unique
   WHERE google_sub IS NOT NULL;
 
 ALTER TABLE public.school_admin_identity_registry ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.school_admin_identity_phone_keys ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS school_admin_identity_registry_platform_access
   ON public.school_admin_identity_registry;
 CREATE POLICY school_admin_identity_registry_platform_access
   ON public.school_admin_identity_registry
   USING (TRUE)
   WITH CHECK (TRUE);
+DROP POLICY IF EXISTS school_admin_identity_phone_keys_platform_access
+  ON public.school_admin_identity_phone_keys;
+CREATE POLICY school_admin_identity_phone_keys_platform_access
+  ON public.school_admin_identity_phone_keys
+  USING (TRUE)
+  WITH CHECK (TRUE);
 
 GRANT SELECT, INSERT, UPDATE, DELETE
   ON public.school_admin_identity_registry TO kidstech_app;
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON public.school_admin_identity_phone_keys TO kidstech_app;
 GRANT EXECUTE ON FUNCTION public.normalize_school_admin_identity(TEXT) TO kidstech_app;
