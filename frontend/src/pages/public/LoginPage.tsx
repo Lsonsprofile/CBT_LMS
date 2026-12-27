@@ -51,7 +51,7 @@ const LoginPage = () => {
         return
       }
 
-      const payload = { role, identity, password }
+      const payload = role === 'teacher' ? { identity, password } : { role, identity, password }
       const isTeacherPasswordLogin = role === 'teacher' && teacherLoginMethod === 'kids_tech'
 
       const response = await fetch(isTeacherPasswordLogin ? '/api/platform/teachers/login' : '/api/auth/login', {
