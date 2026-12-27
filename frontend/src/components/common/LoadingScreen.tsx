@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react'
-
 type LoadingScreenProps = {
   message?: string
 }
