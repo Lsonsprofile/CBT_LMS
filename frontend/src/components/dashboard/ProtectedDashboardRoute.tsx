@@ -103,9 +103,12 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
           const permissionData: unknown = await permissionsResponse.json()
           if (typeof permissionData !== 'object' || permissionData === null
             || !('permissions' in permissionData) || typeof permissionData.permissions !== 'object'
-            || permissionData.permissions === null
-            || !('dashboard.view' in permissionData.permissions)
-            || permissionData.permissions['dashboard.view'] !== true) {
+            || permissionData.permissions === null) {
+            update('denied')
+            return
+          }
+          const grants = permissionData.permissions as Record<string, unknown>
+          if (grants['dashboard.view'] !== true) {
             update('denied')
             return
           }
