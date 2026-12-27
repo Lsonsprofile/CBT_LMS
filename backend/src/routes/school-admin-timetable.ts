@@ -125,7 +125,7 @@ async function hasScheduleConflict(
     [schoolId, value.dayOfWeek, value.classId, value.teacherId,
       value.endTime, excludeId ?? null, value.startTime],
   )
-  return result.rowCount > 0
+  return (result.rowCount ?? 0) > 0
 }
 
 router.post('/', requireUserPermission('timetable.manage'), async (request, response, next) => {
