@@ -28,7 +28,7 @@ export const normalizeSchoolAdminPhone = (value: string): string =>
 
 export const formatRegistrationName = (value: string): string =>
   value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en')
-    .replace(/(^|[\s-])([\p{L}])/gu, (_match, separator: string, letter: string) =>
+    .replace(/(^|[\s-'’])([\p{L}])/gu, (_match, separator: string, letter: string) =>
       separator + letter.toLocaleUpperCase('en'))
 
 export const schoolAdminIdentityValues = (input: SchoolAdminIdentityInput) => ({
