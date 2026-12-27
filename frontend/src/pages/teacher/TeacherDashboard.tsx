@@ -1,14 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import { getTeacherDashboardData } from '../../services/authService'
 import type { TeacherDashboardData } from '../../services/authService'
 import './TeacherDashboard.css'
+
+const teacherNavItems: DashboardNavItem[] = [
+  { id: 'overview', label: 'Overview', icon: '⌂' },
+  { id: 'profile', label: 'My profile', icon: '◎' },
+  { id: 'subjects', label: 'My subjects', icon: '▤' },
+  { id: 'class', label: 'My class', icon: '♧' },
+]
 
 const TeacherDashboard = () => {
   const [dashboard, setDashboard] = useState<TeacherDashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [authInvalid, setAuthInvalid] = useState(false)
   const [error, setError] = useState('')
+  const [activeItem, setActiveItem] = useState('overview')
   const token = sessionStorage.getItem('kidstech.teacher.session')
 
   useEffect(() => {
@@ -52,141 +62,168 @@ const TeacherDashboard = () => {
     }
   }
 
+  const navigateToSection = (itemId: string) => {
+    setActiveItem(itemId)
+    const sectionId: Record<string, string> = {
+      overview: 'teacher-overview',
+      profile: 'teacher-profile',
+      subjects: 'teacher-subjects',
+      class: 'teacher-class',
+    }
+    document.getElementById(sectionId[itemId] ?? 'teacher-overview')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }
+
   if (!token || authInvalid) return <Navigate to="/login" replace />
 
-  if (loading) {
-    return <main className="teacher-dashboard"><div className="teacher-dashboard__loading" role="status">Loading your teacher workspace…</div></main>
-  }
-
-  if (error || !dashboard) {
-    return (
-      <main className="teacher-dashboard">
-        <section className="teacher-dashboard__message">
-          <p className="teacher-dashboard__eyebrow">TEACHER PORTAL</p>
-          <h1>Workspace unavailable</h1>
-          <p role="alert">{error || 'Your teacher profile could not be loaded.'}</p>
-          <a href="/login">Return to sign in</a>
-        </section>
-      </main>
-    )
-  }
-
-  const { user, school, assignedSubjects, class: assignedClass, students } = dashboard
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ')
+  const fullName = dashboard
+    ? [dashboard.user.firstName, dashboard.user.lastName].filter(Boolean).join(' ')
+    : ''
+  const initials = fullName
+    .split(/\\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('') || 'T'
 
   return (
-    <main className="teacher-dashboard">
-      <header className="teacher-dashboard__header">
-        <a className="teacher-dashboard__brand" href="/teacher/dashboard" aria-label="Kids Tech Global teacher dashboard">
-          <img src="/images/kidstech-logo.png" alt="Kids Tech Global" />
-          <span>TEACHER WORKSPACE</span>
-        </a>
-        <button className="teacher-dashboard__signout" type="button" onClick={() => void signOut()}>Sign out</button>
-      </header>
-
+    <SharedDashboardShell
+      roleLabel="Teacher Workspace"
+      navItems={teacherNavItems}
+      activeItem={activeItem}
+      onNavigate={navigateToSection}
+      initials={initials}
+      userName={fullName || 'Teacher'}
+      onSignOut={() => void signOut()}
+    >
       <div className="teacher-dashboard__content">
-        <section className="teacher-dashboard__welcome">
-          <div>
+        {loading && (
+          <div className="teacher-dashboard__loading" role="status">
+            Loading your teacher workspace…
+          </div>
+        )}
+
+        {!loading && (error || !dashboard) && (
+          <section className="teacher-dashboard__message">
             <p className="teacher-dashboard__eyebrow">TEACHER PORTAL</p>
-            <h1>Welcome, {fullName || 'Teacher'}</h1>
-            <p>Manage your teaching responsibilities and view your school assignments.</p>
-          </div>
-          <span className="teacher-dashboard__account-status"><span aria-hidden="true" /> Active account</span>
-        </section>
-
-        <section className="teacher-dashboard__overview" aria-label="Teacher overview">
-          <article className="teacher-dashboard__overview-card">
-            <span className="teacher-dashboard__card-label">Assigned subjects</span>
-            <strong>{assignedSubjects.length}</strong>
-            <span>Subjects allocated to you</span>
-          </article>
-          <article className="teacher-dashboard__overview-card">
-            <span className="teacher-dashboard__card-label">Class responsibility</span>
-            <strong>{assignedClass ? '1' : '—'}</strong>
-            <span>{assignedClass ? assignedClass.name : 'No class assigned'}</span>
-          </article>
-          <article className="teacher-dashboard__overview-card">
-            <span className="teacher-dashboard__card-label">Class students</span>
-            <strong>{students.length}</strong>
-            <span>{assignedClass ? 'Active students in your class' : 'Available when a class is assigned'}</span>
-          </article>
-        </section>
-
-        <section className="teacher-dashboard__panel teacher-dashboard__profile">
-          <div className="teacher-dashboard__section-heading">
-            <div><p className="teacher-dashboard__eyebrow">ACCOUNT DETAILS</p><h2>My profile</h2></div>
-          </div>
-          <dl className="teacher-dashboard__profile-grid">
-            <div><dt>Full name</dt><dd>{fullName || 'Not provided'}</dd></div>
-            <div><dt>Email address</dt><dd>{user.email}</dd></div>
-            <div><dt>Teacher ID</dt><dd>{user.teacherId}</dd></div>
-            <div><dt>School</dt><dd>{school?.name ?? 'Not yet assigned'}</dd></div>
-            <div><dt>Teaching responsibility</dt><dd>{user.isClassTeacher ? 'Class Teacher' : 'Subject Teacher'}</dd></div>
-          </dl>
-        </section>
-
-        {!school && (
-          <section className="teacher-dashboard__notice" role="status">
-            <strong>School assignment pending</strong>
-            <p>Your teacher account is active, but a school has not yet been assigned. The Platform Admin manages school and class assignments. Your school workspace will appear here after assignment.</p>
+            <h1>Workspace unavailable</h1>
+            <p role="alert">{error || 'Your teacher profile could not be loaded.'}</p>
+            <a href="/login">Return to sign in</a>
           </section>
         )}
 
-        <section className="teacher-dashboard__panel">
-          <div className="teacher-dashboard__section-heading">
-            <div><p className="teacher-dashboard__eyebrow">TEACHING LOAD</p><h2>My assigned subjects</h2></div>
-            <span className="teacher-dashboard__count">{assignedSubjects.length} {assignedSubjects.length === 1 ? 'subject' : 'subjects'}</span>
-          </div>
-          {assignedSubjects.length ? (
-            <div className="teacher-dashboard__subject-grid">
-              {assignedSubjects.map((subject) => (
-                <article className="teacher-dashboard__subject-card" key={subject.id}>
-                  <span className="teacher-dashboard__subject-mark" aria-hidden="true">{subject.name.slice(0, 1).toUpperCase()}</span>
-                  <div><h3>{subject.name}</h3><p>{subject.courseName}</p><small>Course code: {subject.courseCode}</small></div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="teacher-dashboard__empty">
-              <h3>No subjects assigned yet</h3>
-              <p>{school ? 'Your School Admin will assign subjects to your teacher account.' : 'Subjects will be listed here after your school and subject assignments are completed.'}</p>
-            </div>
-          )}
-        </section>
+        {!loading && dashboard && (() => {
+          const { user, school, assignedSubjects, class: assignedClass, students } = dashboard
 
-        <section className="teacher-dashboard__panel">
-          <div className="teacher-dashboard__section-heading">
-            <div><p className="teacher-dashboard__eyebrow">CLASS MANAGEMENT</p><h2>My class and students</h2></div>
-            {assignedClass && <span className="teacher-dashboard__count">{assignedClass.name}</span>}
-          </div>
-          {assignedClass ? (
+          return (
             <>
-              <div className="teacher-dashboard__class-summary">
-                <div><span>Assigned class</span><strong>{assignedClass.name}</strong></div>
-                <div><span>Active students</span><strong>{students.length}</strong></div>
-              </div>
-              {students.length ? (
-                <div className="teacher-dashboard__student-list">
-                  {students.map((student, index) => (
-                    <article className="teacher-dashboard__student-row" key={student.id}>
-                      <span className="teacher-dashboard__student-number">{String(index + 1).padStart(2, '0')}</span>
-                      <div><strong>{student.firstName} {student.lastName}</strong><span>{student.username}</span></div>
-                    </article>
-                  ))}
+              <section className="teacher-dashboard__welcome" id="teacher-overview">
+                <div>
+                  <p className="teacher-dashboard__eyebrow">TEACHER PORTAL</p>
+                  <h1>Welcome, {fullName || 'Teacher'}</h1>
+                  <p>Manage your teaching responsibilities and view your school assignments.</p>
                 </div>
-              ) : (
-                <div className="teacher-dashboard__empty"><h3>No active students in this class</h3><p>Students assigned to this class will appear here.</p></div>
+                <span className="teacher-dashboard__account-status"><span aria-hidden="true" /> Active account</span>
+              </section>
+
+              <section className="teacher-dashboard__overview" aria-label="Teacher overview">
+                <article className="teacher-dashboard__overview-card">
+                  <span className="teacher-dashboard__card-label">Assigned subjects</span>
+                  <strong>{assignedSubjects.length}</strong>
+                  <span>Subjects allocated to you</span>
+                </article>
+                <article className="teacher-dashboard__overview-card">
+                  <span className="teacher-dashboard__card-label">Class responsibility</span>
+                  <strong>{assignedClass ? '1' : '—'}</strong>
+                  <span>{assignedClass ? assignedClass.name : 'No class assigned'}</span>
+                </article>
+                <article className="teacher-dashboard__overview-card">
+                  <span className="teacher-dashboard__card-label">Class students</span>
+                  <strong>{students.length}</strong>
+                  <span>{assignedClass ? 'Active students in your class' : 'Available when a class is assigned'}</span>
+                </article>
+              </section>
+
+              <section className="teacher-dashboard__panel teacher-dashboard__profile" id="teacher-profile">
+                <div className="teacher-dashboard__section-heading">
+                  <div><p className="teacher-dashboard__eyebrow">ACCOUNT DETAILS</p><h2>My profile</h2></div>
+                </div>
+                <dl className="teacher-dashboard__profile-grid">
+                  <div><dt>Full name</dt><dd>{fullName || 'Not provided'}</dd></div>
+                  <div><dt>Email address</dt><dd>{user.email}</dd></div>
+                  <div><dt>Teacher ID</dt><dd>{user.teacherId}</dd></div>
+                  <div><dt>School</dt><dd>{school?.name ?? 'Not yet assigned'}</dd></div>
+                  <div><dt>Teaching responsibility</dt><dd>{user.isClassTeacher ? 'Class Teacher' : 'Subject Teacher'}</dd></div>
+                </dl>
+              </section>
+
+              {!school && (
+                <section className="teacher-dashboard__notice" role="status">
+                  <strong>School assignment pending</strong>
+                  <p>Your teacher account is active, but a school has not yet been assigned. The Platform Admin manages school and class assignments. Your school workspace will appear here after assignment.</p>
+                </section>
               )}
+
+              <section className="teacher-dashboard__panel" id="teacher-subjects">
+                <div className="teacher-dashboard__section-heading">
+                  <div><p className="teacher-dashboard__eyebrow">TEACHING LOAD</p><h2>My assigned subjects</h2></div>
+                  <span className="teacher-dashboard__count">{assignedSubjects.length} {assignedSubjects.length === 1 ? 'subject' : 'subjects'}</span>
+                </div>
+                {assignedSubjects.length ? (
+                  <div className="teacher-dashboard__subject-grid">
+                    {assignedSubjects.map((subject) => (
+                      <article className="teacher-dashboard__subject-card" key={subject.id}>
+                        <span className="teacher-dashboard__subject-mark" aria-hidden="true">{subject.name.slice(0, 1).toUpperCase()}</span>
+                        <div><h3>{subject.name}</h3><p>{subject.courseName}</p><small>Course code: {subject.courseCode}</small></div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="teacher-dashboard__empty">
+                    <h3>No subjects assigned yet</h3>
+                    <p>{school ? 'Your School Admin will assign subjects to your teacher account.' : 'Subjects will be listed here after your school and subject assignments are completed.'}</p>
+                  </div>
+                )}
+              </section>
+
+              <section className="teacher-dashboard__panel" id="teacher-class">
+                <div className="teacher-dashboard__section-heading">
+                  <div><p className="teacher-dashboard__eyebrow">CLASS MANAGEMENT</p><h2>My class and students</h2></div>
+                  {assignedClass && <span className="teacher-dashboard__count">{assignedClass.name}</span>}
+                </div>
+                {assignedClass ? (
+                  <>
+                    <div className="teacher-dashboard__class-summary">
+                      <div><span>Assigned class</span><strong>{assignedClass.name}</strong></div>
+                      <div><span>Active students</span><strong>{students.length}</strong></div>
+                    </div>
+                    {students.length ? (
+                      <div className="teacher-dashboard__student-list">
+                        {students.map((student, index) => (
+                          <article className="teacher-dashboard__student-row" key={student.id}>
+                            <span className="teacher-dashboard__student-number">{String(index + 1).padStart(2, '0')}</span>
+                            <div><strong>{student.firstName} {student.lastName}</strong><span>{student.username}</span></div>
+                          </article>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="teacher-dashboard__empty"><h3>No active students in this class</h3><p>Students assigned to this class will appear here.</p></div>
+                    )}
+                  </>
+                ) : (
+                  <div className="teacher-dashboard__empty">
+                    <h3>No class responsibility assigned</h3>
+                    <p>{school ? 'A class can be assigned to you by the Platform Admin when your role is set as Class Teacher.' : 'Class details will appear after your school assignment is completed.'}</p>
+                  </div>
+                )}
+              </section>
             </>
-          ) : (
-            <div className="teacher-dashboard__empty">
-              <h3>No class responsibility assigned</h3>
-              <p>{school ? 'A class can be assigned to you by the Platform Admin when your role is set as Class Teacher.' : 'Class details will appear after your school assignment is completed.'}</p>
-            </div>
-          )}
-        </section>
+          )
+        })()}
       </div>
-    </main>
+    </SharedDashboardShell>
   )
 }
 
