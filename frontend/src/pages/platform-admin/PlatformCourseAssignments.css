@@ -559,8 +559,7 @@
   .platform-course-assignments *,
   .platform-course-assignments *::before,
   .platform-course-assignments *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
   }
 }
