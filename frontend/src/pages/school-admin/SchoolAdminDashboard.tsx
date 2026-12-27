@@ -478,7 +478,7 @@ const SchoolAdminDashboard = () => {
                 </section>
 
                 <section className="school-admin__content-grid">
-                  <article className="school-admin__panel school-admin__applications" aria-labelledby="applications-title">
+                  {permissions['teachers.view'] === true && <article className="school-admin__panel school-admin__applications" aria-labelledby="applications-title">
                     <div className="school-admin__panel-heading">
                       <div>
                         <h2 id="applications-title">Teacher applications</h2>
@@ -490,9 +490,9 @@ const SchoolAdminDashboard = () => {
                       <span className="school-admin__empty-icon" aria-hidden="true">♙</span>
                       <strong>Applications will appear here</strong>
                       <p>New teacher applications awaiting your approval will be listed in this section.</p>
-                      <button type="button" onClick={() => handleNavigation('Teachers')}>Go to teacher management</button>
+                      {permissions['teachers.view'] === true && <button type="button" onClick={() => handleNavigation('Teachers')}>Go to teacher management</button>
                     </div>
-                  </article>
+                  </article>}
 
                   <article className="school-admin__panel school-admin__quick-actions" aria-labelledby="quick-actions-title">
                     <div className="school-admin__panel-heading">
@@ -506,27 +506,27 @@ const SchoolAdminDashboard = () => {
                         <span className="school-admin__action-icon school-admin__action-icon--green" aria-hidden="true">♙</span>
                         <span><strong>Review teachers</strong><small>Approve or manage staff</small></span>
                         <span className="school-admin__action-arrow" aria-hidden="true">→</span>
-                      </button>
-                      <button type="button" onClick={() => handleNavigation('Students')}>
+                      </button>}
+                      {permissions['students.view'] === true && <button type="button" onClick={() => handleNavigation('Students')}>
                         <span className="school-admin__action-icon school-admin__action-icon--amber" aria-hidden="true">♧</span>
                         <span><strong>Manage students</strong><small>View student accounts</small></span>
                         <span className="school-admin__action-arrow" aria-hidden="true">→</span>
-                      </button>
-                      <button type="button" onClick={() => handleNavigation('Academic Management')}>
+                      </button>}
+                      {permissions['academics.view'] === true && <button type="button" onClick={() => handleNavigation('Academic Management')}>
                         <span className="school-admin__action-icon school-admin__action-icon--blue" aria-hidden="true">▤</span>
                         <span><strong>Manage courses</strong><small>Organise learning content</small></span>
                         <span className="school-admin__action-arrow" aria-hidden="true">→</span>
-                      </button>
-                      <button type="button" onClick={() => handleNavigation('School Settings')}>
+                      </button>}
+                      {permissions['settings.view'] === true && <button type="button" onClick={() => handleNavigation('School Settings')}>
                         <span className="school-admin__action-icon school-admin__action-icon--purple" aria-hidden="true">⚙</span>
                         <span><strong>School settings</strong><small>Update school information</small></span>
                         <span className="school-admin__action-arrow" aria-hidden="true">→</span>
-                      </button>
+                      </button>}
                     </div>
                   </article>
                 </section>
 
-                <section className="school-admin__panel school-admin__students-panel" aria-labelledby="students-title">
+                {permissions['students.view'] === true && <section className="school-admin__panel school-admin__students-panel" aria-labelledby="students-title">
                   <div className="school-admin__panel-heading">
                     <div>
                       <h2 id="students-title">Recently added students</h2>
@@ -535,7 +535,7 @@ const SchoolAdminDashboard = () => {
                     <button type="button" className="school-admin__text-action" onClick={() => handleNavigation('Students')}>View students <span aria-hidden="true">→</span></button>
                   </div>
                   <div className="school-admin__table-empty">Student records will appear here when connected to your school database.</div>
-                </section>
+                </section>}
               </>
             ) : activeSection === 'Academic Management' ? (
               <AcademicManagement />
@@ -548,7 +548,7 @@ const SchoolAdminDashboard = () => {
                     <p>View students registered at your school and issue one-time password reset codes.</p>
                   </div>
                 </div>
-                {issuedReset && (
+                {permissions['students.reset_password'] === true && issuedReset && (
                   <aside className="school-admin__reset-code" aria-live="polite">
                     <div>
                       <strong>Reset code for {issuedReset.studentName}</strong>
@@ -570,20 +570,20 @@ const SchoolAdminDashboard = () => {
                   ) : (
                     <div className="school-admin__students-table-wrap">
                       <table className="school-admin__students-table">
-                        <thead><tr><th scope="col">Student</th><th scope="col">Username</th><th scope="col">Status</th><th scope="col">Password recovery</th></tr></thead>
+                        <thead><tr><th scope="col">Student</th><th scope="col">Username</th><th scope="col">Status</th>{permissions['students.reset_password'] === true && <th scope="col">Password recovery</th>}</tr></thead>
                         <tbody>{students.map((student) => (
                           <tr key={student.id}>
                             <td><Link className="school-admin__student-detail-link" to={`/students/${student.id}`}>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</Link></td>
                             <td>{student.username}</td>
                             <td><span className={'school-admin__student-status school-admin__student-status--' + student.status}>{student.status.replaceAll('_', ' ')}</span></td>
-                            <td><button className="school-admin__reset-button" type="button" onClick={() => void handleIssueResetCode(student)} disabled={student.status !== 'active' || Boolean(resettingStudentId)}>{resettingStudentId === student.id ? 'Generating…' : 'Generate reset code'}</button></td>
+                            {permissions['students.reset_password'] === true && <td><button className="school-admin__reset-button" type="button" onClick={() => void handleIssueResetCode(student)} disabled={student.status !== 'active' || Boolean(resettingStudentId)}>{resettingStudentId === student.id ? 'Generating…' : 'Generate reset code'}</button></td>}
                           </tr>
                         ))}</tbody>
                       </table>
                     </div>
                   )}
                 </section>
-                <p className="school-admin__reset-guidance">Only issue a reset code after confirming the student's identity. Generating a new code immediately invalidates any earlier code for that student.</p>
+                {permissions['students.reset_password'] === true && <p className="school-admin__reset-guidance">Only issue a reset code after confirming the student's identity. Generating a new code immediately invalidates any earlier code for that student.</p>}
               </section>
             ) : (
               <section className="school-admin__section-placeholder" aria-labelledby="section-title">
