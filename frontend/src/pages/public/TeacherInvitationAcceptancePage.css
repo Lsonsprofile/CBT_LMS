@@ -14,7 +14,7 @@
 .teacher-invitation .is-disabled { pointer-events:none; opacity:.6; }
 @media(max-width:480px) { .teacher-invitation__card { padding:25px 20px; } }
 
-.teacher-invitation__method-title { color:#234d38; font-size:13px; font-weight:800; }
+.teacher-invitation__card .teacher-invitation__method-title { color:#234d38; font-size:13px; font-weight:800; }
 .teacher-invitation__divider { display:flex; align-items:center; gap:12px; color:#829188; font-size:10px; font-weight:800; letter-spacing:.12em; }
 .teacher-invitation__divider::before, .teacher-invitation__divider::after { content:""; height:1px; flex:1; background:#e2ebe4; }
 .teacher-invitation__form { display:grid; gap:9px; padding-top:2px; }
