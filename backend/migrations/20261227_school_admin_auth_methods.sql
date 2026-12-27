@@ -1,3 +1,4 @@
+
 -- Persist the authentication method selected by School Admin applicants.
 ALTER TABLE public.school_admin_applications
   ALTER COLUMN google_email DROP NOT NULL,
