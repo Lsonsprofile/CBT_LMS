@@ -23,6 +23,20 @@ const navigation: { id: ViewId; label: string; icon: string }[] = [
   { id: 'settings', label: 'Account Settings', icon: '⚙' },
 ]
 
+const STUDENT_NAV_PERMISSIONS: Record<ViewId, string> = {
+  overview: 'dashboard.view',
+  courses: 'student.courses.view',
+  materials: 'student.materials.view',
+  assignments: 'student.assignments.view',
+  cbt: 'student.exams.view',
+  results: 'student.results.view',
+  timetable: 'student.timetable.view',
+  notifications: 'student.notifications.view',
+  messages: 'messages.view',
+  profile: 'profile.view',
+  settings: 'student.settings.view',
+}
+
 const StudentDashboard = () => {
   const navigate = useNavigate()
   const [session] = useState<PrototypeStudentSession | null>(() => getPrototypeStudentSession())
@@ -31,6 +45,8 @@ const StudentDashboard = () => {
   const [dashboardError, setDashboardError] = useState('')
   const [view, setView] = useState<ViewId>('overview')
   const [notice, setNotice] = useState('')
+  const permissions = dashboard?.permissions ?? {}
+  const visibleNavigation = navigation.filter((item) => permissions[STUDENT_NAV_PERMISSIONS[item.id]] === true)
 
   useEffect(() => {
     if (!session) navigate('/login', { replace: true })
@@ -59,6 +75,7 @@ const StudentDashboard = () => {
   }
 
   const selectView = (next: ViewId) => {
+    if (!visibleNavigation.some((item) => item.id === next)) return
     setView(next)
     setNotice('')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -72,7 +89,8 @@ const StudentDashboard = () => {
   return (
     <SharedDashboardShell
       roleLabel="Student Learning Portal"
-      navItems={navigation}
+      navItems={visibleNavigation}
+      showProfile={permissions['profile.view'] === true}
       activeItem={view}
       onNavigate={(itemId) => selectView(itemId as ViewId)}
       initials={initials}
@@ -87,7 +105,7 @@ const StudentDashboard = () => {
                   <h1>Welcome back!<br />{student.firstName}</h1>
                   <p>Your learning space is ready. Continue with your assigned courses and activities.</p>
                 </div>
-                <div className="student-mini-heading"><h2>My Courses</h2><button type="button" onClick={() => selectView('courses')}>View All</button></div>
+                {permissions['student.courses.view'] === true && <><div className="student-mini-heading"><h2>My Courses</h2><button type="button" onClick={() => selectView('courses')}>View All</button></div>
                 {dashboardLoading ? (
                   <EmptyCard title="Loading your courses" description="Retrieving the courses assigned to your student account." tone="mint" />
                 ) : dashboardError ? (
@@ -98,11 +116,11 @@ const StudentDashboard = () => {
                   ))
                 ) : (
                   <EmptyCard title="No courses assigned yet" description="Your Platform Admin will assign your courses. They will appear here when available." tone="mint" />
-                )}
+                )}</>}
               </div>
 
               <div className="student-dashboard-column">
-                <div className="student-exam-panel">
+                {permissions['student.exams.view'] === true && <div className="student-exam-panel">
                   <div className="student-exam-copy">
                     <span className="student-brand-chip"><img src="/images/kidstech-logo.png" alt="" /> Kids Tech Global · CBT &amp; Learning</span>
                     <h2>CBT &amp; Examinations</h2>
@@ -110,8 +128,8 @@ const StudentDashboard = () => {
                     <button type="button" onClick={() => selectView('cbt')}>View examinations <span>→</span></button>
                   </div>
                   <div className="student-exam-art" aria-hidden="true">▤</div>
-                </div>
-                <div className="student-mini-heading"><h2>Assignments</h2><button type="button" onClick={() => selectView('assignments')}>View All</button></div>
+                </div>}
+                {permissions['student.assignments.view'] === true && <><div className="student-mini-heading"><h2>Assignments</h2><button type="button" onClick={() => selectView('assignments')}>View All</button></div>
                 <div className="student-empty-list">
                   <span className="student-empty-icon">☷</span>
                   <div><strong>No assignments available</strong><p>New assignments from your teachers will appear here.</p></div>
@@ -119,11 +137,11 @@ const StudentDashboard = () => {
                 <div className="student-empty-list">
                   <span className="student-empty-icon">✓</span>
                   <div><strong>Your learning checklist</strong><p>Your tasks will appear here when they are assigned.</p></div>
-                </div>
+                </div></>}
               </div>
 
               <div className="student-dashboard-column student-dashboard-column--third">
-                <div className="student-activity-card">
+                {permissions['student.results.view'] === true && <div className="student-activity-card">
                   <div className="student-card-heading"><div><h2>Learning Activity</h2><p>Activity data will appear as you learn.</p></div><span>◷</span></div>
                   <div className="student-empty-chart"><div className="student-chart-line" /><span>No activity recorded yet</span></div>
                 </div>
@@ -137,11 +155,11 @@ const StudentDashboard = () => {
                   <div className="student-progress-placeholder"><span /></div>
                   <div className="student-progress-placeholder"><span /></div>
                   <div className="student-progress-placeholder"><span /></div>
-                </div>
-                <div className="student-activity-card">
+                </div>}
+                {permissions['student.timetable.view'] === true && <div className="student-activity-card">
                   <div className="student-card-heading"><div><span className="student-eyebrow">Your schedule</span><h2>Upcoming Activities</h2></div><button type="button" onClick={() => selectView('timetable')}>↗</button></div>
                   <div className="student-empty-calendar">No timetable has been published yet.</div>
-                </div>
+                </div>}
               </div>
             </section>
           )}
