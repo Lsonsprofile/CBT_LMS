@@ -42,6 +42,18 @@ const schoolAdminNavItems: DashboardNavItem[] = [
   { id: 'profile', label: 'My Profile', icon: '◎' },
 ]
 
+const SCHOOL_ADMIN_NAV_PERMISSIONS: Record<string, string> = {
+  dashboard: 'dashboard.view',
+  teachers: 'teachers.view',
+  students: 'students.view',
+  academics: 'academics.view',
+  exams: 'exams.view',
+  reports: 'results.view',
+  settings: 'settings.view',
+  messages: 'messages.view',
+  profile: 'profile.view',
+}
+
 const metrics = [
   { label: 'Total teachers', value: '—', note: 'Registered teaching staff', icon: '♙' },
   { label: 'Total students', value: '—', note: 'Student accounts', icon: '♧' },
@@ -65,6 +77,7 @@ const SchoolAdminDashboard = () => {
   const { schoolId: routeSchoolId } = useParams<{ schoolId: string }>()
   const [activeSection, setActiveSection] = useState<DashboardSection>('Dashboard')
   const [administrator, setAdministrator] = useState<SchoolAdminProfile | null>(null)
+  const [permissions, setPermissions] = useState<Record<string, boolean>>({})
   const [schoolName, setSchoolName] = useState('')
   const [assignedSchoolId, setAssignedSchoolId] = useState('')
   const [isAssigned, setIsAssigned] = useState(true)
@@ -124,6 +137,20 @@ const SchoolAdminDashboard = () => {
           setRedirectToLogin(true)
           return
         }
+
+        const permissionsResponse = await fetch('/api/auth/permissions', {
+          headers,
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (!permissionsResponse.ok) throw new Error('Your access permissions could not be loaded.')
+        const permissionsData: unknown = await permissionsResponse.json()
+        if (typeof permissionsData !== 'object' || permissionsData === null
+          || !('permissions' in permissionsData) || typeof permissionsData.permissions !== 'object'
+          || permissionsData.permissions === null) {
+          throw new Error('The access permissions response is invalid.')
+        }
+        setPermissions(permissionsData.permissions as Record<string, boolean>)
 
         setAdministrator({
           id: 'id' in profileData.user && typeof profileData.user.id === 'string' ? profileData.user.id : '',
@@ -271,6 +298,11 @@ const SchoolAdminDashboard = () => {
     ? `${administrator.firstName.charAt(0)}${administrator.lastName.charAt(0)}`.toUpperCase()
     : 'SA'
 
+  const permittedNavItems = schoolAdminNavItems.filter((item) => permissions[SCHOOL_ADMIN_NAV_PERMISSIONS[item.id]] === true)
+  const canNavigateTo = (section: DashboardSection) => {
+    const item = schoolAdminNavItems.find((entry) => entry.label === section)
+    return Boolean(item && permissions[SCHOOL_ADMIN_NAV_PERMISSIONS[item.id]] === true)
+  }
   const isDashboard = activeSection === 'Dashboard'
   const activeDescription = navigation.find((item) => item.label === activeSection)?.description
   const activeNavItem = schoolAdminNavItems.find((item) => item.label === activeSection)?.id ?? 'dashboard'
@@ -285,7 +317,7 @@ const SchoolAdminDashboard = () => {
   }
 
   const handleNavigation = (section: DashboardSection) => {
-    setActiveSection(section)
+    if (canNavigateTo(section)) setActiveSection(section)
   }
 
   const handleSignOut = async () => {
@@ -317,7 +349,8 @@ const SchoolAdminDashboard = () => {
     return (
       <SharedDashboardShell
         roleLabel="School Administration"
-        navItems={schoolAdminNavItems}
+        navItems={permittedNavItems}
+        showProfile={permissions['profile.view'] === true}
         activeItem={activeSection === 'My Profile' ? 'profile' : 'dashboard'}
         onNavigate={handleShellNavigation}
         initials={administratorInitials}
@@ -391,7 +424,8 @@ const SchoolAdminDashboard = () => {
   return (
     <SharedDashboardShell
       roleLabel="School Administration"
-      navItems={schoolAdminNavItems}
+      navItems={permittedNavItems}
+      showProfile={permissions['profile.view'] === true}
       activeItem={activeNavItem}
       onNavigate={handleShellNavigation}
       initials={administratorInitials}
