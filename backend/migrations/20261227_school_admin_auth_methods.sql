@@ -31,7 +31,7 @@ ALTER TABLE public.users
 ALTER TABLE public.users
   ADD CONSTRAINT users_school_admin_auth_method_check CHECK (
     role <> 'school_admin'
-    OR (auth_method = 'google' AND google_sub IS NOT NULL)
+    OR auth_method = 'google'
     OR (auth_method = 'kids_tech' AND password_hash IS NOT NULL)
   );
 
