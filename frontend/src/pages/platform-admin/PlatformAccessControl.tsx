@@ -52,7 +52,7 @@ const PERMISSION_GROUPS = [
     ['student.courses.view', 'View courses'], ['student.materials.view', 'View learning materials'],
     ['student.assignments.view', 'View assignments'], ['student.exams.view', 'View examinations'],
     ['student.results.view', 'View results'], ['student.timetable.view', 'View timetable'],
-    ['student.notifications.view', 'View notifications'], ['student.settings.view', 'View account settings'],
+    ['student.notifications.view', 'View notifications'], ['student.settings.view', 'View account settings'], ['student.settings.edit', 'Edit account settings'],
   ] },
 ] as const
 
