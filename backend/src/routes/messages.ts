@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { platformPool, pool, withSchoolTransaction } from '../config/database.js'
+import { userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
 
@@ -163,6 +164,24 @@ function getActor(response: Parameters<RequestHandler>[1]): MessagingActor {
   return response.locals.messagingActor as MessagingActor
 }
 
+function requireMessagingPermission(permission: 'messages.view' | 'messages.send'): RequestHandler {
+  return async (_request, response, next) => {
+    const actor = getActor(response)
+    if (actor.type === 'platform_admin') {
+      next()
+      return
+    }
+    try {
+      const allowed = await userHasPermission(actor.id, actor.type, permission)
+      if (!allowed) {
+        response.status(403).json({ message: 'This action is not permitted.' })
+        return
+      }
+      next()
+    } catch (error) { next(error) }
+  }
+}
+
 function isUuid(value: string): boolean {
   return z.string().uuid().safeParse(value).success
 }
@@ -179,7 +198,7 @@ function resolveSchoolId(actor: MessagingActor, requestedSchoolId: unknown): str
 }
 
 
-router.get('/directory', async (request, response, next) => {
+router.get('/directory', requireMessagingPermission('messages.view'), async (request, response, next) => {
   const actor = getActor(response)
   const schoolId = resolveSchoolId(actor, request.query.schoolId)
   if (!schoolId) {
@@ -213,7 +232,7 @@ router.get('/directory', async (request, response, next) => {
   }
 })
 
-router.get('/conversations', async (request, response, next) => {
+router.get('/conversations', requireMessagingPermission('messages.view'), async (request, response, next) => {
   const actor = getActor(response)
   const folder = z.enum(['inbox', 'sent', 'starred', 'archived']).safeParse(request.query.folder ?? 'inbox')
   if (!folder.success) {
@@ -315,7 +334,7 @@ router.get('/conversations', async (request, response, next) => {
   }
 })
 
-router.post('/conversations', async (request, response, next) => {
+router.post('/conversations', requireMessagingPermission('messages.send'), async (request, response, next) => {
   const actor = getActor(response)
   const parsed = createConversationSchema.safeParse(request.body)
   if (!parsed.success) {
@@ -398,7 +417,7 @@ router.post('/conversations', async (request, response, next) => {
   }
 })
 
-router.get('/conversations/:conversationId/messages', async (request, response, next) => {
+router.get('/conversations/:conversationId/messages', requireMessagingPermission('messages.view'), async (request, response, next) => {
   const actor = getActor(response)
   const conversationId = request.params.conversationId
   if (!isUuid(conversationId)) {
@@ -451,7 +470,7 @@ router.get('/conversations/:conversationId/messages', async (request, response, 
   }
 })
 
-router.post('/conversations/:conversationId/messages', async (request, response, next) => {
+router.post('/conversations/:conversationId/messages', requireMessagingPermission('messages.send'), async (request, response, next) => {
   const actor = getActor(response)
   const conversationId = request.params.conversationId
   if (!isUuid(conversationId)) {
@@ -504,7 +523,7 @@ router.post('/conversations/:conversationId/messages', async (request, response,
   }
 })
 
-router.patch('/conversations/:conversationId/state', async (request, response, next) => {
+router.patch('/conversations/:conversationId/state', requireMessagingPermission('messages.view'), async (request, response, next) => {
   const actor = getActor(response)
   const conversationId = request.params.conversationId
   if (!isUuid(conversationId)) {
