@@ -147,7 +147,7 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
           <p className="ktg-route-error-eyebrow">TEMPORARY CONNECTION ISSUE</p>
           <h1 id="route-error-title">Unable to verify account access</h1>
           <p className="ktg-route-error-description">
-            We couldn’t reach the authentication service right now. Your session is still محفوظ and has not been cleared.
+            We couldn’t reach the authentication service right now. Your session is still intact and has not been cleared.
             Please check your connection and try again.
           </p>
           <button
