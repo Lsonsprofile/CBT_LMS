@@ -11,6 +11,8 @@ import './AccountRegistrationPage.css'
 type AccountType = 'student' | 'school_admin'
 
 type SchoolAdminDetails = {
+  schoolName: string
+  contactEmail: string
   country: string
   state: string
   city: string
@@ -26,6 +28,8 @@ type SchoolAdminDetails = {
   alternateMobileNumber: string
   agreeTerms: boolean
 }
+
+const formatNameInput = (value: string) => value.toLocaleLowerCase('en').replace(/(^|[\\s'-])([\\p{L}])/gu, (_match, separator: string, letter: string) => separator + letter.toLocaleUpperCase('en'))
 
 const getFirstFieldError = (data: unknown): string | undefined => {
   if (typeof data !== 'object' || data === null || !('errors' in data)
@@ -379,7 +383,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 }) => {
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>(1)
   const [details, setDetails] = useState<SchoolAdminDetails>({
-    country: '', state: '', city: '', address: '',
+    schoolName: '', contactEmail: '', country: '', state: '', city: '', address: '',
     postalCode: '', website: '',
     firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
     mobileNumber: '', alternateMobileNumber: '', agreeTerms: false,
@@ -438,11 +442,37 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
     setSubmitting(true)
     try {
+      const identityPayload = {
+        schoolName: details.schoolName,
+        contactEmail: details.contactEmail.trim().toLowerCase(),
+        country: details.country,
+        state: details.state,
+        city: details.city,
+        address: details.address,
+        mobileNumber: details.mobileNumber,
+        authMethod,
+        ...(authMethod === 'google' ? { googleCredential } : { username: keystechUsername.trim().toLowerCase() }),
+      }
+      const identityResponse = await fetch('/api/school-admins/check-identity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(identityPayload),
+      })
+      const identityResult: unknown = await identityResponse.json()
+      if (!identityResponse.ok) {
+        const identityMessage = typeof identityResult === 'object' && identityResult !== null && 'message' in identityResult && typeof identityResult.message === 'string'
+          ? identityResult.message
+          : 'These details could not be verified. Please review them and try again.'
+        setNotice(identityMessage)
+        return
+      }
+
       const response = await fetch('/api/school-admins', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           ...details,
+          contactEmail: details.contactEmail.trim().toLowerCase(),
           authMethod,
           ...(authMethod === 'google' ? { googleCredential } : {
             username: keystechUsername.trim().toLowerCase(),
@@ -467,7 +497,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       setNotice(message)
       if (response.ok) {
         setDetails({
-          country: '', state: '', city: '', address: '',
+          schoolName: '', contactEmail: '', country: '', state: '', city: '', address: '',
           postalCode: '', website: '',
           firstName: '', middleName: '', lastName: '', gender: '', jobTitle: '',
           mobileNumber: '', alternateMobileNumber: '', agreeTerms: false,
@@ -509,7 +539,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-first-name">First Name</label>
-            <input id="admin-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', event.target.value)} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
+            <input id="admin-first-name" value={details.firstName} onChange={(event) => updateDetail('firstName', formatNameInput(event.target.value))} onBlur={(event) => updateDetail('firstName', formatNameInput(event.target.value))} autoComplete="given-name" placeholder="Enter your first name" minLength={1} maxLength={80} required />
           </div>
           <div className="student-field">
             <label htmlFor="admin-middle-name">Middle Name <span>(optional)</span></label>
@@ -522,7 +552,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         <div className="registration-step-panel registration-admin-step-grid">
           <div className="student-field">
             <label htmlFor="admin-last-name">Last Name</label>
-            <input id="admin-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', event.target.value)} autoComplete="family-name" placeholder="Enter your last name" minLength={1} maxLength={80} required />
+            <input id="admin-last-name" value={details.lastName} onChange={(event) => updateDetail('lastName', formatNameInput(event.target.value))} onBlur={(event) => updateDetail('lastName', formatNameInput(event.target.value))} autoComplete="family-name" placeholder="Enter your last name" minLength={1} maxLength={80} required />
           </div>
           <fieldset className="student-field admin-gender-field" aria-required="true">
             <legend>Gender</legend>
@@ -547,6 +577,11 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
       {step === 3 && (
         <div className="registration-step-panel registration-admin-step-grid">
+          <div className="student-field">
+            <label htmlFor="admin-contact-email">Contact Email</label>
+            <input id="admin-contact-email" type="email" value={details.contactEmail} onChange={(event) => updateDetail('contactEmail', event.target.value)} autoComplete="email" placeholder="name@example.com" maxLength={254} required />
+            <small>For Google registration, this must match the Google account you select.</small>
+          </div>
           <div className="student-field">
             <label htmlFor="admin-job-title">Job Title / Position</label>
             <input id="admin-job-title" value={details.jobTitle} onChange={(event) => updateDetail('jobTitle', event.target.value)} placeholder="e.g. Principal, Head Teacher, Proprietor" minLength={2} maxLength={100} required />
@@ -586,6 +621,10 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
 
       {step === 6 && (
         <div className="registration-step-panel registration-admin-step-grid">
+          <div className="student-field">
+            <label htmlFor="admin-school-name">School Name</label>
+            <input id="admin-school-name" value={details.schoolName} onChange={(event) => updateDetail('schoolName', formatNameInput(event.target.value))} onBlur={(event) => updateDetail('schoolName', formatNameInput(event.target.value))} placeholder="Enter the registered school name" minLength={2} maxLength={160} required />
+          </div>
           <div className="student-field">
             <label htmlFor="admin-school-address">School Address <span>(optional)</span></label>
             <input id="admin-school-address" value={details.address} onChange={(event) => updateDetail('address', event.target.value)} placeholder="Street address and area (optional)" maxLength={200} />
@@ -658,7 +697,9 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               <p className="google-verification__instruction">Continue with the Google account you want to use for School Admin sign-in.</p>
               <GoogleSignInButton onCredential={(credential) => {
                 setGoogleCredential(credential)
-                setGoogleEmail(getGoogleEmailForDisplay(credential))
+                const selectedEmail = getGoogleEmailForDisplay(credential)
+                setGoogleEmail(selectedEmail)
+                setDetails((current) => ({ ...current, contactEmail: selectedEmail }))
                 setNotice('')
               }} />
               {googleEmail ? (
@@ -701,7 +742,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
         </div>
       )}
 
-      {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
+      {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice} {/(already registered|already has|already exists|sign in with)/i.test(notice) && <Link to="/login">Go to sign in</Link>}</p>}
       {step < 9 ? (
         <div className={'registration-navigation' + (step === 1 ? ' registration-navigation--first' : '')}>
           {step > 1 && (
