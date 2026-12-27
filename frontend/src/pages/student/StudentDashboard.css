@@ -84,118 +84,43 @@
 @media(max-width:600px){.student-dashboard-page{padding:.5rem}.student-dashboard-shell{min-height:calc(100vh - 1rem);padding:1rem;border-radius:22px;gap:1rem}.student-dashboard-brand{font-size:1rem}.student-dashboard-mobile-nav{grid-template-columns:1fr}.student-exam-panel{flex-direction:column;align-items:flex-start}.student-exam-art{align-self:flex-end}.student-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.student-dashboard-footer{flex-wrap:wrap}}
 
 
-/* Kids Tech Global student portal brand alignment */
+/* Student portal palette follows the supplied navy-and-blue dashboard reference. */
 .student-dashboard-page {
-  --sd-ink: #18372d;
-  --sd-muted: #65766b;
-  --sd-border: #dce4d9;
-  --sd-shell: #f7faf6;
-  --sd-orange: #c9a45b;
-  background: linear-gradient(135deg, #edf5ef 0%, #f5f7f0 55%, #e7f0e8 100%);
+  --sd-ink: #141a29;
+  --sd-muted: #5e6a78;
+  --sd-border: #e5ebf2;
+  --sd-shell: #f6f9fc;
+  --sd-orange: #f5923e;
+  background: linear-gradient(135deg, #dceaf8 0%, #eef4fa 55%, #e6f0f8 100%);
   color: var(--sd-ink);
 }
-.student-dashboard-shell {
-  border-color: rgba(255, 255, 255, .96);
-  box-shadow: 0 28px 64px -24px rgba(24, 55, 45, .16);
-}
-.student-dashboard-brand {
-  gap: .8rem;
-  color: #18372d;
-  text-align: left;
-}
-.student-dashboard-brand-logo {
-  display: block;
-  width: 58px;
-  height: 48px;
-  flex: 0 0 auto;
-  object-fit: contain;
-}
-.student-dashboard-brand-copy {
-  display: flex;
-  flex-direction: column;
-  gap: .12rem;
-}
-.student-dashboard-brand-copy strong {
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: -.025em;
-}
-.student-dashboard-brand-copy small {
-  color: #718176;
-  font-size: .65rem;
-  font-weight: 700;
-  letter-spacing: .055em;
-  text-transform: uppercase;
-}
+.student-dashboard-shell { border-color: rgba(255,255,255,.96); box-shadow: 0 28px 64px -24px rgba(20,26,41,.16); }
+.student-dashboard-brand { gap: .8rem; color: #141a29; text-align: left; }
+.student-dashboard-brand-logo { display:block; width:58px; height:48px; flex:0 0 auto; object-fit:contain; }
+.student-dashboard-brand-copy { display:flex; flex-direction:column; gap:.12rem; }
+.student-dashboard-brand-copy strong { font-size:1rem; font-weight:800; letter-spacing:-.025em; }
+.student-dashboard-brand-copy small { color:#68778d; font-size:.65rem; font-weight:700; letter-spacing:.055em; text-transform:uppercase; }
 .student-dashboard-dock button.is-active,
-.student-dashboard-mobile-nav button.is-active {
-  background: #176448;
-  border-color: #176448;
-  box-shadow: 0 8px 18px -6px rgba(23, 100, 72, .35);
-}
+.student-dashboard-mobile-nav button.is-active { background:#2563eb; border-color:#2563eb; box-shadow:0 8px 18px -6px rgba(37,99,235,.35); }
 .student-dashboard-dock button:hover,
-.student-dashboard-icon-btn:hover {
-  color: #176448;
-  border-color: #b9d9ca;
-}
+.student-dashboard-icon-btn:hover { color:#2563eb; border-color:#bfd3f5; }
 .student-dashboard-avatar,
-.student-profile-avatar {
-  background: #176448;
-  box-shadow: 0 10px 26px -10px rgba(23, 100, 72, .3);
-}
-.student-exam-panel {
-  background: linear-gradient(135deg, #123d30 0%, #1d6849 100%);
-  box-shadow: 0 18px 36px -18px rgba(18, 61, 48, .5);
-}
-.student-brand-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  color: rgba(255, 255, 255, .9);
-}
-.student-brand-chip img {
-  width: 28px;
-  height: 24px;
-  border-radius: 5px;
-  background: #fff;
-  object-fit: contain;
-}
-.student-exam-copy button {
-  background: #e5bd61;
-  color: #18372d;
-}
-.student-exam-copy button:hover {
-  background: #f0d58e;
-}
+.student-profile-avatar { background:#141a29; box-shadow:0 10px 26px -10px rgba(20,26,41,.3); }
+.student-exam-panel { background:linear-gradient(135deg,#141a29 0%,#263b63 100%); box-shadow:0 18px 36px -18px rgba(20,26,41,.5); }
+.student-brand-chip { display:inline-flex; align-items:center; gap:.45rem; color:rgba(255,255,255,.9); }
+.student-brand-chip img { width:28px; height:24px; border-radius:5px; background:#fff; object-fit:contain; }
+.student-exam-copy button { background:#f5923e; color:#fff; }
+.student-exam-copy button:hover { background:#e47f2a; }
 .student-empty-icon,
-.student-empty-state-icon {
-  background: #e1f3e9;
-  color: #176448;
-}
-.student-card-heading > span {
-  color: #c9a45b;
-}
-.student-progress-placeholder span {
-  background: #4d9a77;
-}
-.student-dashboard-footer {
-  border-color: #dce4d9;
-  color: #718176;
-}
-.student-dashboard-footer button:hover {
-  color: #176448;
-}
+.student-empty-state-icon { background:#e8f1ff; color:#2563eb; }
+.student-card-heading > span { color:#f5923e; }
+.student-progress-placeholder span { background:#60a5fa; }
+.student-dashboard-footer { border-color:#e5ebf2; color:#68778d; }
+.student-dashboard-footer button:hover { color:#2563eb; }
 @media(max-width:600px) {
-  .student-dashboard-brand-logo {
-    width: 48px;
-    height: 42px;
-  }
-  .student-dashboard-brand-copy strong {
-    font-size: .9rem;
-  }
-  .student-dashboard-brand-copy small {
-    font-size: .58rem;
-  }
+  .student-dashboard-brand-logo { width:48px; height:42px; }
+  .student-dashboard-brand-copy strong { font-size:.9rem; }
+  .student-dashboard-brand-copy small { font-size:.58rem; }
 }
 
 .student-course-assignment-note{display:inline-flex;margin-top:.8rem;color:var(--sd-muted);font-size:.74rem;font-weight:700}
