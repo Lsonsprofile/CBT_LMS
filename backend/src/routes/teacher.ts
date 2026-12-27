@@ -43,13 +43,13 @@ router.get('/dashboard', async (request, response, next) => {
 
     const profile = {
       id: teacher.teacher_id,
-      teacherId: teacher.teacher_id,
+      teacherId: permissions['profile.view'] === true ? teacher.teacher_id : '',
       firstName: teacher.first_name,
       lastName: teacher.last_name,
-      email: teacher.email,
-      schoolId: teacher.school_id,
-      isClassTeacher: teacher.is_class_teacher,
-      classId: teacher.class_id,
+      email: permissions['profile.view'] === true ? teacher.email : '',
+      schoolId: permissions['profile.view'] === true ? teacher.school_id : null,
+      isClassTeacher: permissions['profile.view'] === true ? teacher.is_class_teacher : false,
+      classId: permissions['profile.view'] === true ? teacher.class_id : null,
     }
 
     if (!teacher.school_id) {
@@ -118,6 +118,7 @@ router.get('/dashboard', async (request, response, next) => {
     response.setHeader('Cache-Control', 'no-store')
     response.json({
       user: profile,
+      school: permissions['profile.view'] === true || permissions['teacher.subjects.view'] === true || permissions['teacher.class.view'] === true ? dashboard.school : null,
       ...dashboard,
       assignedSubjects: permissions['teacher.subjects.view'] === true ? dashboard.assignedSubjects : [],
       class: permissions['teacher.class.view'] === true ? dashboard.class : null,
