@@ -524,7 +524,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
     'Administrator Contact',
     'Alternate Contact & Country',
     'State / Region & City',
-    'School Address',
+    'School Name & Address',
     'School Website',
     'Choose Your Sign-in Method',
     authMethod === 'google' ? 'Google Authentication' : 'Keystech Authentication',
@@ -727,7 +727,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               {googleEmail ? (
                 <div className="google-verification__result is-matched" role="status" aria-live="polite">
                   <span className="google-verification__result-icon" aria-hidden="true">✓</span>
-                  <span><strong>{googleEmail}</strong> is selected. The server has checked the registration details.</span>
+                  <span><strong>{googleEmail}</strong> is selected. Registration details will be checked before submission.</span>
                 </div>
               ) : (
                 <p className="google-verification__waiting" role="status">Google authentication is not yet complete. If you cancel, select Previous to choose Keystech authentication.</p>
