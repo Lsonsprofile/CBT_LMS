@@ -19,16 +19,16 @@ export type SchoolAdminIdentityDuplicate = {
 
 export const normalizeSchoolAdminIdentity = (value: string): string =>
   value.normalize('NFKD')
-    .replace(/\\p{M}/gu, '')
+    .replace(/\p{M}/gu, '')
     .toLocaleLowerCase('en')
-    .replace(/[^\\p{L}\\p{N}]/gu, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
 
 export const normalizeSchoolAdminPhone = (value: string): string =>
-  value.replace(/\\D/g, '')
+  value.replace(/\D/g, '')
 
 export const formatRegistrationName = (value: string): string =>
-  value.trim().replace(/\\s+/g, ' ').toLocaleLowerCase('en')
-    .replace(/(^|[\\s'’\\-])([\\p{L}])/gu, (_match, separator: string, letter: string) =>
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en')
+    .replace(/(^|[\s'’\-])([\p{L}])/gu, (_match, separator: string, letter: string) =>
       separator + letter.toLocaleUpperCase('en'))
 
 export const schoolAdminIdentityValues = (input: SchoolAdminIdentityInput) => ({
@@ -54,7 +54,7 @@ export async function findSchoolAdminIdentityDuplicate(
     auth_method: 'google' | 'kids_tech' | null
     match_type: 'school' | 'account'
   }>(
-    `SELECT auth_method,
+    \`SELECT auth_method,
             CASE WHEN normalized_school_key = $4 THEN 'school' ELSE 'account' END AS match_type
      FROM school_admin_identity_registry
      WHERE ($1 <> '' AND normalized_email = $1)
@@ -78,7 +78,7 @@ export async function findSchoolAdminIdentityDuplicate(
        WHEN normalized_school_key = $4 THEN 4
        ELSE 5
      END
-     LIMIT 1`,
+     LIMIT 1\`,
     [keys.email, keys.phone, keys.username, keys.school, keys.alternatePhone],
   )
   const match = result.rows[0]
@@ -95,10 +95,10 @@ export async function insertSchoolAdminIdentity(
 ): Promise<void> {
   const keys = schoolAdminIdentityValues(input)
   const result = await client.query<{ id: string }>(
-    `INSERT INTO school_admin_identity_registry
+    \`INSERT INTO school_admin_identity_registry
        (application_id, auth_method, normalized_email, normalized_username, normalized_school_key, google_sub)
      VALUES ($1, $2, NULLIF($3, ''), $4, NULLIF($5, ''), $6)
-     RETURNING id`,
+     RETURNING id\`,
     [
       input.applicationId,
       input.authMethod,
@@ -111,8 +111,8 @@ export async function insertSchoolAdminIdentity(
   const phoneKeys = [...new Set([keys.phone, keys.alternatePhone].filter((value): value is string => Boolean(value)))]
   if (phoneKeys.length) {
     await client.query(
-      `INSERT INTO school_admin_identity_phone_keys (identity_id, normalized_phone)
-       SELECT $1, normalized_phone FROM UNNEST($2::text[]) AS phones(normalized_phone)`,
+      \`INSERT INTO school_admin_identity_phone_keys (identity_id, normalized_phone)
+       SELECT $1, normalized_phone FROM UNNEST($2::text[]) AS phones(normalized_phone)\`,
       [result.rows[0].id, phoneKeys],
     )
   }
@@ -128,10 +128,10 @@ export const duplicateIdentityMessage = (
       : null
   if (duplicate.kind === 'school') {
     return method
-      ? `This school is already registered. Please sign in with ${method}.`
+      ? \`This school is already registered. Please sign in with \${method}.\`
       : 'This school is already registered. Please contact Kids Tech Global support for account access.'
   }
   return method
-    ? `This School Admin account is already registered. Please sign in with ${method}.`
+    ? \`This School Admin account is already registered. Please sign in with \${method}.\`
     : 'This School Admin identity is already registered. Please contact Kids Tech Global support for account access.'
 }
