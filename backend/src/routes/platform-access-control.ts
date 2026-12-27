@@ -12,6 +12,7 @@ const permissionKeys = [
   'students.view', 'students.create', 'students.edit', 'students.delete', 'students.reset_password',
   'teachers.view', 'teachers.approve', 'teachers.reject',
   'academics.view',
+  'academics.classes.create', 'academics.classes.edit', 'academics.classes.delete',
   'academics.courses.create', 'academics.courses.edit', 'academics.courses.delete',
   'academics.subjects.create', 'academics.subjects.edit', 'academics.subjects.delete',
   'academics.assign_students', 'academics.assign_teachers',
