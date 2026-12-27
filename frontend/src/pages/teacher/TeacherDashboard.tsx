@@ -16,6 +16,14 @@ const teacherNavItems: DashboardNavItem[] = [
   { id: 'messages', label: 'Messages', icon: '✉' },
 ]
 
+const TEACHER_NAV_PERMISSIONS: Record<string, string> = {
+  overview: 'dashboard.view',
+  profile: 'profile.view',
+  subjects: 'teacher.subjects.view',
+  class: 'teacher.class.view',
+  messages: 'messages.view',
+}
+
 const TeacherDashboard = () => {
   const [dashboard, setDashboard] = useState<TeacherDashboardData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -23,6 +31,8 @@ const TeacherDashboard = () => {
   const [error, setError] = useState('')
   const [activeItem, setActiveItem] = useState('overview')
   const token = sessionStorage.getItem('kidstech.teacher.session')
+  const permissions = dashboard?.permissions ?? {}
+  const visibleNavItems = teacherNavItems.filter((item) => permissions[TEACHER_NAV_PERMISSIONS[item.id]] === true)
 
   useEffect(() => {
     if (!token) return
@@ -66,6 +76,7 @@ const TeacherDashboard = () => {
   }
 
   const navigateToSection = (itemId: string) => {
+    if (!visibleNavItems.some((item) => item.id === itemId)) return
     setActiveItem(itemId)
     const sectionId: Record<string, string> = {
       overview: 'teacher-overview',
@@ -96,7 +107,8 @@ const TeacherDashboard = () => {
   return (
     <SharedDashboardShell
       roleLabel="Teacher Workspace"
-      navItems={teacherNavItems}
+      navItems={visibleNavItems}
+      showProfile={permissions['profile.view'] === true}
       activeItem={activeItem}
       onNavigate={navigateToSection}
       initials={initials}
@@ -119,7 +131,7 @@ const TeacherDashboard = () => {
           </section>
         )}
 
-        {!loading && dashboard && activeItem === 'messages' && <SharedMessagesPage role="Teacher" token={token ?? ''} schoolId={dashboard.school?.id ?? ''} currentUserId={dashboard.user.id} />}
+        {!loading && dashboard && permissions['messages.view'] === true && activeItem === 'messages' && <SharedMessagesPage role="Teacher" token={token ?? ''} schoolId={dashboard.school?.id ?? ''} currentUserId={dashboard.user.id} />}
 
         {!loading && dashboard && activeItem !== 'messages' && (() => {
           const { user, school, assignedSubjects, class: assignedClass, students } = dashboard
@@ -153,7 +165,7 @@ const TeacherDashboard = () => {
                 </article>
               </section>
 
-              <div id="teacher-profile">
+              {permissions['profile.view'] === true && <div id="teacher-profile">
                 <SharedProfilePage
                   role="Teacher"
                   name={fullName}
@@ -167,7 +179,7 @@ const TeacherDashboard = () => {
                     { label: 'Assigned class', value: assignedClass?.name ?? 'Not assigned' },
                   ]}
                 />
-              </div>
+              </div>}
 
               {!school && (
                 <section className="teacher-dashboard__notice" role="status">
@@ -176,7 +188,7 @@ const TeacherDashboard = () => {
                 </section>
               )}
 
-              <section className="teacher-dashboard__panel" id="teacher-subjects">
+              {permissions['teacher.subjects.view'] === true && <section className="teacher-dashboard__panel" id="teacher-subjects">
                 <div className="teacher-dashboard__section-heading">
                   <div><p className="teacher-dashboard__eyebrow">TEACHING LOAD</p><h2>My assigned subjects</h2></div>
                   <span className="teacher-dashboard__count">{assignedSubjects.length} {assignedSubjects.length === 1 ? 'subject' : 'subjects'}</span>
@@ -196,9 +208,9 @@ const TeacherDashboard = () => {
                     <p>{school ? 'Your School Admin will assign subjects to your teacher account.' : 'Subjects will be listed here after your school and subject assignments are completed.'}</p>
                   </div>
                 )}
-              </section>
+              </section>}
 
-              <section className="teacher-dashboard__panel" id="teacher-class">
+              {permissions['teacher.class.view'] === true && <section className="teacher-dashboard__panel" id="teacher-class">
                 <div className="teacher-dashboard__section-heading">
                   <div><p className="teacher-dashboard__eyebrow">CLASS MANAGEMENT</p><h2>My class and students</h2></div>
                   {assignedClass && <span className="teacher-dashboard__count">{assignedClass.name}</span>}
@@ -228,7 +240,7 @@ const TeacherDashboard = () => {
                     <p>{school ? 'A class can be assigned to you by the Platform Admin when your role is set as Class Teacher.' : 'Class details will appear after your school assignment is completed.'}</p>
                   </div>
                 )}
-              </section>
+              </section>}
             </>
           )
         })()}
