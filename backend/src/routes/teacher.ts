@@ -52,32 +52,31 @@ router.get('/dashboard', async (request, response, next) => {
     }
 
     const dashboard = await withSchoolTransaction(teacher.school_id, async (client) => {
-      const [school, subjects, assignedClass] = await Promise.all([
-        client.query(
-          "SELECT id, name FROM schools WHERE id = $1 AND status = 'active'",
-          [teacher.school_id],
-        ),
-        client.query(
-          `SELECT subject.id, subject.name,
-                  course.id AS "courseId", course.name AS "courseName",
-                  course.course_code AS "courseCode"
-           FROM teacher_subject_assignments AS assignment
-           JOIN subjects AS subject
-             ON subject.id = assignment.subject_id AND subject.school_id = assignment.school_id
-           JOIN courses AS course
-             ON course.id = subject.course_id AND course.school_id = subject.school_id
-           WHERE assignment.school_id = $1 AND assignment.teacher_id = $2
-           ORDER BY course.name, subject.name`,
-          [teacher.school_id, teacher.teacher_id],
-        ),
-        teacher.is_class_teacher && teacher.class_id
-          ? client.query(
-            `SELECT id, name FROM classes
-             WHERE id = $1 AND school_id = $2`,
-            [teacher.class_id, teacher.school_id],
-          )
-          : Promise.resolve({ rows: [] as { id: string; name: string }[] }),
-      ])
+      // A single PostgreSQL client must execute queries sequentially within a transaction.
+      const school = await client.query(
+        "SELECT id, name FROM schools WHERE id = $1 AND status = 'active'",
+        [teacher.school_id],
+      )
+      const subjects = await client.query(
+        `SELECT subject.id, subject.name,
+                course.id AS "courseId", course.name AS "courseName",
+                course.course_code AS "courseCode"
+         FROM teacher_subject_assignments AS assignment
+         JOIN subjects AS subject
+           ON subject.id = assignment.subject_id AND subject.school_id = assignment.school_id
+         JOIN courses AS course
+           ON course.id = subject.course_id AND course.school_id = subject.school_id
+         WHERE assignment.school_id = $1 AND assignment.teacher_id = $2
+         ORDER BY course.name, subject.name`,
+        [teacher.school_id, teacher.teacher_id],
+      )
+      const assignedClass = teacher.is_class_teacher && teacher.class_id
+        ? await client.query(
+          `SELECT id, name FROM classes
+           WHERE id = $1 AND school_id = $2`,
+          [teacher.class_id, teacher.school_id],
+        )
+        : { rows: [] as { id: string; name: string }[] }
 
       if (!school.rowCount) return null
 
