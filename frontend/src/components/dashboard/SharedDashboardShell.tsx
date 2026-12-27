@@ -35,13 +35,13 @@ const SharedDashboardShell = ({
   return (
     <main className="ktg-dashboard-page">
       <div className="ktg-dashboard-shell">
-        <aside className={\`ktg-dashboard-sidebar\${mobileMenuOpen ? ' is-open' : ''}\`} aria-label="Dashboard sidebar">
+        <aside className={`ktg-dashboard-sidebar${mobileMenuOpen ? ' is-open' : ''}`} aria-label="Dashboard sidebar">
           <button className="ktg-dashboard-brand" type="button" onClick={() => handleNavigate(navItems[0]?.id ?? 'overview')} aria-label="Kids Tech Global dashboard home">
             <img src="/images/kidstech-logo.png" alt="Kids Tech Global" />
             <span className="ktg-dashboard-brand-copy"><strong>Kids Tech Global</strong><small>{roleLabel}</small></span>
           </button>
           <div className="ktg-dashboard-sidebar-caption">MAIN MENU</div>
-          <nav className="ktg-dashboard-nav" aria-label={\`\${roleLabel} navigation\`}>
+          <nav className="ktg-dashboard-nav" aria-label={`${roleLabel} navigation`}>
             {groupedItems.map((group) => (
               <div className="ktg-dashboard-nav-group" key={group.group}>
                 {groupedItems.length > 1 && <h2>{group.group}</h2>}
