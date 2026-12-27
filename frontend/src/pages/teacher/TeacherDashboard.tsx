@@ -119,7 +119,7 @@ const TeacherDashboard = () => {
           </section>
         )}
 
-        {!loading && dashboard && activeItem === 'messages' && <SharedMessagesPage role="Teacher" />}
+        {!loading && dashboard && activeItem === 'messages' && <SharedMessagesPage role="Teacher" token={token ?? ''} schoolId={dashboard.school?.id ?? ''} currentUserId={dashboard.user.id} />}
 
         {!loading && dashboard && activeItem !== 'messages' && (() => {
           const { user, school, assignedSubjects, class: assignedClass, students } = dashboard
