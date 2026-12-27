@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import './SharedMessagesPage.css'
 
 type MessageFolder = 'inbox' | 'sent' | 'starred' | 'archived'
@@ -79,10 +79,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
   const activeSchoolId = platformAdmin ? selectedSchoolId : schoolId
   const visibleConversations = token && activeSchoolId ? conversations : []
   const visibleMessages = token && activeSchoolId && selectedId ? messages : []
-  const selectedConversation = useMemo(
-    () => visibleConversations.find((conversation) => conversation.id === selectedId) ?? null,
-    [visibleConversations, selectedId],
-  )
+  const selectedConversation = visibleConversations.find((conversation) => conversation.id === selectedId) ?? null
 
   useEffect(() => {
     if (!platformAdmin || !token) return
