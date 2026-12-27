@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { pool, withSchoolTransaction } from '../config/database.js'
+import { withSchoolTransaction } from '../config/database.js'
 import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
 
 const router = Router()
