@@ -31,30 +31,55 @@ router.use(requireSchoolUser, (request, response, next) => {
 router.get('/', requireUserPermission('timetable.view'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query(
-        `SELECT entry.id, entry.class_id AS "classId", class.name AS "className",
-                entry.subject_id AS "subjectId", subject.name AS "subjectName",
-                entry.teacher_id AS "teacherId",
-                CONCAT(teacher.first_name, ' ', teacher.last_name) AS "teacherName",
-                entry.day_of_week AS "dayOfWeek",
-                TO_CHAR(entry.start_time, 'HH24:MI') AS "startTime",
-                TO_CHAR(entry.end_time, 'HH24:MI') AS "endTime",
-                entry.room, entry.status
-         FROM timetable_entries AS entry
-         JOIN classes AS class
-           ON class.id = entry.class_id AND class.school_id = entry.school_id
-         JOIN subjects AS subject
-           ON subject.id = entry.subject_id AND subject.school_id = entry.school_id
-         JOIN users AS teacher
-           ON teacher.id = entry.teacher_id AND teacher.school_id = entry.school_id
-         WHERE entry.school_id = $1
-         ORDER BY entry.day_of_week, entry.start_time, class.name`,
-        [user.schoolId],
-      ),
-    )
+    const data = await withSchoolTransaction(user.schoolId, async (client) => {
+      const [entries, classes, subjects, teachers] = await Promise.all([
+        client.query(
+          `SELECT entry.id, entry.class_id AS "classId", class.name AS "className",
+                  entry.subject_id AS "subjectId", subject.name AS "subjectName",
+                  entry.teacher_id AS "teacherId",
+                  CONCAT(teacher.first_name, ' ', teacher.last_name) AS "teacherName",
+                  entry.day_of_week AS "dayOfWeek",
+                  TO_CHAR(entry.start_time, 'HH24:MI') AS "startTime",
+                  TO_CHAR(entry.end_time, 'HH24:MI') AS "endTime",
+                  entry.room, entry.status
+           FROM timetable_entries AS entry
+           JOIN classes AS class
+             ON class.id = entry.class_id AND class.school_id = entry.school_id
+           JOIN subjects AS subject
+             ON subject.id = entry.subject_id AND subject.school_id = entry.school_id
+           JOIN users AS teacher
+             ON teacher.id = entry.teacher_id AND teacher.school_id = entry.school_id
+           WHERE entry.school_id = $1
+           ORDER BY entry.day_of_week, entry.start_time, class.name`,
+          [user.schoolId],
+        ),
+        client.query('SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name', [user.schoolId]),
+        client.query(
+          `SELECT id, name FROM subjects WHERE school_id = $1 ORDER BY name`,
+          [user.schoolId],
+        ),
+        client.query(
+          `SELECT DISTINCT teacher.id,
+                  teacher.first_name AS "firstName",
+                  teacher.last_name AS "lastName"
+           FROM users AS teacher
+           JOIN teacher_subject_assignments AS assignment
+             ON assignment.teacher_id = teacher.id AND assignment.school_id = $1
+           WHERE teacher.school_id = $1
+             AND teacher.role = 'teacher' AND teacher.status = 'active'
+           ORDER BY teacher.first_name, teacher.last_name`,
+          [user.schoolId],
+        ),
+      ])
+      return {
+        entries: entries.rows,
+        classes: classes.rows,
+        subjects: subjects.rows,
+        teachers: teachers.rows,
+      }
+    })
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ entries: result.rows })
+    response.json(data)
   } catch (error) { next(error) }
 })
 
