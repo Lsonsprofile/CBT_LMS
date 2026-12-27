@@ -547,13 +547,14 @@ const SchoolAdminDashboard = () => {
               <TimetableManagement permissions={permissions} />
             ) : activeSection === 'Students' ? (
               <section className="school-admin__students-management" aria-labelledby="students-management-title">
-                <div className="school-admin__welcome">
-                  <div>
-                    <p className="school-admin__eyebrow">SCHOOL MANAGEMENT</p>
-                    <h1 id="students-management-title">Student accounts</h1>
-                    <p>View students registered at your school and issue one-time password reset codes.</p>
-                  </div>
-                </div>
+                <DashboardWelcome
+                  className="school-admin__welcome"
+                  eyebrow="SCHOOL MANAGEMENT"
+                  eyebrowClassName="school-admin__eyebrow"
+                  title="Student accounts"
+                  titleId="students-management-title"
+                  description="View students registered at your school and issue one-time password reset codes."
+                />
                 {permissions['students.reset_password'] === true && issuedReset && (
                   <aside className="school-admin__reset-code" aria-live="polite">
                     <div>
