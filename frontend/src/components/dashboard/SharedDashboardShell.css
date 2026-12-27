@@ -1602,3 +1602,243 @@
   .ktg-dashboard-page .platform-admin__quick-actions,
   .ktg-dashboard-page .platform-admin__panel { padding: 1rem; border-radius: 20px; }
 }
+
+ 
+/* Public-homepage colour palette only.
+   Layout, sizing, spacing, typography, component structure and interactions are unchanged. */
+.ktg-dashboard-page {
+  --ktg-backdrop-a: #f3f8f4;
+  --ktg-backdrop-b: #edf5ef;
+  --ktg-shell: #f3f8f4;
+  --ktg-surface: #ffffff;
+  --ktg-surface-soft: #f2f4ec;
+  --ktg-border: #dce4d9;
+  --ktg-border-strong: #cbd9cf;
+  --ktg-ink: #18372d;
+  --ktg-ink-navy: #102f25;
+  --ktg-muted: #65766b;
+  --ktg-orange: #c9a45b;
+  --ktg-orange-hover: #a9791c;
+  color: #18372d;
+  background:
+    radial-gradient(ellipse at 8% 5%, rgb(255 255 255 / 88%) 0, rgb(255 255 255 / 0%) 34%),
+    radial-gradient(ellipse at 92% 12%, rgb(130 169 111 / 10%) 0, rgb(130 169 111 / 0%) 30%),
+    #f3f8f4;
+}
+.ktg-dashboard-shell {
+  border-color: rgb(255 255 255 / 94%);
+  background: linear-gradient(145deg, #fff 0%, #f8fcf9 58%, #f2f4ec 100%);
+  box-shadow: 0 34px 80px -34px rgb(20 54 42 / 18%), 0 3px 12px rgb(20 54 42 / 5%), inset 0 1px 0 rgb(255 255 255 / 96%);
+}
+.ktg-dashboard-shell::before {
+  background: radial-gradient(circle, rgb(130 169 111 / 12%) 0%, rgb(130 169 111 / 0%) 70%);
+}
+.ktg-dashboard-brand,
+.ktg-dashboard-brand-copy strong { color: #18372d; }
+.ktg-dashboard-brand-copy small,
+.ktg-dashboard-user-name { color: #65766b; }
+.ktg-dashboard-nav-dock {
+  border-color: #dce4d9;
+  background: rgb(255 255 255 / 84%);
+}
+.ktg-dashboard-dock-button { color: #65766b; }
+.ktg-dashboard-dock-button:hover {
+  border-color: #cbd9cf;
+  color: #18372d;
+}
+.ktg-dashboard-dock-button.is-active,
+.ktg-dashboard-mobile-nav button.is-active {
+  border-color: #1d6849;
+  color: #fff;
+  background: #1d6849;
+  box-shadow: 0 8px 18px -6px rgb(16 47 37 / 32%);
+}
+.ktg-dashboard-dock-button::after {
+  color: #fff;
+  background: #102f25;
+}
+.ktg-dashboard-topbar-avatar {
+  color: #fff;
+  background: #102f25;
+}
+.ktg-dashboard-signout {
+  border-color: #dce4d9;
+  color: #18372d;
+  background: #fff;
+}
+.ktg-dashboard-signout:hover { border-color: #1d6849; color: #1d6849; }
+.ktg-dashboard-mobile-menu-toggle {
+  border-color: #dce4d9;
+  color: #18372d;
+  background: #fff;
+}
+.ktg-dashboard-mobile-nav.is-open {
+  border-color: #dce4d9;
+  background: #fff;
+}
+.ktg-dashboard-mobile-nav button {
+  color: #65766b;
+  background: #f2f4ec;
+}
+.ktg-dashboard-footer {
+  border-color: #dce4d9;
+  color: #65766b;
+}
+.ktg-dashboard-page button:focus-visible,
+.ktg-dashboard-page a:focus-visible { outline-color: #1d6849; }
+.ktg-dashboard-route-state {
+  color: #18372d;
+  background: #f3f8f4;
+}
+.ktg-dashboard-route-state p { color: #65766b; }
+.ktg-dashboard-route-state button { background: #1d6849; }
+.ktg-dashboard-route-state a { color: #1d6849; }
+
+/* Platform Admin colour substitutions; all existing dimensions and layout rules remain intact. */
+.ktg-dashboard-page .platform-admin {
+  color: #18372d;
+  background: transparent;
+}
+.ktg-dashboard-page .platform-admin__welcome,
+.ktg-dashboard-page .platform-admin__schools-heading,
+.ktg-dashboard-page .platform-admin__section-placeholder h1 {
+  color: #18372d;
+}
+.ktg-dashboard-page .platform-admin__welcome,
+.ktg-dashboard-page .platform-admin__metric,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__section-placeholder,
+.ktg-dashboard-page .platform-admin__auth-card {
+  border-color: #dce4d9;
+  background: #fff;
+}
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__schools-heading h1,
+.ktg-dashboard-page .platform-admin__section-placeholder h1,
+.ktg-dashboard-page .platform-admin__metric > strong,
+.ktg-dashboard-page .platform-admin__section-heading h2 {
+  color: #18372d;
+}
+.ktg-dashboard-page .platform-admin__eyebrow,
+.ktg-dashboard-page .platform-admin__coming-soon { color: #8a6b2f; }
+.ktg-dashboard-page .platform-admin__welcome p:not(.platform-admin__eyebrow),
+.ktg-dashboard-page .platform-admin__section-heading p,
+.ktg-dashboard-page .platform-admin__metric > div,
+.ktg-dashboard-page .platform-admin__metric > small,
+.ktg-dashboard-page .platform-admin__empty p,
+.ktg-dashboard-page .platform-admin__table-wrap td {
+  color: #65766b;
+}
+.ktg-dashboard-page .platform-admin__welcome time {
+  border-color: #dce4d9;
+  color: #65766b;
+  background: #f2f4ec;
+}
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 1) { background: #e1f3e9; }
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 2) { background: #e5f1fa; }
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 3) { background: #fbf1d8; }
+.ktg-dashboard-page .platform-admin__metric:nth-child(4n + 4) { background: #f0eafa; }
+.ktg-dashboard-page .platform-admin__metric > div span:last-child {
+  color: #1d6849;
+  background: rgb(255 255 255 / 78%);
+}
+.ktg-dashboard-page .platform-admin__action-grid button {
+  border-color: #dce4d9;
+  color: #18372d;
+  background: #f8fcf9;
+}
+.ktg-dashboard-page .platform-admin__action-grid button:hover {
+  border-color: #b8d8c8;
+  background: #edf5ef;
+}
+.ktg-dashboard-page .platform-admin__action-grid span,
+.ktg-dashboard-page .platform-admin__action-grid b { color: #65766b; }
+.ktg-dashboard-page .platform-admin__coming-soon {
+  background: #fbf1d8;
+}
+.ktg-dashboard-page .platform-admin__empty > span {
+  color: #1d6849;
+  background: #e1f3e9;
+}
+.ktg-dashboard-page .platform-admin__empty strong { color: #18372d; }
+.ktg-dashboard-page .platform-admin__table-wrap th {
+  color: #65766b;
+  background: #f2f4ec;
+}
+.ktg-dashboard-page .platform-admin__table-wrap th,
+.ktg-dashboard-page .platform-admin__table-wrap td { border-color: #e6ece5; }
+.ktg-dashboard-page .platform-admin__section-placeholder button,
+.ktg-dashboard-page .platform-admin__auth-card button {
+  color: #fff;
+  background: #1d6849;
+}
+.ktg-dashboard-page .platform-admin__section-placeholder button:hover,
+.ktg-dashboard-page .platform-admin__auth-card button:hover { background: #102f25; }
+
+/* Role dashboards use the same public-site greens and restrained pastel accents. */
+.ktg-dashboard-page .school-admin__welcome,
+.ktg-dashboard-page .platform-admin__welcome,
+.ktg-dashboard-page .teacher-dashboard__welcome {
+  border-color: #dce4d9;
+  background: linear-gradient(135deg, #fff 0%, #f8fcf9 100%);
+}
+.ktg-dashboard-page .school-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .teacher-dashboard__welcome h1,
+.ktg-dashboard-page .school-admin__metric-value,
+.ktg-dashboard-page .platform-admin__metric > strong,
+.ktg-dashboard-page .teacher-dashboard__overview-card strong {
+  color: #18372d;
+}
+.ktg-dashboard-page .school-admin__welcome p,
+.ktg-dashboard-page .platform-admin__welcome p,
+.ktg-dashboard-page .teacher-dashboard__welcome p { color: #65766b; }
+.ktg-dashboard-page .school-admin__metric,
+.ktg-dashboard-page .platform-admin__metric,
+.ktg-dashboard-page .teacher-dashboard__overview-card,
+.ktg-dashboard-page .school-admin__panel,
+.ktg-dashboard-page .platform-admin__panel,
+.ktg-dashboard-page .platform-admin__quick-actions,
+.ktg-dashboard-page .teacher-dashboard__panel,
+.ktg-dashboard-page .teacher-dashboard__class-summary,
+.ktg-dashboard-page .teacher-dashboard__profile-grid > *,
+.ktg-dashboard-page .teacher-dashboard__notice {
+  border-color: #dce4d9;
+  background: #fff;
+}
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 { color: #18372d; }
+.ktg-dashboard-page .platform-admin__action-grid button,
+.ktg-dashboard-page .teacher-dashboard__subject-card,
+.ktg-dashboard-page .teacher-dashboard__student-row {
+  border-color: #dce4d9;
+  background: #f8fcf9;
+}
+.ktg-dashboard-page .platform-admin__action-grid button:hover,
+.ktg-dashboard-page .teacher-dashboard__subject-card:hover {
+  border-color: #b8d8c8;
+  background: #edf5ef;
+}
+.ktg-dashboard-page .student-dashboard-page,
+.ktg-dashboard-page .student-dashboard-shell { color: #18372d; }
+.ktg-dashboard-page .student-pastel-card--mint { background: #e1f3e9; color: #176448; }
+.ktg-dashboard-page .student-pastel-card--pink { background: #f8e7e5; color: #7a3434; }
+.ktg-dashboard-page .student-pastel-card--lavender { background: #f0eafa; color: #704b9a; }
+.ktg-dashboard-page .student-exam-panel {
+  background: linear-gradient(135deg, #102f25 0%, #1d6849 100%);
+}
+.ktg-dashboard-page .student-exam-copy button {
+  background: #c9a45b;
+  color: #18372d;
+}
+.ktg-dashboard-page .student-exam-copy button:hover { background: #f4c95d; }
+.ktg-dashboard-page .student-empty-icon,
+.ktg-dashboard-page .student-empty-state-icon {
+  color: #24638e;
+  background: #e5f1fa;
+}
+.ktg-dashboard-page .student-card-heading > span { color: #c9a45b; }
+.ktg-dashboard-page .student-progress-placeholder span { background: #1d6849; }
+.ktg-dashboard-page .student-dashboard-footer { border-color: #dce4d9; color: #65766b; }
