@@ -667,6 +667,15 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               ) : (
                 <p className="google-verification__waiting" role="status">Google authentication is not yet complete. If you cancel, select Previous to choose Keystech authentication.</p>
               )}
+              <button className="student-submit student-submit--secondary registration-auth-cancel" type="button" onClick={() => {
+                setGoogleCredential('')
+                setGoogleEmail('')
+                setAuthMethod('')
+                setStep(8)
+                setNotice('Google sign-in was cancelled. Choose Keystech authentication or try Google again.')
+              }}>
+                Google sign-in cancelled? Choose another method
+              </button>
             </section>
           ) : authMethod === 'kids_tech' ? (
             <>
@@ -691,7 +700,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
       )}
 
       {notice && <p className="student-form-notice registration-full-width registration-admin-notice" role="alert">{notice}</p>}
-      {step < 8 ? (
+      {step < 9 ? (
         <div className={'registration-navigation' + (step === 1 ? ' registration-navigation--first' : '')}>
           {step > 1 && (
             <button className="student-submit registration-previous" type="button" onClick={goPrevious}>
