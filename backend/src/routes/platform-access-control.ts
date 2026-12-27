@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { platformPool } from '../config/database.js'
+import { platformPool, pool } from '../config/database.js'
 import { requirePlatformAdmin, requireSuperAdmin } from '../middleware/platform-auth.js'
 
 const router = Router()
@@ -85,8 +85,24 @@ router.put('/users/:userId', async (request, response, next) => {
         [userId.data, parsed.data.role, JSON.stringify(parsed.data.permissions), response.locals.platformAdmin.id],
       )
       await client.query('COMMIT')
+      if (parsed.data.role === 'teacher') {
+        await platformPool.query(
+          'UPDATE teacher_sessions SET revoked_at = NOW() WHERE teacher_id = $1 AND revoked_at IS NULL',
+          [userId.data],
+        )
+      } else {
+        await pool.query(
+          'UPDATE school_user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
+          [userId.data],
+        )
+      }
       response.setHeader('Cache-Control', 'no-store')
-      response.json({ message: 'User permissions updated.', userId: userId.data, permissions: parsed.data.permissions })
+      response.json({
+        message: 'Permissions updated. The user must sign in again for the new access rules to take effect.',
+        userId: userId.data,
+        permissions: parsed.data.permissions,
+        sessionRevoked: true,
+      })
     } catch (error) {
       await client.query('ROLLBACK')
       throw error
