@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, randomBytes, randomInt, randomUUID, sign as signJwt } from 'node:crypto'
 import { after, test } from 'node:test'
 import pg from 'pg'
+import bcrypt from 'bcrypt'
 
 const connectionString = process.env.TEST_DATABASE_URL
 const pool = connectionString
@@ -360,6 +361,80 @@ test('School Admin registration stores a pending application in PostgreSQL', {
   } finally {
     globalThis.fetch = originalFetch
     await pool!.query('DELETE FROM school_admin_applications WHERE google_sub = $1', [googleSubject])
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((error) => error ? reject(error) : resolve())
+      })
+    }
+  }
+})
+
+
+test('School Admin Keystech registration stores only a password hash and the selected method', {
+  skip: !connectionString,
+}, async () => {
+  process.env.DATABASE_URL = connectionString!
+  let server: import('node:http').Server | undefined
+  const username = `keystech-admin-${randomUUID().slice(0, 12)}`
+  const password = 'A-secure-test-password-123'
+
+  try {
+    const { default: app } = await import('../src/app.js')
+    server = app.listen(0)
+    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const address = server.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+
+    const response = await fetch(`${baseUrl}/api/school-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        country: 'Nigeria',
+        state: 'Lagos',
+        city: 'Lagos',
+        address: '1 Test Street',
+        postalCode: '100001',
+        website: '',
+        firstName: 'Ada',
+        middleName: 'Augusta',
+        lastName: 'Lovelace',
+        gender: 'Female',
+        jobTitle: 'Principal',
+        mobileNumber: '+2348000000000',
+        alternateMobileNumber: '',
+        authMethod: 'kids_tech',
+        username,
+        password,
+        confirmPassword: password,
+        termsVersion: '2026-12-26',
+        privacyVersion: '2026-12-26',
+        acceptableUseVersion: '2026-12-26',
+        agreeTerms: true,
+      }),
+    })
+    assert.equal(response.status, 201)
+
+    const saved = await pool!.query<{
+      auth_method: string
+      username: string
+      password_hash: string
+      google_email: string | null
+      google_sub: string | null
+    }>(
+      `SELECT auth_method, username, password_hash, google_email, google_sub
+       FROM school_admin_applications WHERE username = $1`,
+      [username],
+    )
+    assert.equal(saved.rowCount, 1)
+    assert.equal(saved.rows[0].auth_method, 'kids_tech')
+    assert.equal(saved.rows[0].username, username)
+    assert.notEqual(saved.rows[0].password_hash, password)
+    assert.equal(await bcrypt.compare(password, saved.rows[0].password_hash), true)
+    assert.equal(saved.rows[0].google_email, null)
+    assert.equal(saved.rows[0].google_sub, null)
+  } finally {
+    await pool!.query('DELETE FROM school_admin_applications WHERE username = $1', [username])
     if (server) {
       await new Promise<void>((resolve, reject) => {
         server!.close((error) => error ? reject(error) : resolve())
