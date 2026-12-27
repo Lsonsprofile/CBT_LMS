@@ -192,7 +192,7 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
     } catch (error) {
       await client.query('ROLLBACK')
       if (error instanceof Error && 'code' in error && error.code === '23505') {
-        response.status(409).json({ message: 'A School Admin account already exists for this Google identity.' })
+        response.status(409).json({ message: 'A School Admin account already exists for this sign-in identity.' })
         return
       }
       throw error
