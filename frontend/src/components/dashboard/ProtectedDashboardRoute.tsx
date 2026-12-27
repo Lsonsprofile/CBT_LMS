@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { canRoleAccessPath, ROLE_LOGIN_PATH, type DashboardRole } from '../../auth/rolePermissions'
+import LoadingScreen from '../common/LoadingScreen'
 
 type ProtectedDashboardRouteProps = {
   role: DashboardRole
@@ -102,7 +103,7 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
 
   if (state === 'denied') return <Navigate to={ROLE_LOGIN_PATH[role]} replace state={{ from: location }} />
   if (state === 'checking') {
-    return <main className="ktg-dashboard-route-state" role="status">Verifying your account access…</main>
+    return <LoadingScreen message='Verifying your account access...' />
   }
   if (state === 'error') {
     return (
