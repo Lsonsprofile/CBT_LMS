@@ -176,7 +176,7 @@ const StudentDashboard = () => {
                   {dashboardLoading ? <div className="student-activity-card"><h2>Loading assigned courses…</h2></div> : dashboardError ? <div className="student-activity-card"><h2>Courses unavailable</h2><p>{dashboardError}</p></div> : dashboard?.courses.length ? dashboard.courses.map((course) => <article className="student-activity-card" key={course.id}><h2>{course.name}</h2><p>{course.description || 'No course description has been added yet.'}</p><span className="student-course-assignment-note">Assigned to your student account</span></article>) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin will assign your courses. They will appear here when available.</p></div>}
                 </div>
               ) : view === 'messages' ? (
-                <SharedMessagesPage role="Student" token={session.token} schoolId={session.user.schoolId} currentUserId={session.user.id} />
+                <SharedMessagesPage role="Student" token={session.token} schoolId={session.user.schoolId} currentUserId={session.user.id} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
               ) : view === 'profile' ? (
                 <SharedProfilePage
                   role="Student"
