@@ -202,7 +202,8 @@ const PlatformAdminDashboard = () => {
           typeof result.admin !== 'object' || result.admin === null ||
           !('id' in result.admin) || typeof result.admin.id !== 'string' ||
           !('username' in result.admin) || typeof result.admin.username !== 'string' ||
-          !('email' in result.admin) || (result.admin.email !== null && typeof result.admin.email !== 'string')
+          !('email' in result.admin) || (result.admin.email !== null && typeof result.admin.email !== 'string') ||
+          !('isSuperAdmin' in result.admin) || typeof result.admin.isSuperAdmin !== 'boolean'
         ) throw new Error('The platform administrator profile response is invalid.')
 
         setAdmin({ id: result.admin.id, username: result.admin.username, email: result.admin.email, isSuperAdmin: result.admin.isSuperAdmin })
