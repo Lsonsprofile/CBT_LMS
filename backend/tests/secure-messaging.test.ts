@@ -111,6 +111,17 @@ test('secure messaging enforces authenticated participants, school isolation, an
     const unauthenticated = await fetch(`${baseUrl}/api/messages/conversations`)
     assert.equal(unauthenticated.status, 401)
 
+    const studentDirectory = await request('/api/messages/directory', tokens.student)
+    assert.equal(studentDirectory.status, 200)
+    const studentDirectoryBody = await studentDirectory.json() as { directory: { id: string; role: string }[] }
+    assert.equal(studentDirectoryBody.directory.some((member) => member.id === schoolAdminId), true)
+    assert.equal(studentDirectoryBody.directory.some((member) => member.id === otherSchoolStudentId), false)
+
+    const platformDirectory = await request('/api/messages/directory?schoolId=' + schoolId, tokens.platformAdmin)
+    assert.equal(platformDirectory.status, 200)
+    const platformDirectoryBody = await platformDirectory.json() as { directory: { id: string }[] }
+    assert.equal(platformDirectoryBody.directory.some((member) => member.id === studentId), true)
+
     const created = await request('/api/messages/conversations', tokens.student, 'POST', {
       participantIds: [schoolAdminId],
       conversationType: 'direct',
