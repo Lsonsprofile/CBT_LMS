@@ -66,6 +66,7 @@ const SchoolAdminDashboard = () => {
   const [activeSection, setActiveSection] = useState<DashboardSection>('Dashboard')
   const [administrator, setAdministrator] = useState<SchoolAdminProfile | null>(null)
   const [schoolName, setSchoolName] = useState('')
+  const [assignedSchoolId, setAssignedSchoolId] = useState('')
   const [isAssigned, setIsAssigned] = useState(true)
   const [profileLoading, setProfileLoading] = useState(true)
   const [redirectToLogin, setRedirectToLogin] = useState(false)
@@ -175,6 +176,7 @@ const SchoolAdminDashboard = () => {
           throw new Error('This URL does not match the school assigned to your administrator account.')
         }
         setSchoolName(schoolData.school.name)
+        setAssignedSchoolId('id' in schoolData.school && typeof schoolData.school.id === 'string' ? schoolData.school.id : '')
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return
         setProfileError(error instanceof Error ? error.message : 'Unable to load administrator details.')
@@ -325,7 +327,7 @@ const SchoolAdminDashboard = () => {
         <div className="school-admin">
           <main className="school-admin__main">
             {activeSection === 'Messages' ? (
-              <SharedMessagesPage role="School Admin" />
+              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} />
             ) : activeSection === 'My Profile' ? (
               <SharedProfilePage
                 role="School Admin"
