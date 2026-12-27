@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
@@ -138,14 +139,15 @@ const TeacherDashboard = () => {
 
           return (
             <>
-              <section className="teacher-dashboard__welcome" id="teacher-overview">
-                <div>
-                  <p className="teacher-dashboard__eyebrow">TEACHER PORTAL</p>
-                  <h1>Welcome, {fullName || 'Teacher'}</h1>
-                  <p>Manage your teaching responsibilities and view your school assignments.</p>
-                </div>
-                <span className="teacher-dashboard__account-status"><span aria-hidden="true" /> Active account</span>
-              </section>
+              <DashboardWelcome
+                className="teacher-dashboard__welcome"
+                id="teacher-overview"
+                eyebrow="TEACHER PORTAL"
+                eyebrowClassName="teacher-dashboard__eyebrow"
+                title={`Welcome, ${fullName || 'Teacher'}`}
+                description="Manage your teaching responsibilities and view your school assignments."
+                aside={<span className="teacher-dashboard__account-status"><span aria-hidden="true" /> Active account</span>}
+              />
 
               <section className="teacher-dashboard__overview" aria-label="Teacher overview">
                 {permissions['teacher.subjects.view'] === true && <article className="teacher-dashboard__overview-card">
