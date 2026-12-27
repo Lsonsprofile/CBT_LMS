@@ -254,6 +254,11 @@ router.post('/conversations', async (request, response, next) => {
     return
   }
 
+  if (parsed.data.participantIds.includes(actor.id)) {
+    response.status(400).json({ message: 'The authenticated account is added automatically and must not be listed as a recipient.' })
+    return
+  }
+
   const schoolId = actor.type === 'platform_admin' ? parsed.data.schoolId : actor.schoolId
   if (!schoolId || (actor.type !== 'platform_admin' && parsed.data.schoolId && parsed.data.schoolId !== actor.schoolId)) {
     response.status(400).json({ message: 'A valid school is required for this conversation.' })
