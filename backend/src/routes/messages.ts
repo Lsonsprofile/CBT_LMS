@@ -164,7 +164,7 @@ function getActor(response: Parameters<RequestHandler>[1]): MessagingActor {
   return response.locals.messagingActor as MessagingActor
 }
 
-function requireMessagingPermission(permission: 'messages.view' | 'messages.send'): RequestHandler {
+function requireMessagingPermission(permission: 'messages.view' | 'messages.send' | 'messages.manage'): RequestHandler {
   return async (_request, response, next) => {
     const actor = getActor(response)
     if (actor.type === 'platform_admin') {
@@ -523,7 +523,7 @@ router.post('/conversations/:conversationId/messages', requireMessagingPermissio
   }
 })
 
-router.patch('/conversations/:conversationId/state', requireMessagingPermission('messages.view'), async (request, response, next) => {
+router.patch('/conversations/:conversationId/state', requireMessagingPermission('messages.manage'), async (request, response, next) => {
   const actor = getActor(response)
   const conversationId = request.params.conversationId
   if (!isUuid(conversationId)) {
