@@ -157,12 +157,18 @@ router.get('/accept/:token', acceptLimiter, async (request, response, next) => {
   if (!token.success) return response.status(404).json({ message: 'Invitation is invalid or expired.' })
   try {
     const result = await platformPool.query(
-      `SELECT first_name, last_name, email, expires_at
+      `SELECT first_name, last_name, email, expires_at,
+         CASE
+           WHEN revoked_at IS NOT NULL THEN 'revoked'
+           WHEN accepted_at IS NOT NULL THEN 'used'
+           WHEN expires_at <= NOW() THEN 'expired'
+           ELSE 'active'
+         END AS status
        FROM teacher_invitations
-       WHERE token_hash = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()
+       WHERE token_hash = $1
        LIMIT 1`, [tokenHash(token.data)],
     )
-    if (!result.rowCount) return response.status(404).json({ message: 'Invitation is invalid, expired or already used.' })
+    if (!result.rowCount) return response.status(404).json({ message: 'Invitation link was not found.' })
     response.setHeader('Cache-Control', 'no-store')
     response.json({ invitation: result.rows[0] })
   } catch (error) { next(error) }
