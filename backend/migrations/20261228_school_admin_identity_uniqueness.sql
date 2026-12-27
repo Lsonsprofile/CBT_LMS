@@ -38,9 +38,7 @@ CREATE TABLE IF NOT EXISTS public.school_admin_identity_registry (
   normalized_username TEXT,
   normalized_school_key TEXT,
   google_sub VARCHAR(255),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT school_admin_identity_registry_owner_check
-    CHECK (application_id IS NOT NULL OR user_id IS NOT NULL)
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Backfill pending and approved applications. Rejected applications do not reserve an identity.
