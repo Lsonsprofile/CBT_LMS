@@ -13,10 +13,11 @@ type SharedDashboardShellProps = {
   children: ReactNode
   onSignOut: () => void
   showProfile?: boolean
+  theme?: 'student' | 'workspace'
 }
 
 const SharedDashboardShell = ({
-  roleLabel, navItems, activeItem, onNavigate, initials, userName, children, onSignOut, showProfile = true,
+  roleLabel, navItems, activeItem, onNavigate, initials, userName, children, onSignOut, showProfile = true, theme = 'workspace',
 }: SharedDashboardShellProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const activeLabel = navItems.find((item) => item.id === activeItem)?.label ?? roleLabel
@@ -33,7 +34,7 @@ const SharedDashboardShell = ({
   }
 
   return (
-    <main className="ktg-dashboard-page">
+    <main className={`ktg-dashboard-page ktg-dashboard-page--${theme}`}>
       <div className="ktg-dashboard-shell">
         <aside className={`ktg-dashboard-sidebar${mobileMenuOpen ? ' is-open' : ''}`} aria-label="Dashboard sidebar">
           <button className="ktg-dashboard-brand" type="button" onClick={() => handleNavigate(navItems[0]?.id ?? 'overview')} aria-label="Kids Tech Global dashboard home">
