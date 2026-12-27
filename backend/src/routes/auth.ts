@@ -56,7 +56,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
   if (!parsed.success) {
     response.status(400).json({
-      message: 'Students use their school username and password. Teachers use Google. School Admins use their registered Google account or Kids Tech username and password.',
+      message: 'Students use their school username and password. Teachers use Google. School Admins use their registered Google account or Keystech username and password.',
     })
     return
   }
