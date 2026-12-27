@@ -168,7 +168,7 @@ const StudentDashboard = () => {
             <section className="student-secondary-view">
               <div className="student-view-heading">
                 <div><h1>{navigation.find((item) => item.id === view)?.label}</h1><p>{viewDescription(view)}</p></div>
-                {view === 'settings' && <button type="button" className="student-dark-button" onClick={() => setNotice('There are no editable account preferences available yet.')}>Save changes</button>}
+                {view === 'settings' && permissions['student.settings.edit'] === true && <button type="button" className="student-dark-button" onClick={() => setNotice('There are no editable account preferences available yet.')}>Save changes</button>}
               </div>
 
               {view === 'courses' ? (
