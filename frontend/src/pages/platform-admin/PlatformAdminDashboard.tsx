@@ -58,7 +58,9 @@ type SchoolAdminApplication = {
   first_name: string
   middle_name: string | null
   last_name: string
-  email: string
+  email: string | null
+  auth_method: 'google' | 'kids_tech'
+  username: string | null
   phone_number: string | null
   submitted_at: string
   applicationDetails?: {
@@ -795,7 +797,7 @@ const PlatformAdminDashboard = () => {
                       <tr>
                         <th scope="col">Applicant</th>
                         <th scope="col">Applicant school details &amp; assignment</th>
-                        <th scope="col">Email</th>
+                        <th scope="col">Sign-in method / identity</th>
                         <th scope="col">Phone</th>
                         <th scope="col">Submitted</th>
                         <th scope="col">Actions</th>
@@ -875,7 +877,7 @@ const PlatformAdminDashboard = () => {
                                 </fieldset>
                               </div>
                             </td>
-                            <td><a href={`mailto:${application.email}`}>{application.email}</a></td>
+                            <td>{application.auth_method === 'google' ? (application.email ? <a href={`mailto:${application.email}`}>{application.email}</a> : 'Google account') : <>Keystech · {application.username || 'Username pending'}</>}</td>
                             <td>{application.phone_number || '—'}</td>
                             <td><time dateTime={application.submitted_at}>{new Date(application.submitted_at).toLocaleDateString()}</time></td>
                             <td>
