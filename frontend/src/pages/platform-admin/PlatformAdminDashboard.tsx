@@ -916,6 +916,7 @@ const PlatformAdminDashboard = () => {
         </main>
       </div>
     </SharedDashboardShell>
+  )
 }
 
 export default PlatformAdminDashboard
