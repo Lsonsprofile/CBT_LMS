@@ -8,7 +8,6 @@ if (dsn) {
     dsn,
     environment: process.env.SENTRY_ENVIRONMENT ?? process.env.NODE_ENV ?? 'development',
     release: process.env.SENTRY_RELEASE,
-    sendDefaultPii: false,
     maxBreadcrumbs: 0,
     beforeSend(event) {
       // Do not send user identity, request bodies, headers, cookies, or query strings.
