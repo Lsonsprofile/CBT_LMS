@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import SharedDashboardShell, { type DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
+import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
 import PlatformCourseAssignments from './PlatformCourseAssignments'
@@ -78,7 +79,7 @@ type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
   | 'Administrators' | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
   | 'Audit Logs'
-  | 'Notifications' | 'Support' | 'Platform Settings'
+  | 'Notifications' | 'Support' | 'Platform Settings' | 'My Profile'
 
 const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
@@ -546,7 +547,7 @@ const PlatformAdminDashboard = () => {
   const displayName = admin?.username.replace(/[._-]+/g, ' ') || 'Platform Administrator'
   const handleShellNavigation = (itemId: string) => {
     if (itemId === 'profile') {
-      setActiveSection('Platform Settings')
+      setActiveSection('My Profile')
       return
     }
     if (platformAdminNavItems.some((item) => item.id === itemId)) {
@@ -910,6 +911,19 @@ const PlatformAdminDashboard = () => {
             <TeacherManagement />
           ) : activeSection === 'Courses' ? (
             <PlatformCourseAssignments />
+          ) : activeSection === 'My Profile' ? (
+            <SharedProfilePage
+              role="Platform Admin"
+              name={displayName}
+              initials={admin?.username.slice(0, 1).toUpperCase() || 'A'}
+              description="Your platform administrator account information."
+              fields={[
+                { label: 'Platform Admin ID', value: admin?.id },
+                { label: 'Username', value: admin?.username },
+                { label: 'Email address', value: admin?.email },
+                { label: 'Account role', value: 'Platform Admin' },
+              ]}
+            />
           ) : (
             <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>The {activeSection.toLowerCase()} workspace is not available yet. Its information and actions will be enabled when the secured platform service is ready.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
           )}
