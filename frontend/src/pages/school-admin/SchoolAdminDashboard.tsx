@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
@@ -457,17 +458,15 @@ const SchoolAdminDashboard = () => {
               />
             ) : isDashboard ? (
               <>
-                <section className="school-admin__welcome" aria-labelledby="school-admin-title">
-                  <div>
-                    <p className="school-admin__eyebrow">SCHOOL OVERVIEW</p>
-                    <h1 id="school-admin-title">Good day, {administrator?.firstName || 'Administrator'} <span aria-hidden="true">✦</span></h1>
-                    <p>Here is what is happening at {schoolName || 'your school'} today.</p>
-                  </div>
-                  <div className="school-admin__date-chip">
-                    <span aria-hidden="true">▦</span>
-                    School dashboard
-                  </div>
-                </section>
+                <DashboardWelcome
+                  className="school-admin__welcome"
+                  eyebrow="SCHOOL OVERVIEW"
+                  eyebrowClassName="school-admin__eyebrow"
+                  title={<>Good day, {administrator?.firstName || 'Administrator'} <span aria-hidden="true">✦</span></>}
+                  titleId="school-admin-title"
+                  description={`Here is what is happening at ${schoolName || 'your school'} today.`}
+                  aside={<div className="school-admin__date-chip"><span aria-hidden="true">▦</span>School dashboard</div>}
+                />
 
                 <section className="school-admin__metrics" aria-label="School statistics">
                   {metrics.map((metric) => (
