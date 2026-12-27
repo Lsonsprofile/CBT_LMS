@@ -57,7 +57,7 @@ const PERMISSION_GROUPS = [
 ] as const
 
 const permissionDefaults = (): Record<string, boolean> =>
-  Object.fromEntries(PERMISSION_GROUPS.flatMap((group) => group.items.map(([key]) => [key, false])))
+  Object.fromEntries(PERMISSION_GROUPS.flatMap((group) => group.items.map(([key]) => [key, false] as const)))
 
 const PlatformAccessControl = () => {
   const [role, setRole] = useState<UserRole>('school_admin')
