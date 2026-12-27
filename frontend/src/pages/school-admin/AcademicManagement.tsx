@@ -7,6 +7,7 @@ type Subject = { id: string; courseId: string; name: string }
 type Person = { id: string; firstName: string; lastName: string }
 type Assignments = {
   classStudents: { classId: string; studentId: string }[]
+  classCourses: { classId: string; courseId: string }[]
   subjectTeachers: { subjectId: string; teacherId: string }[]
 }
 type AcademicData = {
@@ -18,6 +19,7 @@ type AcademicData = {
   assignments: Assignments
 }
 type AssignmentInput =
+  | { type: 'class-course'; classId: string; courseId: string }
   | { type: 'class-student'; classId: string; studentId: string }
   | { type: 'subject-teacher'; subjectId: string; teacherId: string }
 
@@ -49,6 +51,7 @@ const isAcademicData = (value: unknown): value is AcademicData => {
     && Array.isArray(value.students) && value.students.every(isPerson)
     && Array.isArray(value.teachers) && value.teachers.every(isPerson)
     && isPairList(value.assignments.classStudents, 'classId', 'studentId')
+    && isPairList(value.assignments.classCourses, 'classId', 'courseId')
     && isPairList(value.assignments.subjectTeachers, 'subjectId', 'teacherId')
 }
 
@@ -196,6 +199,8 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
     let body: AssignmentInput
     if (type === 'class-student') {
       body = { type, classId: String(formData.get('classId') ?? ''), studentId: String(formData.get('personId') ?? '') }
+    } else if (type === 'class-course') {
+      body = { type, classId: String(formData.get('classId') ?? ''), courseId: String(formData.get('courseId') ?? '') }
     } else {
       body = { type, subjectId: String(formData.get('subjectId') ?? ''), teacherId: String(formData.get('personId') ?? '') }
     }
@@ -270,6 +275,14 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
               <small>A student can be in one class at a time. Reassignment moves them to the selected class.</small>
             </form>}
 
+            {permissions['academics.courses.edit'] === true && <form className="school-academic__form school-academic__form--assignment" onSubmit={(event) => handleAssignment(event, 'class-course')}>
+              <h2>Assign a course to a class</h2>
+              <label>Class<select name="classId" required defaultValue=""><option value="" disabled>Select a class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label>Course<select name="courseId" required defaultValue=""><option value="" disabled>Select a course</option>{data.courses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <button type="submit" disabled={busy || !data.classes.length || !data.courses.length}>Assign course</button>
+              <small>Courses can be reused across multiple classes.</small>
+            </form>}
+
             {permissions['academics.assign_teachers'] === true && <form className="school-academic__form school-academic__form--assignment" onSubmit={(event) => handleAssignment(event, 'subject-teacher')}>
               <h2>Assign a teacher to a subject</h2>
               <label>Subject<select name="subjectId" required defaultValue=""><option value="" disabled>Select a subject</option>{data.subjects.map((item) => <option key={item.id} value={item.id}>{item.name} · {data.courses.find((course) => course.id === item.courseId)?.name}</option>)}</select></label>
@@ -284,6 +297,16 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
               {data.classes.length === 0 ? <p>No classes have been created.</p> : data.classes.map((item) => (
                 <article className="school-academic__record" key={item.id}>
                   <h3>{item.name}</h3>
+                  <div className="school-academic__nested-record">
+                    <strong>Assigned courses</strong>
+                    {data.assignments.classCourses.filter((link) => link.classId === item.id).length === 0
+                      ? <p>No courses assigned to this class.</p>
+                      : <ul>{data.assignments.classCourses.filter((link) => link.classId === item.id).map((link) => {
+                        const course = data.courses.find((candidate) => candidate.id === link.courseId)
+                        if (!course) return null
+                        return <li key={link.courseId}>{course.name} {permissions['academics.courses.edit'] === true && <button type="button" aria-label={`Remove ${course.name} from ${item.name}`} onClick={() => void handleUnassign({ type: 'class-course', classId: item.id, courseId: link.courseId })}>Remove</button>}</li>
+                      })}</ul>}
+                  </div>
                   <ul>
                     {data.assignments.classStudents.filter((link) => link.classId === item.id).map((link) => (
                       <li key={link.studentId}>Student: {personName(link.studentId, data.students)} {permissions['academics.assign_students'] === true && <button type="button" aria-label={`Remove ${personName(link.studentId, data.students)} from ${item.name}`} onClick={() => void handleUnassign({ type: 'class-student', classId: item.id, studentId: link.studentId })}>Remove</button>}</li>
