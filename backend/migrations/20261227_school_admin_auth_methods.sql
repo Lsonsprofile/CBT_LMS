@@ -35,9 +35,10 @@ ALTER TABLE public.users
     OR (auth_method = 'kids_tech' AND password_hash IS NOT NULL)
   );
 
-CREATE UNIQUE INDEX IF NOT EXISTS users_school_admin_kids_tech_username_unique
+DROP INDEX IF EXISTS public.users_school_admin_kids_tech_username_unique;
+CREATE UNIQUE INDEX IF NOT EXISTS users_school_admin_username_unique
   ON public.users (LOWER(username))
-  WHERE role = 'school_admin' AND auth_method = 'kids_tech';
+  WHERE role = 'school_admin';
 
 CREATE OR REPLACE FUNCTION public.platform_assign_school_admin(
   p_application_id UUID,
