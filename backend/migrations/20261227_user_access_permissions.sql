@@ -1,3 +1,20 @@
+ALTER TABLE public.platform_admins
+  ADD COLUMN IF NOT EXISTS is_super_admin BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- The original bootstrap Platform Admin becomes the initial Super Admin.
+UPDATE public.platform_admins
+SET is_super_admin = TRUE
+WHERE id = (
+  SELECT id FROM public.platform_admins ORDER BY created_at ASC, id ASC LIMIT 1
+)
+AND NOT EXISTS (
+  SELECT 1 FROM public.platform_admins WHERE is_super_admin = TRUE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS platform_admins_single_super_admin_idx
+  ON public.platform_admins (is_super_admin)
+  WHERE is_super_admin = TRUE;
+
 CREATE TABLE IF NOT EXISTS public.user_access_permissions (
   user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
   role TEXT NOT NULL CHECK (role IN ('school_admin', 'teacher', 'student')),
