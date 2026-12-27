@@ -8,9 +8,18 @@ if (dsn) {
     dsn,
     environment: process.env.SENTRY_ENVIRONMENT ?? process.env.NODE_ENV ?? 'development',
     release: process.env.SENTRY_RELEASE,
+    // KidsTech handles student data; do not collect inferred identity or request data.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      stackFrameVariables: false,
+    },
     maxBreadcrumbs: 0,
     beforeSend(event) {
-      // Do not send user identity, request bodies, headers, cookies, or query strings.
       delete event.user
 
       if (event.request) {
@@ -30,12 +39,10 @@ if (dsn) {
         }
       }
 
-      // Extra values can contain application data that is not safe to export.
       delete event.extra
       return event
     },
     beforeBreadcrumb() {
-      // Avoid exporting console, HTTP, and application-data breadcrumbs.
       return null
     },
   })
