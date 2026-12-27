@@ -27,6 +27,29 @@ router.get('/schools/:schoolId/courses', async (request, response, next) => {
   } catch (error) { next(error) }
 })
 
+router.get('/schools/:schoolId/classes', async (request, response, next) => {
+  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
+  const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
+  if (!schoolId.success) return response.status(400).json({ message: 'Invalid school identifier.' })
+  try {
+    const result = await platformPool.query(
+      `SELECT class.id, class.name,
+              COUNT(DISTINCT student_assignment.student_id)::int AS "studentCount"
+       FROM classes AS class
+       JOIN schools AS school ON school.id = class.school_id
+       LEFT JOIN student_class_assignments AS student_assignment
+         ON student_assignment.class_id = class.id
+        AND student_assignment.school_id = class.school_id
+       WHERE class.school_id = $1 AND school.status = 'active'
+       GROUP BY class.id, class.name
+       ORDER BY class.name`,
+      [schoolId.data],
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ classes: result.rows })
+  } catch (error) { next(error) }
+})
+
 const schoolCourseSchema = z.object({
   name: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500).optional(),
@@ -58,78 +81,61 @@ router.post('/schools/:schoolId/courses', async (request, response, next) => {
   }
 })
 
-router.get('/schools/:schoolId/students', async (request, response, next) => {
-  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
-  const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
-  if (!schoolId.success) return response.status(400).json({ message: 'Invalid school identifier.' })
-  try {
-    const result = await platformPool.query(
-      `SELECT id, first_name AS "firstName", last_name AS "lastName", username
-       FROM users
-       WHERE school_id = $1 AND role = 'student' AND status = 'active'
-       ORDER BY first_name, last_name, username`,
-      [schoolId.data],
-    )
-    response.setHeader('Cache-Control', 'no-store')
-    response.json({ students: result.rows })
-  } catch (error) { next(error) }
-})
-
 const assignmentSchema = z.object({
   schoolId: z.string().uuid(),
   courseId: z.string().uuid(),
-  studentId: z.string().uuid(),
+  classId: z.string().uuid(),
 }).strict()
 
 router.post('/assignments', async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   const parsed = assignmentSchema.safeParse(request.body)
-  if (!parsed.success) return response.status(400).json({ message: 'Provide a valid school, course and student.' })
+  if (!parsed.success) return response.status(400).json({ message: 'Provide a valid school, course and class.' })
   try {
     const result = await platformPool.query(
-      `INSERT INTO student_course_assignments (school_id, course_id, student_id)
-       SELECT school.id, course.id, student.id
+      `INSERT INTO class_courses (school_id, class_id, course_id)
+       SELECT school.id, class.id, course.id
        FROM schools AS school
+       JOIN classes AS class ON class.school_id = school.id AND class.id = $3
        JOIN courses AS course ON course.school_id = school.id AND course.id = $2
-       JOIN users AS student ON student.school_id = school.id AND student.id = $3
        WHERE school.id = $1 AND school.status = 'active'
-         AND student.role = 'student' AND student.status = 'active'
-       ON CONFLICT (course_id, student_id) DO NOTHING
-       RETURNING course_id AS "courseId", student_id AS "studentId"`,
-      [parsed.data.schoolId, parsed.data.courseId, parsed.data.studentId],
+       ON CONFLICT (class_id, course_id) DO NOTHING
+       RETURNING class_id AS "classId", course_id AS "courseId"`,
+      [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
     )
     if (result.rowCount !== 1) {
       const exists = await platformPool.query(
-        `SELECT 1 FROM courses course
-         JOIN users student ON student.school_id = course.school_id
-         JOIN schools school ON school.id = course.school_id
-         WHERE course.id = $1 AND student.id = $2 AND school.id = $3
-           AND school.status = 'active' AND student.role = 'student' AND student.status = 'active'`,
-        [parsed.data.courseId, parsed.data.studentId, parsed.data.schoolId],
+        `SELECT 1
+         FROM schools AS school
+         JOIN classes AS class ON class.school_id = school.id AND class.id = $3
+         JOIN courses AS course ON course.school_id = school.id AND course.id = $2
+         WHERE school.id = $1 AND school.status = 'active'`,
+        [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
       )
-      if (!exists.rowCount) return response.status(404).json({ message: 'Course and active student must belong to the selected active school.' })
-      return response.status(409).json({ message: 'This course is already assigned to the student.' })
+      if (!exists.rowCount) {
+        return response.status(404).json({ message: 'The selected class and course must belong to the selected active school.' })
+      }
+      return response.status(409).json({ message: 'This course is already assigned to the selected class.' })
     }
-    response.status(201).json({ assignment: result.rows[0], message: 'Course assigned to the student.' })
+    response.status(201).json({
+      assignment: result.rows[0],
+      message: 'Course assigned to the class. Students in this class will receive it automatically.',
+    })
   } catch (error) { next(error) }
 })
 
 router.delete('/assignments', async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   const parsed = assignmentSchema.safeParse(request.body)
-  if (!parsed.success) return response.status(400).json({ message: 'Provide a valid school, course and student.' })
+  if (!parsed.success) return response.status(400).json({ message: 'Provide a valid school, course and class.' })
   try {
     const result = await platformPool.query(
-      `DELETE FROM student_course_assignments assignment
-       USING courses course, users student, schools school
-       WHERE assignment.school_id = $1 AND assignment.course_id = $2
-         AND assignment.student_id = $3
-         AND course.id = assignment.course_id AND course.school_id = school.id
-         AND student.id = assignment.student_id AND student.school_id = school.id
-       RETURNING assignment.course_id`,
-      [parsed.data.schoolId, parsed.data.courseId, parsed.data.studentId],
+      `DELETE FROM class_courses
+       WHERE school_id = $1 AND course_id = $2 AND class_id = $3
+       RETURNING class_id`,
+      [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
     )
-    if (result.rowCount !== 1) return response.status(404).json({ message: 'Course assignment not found.' })
+    if (result.rowCount !== 1) return response.status(404).json({ message: 'Course assignment not found for this class.' })
     response.status(204).end()
   } catch (error) { next(error) }
 })
