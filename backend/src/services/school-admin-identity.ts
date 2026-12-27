@@ -24,11 +24,11 @@ export const normalizeSchoolAdminIdentity = (value: string): string =>
     .replace(/[^\p{L}\p{N}]/gu, '')
 
 export const normalizeSchoolAdminPhone = (value: string): string =>
-  value.replace(/[\s'’\-]/g, '')
+  value.replace(/\D/g, '')
 
 export const formatRegistrationName = (value: string): string =>
-  value.trim().replace(/[\s'’\-]+/g, ' ').toLocaleLowerCase('en')
-    .replace(/(^|[[\s'’\-]'-])([\p{L}])/gu, (_match, separator: string, letter: string) =>
+  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en')
+    .replace(/(^|[\s'’\-])([\p{L}])/gu, (_match, separator: string, letter: string) =>
       separator + letter.toLocaleUpperCase('en'))
 
 export const schoolAdminIdentityValues = (input: SchoolAdminIdentityInput) => ({
