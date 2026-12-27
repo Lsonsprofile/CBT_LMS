@@ -664,7 +664,7 @@ const SchoolAdminRegistrationFlow = ({ notice, setNotice }: {
               {googleEmail ? (
                 <div className="google-verification__result is-matched" role="status" aria-live="polite">
                   <span className="google-verification__result-icon" aria-hidden="true">✓</span>
-                  <span><strong>{googleEmail}</strong> is verified for this application.</span>
+                  <span><strong>{googleEmail}</strong> is selected. The server will verify it when you submit.</span>
                 </div>
               ) : (
                 <p className="google-verification__waiting" role="status">Google authentication is not yet complete. If you cancel, select Previous to choose Keystech authentication.</p>
