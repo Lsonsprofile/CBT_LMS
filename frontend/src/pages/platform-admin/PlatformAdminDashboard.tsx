@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
+import SharedDashboardShell, { type DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
 import PlatformCourseAssignments from './PlatformCourseAssignments'
@@ -89,13 +90,18 @@ const navigation: { group: string; items: { label: Section; icon: string; availa
   { group: 'SYSTEM', items: [{ label: 'Platform Settings', icon: '⚙' }] },
 ]
 
+const platformAdminNavItems: DashboardNavItem[] = navigation.flatMap((group) =>
+  group.items
+    .filter((item) => item.available !== false)
+    .map((item) => ({ id: item.label, label: item.label, icon: item.icon })),
+)
+
 const PlatformAdminDashboard = () => {
   const [admin, setAdmin] = useState<AdminProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [redirect, setRedirect] = useState(false)
   const [activeSection, setActiveSection] = useState<Section>('Dashboard')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [statistics, setStatistics] = useState<PlatformStatistics | null>(null)
   const [statisticsLoading, setStatisticsLoading] = useState(false)
@@ -538,59 +544,27 @@ const PlatformAdminDashboard = () => {
   }
 
   const displayName = admin?.username.replace(/[._-]+/g, ' ') || 'Platform Administrator'
-  const title = activeSection === 'Dashboard' ? 'Platform overview' : activeSection
+  const handleShellNavigation = (itemId: string) => {
+    if (itemId === 'profile') {
+      setActiveSection('Platform Settings')
+      return
+    }
+    if (platformAdminNavItems.some((item) => item.id === itemId)) {
+      setActiveSection(itemId as Section)
+    }
+  }
 
   return (
-    <div className="platform-admin">
-      <aside className={`platform-admin__sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Platform administration">
-        <a className="platform-admin__brand" href="/" aria-label="Kids Tech Global home">
-          <img className="platform-admin__home-logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
-        </a>
-        <div className="platform-admin__role"><span>GLOBAL ADMINISTRATION</span><strong>Platform Administrator</strong></div>
-        <nav className="platform-admin__nav" aria-label="Main menu">
-          {navigation.map((group) => (
-            <section className="platform-admin__nav-group" key={group.group} aria-label={group.group}>
-              <h2>{group.group}</h2>
-              {group.items.map((item) => (
-                <button
-                  className={`platform-admin__nav-item ${activeSection === item.label ? 'is-active' : ''}`}
-                  key={item.label}
-                  type="button"
-                  disabled={item.available === false}
-                  title={item.available === false ? 'Available when the payment system is implemented' : undefined}
-                  onClick={() => {
-                    setActiveSection(item.label)
-                    setMenuOpen(false)
-                  }}
-                  aria-current={activeSection === item.label ? 'page' : undefined}
-                >
-                  <span aria-hidden="true">{item.icon}</span>{item.label}
-                  {item.available === false && <small>Later</small>}
-                </button>
-              ))}
-            </section>
-          ))}
-        </nav>
-        <div className="platform-admin__sidebar-footer">
-          <div className="platform-admin__help"><strong>Need assistance?</strong><p>Contact the platform support team.</p><a href="mailto:support@kidstechglobal.com">Get support →</a></div>
-          <button className="platform-admin__signout" type="button" onClick={() => void signOut()} disabled={signingOut}>
-            <span aria-hidden="true">↪</span>{signingOut ? 'Signing out…' : 'Sign out'}
-          </button>
-        </div>
-      </aside>
-
-      {menuOpen && <button className="platform-admin__backdrop" type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
-
-      <div className="platform-admin__workspace">
-        <header className="platform-admin__topbar">
-          <button className="platform-admin__menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><span /><span /><span /></button>
-          <div className="platform-admin__breadcrumb"><span>Platform console</span><span aria-hidden="true">/</span><strong>{title}</strong></div>
-          <div className="platform-admin__topbar-profile">
-            <span className="platform-admin__avatar" aria-hidden="true">{admin?.username.slice(0, 1).toUpperCase() || 'A'}</span>
-            <span><strong>{displayName}</strong><small>Platform Administrator</small></span>
-          </div>
-        </header>
-
+    <SharedDashboardShell
+      roleLabel="Platform Administration"
+      navItems={platformAdminNavItems}
+      activeItem={activeSection}
+      onNavigate={handleShellNavigation}
+      initials={admin?.username.slice(0, 1).toUpperCase() || 'A'}
+      userName={displayName}
+      onSignOut={() => void signOut()}
+    >
+      <div className="platform-admin">
         <main className="platform-admin__main">
           {activeSection === 'Dashboard' ? (
             <>
@@ -941,8 +915,7 @@ const PlatformAdminDashboard = () => {
           )}
         </main>
       </div>
-    </div>
-  )
+    </SharedDashboardShell>
 }
 
 export default PlatformAdminDashboard
