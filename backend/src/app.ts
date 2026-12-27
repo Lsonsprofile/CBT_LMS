@@ -1,6 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import * as Sentry from '@sentry/node'
 import { rateLimit } from 'express-rate-limit'
 import registrationRoutes from './routes/registration.js'
 import prototypeRoutes from './routes/prototype.js'
@@ -56,6 +57,9 @@ app.use('/api/school-admin/academic', schoolAdminAcademicRoutes)
 app.use('/api/student', studentRoutes)
 app.use('/api/teacher', teacherRoutes)
 app.use('/api/messages', messagingRoutes)
+
+// Sentry must be registered after routes and before the application's error handler.
+Sentry.setupExpressErrorHandler(app)
 app.use(errorHandler)
 
 export default app
