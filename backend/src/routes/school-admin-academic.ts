@@ -74,36 +74,53 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const data = await withSchoolTransaction(user.schoolId, async (client) => {
-      const [classes, courses, subjects, students, teachers, classStudents, courseStudents, subjectTeachers, classCourses] =
-        await Promise.all([
-          client.query('SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name', [user.schoolId]),
-          client.query('SELECT id, name, course_code AS "courseCode", description FROM courses WHERE school_id = $1 ORDER BY name', [user.schoolId]),
-          client.query(
-            `SELECT id, course_id AS "courseId", name
-             FROM subjects WHERE school_id = $1 ORDER BY name`,
-            [user.schoolId],
-          ),
-          client.query(
-            `SELECT id, first_name AS "firstName", last_name AS "lastName"
-             FROM users WHERE school_id = $1 AND role = 'student' AND status = 'active'
-             ORDER BY first_name, last_name`,
-            [user.schoolId],
-          ),
-          client.query(
-            `SELECT teacher.id, teacher.first_name AS "firstName", teacher.last_name AS "lastName"
-             FROM users AS teacher
-             JOIN teacher_assignments AS platform_assignment
-               ON platform_assignment.teacher_id = teacher.id
-              AND platform_assignment.school_id = $1
-             WHERE teacher.school_id = $1 AND teacher.role = 'teacher' AND teacher.status = 'active'
-             ORDER BY teacher.first_name, teacher.last_name`,
-            [user.schoolId],
-          ),
-          client.query('SELECT class_id AS "classId", student_id AS "studentId" FROM student_class_assignments WHERE school_id = $1', [user.schoolId]),
-          client.query('SELECT course_id AS "courseId", student_id AS "studentId" FROM student_course_assignments WHERE school_id = $1', [user.schoolId]),
-          client.query('SELECT subject_id AS "subjectId", teacher_id AS "teacherId" FROM teacher_subject_assignments WHERE school_id = $1', [user.schoolId]),
-          client.query('SELECT class_id AS "classId", course_id AS "courseId" FROM class_courses WHERE school_id = $1 ORDER BY class_id, course_id', [user.schoolId]),
-        ])
+      // A transaction uses one PostgreSQL client. Execute its queries sequentially;
+      // pg does not support concurrent client.query() calls on the same client.
+      const classes = await client.query(
+        'SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name',
+        [user.schoolId],
+      )
+      const courses = await client.query(
+        'SELECT id, name, course_code AS "courseCode", description FROM courses WHERE school_id = $1 ORDER BY name',
+        [user.schoolId],
+      )
+      const subjects = await client.query(
+        `SELECT id, course_id AS "courseId", name
+         FROM subjects WHERE school_id = $1 ORDER BY name`,
+        [user.schoolId],
+      )
+      const students = await client.query(
+        `SELECT id, first_name AS "firstName", last_name AS "lastName"
+         FROM users WHERE school_id = $1 AND role = 'student' AND status = 'active'
+         ORDER BY first_name, last_name`,
+        [user.schoolId],
+      )
+      const teachers = await client.query(
+        `SELECT teacher.id, teacher.first_name AS "firstName", teacher.last_name AS "lastName"
+         FROM users AS teacher
+         JOIN teacher_assignments AS platform_assignment
+           ON platform_assignment.teacher_id = teacher.id
+          AND platform_assignment.school_id = $1
+         WHERE teacher.school_id = $1 AND teacher.role = 'teacher' AND teacher.status = 'active'
+         ORDER BY teacher.first_name, teacher.last_name`,
+        [user.schoolId],
+      )
+      const classStudents = await client.query(
+        'SELECT class_id AS "classId", student_id AS "studentId" FROM student_class_assignments WHERE school_id = $1',
+        [user.schoolId],
+      )
+      const courseStudents = await client.query(
+        'SELECT course_id AS "courseId", student_id AS "studentId" FROM student_course_assignments WHERE school_id = $1',
+        [user.schoolId],
+      )
+      const subjectTeachers = await client.query(
+        'SELECT subject_id AS "subjectId", teacher_id AS "teacherId" FROM teacher_subject_assignments WHERE school_id = $1',
+        [user.schoolId],
+      )
+      const classCourses = await client.query(
+        'SELECT class_id AS "classId", course_id AS "courseId" FROM class_courses WHERE school_id = $1 ORDER BY class_id, course_id',
+        [user.schoolId],
+      )
       return {
         classes: classes.rows,
         courses: courses.rows,
