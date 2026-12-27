@@ -145,10 +145,9 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
             </svg>
           </div>
           <p className="ktg-route-error-eyebrow">TEMPORARY CONNECTION ISSUE</p>
-          <h1 id="route-error-title">Unable to verify account access</h1>
+          <h1 id="route-error-title">We Couldn't Verify Your Account</h1>
           <p className="ktg-route-error-description">
-            We couldn’t reach the authentication service right now. Your session is still intact and has not been cleared.
-            Please check your connection and try again.
+            We're having trouble connecting to the authentication service. Your session is safe and has not been cleared. Please check your internet connection and try again.
           </p>
           <button
             className="ktg-route-error-retry"
@@ -158,14 +157,14 @@ const ProtectedDashboardRoute = ({ role, children }: ProtectedDashboardRouteProp
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M16 8a6.2 6.2 0 0 0-10.8-2L3.5 8M3.5 8V4.5M3.5 8H7M4 12a6.2 6.2 0 0 0 10.8 2l1.7-2M16.5 12v3.5M16.5 12H13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Try again
+            Try Again
           </button>
           <div className="ktg-route-error-divider"><span>OR</span></div>
           <Link className="ktg-route-error-login" to={ROLE_LOGIN_PATH[role]}>
             <span aria-hidden="true">←</span>
-            Return to sign in
+            Return to Sign In
           </Link>
-          <p className="ktg-route-error-footnote">If the problem continues, please try again in a few moments.</p>
+          <p className="ktg-route-error-footnote">Still having trouble? Please try again shortly.</p>
         </section>
         <p className="ktg-route-error-brand">KIDS TECH GLOBAL <span>·</span> LEARN. GROW. ACHIEVE.</p>
       </main>
