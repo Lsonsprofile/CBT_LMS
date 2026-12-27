@@ -115,7 +115,7 @@ const LoginPage = () => {
 
   const usesUsername = role === 'student' || (role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech')
   const identityLabel = usesUsername ? 'Username' : 'Email address'
-  const identityPlaceholder = role === 'student' ? 'Enter your school username' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter your Kids Tech username' : 'name@example.com'
+  const identityPlaceholder = role === 'student' ? 'Enter your school username' : role === 'school_admin' && schoolAdminLoginMethod === 'kids_tech' ? 'Enter your Keystech username' : 'name@example.com'
 
   return (
     <main className="student-auth student-auth--login">
@@ -225,6 +225,7 @@ const LoginPage = () => {
               {role === 'school_admin' && (
                 <fieldset className="account-type-choice login-admin-method">
                   <legend>School Admin sign-in method</legend>
+                  <small className="login-admin-method__help">Select the same method you chose during registration. The server verifies that it matches your account.</small>
                   <label>
                     <input
                       type="radio"
@@ -251,7 +252,7 @@ const LoginPage = () => {
                         setGoogleNotice('')
                       }}
                     />
-                    <span>Use Kids Tech account</span>
+                    <span>Use Keystech authentication</span>
                   </label>
                 </fieldset>
               )}
