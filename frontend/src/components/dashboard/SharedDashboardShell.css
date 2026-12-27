@@ -589,3 +589,143 @@
 .ktg-dashboard-page .school-admin__action-list strong {
   color: var(--ktg-brand-green-dark);
 }
+
+
+/* Typography and contrast pass: crisp Manrope type with stronger hierarchy. */
+.ktg-dashboard-page {
+  font-family: 'Manrope', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #172b3b;
+  background:
+    radial-gradient(ellipse at 8% 7%, rgb(197 235 213 / 88%) 0, transparent 31%),
+    radial-gradient(ellipse at 92% 12%, rgb(255 224 160 / 70%) 0, transparent 27%),
+    radial-gradient(ellipse at 55% 100%, rgb(197 220 244 / 56%) 0, transparent 36%),
+    linear-gradient(135deg, #dcece5 0%, #edf3f8 46%, #f4ead5 100%);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+}
+
+.ktg-dashboard-shell {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgb(221 244 230 / 88%) 0, transparent 36%),
+    radial-gradient(ellipse at 100% 0%, rgb(255 241 211 / 78%) 0, transparent 31%),
+    linear-gradient(145deg, #ffffff 0%, #f8fcfa 52%, #f3f7fb 100%);
+  box-shadow:
+    0 36px 86px -34px rgb(23 67 49 / 28%),
+    0 8px 24px -16px rgb(34 57 78 / 18%),
+    inset 0 1px 0 rgb(255 255 255 / 98%);
+}
+
+.ktg-dashboard-page h1,
+.ktg-dashboard-page h2,
+.ktg-dashboard-page h3,
+.ktg-dashboard-page h4 {
+  color: #142f26;
+  font-family: 'Manrope', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-wrap: pretty;
+}
+
+.ktg-dashboard-page h1 {
+  font-size: clamp(1.8rem, 3vw, 2.55rem);
+  line-height: 1.12;
+  font-weight: 800;
+}
+
+.ktg-dashboard-page h2 {
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  line-height: 1.25;
+}
+
+.ktg-dashboard-page h3,
+.ktg-dashboard-page h4 {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.ktg-dashboard-page p,
+.ktg-dashboard-page li,
+.ktg-dashboard-page label,
+.ktg-dashboard-page td {
+  color: #42566a;
+  font-weight: 550;
+  line-height: 1.65;
+}
+
+.ktg-dashboard-page small,
+.ktg-dashboard-page .school-admin__eyebrow,
+.ktg-dashboard-page .platform-admin__eyebrow {
+  color: #536b60;
+  font-weight: 750;
+}
+
+.ktg-dashboard-page strong,
+.ktg-dashboard-page b {
+  color: #173b2e;
+  font-weight: 800;
+}
+
+.ktg-dashboard-page button,
+.ktg-dashboard-page input,
+.ktg-dashboard-page select,
+.ktg-dashboard-page textarea {
+  font-family: 'Manrope', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+}
+
+.ktg-dashboard-page .school-admin__welcome h1,
+.ktg-dashboard-page .platform-admin__welcome h1,
+.ktg-dashboard-page .teacher-dashboard__welcome h1 {
+  color: #123b2d;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 850;
+  letter-spacing: -0.06em;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 70%);
+}
+
+.ktg-dashboard-page .school-admin__welcome p,
+.ktg-dashboard-page .platform-admin__welcome p,
+.ktg-dashboard-page .teacher-dashboard__welcome p {
+  color: #465f55;
+  font-size: .96rem;
+  font-weight: 600;
+}
+
+.ktg-dashboard-page .school-admin__metric-value,
+.ktg-dashboard-page .platform-admin__metric > strong,
+.ktg-dashboard-page .teacher-dashboard__overview-card strong {
+  color: #123b2d;
+  font-family: 'Manrope', sans-serif;
+  font-weight: 850;
+  letter-spacing: -.06em;
+}
+
+.ktg-dashboard-page .school-admin__panel-heading h2,
+.ktg-dashboard-page .platform-admin__section-heading h2,
+.ktg-dashboard-page .teacher-dashboard__section-heading h2 {
+  color: #173d30;
+  font-family: 'Manrope', sans-serif;
+  font-size: 1rem;
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+
+.ktg-dashboard-brand-copy strong,
+.ktg-dashboard-user-name,
+.ktg-dashboard-signout,
+.ktg-dashboard-dock-button,
+.ktg-dashboard-mobile-nav button {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 800;
+}
+
+.ktg-dashboard-footer {
+  color: #536b60;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .ktg-dashboard-page h1 {
+    font-size: clamp(1.55rem, 7vw, 2rem);
+  }
+}
