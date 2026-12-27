@@ -289,6 +289,14 @@ router.post(
           return
         }
       } else {
+        const existingAccount = await pool.query(
+          `SELECT user_id FROM find_school_admin_login_account($1)`,
+          [data.username!.toLowerCase()],
+        )
+        if (existingAccount.rowCount) {
+          response.status(409).json({ message: 'That Keystech username is already registered. Choose another username.' })
+          return
+        }
         passwordHash = await bcrypt.hash(data.password!, Number(process.env.BCRYPT_ROUNDS ?? 12))
       }
 
