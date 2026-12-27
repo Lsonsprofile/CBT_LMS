@@ -508,6 +508,11 @@ test('Keystech School Admin accounts authenticate with their registered username
      RETURNING id`,
     [username, passwordHash],
   )
+  await pool!.query(
+    `INSERT INTO school_admin_identity_registry (user_id, auth_method, normalized_username)
+     VALUES ($1, 'kids_tech', public.normalize_school_admin_identity($2))`,
+    [account.rows[0].id, username],
+  )
 
   try {
     const { default: app } = await import('../src/app.js')
@@ -618,6 +623,14 @@ test('Google School Admin accounts cannot authenticate with Keystech credentials
              'google', 'school_admin', 'active', NOW())
      RETURNING id`,
     [`google-admin-${randomUUID().slice(0, 12)}`, email, randomUUID()],
+  )
+  await pool!.query(
+    `INSERT INTO school_admin_identity_registry
+       (user_id, auth_method, normalized_email, normalized_username, google_sub)
+     SELECT $1, 'google', public.normalize_school_admin_identity($2),
+            public.normalize_school_admin_identity(username), google_sub
+     FROM users WHERE id = $1`,
+    [account.rows[0].id, email],
   )
 
   try {
