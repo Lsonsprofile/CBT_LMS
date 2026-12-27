@@ -44,8 +44,10 @@ const toManagedPermissions = (permissions: z.infer<typeof permissionsSchema>) =>
   'academics.subjects.delete': permissions.manageSubjects,
   'academics.assign_students': permissions.assignStudentsToClasses,
   'academics.assign_teachers': permissions.manageTeacherSubjects,
+  'exams.view': permissions.manageExaminations,
   'exams.manage': permissions.manageExaminations,
   'results.view': permissions.viewResults,
+  'settings.view': permissions.manageSchoolSettings,
   'settings.manage': permissions.manageSchoolSettings,
 })
 
