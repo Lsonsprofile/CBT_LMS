@@ -77,9 +77,11 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
   const [schoolsLoading, setSchoolsLoading] = useState(false)
 
   const activeSchoolId = platformAdmin ? selectedSchoolId : schoolId
+  const visibleConversations = token && activeSchoolId ? conversations : []
+  const visibleMessages = token && activeSchoolId && selectedId ? messages : []
   const selectedConversation = useMemo(
-    () => conversations.find((conversation) => conversation.id === selectedId) ?? null,
-    [conversations, selectedId],
+    () => visibleConversations.find((conversation) => conversation.id === selectedId) ?? null,
+    [visibleConversations, selectedId],
   )
 
   useEffect(() => {
@@ -120,12 +122,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
   }, [platformAdmin, token])
 
   useEffect(() => {
-    if (!token || !activeSchoolId) {
-      setConversations([])
-      setSelectedId('')
-      setMessages([])
-      return
-    }
+    if (!token || !activeSchoolId) return
     const controller = new AbortController()
     const loadConversations = async () => {
       setLoading(true)
@@ -155,13 +152,10 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
     }
     void loadConversations()
     return () => controller.abort()
-  }, [token, activeSchoolId, folder, refresh])
+  }, [token, activeSchoolId, folder, refresh, platformAdmin])
 
   useEffect(() => {
-    if (!token || !activeSchoolId || !selectedId) {
-      setMessages([])
-      return
-    }
+    if (!token || !activeSchoolId || !selectedId) return
     const controller = new AbortController()
     const loadMessages = async () => {
       setMessagesLoading(true)
@@ -187,7 +181,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
     }
     void loadMessages()
     return () => controller.abort()
-  }, [token, activeSchoolId, selectedId])
+  }, [token, activeSchoolId, selectedId, platformAdmin])
 
   useEffect(() => {
     if (!composeOpen || !token || !activeSchoolId) return
@@ -417,7 +411,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
           {folders.map((item) => (
             <button type="button" key={item.id} className={'ktg-messages__folder' + (folder === item.id ? ' is-active' : '')} onClick={() => { setFolder(item.id); setSelectedId(''); setMessages([]) }}>
               <span aria-hidden="true">{item.icon}</span><span>{item.label}</span>
-              {item.id === 'inbox' && <strong>{conversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0) || ''}</strong>}
+              {item.id === 'inbox' && <strong>{visibleConversations.reduce((total, conversation) => total + (conversation.unreadCount || 0), 0) || ''}</strong>}
             </button>
           ))}
           <button type="button" className="ktg-messages__folder ktg-messages__refresh" onClick={() => setRefresh((count) => count + 1)}>↻ Refresh</button>
@@ -425,8 +419,8 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
 
         <div className="ktg-messages__conversation-list" aria-label="Conversations">
           {loading ? <p className="ktg-messages__list-state">Loading conversations…</p>
-            : conversations.length === 0 ? <p className="ktg-messages__list-state">No conversations in this folder.</p>
-              : conversations.map((conversation) => (
+            : visibleConversations.length === 0 ? <p className="ktg-messages__list-state">No conversations in this folder.</p>
+              : visibleConversations.map((conversation) => (
                 <button type="button" key={conversation.id} className={'ktg-messages__conversation' + (selectedId === conversation.id ? ' is-selected' : '')} onClick={() => setSelectedId(conversation.id)}>
                   <span className="ktg-messages__conversation-avatar">{participantNames(conversation).slice(0, 1).toUpperCase()}</span>
                   <span className="ktg-messages__conversation-copy">
@@ -452,7 +446,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
                 </div>
               </header>
               <div className="ktg-messages__thread-body" aria-live="polite">
-                {messagesLoading ? <p>Loading messages…</p> : messages.length === 0 ? <p className="ktg-messages__list-state">No messages yet. Send the first message below.</p> : messages.map((message) => {
+                {messagesLoading ? <p>Loading messages…</p> : visibleMessages.length === 0 ? <p className="ktg-messages__list-state">No messages yet. Send the first message below.</p> : visibleMessages.map((message) => {
                   const ownMessage = message.senderId === currentUserId
                   return <article key={message.id} className={'ktg-messages__bubble' + (ownMessage ? ' is-own' : '')}><p>{message.body}</p><time>{new Date(message.createdAt).toLocaleString()}</time></article>
                 })}
