@@ -65,7 +65,8 @@ const SharedDashboardShell = ({
               aria-current={activeItem === item.id ? 'page' : undefined}
               title={item.label}
             >
-              <span aria-hidden="true">{item.icon}</span>
+              <span className="ktg-dashboard-dock-icon" aria-hidden="true">{item.icon}</span>
+              <span className="ktg-dashboard-dock-label">{item.label}</span>
             </button>
           ))}
         </nav>
