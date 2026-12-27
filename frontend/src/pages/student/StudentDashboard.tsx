@@ -105,16 +105,17 @@ const StudentDashboard = () => {
                 <DashboardWelcome
                   className="student-greeting"
                   title={<>Welcome back!<br />{student.firstName}</>}
-                  description="Your learning space is ready. Continue with your assigned courses and activities."
+                  eyebrow="STUDENT LEARNING PORTAL"
+                  description={`Your learning space at ${dashboard?.user.schoolName || 'your school'} is ready. Continue with your assigned courses and activities.`}
                 />
-                {permissions['student.courses.view'] === true && <><div className="student-mini-heading"><h2>My Courses</h2><button type="button" onClick={() => selectView('courses')}>View All</button></div>
+                {permissions['student.courses.view'] === true && <><div className="student-mini-heading"><h2>New Courses</h2><button type="button" onClick={() => selectView('courses')}>View All</button></div>
                 {dashboardLoading ? (
                   <EmptyCard title="Loading your courses" description="Retrieving the courses assigned to your student account." tone="mint" />
                 ) : dashboardError ? (
                   <EmptyCard title="Courses could not be loaded" description={dashboardError} tone="pink" />
                 ) : dashboard?.courses.length ? (
                   dashboard.courses.slice(0, 3).map((course, index) => (
-                    <EmptyCard key={course.id} title={course.name} description={course.description || 'This course has been assigned to your student account.'} tone={(['mint', 'pink', 'lavender'] as const)[index % 3]} />
+                    <EmptyCard key={course.id} title={course.name} description={course.description || 'This course has been assigned to your student account.'} meta={course.courseCode || 'Assigned course'} tone={(['mint', 'pink', 'lavender'] as const)[index % 3]} />
                   ))
                 ) : (
                   <EmptyCard title="No courses assigned yet" description="Your Platform Admin will assign your courses. They will appear here when available." tone="mint" />
@@ -213,10 +214,14 @@ const StudentDashboard = () => {
   )
 }
 
-const EmptyCard = ({ title, description, tone }: { title: string; description: string; tone: 'mint' | 'pink' | 'lavender' }) => (
+const EmptyCard = ({ title, description, meta, tone }: { title: string; description: string; meta?: string; tone: 'mint' | 'pink' | 'lavender' }) => (
   <article className={`student-pastel-card student-pastel-card--${tone}`}>
-    <div className="student-pastel-top"><span className="student-pastel-icon">✧</span><span className="student-pastel-rule" /><span className="student-pastel-arrow">↗</span></div>
-    <div><h3>{title}</h3><p>{description}</p></div>
+    <div className="student-pastel-top"><span className="student-pastel-icon" aria-hidden="true">✧</span><span className="student-pastel-rule" /><span className="student-pastel-arrow" aria-hidden="true">↗</span></div>
+    <div className="student-pastel-copy">
+      {meta && <span className="student-pastel-meta">{meta}</span>}
+      <h3>{title}</h3>
+      <p>{description}</p>
+    </div>
   </article>
 )
 
