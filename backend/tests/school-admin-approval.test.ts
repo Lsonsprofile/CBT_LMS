@@ -66,6 +66,7 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
 async function cleanFixture(fixture: Fixture) {
   if (!pool) return
   await pool.query('DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
+  await pool.query('DELETE FROM users WHERE school_id = $1', [fixture.schoolId])
   await pool.query('DELETE FROM users WHERE email LIKE $1', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM school_admin_applications WHERE google_email LIKE $1', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM schools WHERE id = $1', [fixture.schoolId])
