@@ -17,7 +17,7 @@ const permissionKeys = [
   'academics.assign_students', 'academics.assign_teachers',
   'exams.view', 'exams.manage', 'results.view',
   'settings.view', 'settings.manage',
-  'messages.view', 'messages.send',
+  'messages.view', 'messages.send', 'messages.manage',
   'profile.view', 'profile.edit',
   'teacher.subjects.view', 'teacher.class.view',
   'student.courses.view', 'student.materials.view', 'student.assignments.view',
