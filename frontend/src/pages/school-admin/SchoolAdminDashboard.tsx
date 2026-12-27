@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import './SchoolAdminDashboard.css'
 import AcademicManagement from './AcademicManagement'
@@ -13,6 +14,7 @@ type DashboardSection =
   | 'CBT & Exams'
   | 'Reports'
   | 'School Settings'
+  | 'My Profile'
 
 const navigation: { label: DashboardSection; icon: string; description: string }[] = [
   { label: 'Dashboard', icon: '⌂', description: 'Your school at a glance.' },
@@ -22,6 +24,7 @@ const navigation: { label: DashboardSection; icon: string; description: string }
   { label: 'CBT & Exams', icon: '▣', description: 'Manage examinations, question banks and assessments.' },
   { label: 'Reports', icon: '▥', description: 'Review student progress and school performance.' },
   { label: 'School Settings', icon: '⚙', description: 'Manage your school profile and administrator details.' },
+  { label: 'My Profile', icon: '◎', description: 'Review your School Admin account information.' },
 ]
 
 const schoolAdminNavItems: DashboardNavItem[] = [
@@ -32,6 +35,7 @@ const schoolAdminNavItems: DashboardNavItem[] = [
   { id: 'exams', label: 'CBT & Exams', icon: '▣' },
   { id: 'reports', label: 'Reports', icon: '▥' },
   { id: 'settings', label: 'School Settings', icon: '⚙' },
+  { id: 'profile', label: 'My Profile', icon: '◎' },
 ]
 
 const metrics = [
@@ -44,6 +48,9 @@ const metrics = [
 type StudentRecord = { id: string; firstName: string; middleName: string | null; lastName: string; username: string; status: string; createdAt: string }
 
 type SchoolAdminProfile = {
+  id: string
+  username: string
+  email: string | null
   firstName: string
   middleName: string | null
   lastName: string
@@ -114,6 +121,9 @@ const SchoolAdminDashboard = () => {
         }
 
         setAdministrator({
+          id: 'id' in profileData.user && typeof profileData.user.id === 'string' ? profileData.user.id : '',
+          username: 'username' in profileData.user && typeof profileData.user.username === 'string' ? profileData.user.username : '',
+          email: 'email' in profileData.user && typeof profileData.user.email === 'string' ? profileData.user.email : null,
           firstName: profileData.user.firstName,
           middleName: 'middleName' in profileData.user && typeof profileData.user.middleName === 'string'
             ? profileData.user.middleName
@@ -265,7 +275,7 @@ const SchoolAdminDashboard = () => {
       handleNavigation(target.label as DashboardSection)
       return
     }
-    if (itemId === 'profile') handleNavigation('School Settings')
+    if (itemId === 'profile') handleNavigation('My Profile')
   }
 
   const handleNavigation = (section: DashboardSection) => {
@@ -302,7 +312,7 @@ const SchoolAdminDashboard = () => {
       <SharedDashboardShell
         roleLabel="School Administration"
         navItems={schoolAdminNavItems}
-        activeItem="dashboard"
+        activeItem={activeSection === 'My Profile' ? 'profile' : 'dashboard'}
         onNavigate={handleShellNavigation}
         initials={administratorInitials}
         userName={administratorName}
@@ -310,15 +320,31 @@ const SchoolAdminDashboard = () => {
       >
         <div className="school-admin">
           <main className="school-admin__main">
-            <section className="school-admin__auth-card school-admin__unassigned-card">
-              <span className="school-admin__auth-brand" aria-hidden="true">K</span>
-              <h1>Your School Admin account is active</h1>
-              <p>Your account has been approved. The Platform Admin has not connected it to a school yet.</p>
-              <p>You can access this dashboard, but school records and management tools remain unavailable until a school is assigned.</p>
-              <button type="button" onClick={() => void handleSignOut()} disabled={isSigningOut}>
-                {isSigningOut ? 'Signing out…' : 'Sign out'}
-              </button>
-            </section>
+            {activeSection === 'My Profile' ? (
+              <SharedProfilePage
+                role="School Admin"
+                name={administratorName}
+                initials={administratorInitials}
+                description="Your administrator identity. School details appear after the Platform Admin assigns your account."
+                fields={[
+                  { label: 'Account ID', value: administrator?.id },
+                  { label: 'Username', value: administrator?.username },
+                  { label: 'Email address', value: administrator?.email },
+                  { label: 'Assigned school', value: schoolName || 'Not yet assigned' },
+                  { label: 'Account role', value: administrator?.role },
+                ]}
+              />
+            ) : (
+              <section className="school-admin__auth-card school-admin__unassigned-card">
+                <span className="school-admin__auth-brand" aria-hidden="true">K</span>
+                <h1>Your School Admin account is active</h1>
+                <p>Your account has been approved. The Platform Admin has not connected it to a school yet.</p>
+                <p>You can access this dashboard, but school records and management tools remain unavailable until a school is assigned.</p>
+                <button type="button" onClick={() => void handleSignOut()} disabled={isSigningOut}>
+                  {isSigningOut ? 'Signing out…' : 'Sign out'}
+                </button>
+              </section>
+            )}
           </main>
         </div>
       </SharedDashboardShell>
@@ -366,7 +392,21 @@ const SchoolAdminDashboard = () => {
     >
       <div className="school-admin">
           <main className="school-admin__main">
-            {isDashboard ? (
+            {activeSection === 'My Profile' ? (
+              <SharedProfilePage
+                role="School Admin"
+                name={administratorName}
+                initials={administratorInitials}
+                description="Your administrator identity and the school assigned to your account."
+                fields={[
+                  { label: 'Account ID', value: administrator?.id },
+                  { label: 'Username', value: administrator?.username },
+                  { label: 'Email address', value: administrator?.email },
+                  { label: 'Assigned school', value: schoolName },
+                  { label: 'Account role', value: administrator?.role },
+                ]}
+              />
+            ) : isDashboard ? (
               <>
                 <section className="school-admin__welcome" aria-labelledby="school-admin-title">
                   <div>
