@@ -37,12 +37,16 @@ const subjectSchema = nameSchema.extend({
 }).strict()
 
 const assignmentSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('class-course'), classId: z.string().uuid(), courseId: z.string().uuid() }),
   z.object({ type: z.literal('class-student'), classId: z.string().uuid(), studentId: z.string().uuid() }),
   z.object({ type: z.literal('subject-teacher'), subjectId: z.string().uuid(), teacherId: z.string().uuid() }),
 ])
 
 const requireAssignmentPermission: RequestHandler = (request, response, next) => {
   const type = request.body?.type
+  if (type === 'class-course') {
+    return requireUserPermission('academics.courses.edit')(request, response, next)
+  }
   if (type === 'class-student') {
     return requireSchoolAdminPermission('assignStudentsToClasses')(request, response, next)
   }
@@ -67,7 +71,7 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const data = await withSchoolTransaction(user.schoolId, async (client) => {
-      const [classes, courses, subjects, students, teachers, classStudents, courseStudents, subjectTeachers] =
+      const [classes, courses, subjects, students, teachers, classStudents, courseStudents, subjectTeachers, classCourses] =
         await Promise.all([
           client.query('SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name', [user.schoolId]),
           client.query('SELECT id, name, course_code AS "courseCode", description FROM courses WHERE school_id = $1 ORDER BY name', [user.schoolId]),
@@ -95,6 +99,7 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
           client.query('SELECT class_id AS "classId", student_id AS "studentId" FROM student_class_assignments WHERE school_id = $1', [user.schoolId]),
           client.query('SELECT course_id AS "courseId", student_id AS "studentId" FROM student_course_assignments WHERE school_id = $1', [user.schoolId]),
           client.query('SELECT subject_id AS "subjectId", teacher_id AS "teacherId" FROM teacher_subject_assignments WHERE school_id = $1', [user.schoolId]),
+          client.query('SELECT class_id AS "classId", course_id AS "courseId" FROM class_courses WHERE school_id = $1 ORDER BY class_id, course_id', [user.schoolId]),
         ])
       return {
         classes: classes.rows,
@@ -106,13 +111,15 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
           classStudents: classStudents.rows,
           courseStudents: courseStudents.rows,
           subjectTeachers: subjectTeachers.rows,
+          classCourses: classCourses.rows,
         },
       }
     })
-    const [canViewStudents, canAssignStudents, canAssignTeachers] = await Promise.all([
+    const [canViewStudents, canAssignStudents, canAssignTeachers, userHasCourseEditPermission] = await Promise.all([
       userHasPermission(user.id, 'school_admin', 'students.view'),
       userHasPermission(user.id, 'school_admin', 'academics.assign_students'),
       userHasPermission(user.id, 'school_admin', 'academics.assign_teachers'),
+      userHasPermission(user.id, 'school_admin', 'academics.courses.edit'),
     ])
     response.setHeader('Cache-Control', 'no-store')
     response.json({
@@ -123,6 +130,7 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         ...data.assignments,
         classStudents: canViewStudents || canAssignStudents ? data.assignments.classStudents : [],
         subjectTeachers: canAssignTeachers ? data.assignments.subjectTeachers : [],
+        classCourses: userHasCourseEditPermission ? data.assignments.classCourses : [],
         courseStudents: [],
       },
     })
@@ -285,6 +293,17 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
   const assignment = parsed.data
   try {
     const result = await withSchoolTransaction(user.schoolId, async (client) => {
+      if (assignment.type === 'class-course') {
+        return client.query(
+          `INSERT INTO class_courses (school_id, class_id, course_id)
+           SELECT $1, class.id, course.id
+           FROM classes AS class
+           JOIN courses AS course ON course.id = $3 AND course.school_id = $1
+           WHERE class.id = $2 AND class.school_id = $1
+           ON CONFLICT (class_id, course_id) DO NOTHING`,
+          [user.schoolId, assignment.classId, assignment.courseId],
+        )
+      }
       if (assignment.type === 'class-student') {
         return client.query(
           `INSERT INTO student_class_assignments (school_id, class_id, student_id)
@@ -330,6 +349,12 @@ router.delete('/assignments', requireAssignmentPermission, async (request, respo
   const assignment = parsed.data
   try {
     const result = await withSchoolTransaction(user.schoolId, (client) => {
+      if (assignment.type === 'class-course') {
+        return client.query(
+          'DELETE FROM class_courses WHERE school_id = $1 AND class_id = $2 AND course_id = $3',
+          [user.schoolId, assignment.classId, assignment.courseId],
+        )
+      }
       if (assignment.type === 'class-student') {
         return client.query(
           'DELETE FROM student_class_assignments WHERE school_id = $1 AND class_id = $2 AND student_id = $3',
