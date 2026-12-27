@@ -75,7 +75,7 @@ test('teacher dashboard returns only the authenticated teacher school assignment
     const otherStudent = await pool!.query<{ id: string }>(
       `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
        VALUES ($1, 'Lin', 'Other Student', $2, $3, 'student', 'active') RETURNING id`,
-      [schoolId, `teacher_dashboard_other_student_${suffix}`, `teacher_dashboard_other_student_${suffix}@example.test`],
+      [schoolId, `td_other_student_${suffix}`, `teacher_dashboard_other_student_${suffix}@example.test`],
     )
 
     await pool!.query(
