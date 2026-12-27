@@ -1,10 +1,10 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { platformPool } from '../config/database.js'
-import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { requirePlatformAdmin, requireSuperAdmin } from '../middleware/platform-auth.js'
 
 const router = Router()
-router.use(requirePlatformAdmin)
+router.use(requirePlatformAdmin, requireSuperAdmin)
 
 const roles = ['school_admin', 'teacher', 'student'] as const
 const permissionKeys = [
