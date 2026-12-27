@@ -464,7 +464,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
     )
     assert.equal(saved.rowCount, 1)
     assert.equal(saved.rows[0].google_email, registeredEmail)
-    assert.equal(saved.rows[0].school_name, "St. Mary's School")
+    assert.equal(saved.rows[0].school_name, `St. Mary's School ${googleSubject.slice(0, 8)}`)
     assert.equal(saved.rows[0].first_name, 'Ada')
     assert.equal(saved.rows[0].last_name, 'Lovelace')
     assert.equal(saved.rows[0].auth_method, 'google')
