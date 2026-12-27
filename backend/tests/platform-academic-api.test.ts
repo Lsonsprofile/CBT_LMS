@@ -8,7 +8,7 @@ const pool = connectionString ? new pg.Pool({ connectionString, max: 5 }) : null
 
 after(async () => { await pool?.end() })
 
-test('Platform Admin academic API lists course codes and controls student course assignment', {
+test('Platform Admin academic API lists course codes and controls class course assignment', {
   skip: !connectionString,
 }, async () => {
   const suffix = randomUUID()
@@ -38,11 +38,10 @@ test('Platform Admin academic API lists course codes and controls student course
        VALUES ($1, $2, NOW() + INTERVAL '1 hour')`,
       [adminId, tokenHash],
     )
-    const student = await pool!.query<{ id: string }>(
-      `INSERT INTO users (school_id, first_name, last_name, username, email, password_hash, role, status)
-       VALUES ($1, 'Test', 'Student', $2, $3, NULL, 'student', 'active') RETURNING id`,
-      [schoolIds[0], `academic_api_student_${suffix}`, `academic_api_student_${suffix}@example.test`],
-    )
+    const classes = await Promise.all(schoolIds.map((schoolId, index) => pool!.query<{ id: string }>(
+      'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id',
+      [schoolId, `Academic API Class ${suffix} ${index}`],
+    )))
     const course = await pool!.query<{ id: string; course_code: string }>(
       'INSERT INTO courses (school_id, name) VALUES ($1, $2) RETURNING id, course_code',
       [schoolIds[0], `Academic API Course ${suffix}`],
@@ -84,7 +83,7 @@ test('Platform Admin academic API lists course codes and controls student course
 
     const assignmentResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
-      body: JSON.stringify({ schoolId: schoolIds[0], courseId: course.rows[0].id, studentId: student.rows[0].id }),
+      body: JSON.stringify({ schoolId: schoolIds[0], courseId: course.rows[0].id, classId: classes[0].rows[0].id }),
     })
     assert.equal(assignmentResponse.status, 201)
 
@@ -96,15 +95,15 @@ test('Platform Admin academic API lists course codes and controls student course
 
     const crossSchoolResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
-      body: JSON.stringify({ schoolId: schoolIds[1], courseId: course.rows[0].id, studentId: student.rows[0].id }),
+      body: JSON.stringify({ schoolId: schoolIds[1], courseId: course.rows[0].id, classId: classes[1].rows[0].id }),
     })
     assert.equal(crossSchoolResponse.status, 404)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
     if (schoolIds.length) {
-      await pool!.query('DELETE FROM student_course_assignments WHERE school_id = ANY($1::uuid[])', [schoolIds])
-      await pool!.query('DELETE FROM users WHERE school_id = ANY($1::uuid[])', [schoolIds])
+      await pool!.query('DELETE FROM class_courses WHERE school_id = ANY($1::uuid[])', [schoolIds])
       await pool!.query('DELETE FROM courses WHERE school_id = ANY($1::uuid[])', [schoolIds])
+      await pool!.query('DELETE FROM classes WHERE school_id = ANY($1::uuid[])', [schoolIds])
     }
     if (adminId) await pool!.query('DELETE FROM platform_admins WHERE id = $1', [adminId])
     if (schoolIds.length) await pool!.query('DELETE FROM schools WHERE id = ANY($1::uuid[])', [schoolIds])
