@@ -112,7 +112,7 @@ export async function insertSchoolAdminIdentity(
   if (phoneKeys.length) {
     await client.query(
       `INSERT INTO school_admin_identity_phone_keys (identity_id, normalized_phone)
-       SELECT $1, phone FROM UNNEST($2::text[]) AS phone`,
+       SELECT $1, normalized_phone FROM UNNEST($2::text[]) AS phones(normalized_phone)`,
       [result.rows[0].id, phoneKeys],
     )
   }
