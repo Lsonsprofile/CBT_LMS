@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './CookieConsent.css'
 
 const STORAGE_KEY = 'kidstech_cookie_consent_v1'
@@ -53,6 +53,13 @@ const CookieConsent = () => {
     setSettingsOpen(true)
   }
 
+  useEffect(() => {
+    const handleFooterSettingsRequest = () => openSettings()
+
+    window.addEventListener('kidstech:open-cookie-settings', handleFooterSettingsRequest)
+    return () => window.removeEventListener('kidstech:open-cookie-settings', handleFooterSettingsRequest)
+  }, [consent])
+
   const saveConsent = (allowAnalytics: boolean, allowMarketing: boolean) => {
     const record: ConsentRecord = {
       version: 1,
@@ -101,12 +108,6 @@ const CookieConsent = () => {
             </button>
           </div>
         </section>
-      )}
-
-      {consent && (
-        <button className="cookie-settings-launcher" onClick={openSettings} aria-label="Open cookie settings">
-          Cookie settings
-        </button>
       )}
 
       {settingsOpen && (
