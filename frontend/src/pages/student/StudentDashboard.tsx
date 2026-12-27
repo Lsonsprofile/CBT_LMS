@@ -89,6 +89,7 @@ const StudentDashboard = () => {
   return (
     <SharedDashboardShell
       roleLabel="Student Learning Portal"
+      theme="student"
       navItems={visibleNavigation}
       showProfile={permissions['profile.view'] === true}
       activeItem={view}
