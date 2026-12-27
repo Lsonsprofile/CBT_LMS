@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import './TimetableManagement.css'
 
 type TimetableClass = { id: string; name: string }
-type TimetableSubject = { id: string; name: string }
+type TimetableSubject = { id: string; name: string; courseId: string }
 type TimetableTeacher = { id: string; firstName: string; lastName: string }
 type TimetableEntry = {
   id: string; classId: string; className: string; subjectId: string; subjectName: string
@@ -11,6 +11,7 @@ type TimetableEntry = {
 }
 type TimetableData = {
   entries: TimetableEntry[]; classes: TimetableClass[]; subjects: TimetableSubject[]; teachers: TimetableTeacher[]
+  classCourses: { classId: string; courseId: string }[]
 }
 type EntryForm = {
   classId: string; subjectId: string; teacherId: string; dayOfWeek: string
@@ -41,7 +42,9 @@ const isTimetableData = (value: unknown): value is TimetableData => {
   ) && Array.isArray(value.classes) && value.classes.every((item) =>
     isRecord(item) && typeof item.id === 'string' && typeof item.name === 'string',
   ) && Array.isArray(value.subjects) && value.subjects.every((item) =>
-    isRecord(item) && typeof item.id === 'string' && typeof item.name === 'string',
+    isRecord(item) && typeof item.id === 'string' && typeof item.name === 'string' && typeof item.courseId === 'string',
+  ) && Array.isArray(value.classCourses) && value.classCourses.every((item) =>
+    isRecord(item) && typeof item.classId === 'string' && typeof item.courseId === 'string',
   ) && Array.isArray(value.teachers) && value.teachers.every((item) =>
     isRecord(item) && typeof item.id === 'string'
     && typeof item.firstName === 'string' && typeof item.lastName === 'string',
@@ -157,6 +160,11 @@ const TimetableManagement = ({ permissions }: { permissions: Record<string, bool
   }
 
   const entries = data?.entries ?? []
+  const availableSubjects = data
+    ? data.subjects.filter((subject) => data.classCourses.some((link) =>
+      link.classId === form.classId && link.courseId === subject.courseId,
+    ))
+    : []
   return (
     <section className="school-timetable" aria-labelledby="timetable-title">
       <header className="school-timetable__header">
@@ -181,11 +189,11 @@ const TimetableManagement = ({ permissions }: { permissions: Record<string, bool
                 {editingId && <button className="school-timetable__cancel" type="button" onClick={() => { setEditingId(''); setForm(emptyForm) }}>Cancel edit</button>}
               </div>
               <div className="school-timetable__form-grid">
-                <label>Class<select required value={form.classId} onChange={(event) => setForm((current) => ({ ...current, classId: event.target.value }))}>
+                <label>Class<select required value={form.classId} onChange={(event) => setForm((current) => ({ ...current, classId: event.target.value, subjectId: '' }))}>
                   <option value="">Select class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select></label>
                 <label>Subject<select required value={form.subjectId} onChange={(event) => setForm((current) => ({ ...current, subjectId: event.target.value }))}>
-                  <option value="">Select subject</option>{data.subjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  <option value="">Select subject</option>{availableSubjects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select></label>
                 <label>Assigned teacher<select required value={form.teacherId} onChange={(event) => setForm((current) => ({ ...current, teacherId: event.target.value }))}>
                   <option value="">Select teacher</option>{data.teachers.map((item) => <option key={item.id} value={item.id}>{item.firstName} {item.lastName}</option>)}
@@ -198,10 +206,10 @@ const TimetableManagement = ({ permissions }: { permissions: Record<string, bool
                 <label>Room (optional)<input maxLength={80} value={form.room} onChange={(event) => setForm((current) => ({ ...current, room: event.target.value }))} placeholder="e.g. Room 12" /></label>
               </div>
               <div className="school-timetable__form-actions">
-                <button type="submit" disabled={busy || !data.classes.length || !data.subjects.length || !data.teachers.length}>
+                <button type="submit" disabled={busy || !data.classes.length || !availableSubjects.length || !data.teachers.length}>
                   {busy ? 'Saving…' : editingId ? 'Save changes' : 'Add to timetable'}
                 </button>
-                {(!data.classes.length || !data.subjects.length || !data.teachers.length) && <small>Set up classes, subjects and teacher-subject assignments in Academic Management first.</small>}
+                {(!data.classes.length || !availableSubjects.length || !data.teachers.length) && <small>Set up classes, subjects and teacher-subject assignments in Academic Management first.</small>}
               </div>
             </form>
           )}
