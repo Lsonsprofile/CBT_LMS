@@ -143,3 +143,39 @@
   .ktg-dashboard-footer { flex-wrap: wrap; padding: 13px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .ktg-dashboard-sidebar, .ktg-dashboard-nav-group button { transition: none; } }
+
+
+/* Student reference: navy navigation, blue active state and cool workspace. */
+.ktg-dashboard-page--student {
+  --ktg-green-950: #141a29;
+  --ktg-green-900: #202b43;
+  --ktg-green-800: #2563eb;
+  --ktg-green-700: #1d4ed8;
+  --ktg-amber: #7fb2ff;
+  --ktg-ink: #182238;
+  --ktg-muted: #66758b;
+  --ktg-border: #e2eaf4;
+  --ktg-canvas: #f4f8fc;
+}
+.ktg-dashboard-page--student .ktg-dashboard-sidebar { background: #141a29; box-shadow: 8px 0 28px rgb(20 26 41 / 10%); }
+.ktg-dashboard-page--student .ktg-dashboard-brand img { border-radius: 12px; }
+.ktg-dashboard-page--student .ktg-dashboard-brand-copy small,
+.ktg-dashboard-page--student .ktg-dashboard-sidebar-caption,
+.ktg-dashboard-page--student .ktg-dashboard-nav-group h2 { color: #9ba9c0; }
+.ktg-dashboard-page--student .ktg-dashboard-nav-group button { color: #c8d2e3; border-radius: 10px; }
+.ktg-dashboard-page--student .ktg-dashboard-nav-group button:hover { color: #fff; background: rgb(255 255 255 / 8%); }
+.ktg-dashboard-page--student .ktg-dashboard-nav-group button.is-active {
+  color: #fff; background: #263b63;
+  box-shadow: inset 3px 0 #60a5fa, inset 0 0 0 1px rgb(255 255 255 / 5%);
+}
+.ktg-dashboard-page--student .ktg-dashboard-nav-icon,
+.ktg-dashboard-page--student .ktg-dashboard-nav-group button.is-active .ktg-dashboard-nav-icon,
+.ktg-dashboard-page--student .ktg-dashboard-signout span { color: #93c5fd; }
+.ktg-dashboard-page--student .ktg-dashboard-nav-indicator { background: #60a5fa; }
+.ktg-dashboard-page--student .ktg-dashboard-breadcrumb { color: #3976d8; }
+.ktg-dashboard-page--student .ktg-dashboard-topbar-avatar { color: #fff; background: #263b63; }
+.ktg-dashboard-page--student .ktg-dashboard-topbar-avatar:hover,
+.ktg-dashboard-page--student .ktg-dashboard-route-state button { background: #2563eb; }
+.ktg-dashboard-page--student .ktg-dashboard-mobile-menu-toggle { color: #263b63; }
+.ktg-dashboard-page--student button:focus-visible,
+.ktg-dashboard-page--student a:focus-visible { outline-color: rgb(96 165 250 / 80%); }
