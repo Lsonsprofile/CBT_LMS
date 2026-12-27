@@ -172,6 +172,7 @@ export const loginStudent = async (
 }
 
 export type StudentDashboardData = {
+  permissions: Record<string, boolean>
   user: {
     id: string
     studentId: string
@@ -208,6 +209,7 @@ export const getStudentDashboardData = async (token: string): Promise<StudentDas
 }
 
 export type TeacherDashboardData = {
+  permissions: Record<string, boolean>
   permissions: Record<string, boolean>
   user: {
     id: string
