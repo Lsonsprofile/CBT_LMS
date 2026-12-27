@@ -446,11 +446,24 @@ router.get('/permissions', requireSchoolUser, async (_request, response, next) =
 })
 
 // GET CURRENT AUTHENTICATED USER
-router.get('/me', requireSchoolUser, (_request, response) => {
-  response.setHeader('Cache-Control', 'no-store')
-  response.json({
-    user: response.locals.schoolUser,
-  })
+router.get('/me', requireSchoolUser, async (_request, response, next) => {
+  const user = response.locals.schoolUser as {
+    id: string
+    role: 'school_admin' | 'teacher' | 'student'
+    username: string
+    email: string | null
+  }
+  try {
+    const permissions = await getUserPermissions(user.id, user.role)
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({
+      user: {
+        ...user,
+        username: permissions['profile.view'] === true ? user.username : '',
+        email: permissions['profile.view'] === true ? user.email : null,
+      },
+    })
+  } catch (error) { next(error) }
 })
 
 // LOGOUT
