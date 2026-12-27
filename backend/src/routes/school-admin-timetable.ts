@@ -32,7 +32,7 @@ router.get('/', requireUserPermission('timetable.view'), async (_request, respon
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
     const data = await withSchoolTransaction(user.schoolId, async (client) => {
-      const [entries, classes, subjects, teachers] = await Promise.all([
+      const [entries, classes, subjects, teachers, classCourses] = await Promise.all([
         client.query(
           `SELECT entry.id, entry.class_id AS "classId", class.name AS "className",
                   entry.subject_id AS "subjectId", subject.name AS "subjectName",
@@ -55,7 +55,7 @@ router.get('/', requireUserPermission('timetable.view'), async (_request, respon
         ),
         client.query('SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name', [user.schoolId]),
         client.query(
-          `SELECT id, name FROM subjects WHERE school_id = $1 ORDER BY name`,
+          `SELECT id, course_id AS "courseId", name FROM subjects WHERE school_id = $1 ORDER BY name`,
           [user.schoolId],
         ),
         client.query(
@@ -70,12 +70,18 @@ router.get('/', requireUserPermission('timetable.view'), async (_request, respon
            ORDER BY teacher.first_name, teacher.last_name`,
           [user.schoolId],
         ),
+        client.query(
+          `SELECT class_id AS "classId", course_id AS "courseId"
+           FROM class_courses WHERE school_id = $1`,
+          [user.schoolId],
+        ),
       ])
       return {
         entries: entries.rows,
         classes: classes.rows,
         subjects: subjects.rows,
         teachers: teachers.rows,
+        classCourses: classCourses.rows,
       }
     })
     response.setHeader('Cache-Control', 'no-store')
@@ -93,6 +99,10 @@ async function validateAssignments(
      FROM classes AS class
      JOIN subjects AS subject
        ON subject.id = $2 AND subject.school_id = $1
+     JOIN class_courses AS class_course
+       ON class_course.class_id = class.id
+      AND class_course.course_id = subject.course_id
+      AND class_course.school_id = $1
      JOIN users AS teacher
        ON teacher.id = $3 AND teacher.school_id = $1
       AND teacher.role = 'teacher' AND teacher.status = 'active'
