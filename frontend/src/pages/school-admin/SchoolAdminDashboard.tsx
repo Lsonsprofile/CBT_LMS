@@ -490,7 +490,7 @@ const SchoolAdminDashboard = () => {
                       <span className="school-admin__empty-icon" aria-hidden="true">♙</span>
                       <strong>Applications will appear here</strong>
                       <p>New teacher applications awaiting your approval will be listed in this section.</p>
-                      {permissions['teachers.view'] === true && <button type="button" onClick={() => handleNavigation('Teachers')}>Go to teacher management</button>
+                      <button type="button" onClick={() => handleNavigation('Teachers')}>Go to teacher management</button>
                     </div>
                   </article>}
 
@@ -502,7 +502,7 @@ const SchoolAdminDashboard = () => {
                       </div>
                     </div>
                     <div className="school-admin__action-list">
-                      <button type="button" onClick={() => handleNavigation('Teachers')}>
+                      {permissions['teachers.view'] === true && <button type="button" onClick={() => handleNavigation('Teachers')}>
                         <span className="school-admin__action-icon school-admin__action-icon--green" aria-hidden="true">♙</span>
                         <span><strong>Review teachers</strong><small>Approve or manage staff</small></span>
                         <span className="school-admin__action-arrow" aria-hidden="true">→</span>
