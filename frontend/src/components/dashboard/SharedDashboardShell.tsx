@@ -110,7 +110,7 @@ const SharedDashboardShell = ({
             key={item.id}
             type="button"
             className={activeItem === item.id ? 'is-active' : ''}
-            onClick={() => onNavigate(item.id)}
+            onClick={() => handleNavigate(item.id)}
             aria-current={activeItem === item.id ? 'page' : undefined}
           >
             <span aria-hidden="true">{item.icon}</span>
