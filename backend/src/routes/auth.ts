@@ -188,7 +188,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
             schoolId,
             async (client) => client.query(
               `SELECT id, first_name, middle_name, last_name,
-                      username, email, password_hash, google_sub, role, status
+                      username, email, password_hash, google_sub, auth_method, role, status
                FROM users
                WHERE school_id = $1 AND id = $2 AND role = $3
                LIMIT 1`,
@@ -197,7 +197,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
           )
           : await platformPool!.query(
             `SELECT id, first_name, middle_name, last_name,
-                    username, email, password_hash, google_sub, role, status
+                    username, email, password_hash, google_sub, auth_method, role, status
              FROM users
              WHERE school_id IS NULL AND id = $1 AND role = $2
              LIMIT 1`,
