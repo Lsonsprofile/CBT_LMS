@@ -40,6 +40,11 @@ const folders: { id: MessageFolder; label: string; icon: string }[] = [
   { id: 'archived', label: 'Archived', icon: '▤' },
 ]
 
+const withSchoolId = (path: string, platformAdmin: boolean, schoolId: string) => {
+  if (!platformAdmin || !schoolId) return path
+  return path + (path.includes('?') ? '&' : '?') + 'schoolId=' + encodeURIComponent(schoolId)
+}
+
 const readMessage = (data: unknown, fallback: string) => (
   typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string'
     ? data.message
@@ -75,11 +80,6 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
     () => conversations.find((conversation) => conversation.id === selectedId) ?? null,
     [conversations, selectedId],
   )
-
-  const apiPath = (path: string) => {
-    if (!platformAdmin || !activeSchoolId) return path
-    return path + (path.includes('?') ? '&' : '?') + 'schoolId=' + encodeURIComponent(activeSchoolId)
-  }
 
   useEffect(() => {
     if (!platformAdmin || !token) return
@@ -130,7 +130,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
       setLoading(true)
       setError('')
       try {
-        const response = await fetch(apiPath('/api/messages/conversations?folder=' + folder), {
+        const response = await fetch(withSchoolId('/api/messages/conversations?folder=' + folder, platformAdmin, activeSchoolId), {
           headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
           cache: 'no-store',
           signal: controller.signal,
@@ -165,7 +165,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
     const loadMessages = async () => {
       setMessagesLoading(true)
       try {
-        const response = await fetch(apiPath('/api/messages/conversations/' + encodeURIComponent(selectedId) + '/messages'), {
+        const response = await fetch(withSchoolId('/api/messages/conversations/' + encodeURIComponent(selectedId) + '/messages', platformAdmin, activeSchoolId), {
           headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
           cache: 'no-store',
           signal: controller.signal,
@@ -235,7 +235,9 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
   const toggleRecipient = (id: string) => {
     setSelectedRecipients((current) => {
       if (current.includes(id)) return current.filter((item) => item !== id)
-      return conversationType === 'direct' ? [id] : [...current, id]
+      if (conversationType === 'direct') return [id]
+      if (current.length >= 49) return current
+      return [...current, id]
     })
   }
 
@@ -288,7 +290,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
     setSending(true)
     setError('')
     try {
-      const response = await fetch(apiPath('/api/messages/conversations/' + encodeURIComponent(selectedId) + '/messages'), {
+      const response = await fetch(withSchoolId('/api/messages/conversations/' + encodeURIComponent(selectedId) + '/messages', platformAdmin, activeSchoolId), {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + token,
@@ -300,7 +302,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
       const data: unknown = await response.json()
       if (!response.ok) throw new Error(readMessage(data, 'Your message could not be sent.'))
       setDraft('')
-      const refreshed = await fetch(apiPath('/api/messages/conversations/' + encodeURIComponent(selectedId) + '/messages'), {
+      const refreshed = await fetch(withSchoolId('/api/messages/conversations/' + encodeURIComponent(selectedId) + '/messages', platformAdmin, activeSchoolId), {
         headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
         cache: 'no-store',
       })
@@ -321,7 +323,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
     if (!selectedId) return
     setError('')
     try {
-      const response = await fetch(apiPath('/api/messages/conversations/' + encodeURIComponent(selectedId) + '/state'), {
+      const response = await fetch(withSchoolId('/api/messages/conversations/' + encodeURIComponent(selectedId) + '/state', platformAdmin, activeSchoolId), {
         method: 'PATCH',
         headers: {
           Authorization: 'Bearer ' + token,
