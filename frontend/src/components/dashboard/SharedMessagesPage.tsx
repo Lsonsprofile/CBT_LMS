@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import './SharedMessagesPage.css'
 
 type MessageFolder = 'inbox' | 'sent' | 'starred' | 'archived'
@@ -239,7 +239,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
     })
   }
 
-  const createConversation = async (event: React.FormEvent<HTMLFormElement>) => {
+  const createConversation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (creating || selectedRecipients.length === 0) return
     if (conversationType === 'group' && selectedRecipients.length < 2) {
@@ -282,7 +282,7 @@ const SharedMessagesPage = ({ role, token, schoolId = '', platformAdmin = false,
     }
   }
 
-  const sendMessage = async (event: React.FormEvent<HTMLFormElement>) => {
+  const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!draft.trim() || !selectedId || sending) return
     setSending(true)
