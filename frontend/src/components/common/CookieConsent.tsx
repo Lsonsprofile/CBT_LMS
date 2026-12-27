@@ -54,7 +54,11 @@ const CookieConsent = () => {
   }
 
   useEffect(() => {
-    const handleFooterSettingsRequest = () => openSettings()
+    const handleFooterSettingsRequest = () => {
+      setAnalytics(consent?.preferences.analytics ?? false)
+      setMarketing(consent?.preferences.marketing ?? false)
+      setSettingsOpen(true)
+    }
 
     window.addEventListener('kidstech:open-cookie-settings', handleFooterSettingsRequest)
     return () => window.removeEventListener('kidstech:open-cookie-settings', handleFooterSettingsRequest)
