@@ -42,7 +42,7 @@ const PERMISSION_GROUPS = [
   ] },
   { title: 'Settings and communication', items: [
     ['settings.view', 'View school settings'], ['settings.manage', 'Manage school settings'],
-    ['messages.view', 'View messages'], ['messages.send', 'Send messages'],
+    ['messages.view', 'View messages'], ['messages.send', 'Send messages'], ['messages.manage', 'Archive and organise messages'],
     ['profile.view', 'View profile'], ['profile.edit', 'Edit profile'],
   ] },
   { title: 'Teacher workspace', items: [
