@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
 import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
+import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import './StudentDashboard.css'
 
 type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'profile' | 'settings'
@@ -26,7 +27,6 @@ const StudentDashboard = () => {
   const [dashboardLoading, setDashboardLoading] = useState(true)
   const [dashboardError, setDashboardError] = useState('')
   const [view, setView] = useState<ViewId>('overview')
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
@@ -57,7 +57,6 @@ const StudentDashboard = () => {
 
   const selectView = (next: ViewId) => {
     setView(next)
-    setMobileMenuOpen(false)
     setNotice('')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -68,34 +67,15 @@ const StudentDashboard = () => {
   const fullName = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')
 
   return (
-    <main className="student-dashboard-page">
-      <div className="student-dashboard-shell">
-        <header className="student-dashboard-topbar">
-          <button className="student-dashboard-brand" type="button" onClick={() => selectView('overview')} aria-label="Kids Tech Global student dashboard home">
-            <img className="student-dashboard-brand-logo" src="/images/kidstech-logo.png" alt="Kids Tech Global" />
-            <span className="student-dashboard-brand-copy"><strong>Kids Tech Global</strong><small>Student Learning Portal</small></span>
-          </button>
-
-          <nav className="student-dashboard-dock" aria-label="Student dashboard navigation">
-            {navigation.map((item) => (
-              <button key={item.id} type="button" className={view === item.id ? 'is-active' : ''} onClick={() => selectView(item.id)} aria-label={item.label} title={item.label}>
-                <span aria-hidden="true">{item.icon}</span>
-              </button>
-            ))}
-          </nav>
-
-          <div className="student-dashboard-actions">
-            <button className="student-dashboard-icon-btn student-dashboard-mobile-toggle" type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-expanded={mobileMenuOpen} aria-label="Toggle dashboard menu">☰</button>
-            <button className="student-dashboard-avatar" type="button" onClick={() => selectView('profile')} aria-label="Open profile">{initials}</button>
-          </div>
-        </header>
-
-        {mobileMenuOpen && (
-          <nav className="student-dashboard-mobile-nav" aria-label="Mobile dashboard navigation">
-            {navigation.map((item) => <button key={item.id} type="button" className={view === item.id ? 'is-active' : ''} onClick={() => selectView(item.id)}>{item.icon} <span>{item.label}</span></button>)}
-          </nav>
-        )}
-
+    <SharedDashboardShell
+      roleLabel="Student Learning Portal"
+      navItems={navigation}
+      activeItem={view}
+      onNavigate={(itemId) => selectView(itemId as ViewId)}
+      initials={initials}
+      userName={fullName}
+      onSignOut={signOut}
+    >
         <div className="student-dashboard-content">
           {view === 'overview' && (
             <section className="student-overview-grid">
@@ -198,13 +178,7 @@ const StudentDashboard = () => {
           )}
         </div>
 
-        <footer className="student-dashboard-footer">
-          <span>© {new Date().getFullYear()} Kids Tech Global</span>
-          <span>{fullName}</span>
-          <button type="button" onClick={signOut}>Sign out</button>
-        </footer>
-      </div>
-    </main>
+    </SharedDashboardShell>
   )
 }
 
