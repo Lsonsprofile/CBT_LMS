@@ -8,7 +8,7 @@ import TeacherManagement from './TeacherManagement'
 import PlatformCourseAssignments from './PlatformCourseAssignments'
 import PlatformAccessControl from './PlatformAccessControl'
 
-type AdminProfile = { id: string; username: string; email: string | null }
+type AdminProfile = { id: string; username: string; email: string | null; isSuperAdmin: boolean }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
 type SchoolStatus = 'suspended' | 'active' | 'deactivated'
 type School = {
@@ -127,6 +127,7 @@ const PlatformAdminDashboard = () => {
   const [applicationsReload, setApplicationsReload] = useState(0)
   const [applicationsNotice, setApplicationsNotice] = useState('')
   const [reviewingApplicationId, setReviewingApplicationId] = useState<string | null>(null)
+  const visiblePlatformAdminNavItems = platformAdminNavItems.filter((item) => item.id !== 'Access Control' || admin?.isSuperAdmin === true)
   const schoolSearch = searchParams.get('q') ?? ''
   const requestedStatus = searchParams.get('status')
   const schoolStatus: 'all' | SchoolStatus = SCHOOL_STATUSES.includes(requestedStatus as SchoolStatus)
@@ -204,7 +205,7 @@ const PlatformAdminDashboard = () => {
           !('email' in result.admin) || (result.admin.email !== null && typeof result.admin.email !== 'string')
         ) throw new Error('The platform administrator profile response is invalid.')
 
-        setAdmin({ id: result.admin.id, username: result.admin.username, email: result.admin.email })
+        setAdmin({ id: result.admin.id, username: result.admin.username, email: result.admin.email, isSuperAdmin: result.admin.isSuperAdmin })
       } catch (cause) {
         if (cause instanceof Error && cause.name === 'AbortError') return
         setError(cause instanceof Error ? cause.message : 'Unable to verify your account.')
@@ -554,7 +555,7 @@ const PlatformAdminDashboard = () => {
       setActiveSection('My Profile')
       return
     }
-    if (platformAdminNavItems.some((item) => item.id === itemId)) {
+    if (visiblePlatformAdminNavItems.some((item) => item.id === itemId)) {
       setActiveSection(itemId as Section)
     }
   }
@@ -562,7 +563,7 @@ const PlatformAdminDashboard = () => {
   return (
     <SharedDashboardShell
       roleLabel="Platform Administration"
-      navItems={platformAdminNavItems}
+      navItems={visiblePlatformAdminNavItems}
       activeItem={activeSection}
       onNavigate={handleShellNavigation}
       initials={admin?.username.slice(0, 1).toUpperCase() || 'A'}
