@@ -522,6 +522,7 @@ const SchoolAdminDashboard = () => {
           </main>
       </div>
     </SharedDashboardShell>
+  )
 }
 
 export default SchoolAdminDashboard
