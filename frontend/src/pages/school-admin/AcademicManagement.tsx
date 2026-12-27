@@ -328,31 +328,50 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
             </section>
             <section className="school-academic__record-panel" aria-labelledby="courses-heading">
               <h2 id="courses-heading">Courses &amp; subjects <span>{data.courses.length}</span></h2>
-              {data.courses.length === 0 ? <p>No courses have been created.</p> : data.courses.map((course) => (
-                <article className="school-academic__record" key={course.id}>
-                  {permissions['academics.courses.edit'] === true && <form onSubmit={(event) => handleEdit(event, 'courses', course.id)}>
-                    <input aria-label={`Course name: ${course.name}`} name="name" required maxLength={120} defaultValue={course.name} />
-                    <input aria-label={`Description for ${course.name}`} name="description" maxLength={500} defaultValue={course.description} />
-                    <button type="submit" disabled={busy}>Save</button>
-                  </form>}
-                  {permissions['academics.courses.edit'] !== true && <h3>{course.name}</h3>}
-                  {permissions['academics.courses.delete'] === true && <button className="school-academic__delete" type="button" disabled={busy} onClick={() => handleDelete('courses', course.id, course.name)}>Delete</button>}
-                  {data.subjects.filter((subject) => subject.courseId === course.id).map((subject) => (
-                    <div className="school-academic__nested-record" key={subject.id}>
-                      {permissions['academics.subjects.edit'] === true && <form onSubmit={(event) => handleEdit(event, 'subjects', subject.id)}>
-                        <input aria-label={`Subject name: ${subject.name}`} name="name" required maxLength={120} defaultValue={subject.name} />
-                        <select aria-label={`Course for ${subject.name}`} name="courseId" defaultValue={course.id}>{data.courses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-                        <button type="submit" disabled={busy}>Save</button>
-                      </form>}
-                      {permissions['academics.subjects.edit'] !== true && <h4>{subject.name}</h4>}
-                      {permissions['academics.subjects.delete'] === true && <button className="school-academic__delete" type="button" disabled={busy} onClick={() => handleDelete('subjects', subject.id, subject.name)}>Delete</button>}
-                      <ul>{data.assignments.subjectTeachers.filter((link) => link.subjectId === subject.id).map((link) => (
-                        <li key={link.teacherId}>Teacher: {personName(link.teacherId, data.teachers)} {permissions['academics.assign_teachers'] === true && <button type="button" aria-label={`Remove ${personName(link.teacherId, data.teachers)} from ${subject.name}`} onClick={() => void handleUnassign({ type: 'subject-teacher', subjectId: subject.id, teacherId: link.teacherId })}>Remove</button>}</li>
-                      ))}</ul>
-                    </div>
-                  ))}
-                </article>
-              ))}
+              {data.courses.length === 0 ? <p>No courses have been created.</p> : (
+                <div className="school-academic__course-grid">
+                  {data.courses.map((course) => {
+                    const courseSubjects = data.subjects.filter((subject) => subject.courseId === course.id)
+                    return (
+                      <article className="school-academic__course-card" key={course.id}>
+                        <div className="school-academic__course-card-top">
+                          <span className="school-academic__course-label">COURSE</span>
+                          {course.courseCode && <span className="school-academic__course-code">{course.courseCode}</span>}
+                        </div>
+                        {permissions['academics.courses.edit'] === true
+                          ? <form className="school-academic__course-edit" onSubmit={(event) => handleEdit(event, 'courses', course.id)}>
+                              <input aria-label={`Course name: ${course.name}`} name="name" required maxLength={120} defaultValue={course.name} />
+                              <input aria-label={`Description for ${course.name}`} name="description" maxLength={500} defaultValue={course.description} />
+                              <button type="submit" disabled={busy}>Save changes</button>
+                            </form>
+                          : <><h3>{course.name}</h3><p className="school-academic__course-description">{course.description || 'No course description added.'}</p></>}
+                        {permissions['academics.courses.delete'] === true && <button className="school-academic__delete" type="button" disabled={busy} onClick={() => handleDelete('courses', course.id, course.name)}>Delete course</button>}
+                        <div className="school-academic__course-subjects">
+                          <div className="school-academic__course-subjects-heading">
+                            <strong>Subjects</strong><span>{courseSubjects.length}</span>
+                          </div>
+                          {courseSubjects.length === 0
+                            ? <p>No subjects added to this course yet.</p>
+                            : courseSubjects.map((subject) => (
+                              <div className="school-academic__nested-record" key={subject.id}>
+                                {permissions['academics.subjects.edit'] === true && <form onSubmit={(event) => handleEdit(event, 'subjects', subject.id)}>
+                                  <input aria-label={`Subject name: ${subject.name}`} name="name" required maxLength={120} defaultValue={subject.name} />
+                                  <select aria-label={`Course for ${subject.name}`} name="courseId" defaultValue={course.id}>{data.courses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+                                  <button type="submit" disabled={busy}>Save</button>
+                                </form>}
+                                {permissions['academics.subjects.edit'] !== true && <h4>{subject.name}</h4>}
+                                {permissions['academics.subjects.delete'] === true && <button className="school-academic__delete" type="button" disabled={busy} onClick={() => handleDelete('subjects', subject.id, subject.name)}>Delete</button>}
+                                <ul>{data.assignments.subjectTeachers.filter((link) => link.subjectId === subject.id).map((link) => (
+                                  <li key={link.teacherId}>Teacher: {personName(link.teacherId, data.teachers)} {permissions['academics.assign_teachers'] === true && <button type="button" aria-label={`Remove ${personName(link.teacherId, data.teachers)} from ${subject.name}`} onClick={() => void handleUnassign({ type: 'subject-teacher', subjectId: subject.id, teacherId: link.teacherId })}>Remove</button>}</li>
+                                ))}</ul>
+                              </div>
+                            ))}
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              )}
             </section>
           </div>
         </>
