@@ -401,7 +401,7 @@ const SchoolAdminDashboard = () => {
       <div className="school-admin">
           <main className="school-admin__main">
             {activeSection === 'Messages' ? (
-              <SharedMessagesPage role="School Admin" />
+              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} />
             ) : activeSection === 'My Profile' ? (
               <SharedProfilePage
                 role="School Admin"
