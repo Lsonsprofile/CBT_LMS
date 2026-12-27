@@ -274,6 +274,7 @@ const schoolAdminIdentityCheckSchema = z.object({
   state: locationField('State / Region'),
   city: locationField('City'),
   address: optionalAddress,
+  alternateMobileNumber: optionalPhone.optional().default(''),
   mobileNumber: z.string().trim().min(7).max(32)
     .regex(/^\\+?[0-9 ()-]{7,32}$/)
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7),
@@ -293,6 +294,7 @@ const identityInput = (data: {
   schoolName: string
   contactEmail: string
   mobileNumber: string
+  alternateMobileNumber: string
   username?: string
   country: string
   state: string
