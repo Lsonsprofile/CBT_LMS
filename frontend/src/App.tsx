@@ -2,6 +2,7 @@ import { lazy, Suspense, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ProtectedDashboardRoute from './components/dashboard/ProtectedDashboardRoute'
 import CookieConsent from './components/common/CookieConsent'
+import LoadingScreen from './components/common/LoadingScreen'
 import SeoManager from './components/common/SeoManager'
 
 const HomePage = lazy(() => import('./pages/public/HomePage'))
@@ -44,7 +45,7 @@ const App = () => (
   <>
     <ScrollToTop />
     <SeoManager />
-    <Suspense fallback={<div role='status' aria-live='polite'>Loading page...</div>}>
+    <Suspense fallback={<LoadingScreen message='Loading page...' />}>
       <Routes>
         <Route path='/' element={<HomePage />} />
         <Route path='/explore-resources' element={<ExploreResourcesPage />} />
