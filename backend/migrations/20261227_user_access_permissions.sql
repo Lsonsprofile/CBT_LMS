@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS public.user_access_permissions (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_access_permissions TO kidstech_app;
+
 CREATE INDEX IF NOT EXISTS user_access_permissions_role_idx
   ON public.user_access_permissions (role, updated_at DESC);
 
