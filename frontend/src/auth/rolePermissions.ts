@@ -7,6 +7,13 @@ export const ROLE_HOME_PATH: Record<DashboardRole, string> = {
   platform_admin: '/ktg-control-room/dashboard',
 }
 
+export const ROLE_LOGIN_PATH: Record<DashboardRole, string> = {
+  student: '/login',
+  teacher: '/login',
+  school_admin: '/login',
+  platform_admin: '/platform-admin/login',
+}
+
 /**
  * Dashboard routes are deliberately declared in one place. These rules control
  * frontend route entry; every protected API must still authenticate and
