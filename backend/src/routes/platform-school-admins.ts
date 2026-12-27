@@ -199,12 +199,14 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
         [record.google_sub, record.username],
       )
       if (createdUser.rowCount !== 1) throw new Error('The approved School Admin identity could not be linked.')
-      await client.query(
+      const linkedIdentity = await client.query(
         `UPDATE school_admin_identity_registry
          SET user_id = $2
-         WHERE application_id = $1`,
+         WHERE application_id = $1 AND user_id IS NULL
+         RETURNING id`,
         [applicationId.data, createdUser.rows[0].id],
       )
+      if (linkedIdentity.rowCount !== 1) throw new Error('The canonical School Admin identity could not be linked.')
 
       const updated = await client.query(
         `UPDATE school_admin_applications
