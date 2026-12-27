@@ -301,6 +301,7 @@ const identityInput = (data: {
 }) => ({
   email: data.contactEmail,
   phone: data.mobileNumber,
+  alternatePhone: data.alternateMobileNumber,
   username: data.username ?? null,
   schoolName: data.schoolName,
   country: data.country,
