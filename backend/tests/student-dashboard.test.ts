@@ -14,6 +14,7 @@ test('student dashboard returns only the authenticated student profile and assig
   const suffix = randomUUID()
   let schoolId: string | undefined
   let studentId: string | undefined
+  let secondStudentId: string | undefined
   let teacherId: string | undefined
   let server: import('node:http').Server | undefined
   const token = randomBytes(32).toString('base64url')
@@ -34,6 +35,12 @@ test('student dashboard returns only the authenticated student profile and assig
       [schoolId, `student_dashboard_${suffix}`, `student_dashboard_${suffix}@example.test`],
     )
     studentId = student.rows[0].id
+    const secondStudent = await pool!.query<{ id: string }>(
+      `INSERT INTO users (school_id, first_name, last_name, username, email, password_hash, role, status)
+       VALUES ($1, 'Grace', 'Other Student', $2, $3, NULL, 'student', 'active') RETURNING id`,
+      [schoolId, `student_dashboard_other_${suffix}`, `student_dashboard_other_${suffix}@example.test`],
+    )
+    secondStudentId = secondStudent.rows[0].id
     const teacher = await pool!.query<{ id: string }>(
       `INSERT INTO users (school_id, first_name, last_name, username, email, password_hash, role, status)
        VALUES ($1, 'Grace', 'Teacher', $2, $3, NULL, 'teacher', 'active') RETURNING id`,
@@ -47,6 +54,14 @@ test('student dashboard returns only the authenticated student profile and assig
     await pool!.query(
       'INSERT INTO student_course_assignments (school_id, course_id, student_id) VALUES ($1, $2, $3)',
       [schoolId, course.rows[0].id, studentId],
+    )
+    const otherCourse = await pool!.query<{ id: string }>(
+      'INSERT INTO courses (school_id, name, description) VALUES ($1, $2, $3) RETURNING id',
+      [schoolId, `Other Student Course ${suffix}`, 'Must not appear in another student dashboard.'],
+    )
+    await pool!.query(
+      'INSERT INTO student_course_assignments (school_id, course_id, student_id) VALUES ($1, $2, $3)',
+      [schoolId, otherCourse.rows[0].id, secondStudentId],
     )
     await pool!.query(
       `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
@@ -75,7 +90,7 @@ test('student dashboard returns only the authenticated student profile and assig
     })
     assert.equal(wrongRoleResponse.status, 403)
 
-    const response = await fetch(`${baseUrl}/api/student/dashboard`, {
+    const response = await fetch(`${baseUrl}/api/student/dashboard?studentId=${encodeURIComponent(secondStudentId!)}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
     })
     assert.equal(response.status, 200)
@@ -91,6 +106,8 @@ test('student dashboard returns only the authenticated student profile and assig
     assert.equal(body.courses.length, 1)
     assert.equal(body.courses[0].id, course.rows[0].id)
     assert.equal(body.courses[0].description, 'A course assigned by the Platform Admin.')
+    assert.notEqual(body.user.id, secondStudentId)
+    assert.equal(body.courses.some((assignedCourse) => assignedCourse.id === otherCourse.rows[0].id), false)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
     if (schoolId) {
