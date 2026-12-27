@@ -33,8 +33,10 @@ SELECT account.id, 'school_admin',
        ),
        admin.id
 FROM public.school_admin_applications AS application
+JOIN public.school_admin_identity_registry AS identity
+  ON identity.application_id = application.id
 JOIN public.users AS account
-  ON account.id = application.id AND account.role = 'school_admin'
+  ON account.id = identity.user_id AND account.role = 'school_admin'
 CROSS JOIN LATERAL (
   SELECT id FROM public.platform_admins ORDER BY created_at ASC LIMIT 1
 ) AS admin
