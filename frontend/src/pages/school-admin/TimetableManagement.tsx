@@ -209,7 +209,7 @@ const TimetableManagement = ({ permissions }: { permissions: Record<string, bool
                 <button type="submit" disabled={busy || !data.classes.length || !availableSubjects.length || !data.teachers.length}>
                   {busy ? 'Saving…' : editingId ? 'Save changes' : 'Add to timetable'}
                 </button>
-                {(!data.classes.length || !availableSubjects.length || !data.teachers.length) && <small>Set up classes, subjects and teacher-subject assignments in Academic Management first.</small>}
+                {(!data.classes.length || !availableSubjects.length || !data.teachers.length) && <small>Assign a course to the class, add its subjects and assign a teacher in Academic Management first.</small>}
               </div>
             </form>
           )}
