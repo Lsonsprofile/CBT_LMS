@@ -240,9 +240,10 @@ COMMENT ON COLUMN public.exam_questions.snapshot IS
 CREATE OR REPLACE FUNCTION public.prevent_published_question_mutation()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $$
+AS $
 DECLARE
   target_question_id UUID;
+  affected_question_ids UUID[];
 BEGIN
   IF TG_TABLE_NAME = 'questions' THEN
     target_question_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END;
@@ -261,17 +262,21 @@ BEGIN
         USING ERRCODE = '55000';
     END IF;
   ELSE
-    -- Options can be moved between questions; protect both source and target.
+    IF TG_OP = 'INSERT' THEN
+      affected_question_ids := ARRAY[NEW.question_id];
+    ELSIF TG_OP = 'UPDATE' THEN
+      affected_question_ids := ARRAY[OLD.question_id, NEW.question_id];
+    ELSE
+      affected_question_ids := ARRAY[OLD.question_id];
+    END IF;
+
     IF EXISTS (
       SELECT 1
         FROM public.exam_questions AS eq
         JOIN public.examinations AS e
           ON e.id = eq.examination_id
          AND e.school_id = eq.school_id
-       WHERE eq.question_id IN (
-         CASE WHEN TG_OP = 'DELETE' THEN OLD.question_id ELSE OLD.question_id END,
-         CASE WHEN TG_OP = 'DELETE' THEN OLD.question_id ELSE NEW.question_id END
-       )
+       WHERE eq.question_id = ANY(affected_question_ids)
          AND e.status IN ('published', 'in_progress', 'closed')
     ) THEN
       RAISE EXCEPTION
@@ -285,7 +290,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
 
 DROP TRIGGER IF EXISTS questions_published_immutable_trg ON public.questions;
 CREATE TRIGGER questions_published_immutable_trg
