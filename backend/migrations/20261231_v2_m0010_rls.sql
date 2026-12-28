@@ -278,7 +278,7 @@ REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
 
-GRANT USAGE ON SCHEMA app TO kidstech_app, app_api;
+GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_school_id() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_role_key() TO kidstech_app, app_api;
