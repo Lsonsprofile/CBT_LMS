@@ -210,27 +210,39 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
         return response.status(400).json({ message: 'The Google account must match the email address invited.' })
       }
       const username = `teacher_${randomUUID().slice(0, 8)}`
-      const account = await client.query(
-        `INSERT INTO users
-           (school_id, first_name, last_name, username, email, password_hash, google_sub, role, status)
-         VALUES (NULL, $1, $2, $3, $4, $5, $6, 'teacher', 'active')
-         RETURNING id, first_name, last_name, email, username`,
-        [invite.first_name, invite.last_name, username, invite.email, passwordHash, identity?.subject ?? null],
-      )
-      await client.query('SELECT app.create_unassigned_teacher_membership($1, $2)', [account.rows[0].id, invite.id])
-      const permissionGrant = await client.query(
-        `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
-         SELECT $1, 'teacher', jsonb_build_object('dashboard.view', TRUE), admin.id
-         FROM public.platform_admins AS admin
-         ORDER BY admin.is_super_admin DESC, admin.created_at ASC, admin.id ASC
-         LIMIT 1
-         ON CONFLICT (user_id) DO NOTHING`,
-        [account.rows[0].id],
-      )
-      if (!permissionGrant.rowCount) {
-        throw new Error('A Platform Admin is required to initialize teacher dashboard access.')
+      let account: { id: string; first_name: string; last_name: string; email: string; username: string }
+      try {
+        const created = await client.query(
+          'SELECT * FROM app.accept_teacher_invitation($1, $2, $3, $4)',
+          [invite.id, username, passwordHash, identity?.subject ?? null],
+        )
+        account = created.rows[0]
+      } catch (error) {
+        if (!isV2DatabaseNotReady(error)) throw error
+        // Pre-v2 compatibility: legacy account creation remains available until
+        // the restricted invitation-acceptance function is installed.
+        const created = await client.query(
+          `INSERT INTO users
+             (school_id, first_name, last_name, username, email, password_hash, google_sub, role, status)
+           VALUES (NULL, $1, $2, $3, $4, $5, $6, 'teacher', 'active')
+           RETURNING id, first_name, last_name, email, username`,
+          [invite.first_name, invite.last_name, username, invite.email, passwordHash, identity?.subject ?? null],
+        )
+        account = created.rows[0]
+        const permissionGrant = await client.query(
+          `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
+           SELECT $1, 'teacher', jsonb_build_object('dashboard.view', TRUE), admin.id
+           FROM public.platform_admins AS admin
+           ORDER BY admin.is_super_admin DESC, admin.created_at ASC, admin.id ASC
+           LIMIT 1
+           ON CONFLICT (user_id) DO NOTHING`,
+          [account.id],
+        )
+        if (!permissionGrant.rowCount) {
+          throw new Error('A Platform Admin is required to initialize teacher dashboard access.')
+        }
+        await client.query('UPDATE teacher_invitations SET accepted_at = NOW() WHERE id = $1', [invite.id])
       }
-      await client.query('UPDATE teacher_invitations SET accepted_at = NOW() WHERE id = $1', [invite.id])
       await client.query('COMMIT')
       response.status(201).json({
         message: identity
