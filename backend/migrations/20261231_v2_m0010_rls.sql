@@ -291,7 +291,48 @@ BEGIN
     END IF;
   END LOOP;
 END
-$$;
+$;
+
+-- The v2 chain is executed by a DBA so helper ownership and FORCE RLS are
+-- applied safely. Explicitly grant runtime table access rather than relying
+-- on default privileges belonging to the old migration owner.
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  public.roles,
+  public.user_profiles,
+  public.school_memberships,
+  public.auth_sessions,
+  public.school_invitations,
+  public.academic_years,
+  public.role_permissions,
+  public.user_permission_overrides,
+  public.student_enrolments,
+  public.class_courses,
+  public.teacher_assignments,
+  public.learning_materials,
+  public.assignments,
+  public.assignment_submissions,
+  public.assignment_grades,
+  public.question_banks,
+  public.questions,
+  public.question_options,
+  public.examinations,
+  public.exam_questions,
+  public.exam_attempts,
+  public.student_answers,
+  public.result_records,
+  public.report_cards,
+  public.report_card_subjects,
+  public.conversations,
+  public.conversation_participants,
+  public.messages,
+  public.notifications,
+  public.file_assets,
+  public.school_settings,
+  public.platform_settings
+TO kidstech_app;
+
+GRANT SELECT ON public.permissions TO kidstech_app;
+GRANT SELECT, INSERT ON public.audit_logs TO kidstech_app;
 
 COMMENT ON FUNCTION app.current_role_key() IS
   'Returns the role key from the verified active school_memberships row for this transaction.';
