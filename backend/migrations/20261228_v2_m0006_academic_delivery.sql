@@ -187,23 +187,6 @@ SELECT old.school_id, old.teacher_id, 'class_teacher',
  )
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.teacher_assignments
-  (school_id, teacher_id, role_type, subject_id, course_id, assigned_at)
-SELECT old.school_id, old.teacher_id, 'subject_teacher',
-       old.subject_id, subject.course_id, old.assigned_at
-  FROM public.teacher_subject_assignments old
-  JOIN public.subjects subject
-    ON subject.id = old.subject_id
-   AND subject.school_id = old.school_id
- WHERE NOT EXISTS (
-   SELECT 1 FROM public.teacher_assignments current
-    WHERE current.school_id = old.school_id
-      AND current.teacher_id = old.teacher_id
-      AND current.role_type = 'subject_teacher'
-      AND current.subject_id = old.subject_id
- )
-ON CONFLICT DO NOTHING;
-
 -- Convert old table shape to the canonical required fields. The existing
 -- teacher_assignments table was empty in the latest inventory; fail clearly
 -- if unexpected incomplete rows exist rather than inventing assignments.
