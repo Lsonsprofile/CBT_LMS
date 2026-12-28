@@ -101,15 +101,15 @@ test('teacher dashboard returns only the authenticated teacher school assignment
     )
     await pool!.query(
       `INSERT INTO teacher_assignments
-         (school_id, teacher_id, role_type, class_id, assigned_by)
-       VALUES ($1, $2, 'class_teacher', $3, $2),
-              ($1, $4, 'class_teacher', $5, $4)`,
+         (school_id, teacher_id, role_type, class_id)
+       VALUES ($1, $2, 'class_teacher', $3),
+              ($1, $4, 'class_teacher', $5)`,
       [schoolId, teacherId, classId, secondTeacherId, otherClass.rows[0].id],
     )
     await pool!.query(
       `INSERT INTO teacher_assignments
-         (school_id, teacher_id, role_type, class_id, subject_id, course_id, assigned_by)
-       VALUES ($1, $2, 'subject_teacher', $3, $4, $5, $2)`,
+         (school_id, teacher_id, role_type, class_id, subject_id, course_id)
+       VALUES ($1, $2, 'subject_teacher', $3, $4, $5)`,
       [schoolId, teacherId, classId, subjectId, courseId],
     )
 
