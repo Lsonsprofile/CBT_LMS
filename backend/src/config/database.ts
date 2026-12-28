@@ -90,7 +90,7 @@ export async function withMembershipTransaction<T>(
     // Establish the verified principal before reading membership rows: Stage 10
     // forces RLS on school_memberships and permits users to read their own rows.
     await client.query(
-      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', '', TRUE)",
+      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', '', TRUE), set_config('app.current_membership_id', '', TRUE)",
       [userId],
     )
     const membership = await client.query<{
@@ -118,8 +118,8 @@ export async function withMembershipTransaction<T>(
 
     const context = membership.rows[0]
     await client.query(
-      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', $2, TRUE), set_config('app.current_role_key', $3, TRUE)",
-      [userId, context.school_id ?? '', context.role_key],
+      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', $2, TRUE), set_config('app.current_membership_id', $3, TRUE)",
+      [userId, context.school_id ?? '', membershipId],
     )
 
     const result = await work(client, {
