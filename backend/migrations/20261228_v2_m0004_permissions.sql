@@ -264,6 +264,33 @@ SELECT r.id, p.id
  WHERE r.key = 'student' AND r.school_id IS NULL
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
+-- Legacy UI permission aliases remain available while dashboard modules
+-- are migrated to the canonical capability names.
+INSERT INTO public.role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+  FROM public.roles r
+  JOIN public.permissions p ON p.key IN (
+    'teacher.subjects.view', 'teacher.class.view'
+  )
+ WHERE r.key = 'teacher' AND r.school_id IS NULL
+ON CONFLICT (role_id, permission_id) DO NOTHING;
+
+INSERT INTO public.role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+  FROM public.roles r
+  JOIN public.permissions p ON p.key IN (
+    'students.view', 'students.create', 'students.edit', 'students.delete',
+    'students.reset_password', 'teachers.view', 'teachers.approve', 'teachers.reject',
+    'academics.view', 'academics.classes.create', 'academics.classes.edit',
+    'academics.classes.delete', 'academics.courses.create', 'academics.courses.edit',
+    'academics.courses.delete', 'academics.subjects.create', 'academics.subjects.edit',
+    'academics.subjects.delete', 'academics.assign_students', 'academics.assign_teachers',
+    'timetable.view', 'timetable.manage', 'exams.view', 'exams.manage',
+    'results.view', 'settings.view', 'settings.manage', 'profile.edit'
+  )
+ WHERE r.key = 'school_admin' AND r.school_id IS NULL
+ON CONFLICT (role_id, permission_id) DO NOTHING;
+
 -- Messaging defaults preserve the existing school-role experience.
 INSERT INTO public.role_permissions (role_id, permission_id)
 SELECT r.id, p.id
