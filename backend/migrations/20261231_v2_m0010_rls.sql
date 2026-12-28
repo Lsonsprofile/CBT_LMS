@@ -250,7 +250,7 @@ ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
-GRANT SELECT (id, status, email)
+GRANT SELECT (id, status, email, role, school_id)
   ON public.users TO app_internal;
 GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, school_id, status)
   ON public.users TO kidstech_app;
@@ -258,7 +258,7 @@ GRANT SELECT (id, user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT INSERT (user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
-GRANT SELECT (id, key)
+GRANT SELECT (id, key, school_id)
   ON public.roles TO app_internal;
 GRANT SELECT (id, status)
   ON public.schools TO app_internal;
