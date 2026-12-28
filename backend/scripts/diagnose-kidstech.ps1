@@ -8,6 +8,7 @@ $script:Report = New-Object System.Collections.Generic.List[string]
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $reportDirectory = Join-Path $PSScriptRoot '..\diagnostics'
 $reportPath = Join-Path $reportDirectory "kidstech-diagnostic-$timestamp.txt"
+New-Item -ItemType Directory -Path $reportDirectory -Force | Out-Null
 
 function Add-Report {
     param([string]$Text = '')
