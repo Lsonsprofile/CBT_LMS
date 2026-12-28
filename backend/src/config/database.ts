@@ -3,6 +3,12 @@ import 'dotenv/config'
 
 const { Pool } = pg
 
+/** True only when the v2 schema/function has not been installed yet. */
+export function isV2DatabaseNotReady(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  return code === '3F000' || code === '42883'
+}
+
 if (!process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL is required.')
 }
