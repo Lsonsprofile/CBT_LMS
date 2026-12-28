@@ -205,6 +205,30 @@ export async function withPlatformAdminTransaction<T>(
       "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', '', TRUE), set_config('app.current_membership_id', '', TRUE)",
       [adminUserId],
     )
+    const membership = await client.query<{ id: string }>(
+      `SELECT membership.id
+         FROM public.school_memberships AS membership
+         JOIN public.roles AS role ON role.id = membership.role_id
+         JOIN public.users AS account ON account.id = membership.user_id
+        WHERE membership.user_id = $1
+          AND membership.school_id IS NULL
+          AND membership.status = 'active'
+          AND role.key = 'platform_admin'
+          AND account.role = 'platform_admin'
+          AND account.status = 'active'
+        LIMIT 1
+        FOR SHARE OF membership, account`,
+      [adminUserId],
+    )
+    if (membership.rowCount !== 1) {
+      const error = new Error('An active global Platform Admin membership is required.') as Error & { code: string }
+      error.code = '42501'
+      throw error
+    }
+    await client.query(
+      "SELECT set_config('app.current_membership_id', $1, TRUE)",
+      [membership.rows[0].id],
+    )
     const result = await work(client)
     await client.query('COMMIT')
     return result
