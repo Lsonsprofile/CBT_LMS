@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import LoadingScreen from '../../components/common/LoadingScreen'
+import './UnifiedDashboard.css'
 
 const StudentDashboard = lazy(() => import('../student/StudentDashboard'))
 const TeacherDashboard = lazy(() => import('../teacher/TeacherDashboard'))
