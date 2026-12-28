@@ -265,20 +265,20 @@ BEGIN
       EXECUTE format(
         'CREATE POLICY p_registration ON public.%I FOR INSERT TO kidstech_app, app_api
          WITH CHECK (
-           school_id = app.current_school_id()
+           school_memberships.school_id = app.current_school_id()
            AND EXISTS (
              SELECT 1
                FROM public.users AS account
                JOIN public.roles AS account_role
-                 ON account_role.id = role_id
+                 ON account_role.id = school_memberships.role_id
                 AND account_role.key = account.role
                 AND account_role.school_id IS NULL
-              WHERE account.id = user_id
-                AND account.school_id = school_id
+              WHERE account.id = school_memberships.user_id
+                AND account.school_id = school_memberships.school_id
                 AND account.role IN (%L, %L)
                 AND (
-                  (account.status = %L AND status = %L)
-                  OR (account.status = %L AND status = %L)
+                  (account.status = %L AND school_memberships.status = %L)
+                  OR (account.status = %L AND school_memberships.status = %L)
                 )
            )
          )',
