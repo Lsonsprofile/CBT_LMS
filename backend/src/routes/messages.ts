@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { platformPool, pool, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
@@ -486,12 +486,8 @@ router.post('/conversations', requireMessagingPermission('messages.send'), async
         return null
       }
 
-      // Let PostgreSQL apply the protected ID default. Serialize creates
-      // per actor, then retrieve the inserted row in a fresh statement snapshot.
-      await client.query(
-        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
-        [actor.id],
-      )
+      // Let PostgreSQL apply the protected ID default, then identify this
+      // transaction's row by xmin in a fresh statement snapshot.
       await client.query(
         `INSERT INTO public.conversations
            (school_id, conversation_type, title, created_by_type, created_by_id)
@@ -504,7 +500,7 @@ router.post('/conversations', requireMessagingPermission('messages.send'), async
           WHERE school_id = $1
             AND created_by_type = $2
             AND created_by_id = $3
-            AND created_at = transaction_timestamp()
+            AND xmin = pg_current_xact_id()::xid
           ORDER BY id DESC
           LIMIT 1`,
         [schoolId, actor.type, actor.id],
