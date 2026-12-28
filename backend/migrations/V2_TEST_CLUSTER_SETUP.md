@@ -95,17 +95,18 @@ Do not set the production `DATABASE_URL` or `PLATFORM_DATABASE_URL` to port
 
 ## 5. Configure test application connections
 
-For tests that connect through the application, use the isolated cluster:
+Tests use a superuser connection only for fixture setup and cleanup.
+The application itself must connect through the restricted runtime roles:
 
 ```powershell
-$env:TEST_DATABASE_URL = "postgresql://kidstech_app:<URL_ENCODED_APP_PASSWORD>@127.0.0.1:5433/kidstech_v2_test"
-$env:DATABASE_URL = $env:TEST_DATABASE_URL
-$env:PLATFORM_DATABASE_URL = "postgresql://kidstech_platform:<URL_ENCODED_PLATFORM_PASSWORD>@127.0.0.1:5433/kidstech_v2_test"
+$env:TEST_DATABASE_URL = "postgresql://postgres:<URL_ENCODED_TEST_PASSWORD>@127.0.0.1:5433/kidstech_v2_test"
+$env:TEST_APP_DATABASE_URL = "postgresql://kidstech_app:<URL_ENCODED_APP_PASSWORD>@127.0.0.1:5433/kidstech_v2_test"
+$env:TEST_PLATFORM_DATABASE_URL = "postgresql://kidstech_platform:<URL_ENCODED_PLATFORM_PASSWORD>@127.0.0.1:5433/kidstech_v2_test"
 ```
 
-Run the backend build and tests only after the migration succeeds. Keep the
-production `.env` unchanged; use session-scoped PowerShell environment
-variables or a separate test environment file.
+Test files use `TEST_DATABASE_URL` for fixture setup and the two restricted
+URLs for API execution. Keep production `.env` values unchanged; these are
+session-scoped PowerShell variables for the isolated test cluster.
 
 ## Safety boundary
 
