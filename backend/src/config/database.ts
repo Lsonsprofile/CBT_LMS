@@ -189,6 +189,34 @@ export async function createAuthSession(
 }
 
 /**
+ * Runs a privileged Platform Admin operation with a transaction-local,
+ * server-authenticated actor identity. Database functions must independently
+ * verify the active global Platform Admin membership before changing data.
+ */
+export async function withPlatformAdminTransaction<T>(
+  adminUserId: string,
+  work: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  if (!platformPool) throw new Error('Platform administration is not configured.')
+  const client = await platformPool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', '', TRUE), set_config('app.current_membership_id', '', TRUE)",
+      [adminUserId],
+    )
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+/**
  * Runs v2 database work under a verified canonical membership.
  *
  * The membership is resolved from the database, never from a browser-supplied
