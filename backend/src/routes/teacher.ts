@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { createHash } from 'node:crypto'
-import { platformPool, withSchoolTransaction } from '../config/database.js'
+import { platformPool, withSchoolMembershipTransaction } from '../config/database.js'
 import { getUserPermissions, userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
@@ -58,7 +58,7 @@ router.get('/dashboard', async (request, response, next) => {
       return
     }
 
-    const dashboard = await withSchoolTransaction(teacher.school_id, async (client) => {
+    const dashboard = await withSchoolMembershipTransaction(teacher.teacher_id, teacher.school_id, async (client) => {
       // A single PostgreSQL client must execute queries sequentially within a transaction.
       const school = await client.query(
         "SELECT id, name FROM schools WHERE id = $1 AND status = 'active'",
