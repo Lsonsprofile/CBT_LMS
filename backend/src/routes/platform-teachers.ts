@@ -217,6 +217,18 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
          RETURNING id, first_name, last_name, email, username`,
         [invite.first_name, invite.last_name, username, invite.email, passwordHash, identity?.subject ?? null],
       )
+      const permissionGrant = await client.query(
+        `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
+         SELECT $1, 'teacher', jsonb_build_object('dashboard.view', TRUE), admin.id
+         FROM public.platform_admins AS admin
+         ORDER BY admin.is_super_admin DESC, admin.created_at ASC, admin.id ASC
+         LIMIT 1
+         ON CONFLICT (user_id) DO NOTHING`,
+        [account.rows[0].id],
+      )
+      if (!permissionGrant.rowCount) {
+        throw new Error('A Platform Admin is required to initialize teacher dashboard access.')
+      }
       await client.query('UPDATE teacher_invitations SET accepted_at = NOW() WHERE id = $1', [invite.id])
       await client.query('COMMIT')
       response.status(201).json({

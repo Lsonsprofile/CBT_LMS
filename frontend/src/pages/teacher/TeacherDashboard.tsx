@@ -10,11 +10,11 @@ import type { TeacherDashboardData } from '../../services/authService'
 import './TeacherDashboard.css'
 
 const teacherNavItems: DashboardNavItem[] = [
-  { id: 'overview', label: 'Overview', icon: '⌂' },
-  { id: 'profile', label: 'My profile', icon: '◎' },
-  { id: 'subjects', label: 'My subjects', icon: '▤' },
-  { id: 'class', label: 'My class', icon: '♧' },
-  { id: 'messages', label: 'Messages', icon: '✉' },
+  { id: 'overview', label: 'Overview', icon: 'grid' },
+  { id: 'profile', label: 'My profile', icon: 'user-round' },
+  { id: 'subjects', label: 'My subjects', icon: 'book-open' },
+  { id: 'class', label: 'My class', icon: 'users-round' },
+  { id: 'messages', label: 'Messages', icon: 'message-circle' },
 ]
 
 const TEACHER_NAV_PERMISSIONS: Record<string, string> = {

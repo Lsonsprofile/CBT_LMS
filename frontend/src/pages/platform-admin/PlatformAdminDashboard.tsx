@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import SharedDashboardShell, { type DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
+import SharedDashboardShell, { type DashboardNavIcon, type DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
@@ -96,10 +96,31 @@ const navigation: { group: string; items: { label: Section; icon: string; availa
   { group: 'SYSTEM', items: [{ label: 'Access Control', icon: '⌘' }, { label: 'Platform Settings', icon: '⚙' }] },
 ]
 
+const platformNavigationIcons: Record<Section, DashboardNavIcon> = {
+  Dashboard: 'grid',
+  Schools: 'building',
+  Subscriptions: 'layers',
+  Payments: 'credit-card',
+  Users: 'users-round',
+  Administrators: 'users-round',
+  'School Admin Applications': 'user-check',
+  Teachers: 'users-round',
+  Courses: 'book-open',
+  'Question Bank': 'file-text',
+  'CBT & Examinations': 'monitor-check',
+  'Audit Logs': 'list-checks',
+  Notifications: 'bell',
+  Messages: 'message-circle',
+  Support: 'life-buoy',
+  'Access Control': 'shield-check',
+  'Platform Settings': 'settings',
+  'My Profile': 'user-round',
+}
+
 const platformAdminNavItems: DashboardNavItem[] = navigation.flatMap((group) =>
   group.items
     .filter((item) => item.available !== false)
-    .map((item) => ({ id: item.label, label: item.label, icon: item.icon, group: group.group })),
+    .map((item) => ({ id: item.label, label: item.label, icon: platformNavigationIcons[item.label], group: group.group })),
 )
 
 const PlatformAdminDashboard = () => {
