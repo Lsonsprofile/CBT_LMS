@@ -192,6 +192,57 @@ VALUES
   ('platform.school_oversight.view', 'platform.school_oversight', 'view', 'View school-level operational summaries')
 ON CONFLICT (key) DO NOTHING;
 
+-- Preserve every legacy access-control key, including keys that are not
+-- part of the initial v2 defaults. Existing explicit false values become
+-- deny overrides and therefore continue to override any role-level grant.
+INSERT INTO public.permissions (key, module, action, description)
+SELECT legacy.key,
+       split_part(legacy.key, '.', 1),
+       regexp_replace(legacy.key, '^.*\\.', ''),
+       'Preserved legacy access-control permission'
+  FROM (
+    SELECT unnest(ARRAY[
+      'dashboard.view',
+      'students.view', 'students.create', 'students.edit', 'students.delete', 'students.reset_password',
+      'teachers.view', 'teachers.approve', 'teachers.reject',
+      'academics.view', 'academics.classes.create', 'academics.classes.edit', 'academics.classes.delete',
+      'academics.courses.create', 'academics.courses.edit', 'academics.courses.delete',
+      'academics.subjects.create', 'academics.subjects.edit', 'academics.subjects.delete',
+      'academics.assign_students', 'academics.assign_teachers',
+      'academics.manage_courses', 'academics.manage_subjects',
+      'timetable.view', 'timetable.manage',
+      'exams.view', 'exams.manage', 'results.view',
+      'settings.view', 'settings.manage',
+      'messages.view', 'messages.send', 'messages.manage',
+      'profile.view', 'profile.edit', 'teacher.subjects.view', 'teacher.class.view',
+      'student.courses.view', 'student.materials.view', 'student.assignments.view',
+      'student.exams.view', 'student.results.view', 'student.timetable.view',
+      'student.notifications.view', 'student.settings.view', 'student.settings.edit'
+    ]) AS key
+    UNION
+    SELECT entry.key
+      FROM public.user_access_permissions AS access
+      CROSS JOIN LATERAL jsonb_each(access.permissions) AS entry(key, value)
+     WHERE jsonb_typeof(entry.value) = 'boolean'
+  ) AS legacy
+ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO public.user_permission_overrides (
+  user_id, school_id, permission_id, effect, reason, created_by
+)
+SELECT access.user_id,
+       account.school_id,
+       permission.id,
+       CASE WHEN entry.value = 'true'::JSONB THEN 'allow' ELSE 'deny' END,
+       'Migrated from legacy user_access_permissions',
+       access.granted_by
+  FROM public.user_access_permissions AS access
+  JOIN public.users AS account ON account.id = access.user_id
+  CROSS JOIN LATERAL jsonb_each(access.permissions) AS entry(key, value)
+  JOIN public.permissions AS permission ON permission.key = entry.key
+ WHERE jsonb_typeof(entry.value) = 'boolean'
+ON CONFLICT DO NOTHING;
+
 -- Default school role grants. Effective permission evaluation must still
 -- apply user denials before role grants and enforce tenant membership/RLS.
 INSERT INTO public.role_permissions (role_id, permission_id)
