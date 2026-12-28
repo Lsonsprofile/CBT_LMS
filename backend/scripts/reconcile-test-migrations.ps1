@@ -139,8 +139,8 @@ async function main() {
       'academic_years_one_current_per_school','school_invitations_pending_school_unique',
       'school_invitations_pending_global_unique','user_permission_overrides_school_unique',
       'user_permission_overrides_global_unique','courses_global_code_unique','subjects_course_code_unique',
-      'users_id_school_unique','classes_id_school_unique',
-      'student_enrolments_one_active_class_per_student','teacher_assignments_id_school_unique',
+      'users_id_school_unique','courses_id_school_unique','subjects_id_school_unique',
+      'classes_id_school_unique','student_enrolments_one_active_class_per_student','teacher_assignments_id_school_unique',
       'teacher_assignments_role_target_unique','class_courses_school_class_course_unique'
     ];
     printMissing('Expected named indexes', expectedIndexes, indexNames);
