@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { withMembershipTransaction, withSchoolMembershipTransaction } from '../config/database.js'
+import { withMembershipTransaction, withSchoolMembershipTransaction, withSchoolTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
 import { getUserPermissions, userHasPermission } from '../middleware/user-permissions.js'
 
@@ -8,7 +8,14 @@ async function withStudentMembership<T>(
   membershipId: string | undefined,
   work: (client: import('pg').PoolClient) => Promise<T>,
 ): Promise<T> {
-  if (!membershipId) return withSchoolMembershipTransaction(user.id, user.schoolId, work)
+  if (!membershipId) {
+    try {
+      return await withSchoolMembershipTransaction(user.id, user.schoolId, work)
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+      return withSchoolTransaction(user.schoolId, work)
+    }
+  }
   return withMembershipTransaction(user.id, membershipId, async (client, context) => {
     if (context.role !== 'student' || context.schoolId !== user.schoolId) {
       throw new Error('The active student membership does not match the authenticated school context.')
