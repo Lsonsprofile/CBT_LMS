@@ -82,14 +82,14 @@ const SCHOOL_PAGE_SIZES = [25, 50, 100] as const
 const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
-  | 'Administrators' | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
+  | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
   | 'Audit Logs' | 'Access Control'
   | 'Notifications' | 'Messages' | 'Support' | 'Platform Settings' | 'My Profile'
 
 const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
   { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }, { label: 'Subscriptions', icon: '◇', available: false }, { label: 'Payments', icon: '＄', available: false }] },
-  { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'Administrators', icon: '♧' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
+  { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
   { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Question Bank', icon: '▧' }, { label: 'CBT & Examinations', icon: '▣' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Audit Logs', icon: '≡' }] },
   { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Messages', icon: '✉' }, { label: 'Support', icon: '?' }] },
@@ -102,7 +102,6 @@ const platformNavigationIcons: Record<Section, DashboardNavIcon> = {
   Subscriptions: 'layers',
   Payments: 'credit-card',
   Users: 'users-round',
-  Administrators: 'users-round',
   'School Admin Applications': 'user-check',
   Teachers: 'users-round',
   Courses: 'book-open',
