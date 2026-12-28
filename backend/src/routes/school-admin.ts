@@ -103,13 +103,15 @@ router.get('/statistics', requireSchoolAdminPermission('viewDashboard'), async (
     const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `SELECT
-           COUNT(*) FILTER (WHERE account.role = 'student')::int AS "totalStudents",
-           COUNT(*) FILTER (WHERE account.role = 'student' AND account.status = 'active')::int AS "activeStudents",
-           COUNT(*) FILTER (WHERE account.role = 'teacher')::int AS "totalTeachers",
-           COUNT(*) FILTER (WHERE account.role = 'teacher' AND account.status = 'pending_approval')::int AS "pendingTeacherApplications",
+           COUNT(*) FILTER (WHERE role.key = 'student')::int AS "totalStudents",
+           COUNT(*) FILTER (WHERE role.key = 'student' AND account.status = 'active')::int AS "activeStudents",
+           COUNT(*) FILTER (WHERE role.key = 'teacher')::int AS "totalTeachers",
+           COUNT(*) FILTER (WHERE role.key = 'teacher' AND account.status = 'pending_approval')::int AS "pendingTeacherApplications",
            (SELECT COUNT(DISTINCT course_id)::int FROM class_courses WHERE school_id = $1 AND status = 'active') AS "totalCourses"
-         FROM users AS account
-         WHERE account.school_id = $1`,
+         FROM school_memberships AS membership
+         JOIN roles AS role ON role.id = membership.role_id
+         JOIN users AS account ON account.id = membership.user_id
+         WHERE membership.school_id = $1 AND membership.status = 'active'`,
         [user.schoolId],
       ),
     )
