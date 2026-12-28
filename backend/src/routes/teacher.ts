@@ -6,11 +6,6 @@ import { getUserPermissions, userHasPermission } from '../middleware/user-permis
 const router = Router()
 
 router.get('/dashboard', async (request, response, next) => {
-  if (!platformPool) {
-    response.status(503).json({ message: 'Teacher workspace is not configured.' })
-    return
-  }
-
   const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
   if (!match) {
     response.status(401).json({ message: 'Authentication required.' })
@@ -94,6 +89,10 @@ router.get('/dashboard', async (request, response, next) => {
         return
       }
     } else {
+      if (!platformPool) {
+        response.status(503).json({ message: 'Legacy teacher sessions are not configured.' })
+        return
+      }
       const legacy = await platformPool.query(
         'SELECT * FROM find_teacher_session($1)',
         [tokenHash],
