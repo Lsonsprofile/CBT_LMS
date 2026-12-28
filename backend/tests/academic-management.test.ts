@@ -22,8 +22,8 @@ test('global courses receive unique catalogue codes', { skip: !connectionString 
       [`Course Two ${suffix}`, 'Global catalogue test course.'],
     )
     courseIds.push(second.rows[0].id)
-    assert.match(first.rows[0].code, /^KT-[A-F0-9]{10}$/)
-    assert.match(second.rows[0].code, /^KT-[A-F0-9]{10}$/)
+    assert.match(first.rows[0].code, /^COURSE-[A-F0-9]{32}$/)
+    assert.match(second.rows[0].code, /^COURSE-[A-F0-9]{32}$/)
     assert.notEqual(first.rows[0].code, second.rows[0].code)
   } finally {
     if (courseIds.length) await pool!.query('DELETE FROM courses WHERE id = ANY($1::uuid[])', [courseIds])
