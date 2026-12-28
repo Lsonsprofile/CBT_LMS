@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { createHash } from 'node:crypto'
-import { platformPool, withSchoolMembershipTransaction } from '../config/database.js'
+import { platformPool, pool, withSchoolTransaction, withMembershipTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { getUserPermissions, userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
@@ -20,26 +20,100 @@ router.get('/dashboard', async (request, response, next) => {
   const tokenHash = createHash('sha256').update(match[1]).digest('hex')
 
   try {
-    const session = await platformPool.query(
-      'SELECT * FROM find_teacher_session($1)',
-      [tokenHash],
-    )
-    const teacher = session.rows[0]
-    if (!teacher) {
-      response.status(401).json({ message: 'Invalid or expired teacher session.' })
-      return
+    let canonicalExists = false
+    try {
+      const canonical = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [tokenHash],
+      )
+      canonicalExists = canonical.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
     }
 
-    if (!await userHasPermission(teacher.teacher_id, 'teacher', 'dashboard.view')) {
+    let teacher: {
+      teacher_id: string
+      first_name: string
+      last_name: string
+      email: string | null
+      school_id: string | null
+      is_class_teacher: boolean
+      class_id: string | null
+      session_id?: string
+    } | null = null
+    let membershipId: string | undefined
+
+    if (canonicalExists) {
+      const resolved = await pool.query<{
+        session_id: string
+        user_id: string
+        membership_id: string
+      }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+      if (resolved.rowCount !== 1) {
+        response.status(401).json({ message: 'Invalid or expired teacher session.' })
+        return
+      }
+      membershipId = resolved.rows[0].membership_id
+      teacher = await withMembershipTransaction(
+        resolved.rows[0].user_id,
+        membershipId,
+        async (client, context) => {
+          if (context.role !== 'teacher') return null
+          const account = await client.query(
+            'SELECT first_name, last_name, email FROM public.users WHERE id = $1 LIMIT 1',
+            [resolved.rows[0].user_id],
+          )
+          if (account.rowCount !== 1) return null
+          const assignment = context.schoolId
+            ? await client.query(
+              `SELECT class_id
+               FROM public.teacher_assignments
+               WHERE teacher_id = $1 AND school_id = $2
+                 AND role_type = 'class_teacher' AND class_id IS NOT NULL
+               ORDER BY class_id LIMIT 1`,
+              [resolved.rows[0].user_id, context.schoolId],
+            )
+            : { rows: [] as { class_id: string }[] }
+          await client.query(
+            'UPDATE public.auth_sessions SET last_used_at = NOW() WHERE id = $1 AND user_id = $2',
+            [resolved.rows[0].session_id, resolved.rows[0].user_id],
+          )
+          return {
+            teacher_id: resolved.rows[0].user_id,
+            first_name: account.rows[0].first_name,
+            last_name: account.rows[0].last_name,
+            email: account.rows[0].email,
+            school_id: context.schoolId,
+            is_class_teacher: assignment.rows.length > 0,
+            class_id: assignment.rows[0]?.class_id ?? null,
+          }
+        },
+      )
+      if (!teacher) {
+        response.status(403).json({ message: 'This session is not an active teacher membership.' })
+        return
+      }
+    } else {
+      const legacy = await platformPool.query(
+        'SELECT * FROM find_teacher_session($1)',
+        [tokenHash],
+      )
+      if (legacy.rowCount !== 1) {
+        response.status(401).json({ message: 'Invalid or expired teacher session.' })
+        return
+      }
+      teacher = legacy.rows[0]
+      await platformPool.query(
+        'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
+        [teacher.session_id],
+      )
+    }
+
+    if (!await userHasPermission(teacher.teacher_id, 'teacher', 'dashboard.view', membershipId)) {
       response.status(403).json({ message: 'This action is not permitted.' })
       return
     }
-    const permissions = await getUserPermissions(teacher.teacher_id, 'teacher')
-
-    await platformPool.query(
-      'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
-      [teacher.session_id],
-    )
+    const permissions = await getUserPermissions(teacher.teacher_id, 'teacher', membershipId)
 
     const profile = {
       id: teacher.teacher_id,
@@ -58,7 +132,7 @@ router.get('/dashboard', async (request, response, next) => {
       return
     }
 
-    const dashboard = await withSchoolMembershipTransaction(teacher.teacher_id, teacher.school_id, async (client) => {
+    const loadDashboard = async (client: import('pg').PoolClient) => {
       // A single PostgreSQL client must execute queries sequentially within a transaction.
       const school = await client.query(
         "SELECT id, name FROM schools WHERE id = $1 AND status = 'active'",
@@ -117,7 +191,24 @@ router.get('/dashboard', async (request, response, next) => {
         class: assignedClass.rows[0] ?? null,
         students: students.rows,
       }
-    })
+    }
+
+    let dashboard: Awaited<ReturnType<typeof loadDashboard>> | null
+    if (membershipId) {
+      dashboard = await withMembershipTransaction(teacher.teacher_id, membershipId, async (client, context) => {
+        if (context.role !== 'teacher' || context.schoolId !== teacher!.school_id) {
+          throw new Error('The active teacher membership does not match the selected school.')
+        }
+        return loadDashboard(client)
+      })
+    } else {
+      try {
+        dashboard = await withSchoolMembershipTransaction(teacher.teacher_id, teacher.school_id, loadDashboard)
+      } catch (error) {
+        if (!isV2DatabaseNotReady(error)) throw error
+        dashboard = await withSchoolTransaction(teacher.school_id, loadDashboard)
+      }
+    }
 
     if (!dashboard) {
       response.status(403).json({ message: 'Your assigned school is not active or is unavailable.' })
