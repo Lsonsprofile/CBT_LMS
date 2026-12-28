@@ -79,6 +79,9 @@ SELECT u.id, u.school_id, r.id,
  WHERE u.role IN ('student', 'teacher', 'school_admin')
 ON CONFLICT (school_id, user_id) DO NOTHING;
 
+CREATE UNIQUE INDEX IF NOT EXISTS school_memberships_id_user_unique
+  ON public.school_memberships (id, user_id);
+
 CREATE TABLE IF NOT EXISTS public.auth_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -96,9 +99,6 @@ CREATE TABLE IF NOT EXISTS public.auth_sessions (
 );
 
 -- Required composite target for session ownership validation.
-CREATE UNIQUE INDEX IF NOT EXISTS school_memberships_id_user_unique
-  ON public.school_memberships (id, user_id);
-
 CREATE INDEX IF NOT EXISTS auth_sessions_user_idx
   ON public.auth_sessions (user_id, expires_at DESC);
 
