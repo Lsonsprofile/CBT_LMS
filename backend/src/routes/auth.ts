@@ -471,6 +471,7 @@ router.get('/memberships', async (request, response, next) => {
           `SELECT membership.id AS "membershipId",
                   membership.school_id AS "schoolId",
                   role.key AS role,
+                  (membership.id = $2) AS "isCurrent",
                   school.name AS "schoolName"
            FROM public.school_memberships AS membership
            JOIN public.roles AS role ON role.id = membership.role_id
