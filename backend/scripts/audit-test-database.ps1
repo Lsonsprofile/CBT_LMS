@@ -184,9 +184,19 @@ main().catch(error => {
 });
 '@
 
-    & node.exe -e $auditScript
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Database audit did not complete successfully.'
+    $auditScriptPath = Join-Path $env:TEMP ('kidstech-audit-' + [Guid]::NewGuid().ToString('N') + '.js')
+    try {
+        $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+        [System.IO.File]::WriteAllText($auditScriptPath, $auditScript, $utf8NoBom)
+        & node.exe $auditScriptPath
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Database audit did not complete successfully.'
+        }
+    }
+    finally {
+        if (Test-Path -LiteralPath $auditScriptPath) {
+            Remove-Item -LiteralPath $auditScriptPath -Force
+        }
     }
 }
 finally {
