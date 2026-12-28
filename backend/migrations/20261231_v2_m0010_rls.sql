@@ -232,7 +232,8 @@ ON CONFLICT (key) DO NOTHING;
 INSERT INTO public.permissions (key, module, action, description)
 VALUES
   ('platform.catalogue.view', 'platform.catalogue', 'view', 'View the global course and subject catalogues'),
-  ('platform.catalogue.manage', 'platform.catalogue', 'manage', 'Create and maintain the global course and subject catalogues')
+  ('platform.catalogue.manage', 'platform.catalogue', 'manage', 'Create and maintain the global course and subject catalogues'),
+  ('platform.audit.view', 'platform.audit', 'view', 'View platform-wide audit events')
 ON CONFLICT (key) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION app.has_platform_permission(p_permission_key TEXT)
@@ -534,8 +535,8 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT assignment.class_id
-    INTO previous_class_id
+  SELECT assignment.school_id, assignment.class_id
+    INTO previous_school_id, previous_class_id
     FROM public.teacher_assignments AS assignment
    WHERE assignment.teacher_id = p_teacher_id
      AND assignment.role_type = 'class_teacher'
@@ -574,17 +575,6 @@ BEGIN
     RAISE EXCEPTION 'The global Teacher role is not configured.';
   END IF;
 
-  UPDATE public.users
-     SET school_id = p_school_id, updated_at = NOW()
-   WHERE id = p_teacher_id;
-
-  UPDATE public.school_memberships
-     SET status = 'suspended'
-   WHERE user_id = p_teacher_id
-     AND role_id = teacher_role_id
-     AND school_id IS DISTINCT FROM p_school_id
-     AND status = 'active';
-
   IF p_school_id IS NULL THEN
     INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
     VALUES (p_teacher_id, NULL, teacher_role_id, 'active')
@@ -599,7 +589,8 @@ BEGIN
 
   DELETE FROM public.teacher_assignments
    WHERE teacher_id = p_teacher_id
-     AND role_type = 'class_teacher';
+     AND role_type = 'class_teacher'
+     AND school_id = COALESCE(p_school_id, previous_school_id);
 
   IF p_is_class_teacher THEN
     INSERT INTO public.teacher_assignments
