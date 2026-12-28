@@ -981,6 +981,8 @@ DECLARE
   teacher_role_id UUID;
   previous_school_id UUID;
   previous_class_id UUID;
+  previous_membership_id UUID;
+  global_membership_id UUID;
   assignment_count INT := 0;
   acting_admin_id UUID := app.current_user_id();
 BEGIN
@@ -1108,12 +1110,35 @@ BEGIN
         WHERE remaining.teacher_id = p_teacher_id
           AND remaining.school_id = COALESCE(p_school_id, previous_school_id)
      ) THEN
-    UPDATE public.school_memberships
-       SET status = 'suspended'
-     WHERE user_id = p_teacher_id
-       AND school_id = COALESCE(p_school_id, previous_school_id)
-       AND role_id = teacher_role_id
-       AND status = 'active';
+    SELECT membership.id INTO previous_membership_id
+      FROM public.school_memberships AS membership
+     WHERE membership.user_id = p_teacher_id
+       AND membership.school_id = COALESCE(p_school_id, previous_school_id)
+       AND membership.role_id = teacher_role_id
+       AND membership.status = 'active'
+     LIMIT 1;
+
+    -- Move live sessions to the global Teacher workspace before suspending
+    -- the final school membership, so unassignment does not force a login.
+    INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+    VALUES (p_teacher_id, NULL, teacher_role_id, 'active')
+    ON CONFLICT (user_id, role_id) WHERE school_id IS NULL
+    DO UPDATE SET status = 'active'
+    RETURNING id INTO global_membership_id;
+
+    IF previous_membership_id IS NOT NULL THEN
+      UPDATE public.auth_sessions
+         SET membership_id = global_membership_id,
+             last_used_at = NOW()
+       WHERE user_id = p_teacher_id
+         AND membership_id = previous_membership_id
+         AND revoked_at IS NULL
+         AND expires_at > NOW();
+
+      UPDATE public.school_memberships
+         SET status = 'suspended'
+       WHERE id = previous_membership_id;
+    END IF;
   END IF;
 
   INSERT INTO public.audit_logs (
@@ -1412,6 +1437,7 @@ GRANT SELECT (student_id, class_id, school_id, status)
 GRANT SELECT (id, user_id, membership_id, refresh_token_hash, expires_at, revoked_at)
   ON public.auth_sessions TO app_internal;
 GRANT UPDATE (revoked_at) ON public.auth_sessions TO app_internal;
+GRANT UPDATE (membership_id, last_used_at) ON public.auth_sessions TO app_internal;
 REVOKE CREATE ON SCHEMA app FROM app_internal;
 
 REVOKE ALL ON FUNCTION app.current_user_id() FROM PUBLIC;
