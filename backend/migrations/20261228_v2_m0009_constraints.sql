@@ -36,7 +36,10 @@ BEGIN
     SELECT conrelid::regclass AS table_name, conname
       FROM pg_constraint
      WHERE contype = 'f'
-       AND conrelid <> 'public.class_courses'::regclass
+       AND NOT (
+         conrelid = 'public.class_courses'::regclass
+         AND confrelid = 'public.courses'::regclass
+       )
        AND (
          confrelid IN ('public.courses'::regclass, 'public.subjects'::regclass)
          OR conrelid IN ('public.courses'::regclass, 'public.subjects'::regclass)
