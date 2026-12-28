@@ -167,7 +167,7 @@ CREATE INDEX IF NOT EXISTS messages_conversation_created_idx
 ALTER TABLE public.conversation_participants
   DROP CONSTRAINT IF EXISTS conversation_participants_school_user_id_school_id_fkey;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -181,7 +181,7 @@ BEGIN
       ON DELETE CASCADE;
   END IF;
 END
-$;
+$$;
 
 CREATE TABLE IF NOT EXISTS public.notifications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
