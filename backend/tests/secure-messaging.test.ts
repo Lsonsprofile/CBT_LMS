@@ -286,6 +286,43 @@ test('secure messaging enforces authenticated participants, school isolation, an
       )
       console.error('Conversation INSERT check diagnostics:', JSON.stringify(insertCheckDiagnostics.rows, null, 2))
 
+      const relationDiagnostics = await rlsClient.query(
+        `SELECT relation.oid::regclass::text AS relation_name,
+                relation.relkind, relation.relispartition,
+                relation.relrowsecurity, relation.relforcerowsecurity,
+                pg_get_partkeydef(relation.oid) AS partition_key,
+                pg_get_expr(relation.relpartbound, relation.oid) AS partition_bound,
+                COALESCE((
+                  SELECT json_agg(json_build_object(
+                    'policy', policy.polname, 'command', policy.polcmd,
+                    'roles', policy.polroles::regrole[],
+                    'using', pg_get_expr(policy.polqual, policy.polrelid),
+                    'check', pg_get_expr(policy.polwithcheck, policy.polrelid)
+                  ) ORDER BY policy.polname)
+                  FROM pg_policy AS policy WHERE policy.polrelid = relation.oid
+                ), '[]'::json) AS policies
+           FROM pg_class AS relation
+          WHERE relation.oid = 'public.conversations'::regclass
+          UNION ALL
+         SELECT child.oid::regclass::text, child.relkind, child.relispartition,
+                child.relrowsecurity, child.relforcerowsecurity,
+                pg_get_partkeydef(child.oid),
+                pg_get_expr(child.relpartbound, child.oid),
+                COALESCE((
+                  SELECT json_agg(json_build_object(
+                    'policy', policy.polname, 'command', policy.polcmd,
+                    'roles', policy.polroles::regrole[],
+                    'using', pg_get_expr(policy.polqual, policy.polrelid),
+                    'check', pg_get_expr(policy.polwithcheck, policy.polrelid)
+                  ) ORDER BY policy.polname)
+                  FROM pg_policy AS policy WHERE policy.polrelid = child.oid
+                ), '[]'::json)
+           FROM pg_inherits AS inheritance
+           JOIN pg_class AS child ON child.oid = inheritance.inhrelid
+          WHERE inheritance.inhparent = 'public.conversations'::regclass`
+      )
+      console.error('Conversation relation/partition diagnostics:', JSON.stringify(relationDiagnostics.rows, null, 2))
+
       const insertProbe = await rlsClient.query(
         `INSERT INTO public.conversations
            (school_id, conversation_type, title, created_by_type, created_by_id)
