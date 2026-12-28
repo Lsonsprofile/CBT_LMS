@@ -362,6 +362,50 @@ BEGIN
 END
 $function$;
 
+CREATE OR REPLACE FUNCTION app.create_platform_school_class(
+  p_school_id UUID,
+  p_name TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  created_class RECORD;
+BEGIN
+  IF NOT app.has_platform_school_permission(p_school_id, 'platform.school.academic.manage') THEN
+    RAISE EXCEPTION 'This Platform Admin is not authorized to manage academic records in the selected school.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.schools
+     WHERE id = p_school_id AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Select an active school.'
+      USING ERRCODE = '23514';
+  END IF;
+
+  INSERT INTO public.classes (school_id, name)
+  VALUES (p_school_id, p_name)
+  RETURNING id, name INTO created_class;
+
+  INSERT INTO public.audit_logs (
+    school_id, actor_user_id, actor_type, action, resource_type, resource_id,
+    before_data, after_data
+  )
+  VALUES (
+    p_school_id, app.current_user_id(), 'platform_admin',
+    'class.created', 'class', created_class.id,
+    '{}'::jsonb, jsonb_build_object('name', created_class.name)
+  );
+
+  RETURN jsonb_build_object('id', created_class.id, 'name', created_class.name);
+END
+$function$;
+
 CREATE OR REPLACE FUNCTION app.get_platform_school_assignments(p_school_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -802,6 +846,7 @@ ALTER FUNCTION app.has_platform_permission(TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.has_platform_school_permission(UUID, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.get_platform_school_courses(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.get_platform_school_classes(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.create_platform_school_class(UUID, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.get_platform_school_assignments(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.set_platform_school_course_assignment(UUID, UUID, UUID, BOOLEAN) OWNER TO app_internal;
 ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) OWNER TO app_internal;
@@ -831,6 +876,7 @@ GRANT SELECT (user_id, school_id, permission_id, effect)
   ON public.user_permission_overrides TO app_internal;
 GRANT SELECT (id, school_id, name)
   ON public.classes TO app_internal;
+GRANT INSERT (school_id, name) ON public.classes TO app_internal;
 GRANT SELECT (school_id, class_id, course_id, status, assigned_at),
       INSERT (school_id, class_id, course_id),
       UPDATE (status, assigned_at),
@@ -868,6 +914,7 @@ REVOKE ALL ON FUNCTION app.has_platform_permission(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.has_platform_school_permission(UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.get_platform_school_courses(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.get_platform_school_classes(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.create_platform_school_class(UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.get_platform_school_assignments(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.set_platform_school_course_assignment(UUID, UUID, UUID, BOOLEAN) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) FROM PUBLIC;
@@ -888,6 +935,7 @@ GRANT EXECUTE ON FUNCTION app.has_platform_permission(TEXT) TO kidstech_platform
 GRANT EXECUTE ON FUNCTION app.has_platform_school_permission(UUID, TEXT) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.get_platform_school_courses(UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.get_platform_school_classes(UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.create_platform_school_class(UUID, TEXT) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.get_platform_school_assignments(UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.set_platform_school_course_assignment(UUID, UUID, UUID, BOOLEAN) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) TO kidstech_platform;
