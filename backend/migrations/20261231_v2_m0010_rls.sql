@@ -259,6 +259,12 @@ BEGIN
     JOIN public.permissions AS permission ON permission.key = entry.key
    WHERE jsonb_typeof(entry.value) = 'boolean';
 
+  -- Revoke canonical sessions so clients reload their updated permission set.
+  UPDATE public.auth_sessions
+     SET revoked_at = NOW()
+   WHERE user_id = NEW.user_id
+     AND revoked_at IS NULL;
+
   RETURN NEW;
 END
 $function$;
@@ -1045,6 +1051,7 @@ GRANT SELECT (student_id, class_id, school_id, status)
   ON public.student_enrolments TO app_internal;
 GRANT SELECT (id, user_id, membership_id, refresh_token_hash, expires_at, revoked_at)
   ON public.auth_sessions TO app_internal;
+GRANT UPDATE (revoked_at) ON public.auth_sessions TO app_internal;
 REVOKE CREATE ON SCHEMA app FROM app_internal;
 
 REVOKE ALL ON FUNCTION app.current_user_id() FROM PUBLIC;
