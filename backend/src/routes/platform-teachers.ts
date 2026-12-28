@@ -368,14 +368,31 @@ router.get('/me', async (request, response, next) => {
   if (!match) return response.status(401).json({ message: 'Authentication required.' })
   try {
     const hash = tokenHash(match[1])
-    const result = await platformPool.query('SELECT * FROM find_teacher_session($1)', [hash])
-    if (!result.rowCount) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
-    if (!await userHasPermission(result.rows[0].teacher_id, 'teacher', 'profile.view')) {
-      return response.status(403).json({ message: 'This action is not permitted.' })
+    const canonical = await pool.query('SELECT app.auth_session_exists($1) AS exists', [hash])
+    let profile: any
+    if (canonical.rows[0]?.exists) {
+      const resolved = await pool.query('SELECT * FROM app.resolve_auth_session($1)', [hash])
+      if (resolved.rowCount !== 1) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      profile = await withMembershipTransaction(resolved.rows[0].user_id, resolved.rows[0].membership_id, async (client, context) => {
+        if (context.role !== 'teacher') return null
+        const account = await client.query('SELECT first_name, last_name, email FROM public.users WHERE id = $1 LIMIT 1', [resolved.rows[0].user_id])
+        if (account.rowCount !== 1) return null
+        const assignment = context.schoolId
+          ? await client.query('SELECT class_id FROM public.teacher_assignments WHERE teacher_id = $1 AND school_id = $2 AND role_type = $3 AND class_id IS NOT NULL ORDER BY class_id LIMIT 1', [resolved.rows[0].user_id, context.schoolId, 'class_teacher'])
+          : { rows: [], rowCount: 0 }
+        await client.query('UPDATE public.auth_sessions SET last_used_at = NOW() WHERE id = $1', [resolved.rows[0].session_id])
+        return { teacher_id: resolved.rows[0].user_id, first_name: account.rows[0].first_name, last_name: account.rows[0].last_name, email: account.rows[0].email, school_id: context.schoolId, is_class_teacher: assignment.rowCount > 0, class_id: assignment.rows[0]?.class_id ?? null }
+      })
+      if (!profile) return response.status(403).json({ message: 'This session is not a teacher session.' })
+    } else {
+      const legacy = await platformPool.query('SELECT * FROM find_teacher_session($1)', [hash])
+      if (!legacy.rowCount) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      profile = legacy.rows[0]
+      await platformPool.query('UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1', [legacy.rows[0].session_id])
     }
-    await platformPool.query('UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1', [result.rows[0].session_id])
+    if (!await userHasPermission(profile.teacher_id, 'teacher', 'profile.view')) return response.status(403).json({ message: 'This action is not permitted.' })
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ user: { id: result.rows[0].teacher_id, role: 'teacher', firstName: result.rows[0].first_name, lastName: result.rows[0].last_name, email: result.rows[0].email, schoolId: result.rows[0].school_id, isClassTeacher: result.rows[0].is_class_teacher, classId: result.rows[0].class_id } })
+    response.json({ user: { id: profile.teacher_id, role: 'teacher', firstName: profile.first_name, lastName: profile.last_name, email: profile.email, schoolId: profile.school_id, isClassTeacher: profile.is_class_teacher, classId: profile.class_id } })
   } catch (error) { next(error) }
 })
 
