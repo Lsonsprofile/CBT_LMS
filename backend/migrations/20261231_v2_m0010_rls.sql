@@ -43,7 +43,7 @@ BEGIN
     RAISE EXCEPTION
       'Stage 10 must run as a PostgreSQL superuser: it transfers helper ownership and forces RLS across the tenant schema.';
   END IF;
-END
+END;
 $$;
 
 -- Catch accounts created by legacy registration flows after Stage 2 but
@@ -334,7 +334,7 @@ BEGIN
      AND revoked_at IS NULL;
 
   RETURN TRUE;
-END
+END;
 $function$;
 
 -- Narrow unauthenticated student login lookup. The caller can retrieve
@@ -386,7 +386,8 @@ SELECT DISTINCT entry.key,
   FROM public.user_access_permissions AS access
   CROSS JOIN LATERAL jsonb_each(access.permissions) AS entry(key, value)
  WHERE jsonb_typeof(entry.value) = 'boolean'
-   AND entry.key ~ '^[a-z][a-z0-9_.-]*-- overrides until its UI is migrated. This trigger preserves explicit denies.
+    AND entry.key ~ '^[a-z][a-z0-9_.-]*$'
+ON CONFLICT (key) DO NOTHING;
 CREATE OR REPLACE FUNCTION app.sync_legacy_user_permissions()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -432,7 +433,7 @@ BEGIN
      AND revoked_at IS NULL;
 
   RETURN NEW;
-END
+END;
 $function$;
 
 DROP TRIGGER IF EXISTS user_access_permissions_sync_v2
@@ -590,7 +591,7 @@ BEGIN
      AND revoked_at IS NULL;
 
   RETURN TRUE;
-END
+END;
 $function$;
 
 -- Provision only an invited, active, unassigned teacher's global membership.
@@ -659,7 +660,7 @@ BEGIN
     RAISE EXCEPTION 'Cannot provision an unassigned teacher membership for user %.', p_user_id;
   END IF;
   RETURN created_membership_id;
-END
+END;
 $function$;
 
 -- Atomically accept a teacher invitation without granting the shared
@@ -730,7 +731,7 @@ BEGIN
   RETURN QUERY
   SELECT created_teacher.id, created_teacher.first_name,
          created_teacher.last_name, created_teacher.email, created_teacher.username;
-END
+END;
 $function$;
 
 -- Assign teachers through canonical school memberships and v2 assignment rows.
@@ -839,7 +840,7 @@ BEGIN
     FROM public.courses AS course
     WHERE course.status = 'active'
   ), '[]'::jsonb);
-END
+END;
 $function$;
 
 CREATE OR REPLACE FUNCTION app.get_platform_school_classes(p_school_id UUID)
@@ -872,7 +873,7 @@ BEGIN
       GROUP BY class.id, class.name
     ) AS class
   ), '[]'::jsonb);
-END
+END;
 $function$;
 
 CREATE OR REPLACE FUNCTION app.create_platform_school_class(
@@ -916,7 +917,7 @@ BEGIN
   );
 
   RETURN jsonb_build_object('id', created_class.id, 'name', created_class.name);
-END
+END;
 $function$;
 
 CREATE OR REPLACE FUNCTION app.get_platform_school_assignments(p_school_id UUID)
@@ -964,7 +965,7 @@ BEGIN
                course.name, course.code, class_course.assigned_at
     ) AS assignment
   ), '[]'::jsonb);
-END
+END;
 $function$;
 
 CREATE OR REPLACE FUNCTION app.set_platform_school_course_assignment(
@@ -1033,7 +1034,7 @@ BEGIN
     jsonb_build_object('course_id', p_course_id, 'assigned', p_assigned)
   );
   RETURN existing_assignment;
-END
+END;
 $function$;
 
 CREATE OR REPLACE FUNCTION app.assign_teacher(
@@ -1248,7 +1249,7 @@ BEGIN
       'class_id', CASE WHEN p_is_class_teacher THEN p_class_id ELSE NULL END
     )
   );
-END
+END;
 $function$;
 
 -- Bridge Platform Admin accounts created after the one-time v2 migration.
@@ -1321,7 +1322,7 @@ BEGIN
   DO UPDATE SET status = EXCLUDED.status;
 
   RETURN p_admin_id;
-END
+END;
 $function$;
 
 -- Keep the approved School Admin's canonical membership aligned with
@@ -1416,7 +1417,7 @@ BEGIN
      AND expires_at > NOW();
 
   RETURN selected_membership_id;
-END
+END;
 $function$;
 
 -- Distinguish unknown legacy tokens from canonical tokens that are expired,
@@ -1663,7 +1664,7 @@ CREATE POLICY p_platform_school_access ON public.messages
 -- Catch identities and sessions created while the staged rollout was in
 -- progress. Existing memberships and sessions are preserved; only missing
 -- canonical rows are added.
-DO $
+DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -1685,8 +1686,8 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'A Platform Admin Google identity conflicts with another canonical user.';
   END IF;
-END
-$;
+END;
+$$;
 
 INSERT INTO public.users (
   id, school_id, first_name, middle_name, last_name, username,
@@ -1926,7 +1927,7 @@ BEGIN
       );
     END IF;
   END LOOP;
-END
+END;
 $$;
 
 -- Platform-wide audit visibility is an explicit per-admin permission.
@@ -2256,7 +2257,7 @@ BEGIN
   WHERE user_id = v_user_id AND revoked_at IS NULL;
 
   RETURN TRUE;
-END
+END;
 $function$;
 
 -- The legacy assignment function updates several legacy identity tables.
@@ -2313,7 +2314,7 @@ COMMENT ON FUNCTION app.is_member_of(UUID) IS
 COMMENT ON FUNCTION app.is_enrolled(UUID) IS
   'Checks active student enrolment in the current school context.';
 
-ON CONFLICT (key) DO NOTHING;
+
 
 INSERT INTO public.user_permission_overrides (
   user_id, school_id, permission_id, effect, reason, created_by
