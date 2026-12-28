@@ -30,13 +30,29 @@ ALTER TABLE public.courses
 ALTER TABLE public.subjects
   ALTER COLUMN code SET NOT NULL;
 
-ALTER TABLE public.courses
-  ADD CONSTRAINT courses_status_check
-  CHECK (status IN ('active', 'inactive', 'archived'));
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.courses'::regclass
+       AND conname = 'courses_status_check'
+  ) THEN
+    ALTER TABLE public.courses
+      ADD CONSTRAINT courses_status_check
+      CHECK (status IN ('active', 'inactive', 'archived'));
+  END IF;
 
-ALTER TABLE public.subjects
-  ADD CONSTRAINT subjects_status_check
-  CHECK (status IN ('active', 'inactive', 'archived'));
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.subjects'::regclass
+       AND conname = 'subjects_status_check'
+  ) THEN
+    ALTER TABLE public.subjects
+      ADD CONSTRAINT subjects_status_check
+      CHECK (status IN ('active', 'inactive', 'archived'));
+  END IF;
+END
+$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS courses_global_code_unique
   ON public.courses (code);
