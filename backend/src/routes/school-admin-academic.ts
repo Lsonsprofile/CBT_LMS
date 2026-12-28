@@ -64,6 +64,7 @@ router.use(requireSchoolUser, (request, response, next) => {
 
 router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
   try {
     const data = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       // A transaction uses one PostgreSQL client. Execute its queries sequentially;
@@ -130,9 +131,9 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
       }
     })
     const [canViewStudents, canAssignStudents, canAssignTeachers] = await Promise.all([
-      userHasPermission(user.id, 'school_admin', 'students.view'),
-      userHasPermission(user.id, 'school_admin', 'academics.assign_students'),
-      userHasPermission(user.id, 'school_admin', 'academics.assign_teachers'),
+      userHasPermission(user.id, 'school_admin', 'students.view', session?.membershipId),
+      userHasPermission(user.id, 'school_admin', 'academics.assign_students', session?.membershipId),
+      userHasPermission(user.id, 'school_admin', 'academics.assign_teachers', session?.membershipId),
     ])
     response.setHeader('Cache-Control', 'no-store')
     response.json({
