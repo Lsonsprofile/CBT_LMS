@@ -118,7 +118,13 @@ async function cleanFixture(fixture: Fixture) {
   )
   await pool.query('DELETE FROM user_access_permissions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1) OR granted_by = $2', [`${fixture.emailPrefix}%`, fixture.platformAdminId])
   await pool.query('DELETE FROM audit_logs WHERE actor_user_id = $1', [fixture.platformAdminId])
-  await pool.query('DELETE FROM school_admin_identity_phone_keys WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
+  await pool.query(
+    `DELETE FROM school_admin_identity_phone_keys AS phone_key
+     USING school_admin_identity_registry AS identity
+     WHERE phone_key.identity_id = identity.id
+       AND identity.user_id IN (SELECT id FROM users WHERE email LIKE $1)`,
+    [`${fixture.emailPrefix}%`],
+  )
   await pool.query('DELETE FROM school_admin_identity_registry WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM school_admin_applications WHERE google_email LIKE $1', [`${fixture.emailPrefix}%`])
   await pool.query(
