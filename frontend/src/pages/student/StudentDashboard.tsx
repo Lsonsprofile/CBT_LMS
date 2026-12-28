@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
 import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
+import type { DashboardNavIcon } from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
@@ -10,18 +11,18 @@ import './StudentDashboard.css'
 
 type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'messages' | 'profile' | 'settings'
 
-const navigation: { id: ViewId; label: string; icon: string }[] = [
-  { id: 'overview', label: 'Overview', icon: '▦' },
-  { id: 'courses', label: 'My Courses', icon: '▱' },
-  { id: 'materials', label: 'Learning Materials', icon: '▤' },
-  { id: 'assignments', label: 'Assignments', icon: '☷' },
-  { id: 'cbt', label: 'CBT & Examinations', icon: '▣' },
-  { id: 'results', label: 'Results & Performance', icon: '▥' },
-  { id: 'timetable', label: 'Timetable', icon: '▦' },
-  { id: 'notifications', label: 'Notifications', icon: '♧' },
-  { id: 'messages', label: 'Messages', icon: '✉' },
-  { id: 'profile', label: 'My Profile', icon: '♙' },
-  { id: 'settings', label: 'Account Settings', icon: '⚙' },
+const navigation: { id: ViewId; label: string; icon: DashboardNavIcon }[] = [
+  { id: 'overview', label: 'Overview', icon: 'grid' },
+  { id: 'courses', label: 'My Courses', icon: 'book-open' },
+  { id: 'materials', label: 'Learning Materials', icon: 'file-text' },
+  { id: 'assignments', label: 'Assignments', icon: 'clipboard-check' },
+  { id: 'cbt', label: 'CBT & Examinations', icon: 'monitor-check' },
+  { id: 'results', label: 'Results & Performance', icon: 'chart-column' },
+  { id: 'timetable', label: 'Timetable', icon: 'calendar-days' },
+  { id: 'notifications', label: 'Notifications', icon: 'bell' },
+  { id: 'messages', label: 'Messages', icon: 'message-circle' },
+  { id: 'profile', label: 'My Profile', icon: 'user-round' },
+  { id: 'settings', label: 'Account Settings', icon: 'settings' },
 ]
 
 const STUDENT_NAV_PERMISSIONS: Record<ViewId, string> = {

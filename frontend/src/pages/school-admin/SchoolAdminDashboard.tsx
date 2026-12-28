@@ -35,16 +35,16 @@ const navigation: { label: DashboardSection; icon: string; description: string }
 ]
 
 const schoolAdminNavItems: DashboardNavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: '⌂' },
-  { id: 'teachers', label: 'Teachers', icon: '♙' },
-  { id: 'students', label: 'Students', icon: '♧' },
-  { id: 'academics', label: 'Academic Management', icon: '▤' },
-  { id: 'timetable', label: 'Timetable', icon: '◷' },
-  { id: 'exams', label: 'CBT & Exams', icon: '▣' },
-  { id: 'reports', label: 'Reports', icon: '▥' },
-  { id: 'settings', label: 'School Settings', icon: '⚙' },
-  { id: 'messages', label: 'Messages', icon: '✉' },
-  { id: 'profile', label: 'My Profile', icon: '◎' },
+  { id: 'dashboard', label: 'Dashboard', icon: 'grid' },
+  { id: 'teachers', label: 'Teachers', icon: 'users-round' },
+  { id: 'students', label: 'Students', icon: 'graduation-cap' },
+  { id: 'academics', label: 'Academic Management', icon: 'book-open' },
+  { id: 'timetable', label: 'Timetable', icon: 'calendar-days' },
+  { id: 'exams', label: 'CBT & Exams', icon: 'monitor-check' },
+  { id: 'reports', label: 'Reports', icon: 'chart-column' },
+  { id: 'settings', label: 'School Settings', icon: 'settings' },
+  { id: 'messages', label: 'Messages', icon: 'message-circle' },
+  { id: 'profile', label: 'My Profile', icon: 'user-round' },
 ]
 
 const SCHOOL_ADMIN_NAV_PERMISSIONS: Record<string, string> = {
