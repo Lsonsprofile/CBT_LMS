@@ -46,7 +46,7 @@ router.get('/', requireUserPermission('timetable.view'), async (_request, respon
            JOIN classes AS class
              ON class.id = entry.class_id AND class.school_id = entry.school_id
            JOIN subjects AS subject
-             ON subject.id = entry.subject_id AND subject.school_id = entry.school_id
+             ON subject.id = entry.subject_id
            JOIN users AS teacher
              ON teacher.id = entry.teacher_id AND teacher.school_id = entry.school_id
            WHERE entry.school_id = $1
@@ -55,16 +55,17 @@ router.get('/', requireUserPermission('timetable.view'), async (_request, respon
         ),
         client.query('SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name', [user.schoolId]),
         client.query(
-          `SELECT id, course_id AS "courseId", name FROM subjects WHERE school_id = $1 ORDER BY name`,
-          [user.schoolId],
+          `SELECT id, course_id AS "courseId", name FROM subjects WHERE status = 'active' ORDER BY name`,
         ),
         client.query(
           `SELECT DISTINCT teacher.id,
                   teacher.first_name AS "firstName",
                   teacher.last_name AS "lastName"
            FROM users AS teacher
-           JOIN teacher_subject_assignments AS assignment
-             ON assignment.teacher_id = teacher.id AND assignment.school_id = $1
+           JOIN teacher_assignments AS assignment
+             ON assignment.teacher_id = teacher.id
+            AND assignment.school_id = $1
+            AND assignment.role_type = 'subject_teacher'
            WHERE teacher.school_id = $1
              AND teacher.role = 'teacher' AND teacher.status = 'active'
            ORDER BY teacher.first_name, teacher.last_name`,
@@ -72,7 +73,7 @@ router.get('/', requireUserPermission('timetable.view'), async (_request, respon
         ),
         client.query(
           `SELECT class_id AS "classId", course_id AS "courseId"
-           FROM class_courses WHERE school_id = $1`,
+           FROM class_courses WHERE school_id = $1 AND status = 'active'`,
           [user.schoolId],
         ),
       ])
@@ -106,10 +107,12 @@ async function validateAssignments(
      JOIN users AS teacher
        ON teacher.id = $3 AND teacher.school_id = $1
       AND teacher.role = 'teacher' AND teacher.status = 'active'
-     JOIN teacher_subject_assignments AS assignment
+     JOIN teacher_assignments AS assignment
        ON assignment.subject_id = subject.id
       AND assignment.teacher_id = teacher.id
+      AND assignment.class_id = class.id
       AND assignment.school_id = $1
+      AND assignment.role_type = 'subject_teacher'
      WHERE class.id = $4 AND class.school_id = $1
      LIMIT 1`,
     [schoolId, value.subjectId, value.teacherId, value.classId],
