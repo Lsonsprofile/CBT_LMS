@@ -259,7 +259,7 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
            FROM classes AS class
            JOIN courses AS course ON course.id = $3
            WHERE class.id = $2 AND class.school_id = $1
-           ON CONFLICT (class_id, course_id) DO UPDATE SET assigned_at = NOW()`,
+           ON CONFLICT (class_id, course_id) DO UPDATE SET status = 'active', assigned_at = NOW()`,
           [user.schoolId, assignment.classId, assignment.courseId],
         )
       }
