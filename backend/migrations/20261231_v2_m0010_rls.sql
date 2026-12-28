@@ -1899,6 +1899,13 @@ CREATE POLICY p_user_profile_self ON public.user_profiles
   WITH CHECK (user_id = app.current_user_id());
 
 ALTER TABLE public.auth_sessions ENABLE ROW LEVEL SECURITY;
+GRANT SELECT (id, user_id, membership_id, refresh_token_hash, expires_at, revoked_at)
+  ON public.auth_sessions TO kidstech_app, app_api;
+GRANT INSERT (user_id, membership_id, refresh_token_hash, expires_at)
+  ON public.auth_sessions TO kidstech_app, app_api;
+GRANT UPDATE (membership_id, last_used_at, revoked_at)
+  ON public.auth_sessions TO kidstech_app, app_api;
+
 ALTER TABLE public.auth_sessions FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS p_auth_session_self ON public.auth_sessions;
 CREATE POLICY p_auth_session_self ON public.auth_sessions
