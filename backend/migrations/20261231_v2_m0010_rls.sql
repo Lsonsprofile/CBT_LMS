@@ -417,7 +417,9 @@ BEGIN
          permission.id,
          CASE WHEN entry.value = 'true'::JSONB THEN 'allow' ELSE 'deny' END,
          'Synchronized from legacy access-control editor',
-         NEW.granted_by
+         CASE WHEN EXISTS (
+           SELECT 1 FROM public.users AS creator WHERE creator.id = NEW.granted_by
+         ) THEN NEW.granted_by ELSE NULL END
     FROM jsonb_each(NEW.permissions) AS entry(key, value)
     JOIN public.permissions AS permission ON permission.key = entry.key
    WHERE jsonb_typeof(entry.value) = 'boolean';
