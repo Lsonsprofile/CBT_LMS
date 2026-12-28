@@ -140,7 +140,6 @@ async function main() {
   } catch (error) {
     if (transactionOpen) {
       try { await client.query('ROLLBACK'); } catch {}
-      transactionOpen = false;
     }
     throw error;
   } finally {
