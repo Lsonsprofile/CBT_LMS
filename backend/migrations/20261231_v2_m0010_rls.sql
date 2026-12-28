@@ -1790,6 +1790,13 @@ CREATE POLICY p_users_platform_school ON public.users
     )
   );
 
+GRANT UPDATE (email, password_hash, updated_at) ON public.users TO kidstech_platform;
+DROP POLICY IF EXISTS p_users_platform_identity_update ON public.users;
+CREATE POLICY p_users_platform_identity_update ON public.users
+  FOR UPDATE TO kidstech_platform
+  USING (id = app.current_user_id() AND role = 'platform_admin' AND school_id IS NULL)
+  WITH CHECK (id = app.current_user_id() AND role = 'platform_admin' AND school_id IS NULL);
+
 -- Super Admins may provision and resolve only School Admin identity rows in
 -- the explicitly selected school (or the unassigned queue). This is not
 -- permission to browse the school's other user records.
@@ -1839,6 +1846,14 @@ ALTER TABLE public.auth_sessions FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS p_auth_session_self ON public.auth_sessions;
 CREATE POLICY p_auth_session_self ON public.auth_sessions
   FOR ALL TO kidstech_app, app_api
+  USING (user_id = app.current_user_id())
+  WITH CHECK (user_id = app.current_user_id());
+
+GRANT SELECT (id, user_id, revoked_at) ON public.auth_sessions TO kidstech_platform;
+GRANT UPDATE (revoked_at) ON public.auth_sessions TO kidstech_platform;
+DROP POLICY IF EXISTS p_auth_session_platform_self ON public.auth_sessions;
+CREATE POLICY p_auth_session_platform_self ON public.auth_sessions
+  FOR UPDATE TO kidstech_platform
   USING (user_id = app.current_user_id())
   WITH CHECK (user_id = app.current_user_id());
 
