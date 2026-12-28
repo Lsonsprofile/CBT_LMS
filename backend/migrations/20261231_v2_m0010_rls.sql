@@ -499,6 +499,8 @@ GRANT SELECT (id, school_id)
   ON public.classes TO app_internal;
 GRANT UPDATE (school_id, updated_at)
   ON public.users TO app_internal;
+GRANT SELECT (teacher_id, role_type)
+  ON public.teacher_assignments TO app_internal;
 GRANT INSERT (school_id, teacher_id, role_type, class_id)
   ON public.teacher_assignments TO app_internal;
 GRANT DELETE ON public.teacher_assignments TO app_internal;
