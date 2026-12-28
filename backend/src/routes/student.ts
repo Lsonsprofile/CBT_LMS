@@ -22,9 +22,13 @@ router.get('/dashboard', async (_request, response, next) => {
                   account.middle_name AS "middleName", account.last_name AS "lastName",
                   account.username, school.name AS "schoolName"
            FROM users AS account
-           JOIN schools AS school ON school.id = account.school_id
-           WHERE account.id = $1 AND account.school_id = $2
-             AND account.role = 'student' AND account.status = 'active'`,
+           JOIN school_memberships AS membership
+             ON membership.user_id = account.id
+            AND membership.school_id = $2
+            AND membership.status = 'active'
+           JOIN roles AS role ON role.id = membership.role_id AND role.key = 'student'
+           JOIN schools AS school ON school.id = membership.school_id
+           WHERE account.id = $1 AND account.status = 'active'`,
           [user.id, user.schoolId],
         ),
         client.query(
