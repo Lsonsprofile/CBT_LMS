@@ -117,19 +117,32 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
       email: string | null
     }
 
-    if (session.school_id) {
-      await withSchoolTransaction(session.school_id, async (client) => {
-        await client.query(
-          'UPDATE school_user_sessions SET last_used_at = NOW() WHERE id = $1',
-          [session.session_id],
-        )
-      })
+    if (!session.school_id) {
+      response.status(403).json({ message: 'An active school membership is required.' })
+      return
     }
 
-    response.locals.schoolSession = { canonical: false, sessionId: session.session_id }
+    const membership = await withSchoolMembershipTransaction(
+      session.user_id,
+      session.school_id,
+      async (client, context) => {
+        if (context.role !== session.role) return null
+        await client.query(
+          'UPDATE school_user_sessions SET last_used_at = NOW() WHERE id = $1 AND user_id = $2',
+          [session.session_id, session.user_id],
+        )
+        return context.membershipId
+      },
+    )
+    if (!membership) {
+      response.status(403).json({ message: 'This account no longer has an active membership in the selected school.' })
+      return
+    }
+
+    response.locals.schoolSession = { canonical: false, sessionId: session.session_id, membershipId: membership }
     response.locals.schoolUser = {
       id: session.user_id,
-      schoolId: session.school_id ?? '',
+      schoolId: session.school_id,
       firstName: session.first_name,
       middleName: session.middle_name,
       lastName: session.last_name,
