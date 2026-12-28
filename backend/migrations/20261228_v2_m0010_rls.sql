@@ -138,7 +138,7 @@ GRANT EXECUTE ON FUNCTION app.current_email() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 
--- Exactly 30 tenant-keyed tables are protected. Four tables permit NULL
+-- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global identity/operations records; NULL is only visible to
 -- the matching global Platform Admin membership, not as access to school data.
 DO $$
@@ -174,19 +174,18 @@ DECLARE
     'audit_logs',
     'file_assets',
     'school_settings',
-    'school_memberships'
+    'roles'
   ];
 BEGIN
   -- The canonical model contains 30 distinct tenant-keyed tables.
-  -- Remove the duplicate declaration defensively before applying the loop.
   tenant_tables := ARRAY(
     SELECT DISTINCT value
       FROM unnest(tenant_tables) AS value
   );
 
-  IF cardinality(tenant_tables) <> 29 THEN
+  IF cardinality(tenant_tables) <> 30 THEN
     RAISE EXCEPTION
-      'Stage 10 tenant table inventory mismatch: expected 29 unique entries, found %.',
+      'Stage 10 tenant table inventory mismatch: expected 30 unique entries, found %.',
       cardinality(tenant_tables);
   END IF;
 
@@ -231,6 +230,13 @@ BEGIN
       EXECUTE format(
         'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
          USING (FALSE) WITH CHECK (FALSE)',
+        table_name
+      );
+    ELSIF table_name = 'roles' THEN
+      EXECUTE format(
+        'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
+         USING (school_id IS NULL OR app.is_member_of(school_id))
+         WITH CHECK (school_id IS NULL OR app.is_member_of(school_id))',
         table_name
       );
     ELSIF table_name = 'user_permission_overrides' THEN
