@@ -182,6 +182,74 @@ AS $function$
    LIMIT 1
 $function$;
 
+-- Atomically claim a valid student reset code, update the password and
+-- revoke both legacy and canonical sessions without a tenant-wide app context.
+CREATE OR REPLACE FUNCTION app.reset_student_password(
+  p_school_id UUID,
+  p_username TEXT,
+  p_code_hash CHAR(64),
+  p_password_hash TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  target_user_id UUID;
+BEGIN
+  UPDATE public.student_password_reset_codes AS reset_code
+     SET used_at = NOW()
+    FROM public.users AS account
+    JOIN public.schools AS school
+      ON school.id = account.school_id
+     AND school.status = 'active'
+   WHERE reset_code.school_id = p_school_id
+     AND reset_code.user_id = account.id
+     AND account.school_id = p_school_id
+     AND account.role = 'student'
+     AND account.status = 'active'
+     AND LOWER(account.username) = LOWER(BTRIM(p_username))
+     AND reset_code.code_hash = p_code_hash
+     AND reset_code.used_at IS NULL
+     AND reset_code.expires_at > NOW()
+  RETURNING reset_code.user_id INTO target_user_id;
+
+  IF target_user_id IS NULL THEN
+    RETURN FALSE;
+  END IF;
+
+  UPDATE public.users
+     SET password_hash = p_password_hash,
+         must_change_password = FALSE,
+         password_changed_at = NOW(),
+         updated_at = NOW()
+   WHERE id = target_user_id
+     AND school_id = p_school_id
+     AND role = 'student'
+     AND status = 'active';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Student account changed during password reset.'
+      USING ERRCODE = '40001';
+  END IF;
+
+  UPDATE public.school_user_sessions
+     SET revoked_at = NOW()
+   WHERE school_id = p_school_id
+     AND user_id = target_user_id
+     AND revoked_at IS NULL;
+
+  UPDATE public.auth_sessions
+     SET revoked_at = NOW()
+   WHERE user_id = target_user_id
+     AND revoked_at IS NULL;
+
+  RETURN TRUE;
+END
+$function$;
+
 -- Narrow unauthenticated student login lookup. The caller can retrieve
 -- credentials only for one exact school + username pair in an active school.
 CREATE OR REPLACE FUNCTION app.find_student_login_account(
@@ -1027,6 +1095,7 @@ ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.find_student_login_account(UUID, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.get_staff_login_account(UUID, UUID, TEXT) OWNER TO app_internal;
+ALTER FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.sync_legacy_user_permissions() OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) OWNER TO app_internal;
@@ -1044,6 +1113,14 @@ ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) OWNER TO app_intern
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email, role, school_id, first_name, middle_name, last_name, username, password_hash, google_sub, auth_method)
   ON public.users TO app_internal;
+GRANT UPDATE (password_hash, must_change_password, password_changed_at, updated_at)
+  ON public.users TO app_internal;
+GRANT SELECT (school_id, user_id, code_hash, expires_at, used_at)
+  ON public.student_password_reset_codes TO app_internal;
+GRANT UPDATE (used_at) ON public.student_password_reset_codes TO app_internal;
+GRANT SELECT (school_id, user_id, revoked_at)
+  ON public.school_user_sessions TO app_internal;
+GRANT UPDATE (revoked_at) ON public.school_user_sessions TO app_internal;
 GRANT SELECT (id, username, email, password_hash, google_sub, status, is_super_admin, created_at, updated_at)
   ON public.platform_admins TO app_internal;
 GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, school_id, status)
@@ -1129,6 +1206,8 @@ REVOKE ALL ON FUNCTION app.sync_legacy_user_permissions() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.find_student_login_account(UUID, TEXT) TO kidstech_app, app_api;
 REVOKE ALL ON FUNCTION app.get_staff_login_account(UUID, UUID, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.get_staff_login_account(UUID, UUID, TEXT) TO kidstech_app, app_api;
+REVOKE ALL ON FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
