@@ -144,6 +144,39 @@ AS $function$
   )
 $function$;
 
+-- Resolve a canonical session by token hash without granting the runtime role
+-- unrestricted SELECT access to auth_sessions before identity is established.
+CREATE OR REPLACE FUNCTION app.resolve_auth_session(p_token_hash CHAR(64))
+RETURNS TABLE (
+  session_id UUID,
+  user_id UUID,
+  membership_id UUID,
+  expires_at TIMESTAMPTZ,
+  revoked_at TIMESTAMPTZ
+)
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+  SELECT session.id, session.user_id, session.membership_id,
+         session.expires_at, session.revoked_at
+    FROM public.auth_sessions AS session
+    JOIN public.users AS account ON account.id = session.user_id
+    JOIN public.school_memberships AS membership
+      ON membership.id = session.membership_id
+     AND membership.user_id = session.user_id
+    LEFT JOIN public.schools AS school ON school.id = membership.school_id
+   WHERE session.refresh_token_hash = p_token_hash
+     AND session.revoked_at IS NULL
+     AND session.expires_at > NOW()
+     AND account.status = 'active'
+     AND membership.status = 'active'
+     AND (membership.school_id IS NULL OR school.status = 'active')
+   LIMIT 1
+$function$;
+
 -- The BYPASSRLS role owns only these narrowly scoped helper functions. It is
 -- not granted to the application role and receives SELECT on only five tables.
 ALTER FUNCTION app.current_user_id() OWNER TO app_internal;
@@ -152,6 +185,7 @@ ALTER FUNCTION app.current_role_key() OWNER TO app_internal;
 ALTER FUNCTION app.current_email() OWNER TO app_internal;
 ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email)
@@ -171,7 +205,7 @@ REVOKE ALL ON FUNCTION app.current_school_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_role_key() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_email() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_member_of(UUID) FROM PUBLIC;
-REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;\nREVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
@@ -179,7 +213,7 @@ GRANT EXECUTE ON FUNCTION app.current_school_id() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_role_key() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_email() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
-GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;\nGRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
@@ -330,6 +364,23 @@ BEGIN
   END LOOP;
 END
 $;
+
+-- Identity-scoped tables are protected separately from the 30 tenant tables.
+ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_profiles FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_user_profile_self ON public.user_profiles;
+CREATE POLICY p_user_profile_self ON public.user_profiles
+  FOR ALL TO kidstech_app, app_api
+  USING (user_id = app.current_user_id())
+  WITH CHECK (user_id = app.current_user_id());
+
+ALTER TABLE public.auth_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.auth_sessions FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_auth_session_self ON public.auth_sessions;
+CREATE POLICY p_auth_session_self ON public.auth_sessions
+  FOR ALL TO kidstech_app, app_api
+  USING (user_id = app.current_user_id())
+  WITH CHECK (user_id = app.current_user_id());
 
 -- The v2 chain is executed by a DBA so helper ownership and FORCE RLS are
 -- applied safely. Explicitly grant runtime table access rather than relying
