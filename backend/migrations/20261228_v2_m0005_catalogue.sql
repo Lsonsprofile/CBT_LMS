@@ -30,7 +30,7 @@ ALTER TABLE public.courses
 ALTER TABLE public.subjects
   ALTER COLUMN code SET NOT NULL;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -52,7 +52,7 @@ BEGIN
       CHECK (status IN ('active', 'inactive', 'archived'));
   END IF;
 END
-$;
+$$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS courses_global_code_unique
   ON public.courses (code);
