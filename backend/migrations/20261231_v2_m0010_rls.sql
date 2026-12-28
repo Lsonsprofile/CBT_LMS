@@ -182,6 +182,45 @@ AS $function$
    LIMIT 1
 $function$;
 
+-- Narrow unauthenticated student login lookup. The caller can retrieve
+-- credentials only for one exact school + username pair in an active school.
+CREATE OR REPLACE FUNCTION app.find_student_login_account(
+  p_school_id UUID,
+  p_username TEXT
+)
+RETURNS TABLE (
+  id UUID,
+  first_name TEXT,
+  middle_name TEXT,
+  last_name TEXT,
+  username TEXT,
+  email TEXT,
+  password_hash TEXT,
+  google_sub TEXT,
+  auth_method TEXT,
+  role TEXT,
+  status TEXT
+)
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+  SELECT account.id, account.first_name::TEXT, account.middle_name::TEXT,
+         account.last_name::TEXT, account.username::TEXT, account.email::TEXT,
+         account.password_hash::TEXT, account.google_sub::TEXT,
+         account.auth_method::TEXT, account.role::TEXT, account.status::TEXT
+    FROM public.users AS account
+    JOIN public.schools AS school
+      ON school.id = account.school_id
+     AND school.status = 'active'
+   WHERE account.school_id = p_school_id
+     AND account.role = 'student'
+     AND LOWER(account.username) = LOWER(BTRIM(p_username))
+   LIMIT 1
+$function$;
+
 -- Provision only an invited, active, unassigned teacher's global membership.
 -- The Platform Admin invitation transaction calls this after creating the account.
 CREATE OR REPLACE FUNCTION app.create_unassigned_teacher_membership(
@@ -889,6 +928,7 @@ ALTER FUNCTION app.current_email() OWNER TO app_internal;
 ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
+ALTER FUNCTION app.find_student_login_account(UUID, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
@@ -903,7 +943,7 @@ ALTER FUNCTION app.set_platform_school_course_assignment(UUID, UUID, UUID, BOOLE
 ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
-GRANT SELECT (id, status, email, role, school_id)
+GRANT SELECT (id, status, email, role, school_id, first_name, middle_name, last_name, username, password_hash, google_sub, auth_method)
   ON public.users TO app_internal;
 GRANT SELECT (id, username, email, password_hash, google_sub, status, is_super_admin, created_at, updated_at)
   ON public.platform_admins TO app_internal;
@@ -980,6 +1020,8 @@ GRANT EXECUTE ON FUNCTION app.current_email() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
+REVOKE ALL ON FUNCTION app.find_student_login_account(UUID, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.find_student_login_account(UUID, TEXT) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
