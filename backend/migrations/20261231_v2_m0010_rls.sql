@@ -1138,6 +1138,11 @@ BEGIN
       UPDATE public.school_memberships
          SET status = 'suspended'
        WHERE id = previous_membership_id;
+
+      UPDATE public.users
+         SET school_id = NULL, updated_at = NOW()
+       WHERE id = p_teacher_id
+         AND school_id = COALESCE(p_school_id, previous_school_id);
     END IF;
   END IF;
 
