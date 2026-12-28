@@ -48,7 +48,7 @@ router.get('/', requireUserPermission('timetable.view'), async (_request, respon
            JOIN subjects AS subject
              ON subject.id = entry.subject_id
            JOIN users AS teacher
-             ON teacher.id = entry.teacher_id AND teacher.school_id = entry.school_id
+             ON teacher.id = entry.teacher_id 
            WHERE entry.school_id = $1
            ORDER BY entry.day_of_week, entry.start_time, class.name`,
           [user.schoolId],
@@ -105,7 +105,7 @@ async function validateAssignments(
       AND class_course.course_id = subject.course_id
       AND class_course.school_id = $1
      JOIN users AS teacher
-       ON teacher.id = $3 AND teacher.school_id = $1
+       ON teacher.id = $3 
       AND teacher.role = 'teacher' AND teacher.status = 'active'
      JOIN teacher_assignments AS assignment
        ON assignment.subject_id = subject.id
