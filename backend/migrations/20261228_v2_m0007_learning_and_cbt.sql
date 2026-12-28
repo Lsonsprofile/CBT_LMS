@@ -240,7 +240,7 @@ COMMENT ON COLUMN public.exam_questions.snapshot IS
 CREATE OR REPLACE FUNCTION public.prevent_published_question_mutation()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
   target_question_id UUID;
   affected_question_ids UUID[];
@@ -307,7 +307,7 @@ FOR EACH ROW EXECUTE FUNCTION public.prevent_published_question_mutation();
 CREATE OR REPLACE FUNCTION public.prevent_assignment_maximum_reduction()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   IF NEW.total_marks < OLD.total_marks
      AND EXISTS (
@@ -326,7 +326,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS assignment_maximum_reduction_trg ON public.assignments;
 CREATE TRIGGER assignment_maximum_reduction_trg
@@ -337,7 +337,7 @@ FOR EACH ROW EXECUTE FUNCTION public.prevent_assignment_maximum_reduction();
 CREATE OR REPLACE FUNCTION public.prevent_published_exam_reset()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   IF OLD.status IN ('published', 'in_progress', 'closed', 'archived')
      AND NEW.status = 'draft' THEN
@@ -347,7 +347,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS examinations_no_reset_to_draft_trg ON public.examinations;
 CREATE TRIGGER examinations_no_reset_to_draft_trg
@@ -358,7 +358,7 @@ FOR EACH ROW EXECUTE FUNCTION public.prevent_published_exam_reset();
 CREATE OR REPLACE FUNCTION public.prevent_published_exam_question_mutation()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
   affected_exam_ids UUID[];
 BEGIN
@@ -386,7 +386,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS exam_questions_published_immutable_trg ON public.exam_questions;
 CREATE TRIGGER exam_questions_published_immutable_trg
@@ -396,7 +396,7 @@ FOR EACH ROW EXECUTE FUNCTION public.prevent_published_exam_question_mutation();
 CREATE OR REPLACE FUNCTION public.enforce_assignment_grade_maximum()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
   maximum_marks NUMERIC(8,2);
 BEGIN
