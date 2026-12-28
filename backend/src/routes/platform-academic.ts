@@ -120,6 +120,49 @@ router.post('/schools/:schoolId/courses', async (request, response, next) => {
   }
 })
 
+const subjectSchema = z.object({
+  courseId: z.string().uuid(),
+  name: z.string().trim().min(1).max(120),
+}).strict()
+
+router.get('/subjects', async (_request, response, next) => {
+  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
+  try {
+    const result = await platformPool.query(
+      `SELECT subject.id, subject.course_id AS "courseId", subject.name,
+              subject.code AS "subjectCode", course.name AS "courseName"
+       FROM subjects AS subject
+       JOIN courses AS course ON course.id = subject.course_id
+       WHERE subject.status = 'active' AND course.status = 'active'
+       ORDER BY course.name, subject.name`,
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ subjects: result.rows })
+  } catch (error) { next(error) }
+})
+
+router.post('/subjects', async (request, response, next) => {
+  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
+  const parsed = subjectSchema.safeParse(request.body)
+  if (!parsed.success) return response.status(400).json({ message: 'Provide a valid course and subject name.' })
+  try {
+    const result = await platformPool.query(
+      `INSERT INTO subjects (course_id, name)
+       SELECT course.id, $2 FROM courses AS course
+        WHERE course.id = $1 AND course.status = 'active'
+       RETURNING id, course_id AS "courseId", name, code AS "subjectCode"`,
+      [parsed.data.courseId, parsed.data.name],
+    )
+    if (result.rowCount !== 1) return response.status(404).json({ message: 'The selected active course could not be found.' })
+    response.status(201).json({ subject: result.rows[0], message: 'Subject added to the global catalogue.' })
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
+      return response.status(409).json({ message: 'A subject with this code already exists in the selected course.' })
+    }
+    next(error)
+  }
+})
+
 const assignmentSchema = z.object({
   schoolId: z.string().uuid(),
   courseId: z.string().uuid(),
