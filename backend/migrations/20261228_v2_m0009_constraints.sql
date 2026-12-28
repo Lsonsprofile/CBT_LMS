@@ -77,6 +77,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS subjects_id_course_unique
 CREATE UNIQUE INDEX IF NOT EXISTS subjects_course_code_unique
   ON public.subjects (course_id, code);
 
+-- PostgreSQL requires a unique target before the composite teacher-assignment FK.
+CREATE UNIQUE INDEX IF NOT EXISTS class_courses_school_class_course_unique
+  ON public.class_courses (school_id, class_id, course_id);
+
 -- Restore simple catalogue references from school-owned learning records.
 ALTER TABLE public.learning_materials
   ADD CONSTRAINT learning_materials_subject_fk
