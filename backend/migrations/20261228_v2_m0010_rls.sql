@@ -226,11 +226,9 @@ BEGIN
         'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
          USING (
            user_id = app.current_user_id()
-           AND school_id IS NOT DISTINCT FROM app.current_school_id()
          )
          WITH CHECK (
            user_id = app.current_user_id()
-           AND school_id IS NOT DISTINCT FROM app.current_school_id()
          )',
         table_name
       );
@@ -252,11 +250,11 @@ BEGIN
         'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
          USING (
            user_id = app.current_user_id()
-           AND school_id IS NOT DISTINCT FROM app.current_school_id()
+           AND (school_id IS NULL OR school_id = app.current_school_id())
          )
          WITH CHECK (
            user_id = app.current_user_id()
-           AND school_id IS NOT DISTINCT FROM app.current_school_id()
+           AND (school_id IS NULL OR school_id = app.current_school_id())
          )',
         table_name
       );
