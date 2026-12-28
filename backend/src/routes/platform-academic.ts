@@ -161,6 +161,9 @@ router.post('/subjects', async (request, response, next) => {
     if (!subject) return response.status(404).json({ message: 'The selected active course could not be found.' })
     response.status(201).json({ subject, message: 'Subject added to the global catalogue.' })
   } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to manage the global catalogue.' })
+    }
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
       return response.status(409).json({ message: 'A subject with this code already exists in the selected course.' })
     }
