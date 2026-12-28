@@ -190,6 +190,8 @@ ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email)
   ON public.users TO app_internal;
+GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, school_id, status)
+  ON public.users TO kidstech_app;
 GRANT SELECT (id, user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT SELECT (id, key)
