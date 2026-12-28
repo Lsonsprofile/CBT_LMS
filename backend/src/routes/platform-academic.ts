@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { platformPool } from '../config/database.js'
+import { platformPool, withPlatformAdminTransaction } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 
 const router = Router()
@@ -13,19 +13,12 @@ router.get('/schools/:schoolId/courses', async (request, response, next) => {
   const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
   if (!schoolId.success) return response.status(400).json({ message: 'Invalid school identifier.' })
   try {
-    const result = await platformPool.query(
-      `SELECT course.id, course.name,
-              course.code AS "courseCode", course.description
-       FROM courses AS course
-       WHERE EXISTS (
-         SELECT 1 FROM schools AS school
-          WHERE school.id = $1 AND school.status = 'active'
-       )
-       ORDER BY course.name`,
-      [schoolId.data],
-    )
+    const courses = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query('SELECT app.get_platform_school_courses($1) AS data', [schoolId.data])
+      return result.rows[0].data
+    })
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ courses: result.rows })
+    response.json({ courses })
   } catch (error) { next(error) }
 })
 
@@ -34,34 +27,12 @@ router.get('/schools/:schoolId/assignments', async (request, response, next) => 
   const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
   if (!schoolId.success) return response.status(400).json({ message: 'Invalid school identifier.' })
   try {
-    const result = await platformPool.query(
-      `SELECT class_course.class_id AS "classId",
-              class.name AS "className",
-              class_course.course_id AS "courseId",
-              course.name AS "courseName",
-              course.code AS "courseCode",
-              COUNT(DISTINCT student_assignment.student_id)::int AS "studentCount",
-              class_course.assigned_at AS "assignedAt"
-       FROM class_courses AS class_course
-       JOIN schools AS school ON school.id = class_course.school_id
-       JOIN classes AS class
-         ON class.id = class_course.class_id
-        AND class.school_id = class_course.school_id
-       JOIN courses AS course
-         ON course.id = class_course.course_id
-        AND course.status = 'active'
-       LEFT JOIN student_enrolments AS student_assignment
-         ON student_assignment.class_id = class_course.class_id
-        AND student_assignment.school_id = class_course.school_id
-        AND student_assignment.status = 'active'
-       WHERE class_course.school_id = $1 AND school.status = 'active'
-       GROUP BY class_course.class_id, class.name, class_course.course_id,
-                course.name, course.code, class_course.assigned_at
-       ORDER BY class.name, course.name`,
-      [schoolId.data],
-    )
+    const assignments = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query('SELECT app.get_platform_school_assignments($1) AS data', [schoolId.data])
+      return result.rows[0].data
+    })
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ assignments: result.rows })
+    response.json({ assignments })
   } catch (error) { next(error) }
 })
 
@@ -70,22 +41,12 @@ router.get('/schools/:schoolId/classes', async (request, response, next) => {
   const schoolId = schoolIdSchema.safeParse(request.params.schoolId)
   if (!schoolId.success) return response.status(400).json({ message: 'Invalid school identifier.' })
   try {
-    const result = await platformPool.query(
-      `SELECT class.id, class.name,
-              COUNT(DISTINCT student_assignment.student_id)::int AS "studentCount"
-       FROM classes AS class
-       JOIN schools AS school ON school.id = class.school_id
-       LEFT JOIN student_enrolments AS student_assignment
-         ON student_assignment.class_id = class.id
-        AND student_assignment.school_id = class.school_id
-        AND student_assignment.status = 'active'
-       WHERE class.school_id = $1 AND school.status = 'active'
-       GROUP BY class.id, class.name
-       ORDER BY class.name`,
-      [schoolId.data],
-    )
+    const classes = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query('SELECT app.get_platform_school_classes($1) AS data', [schoolId.data])
+      return result.rows[0].data
+    })
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ classes: result.rows })
+    response.json({ classes })
   } catch (error) { next(error) }
 })
 
@@ -174,31 +135,14 @@ router.post('/assignments', async (request, response, next) => {
   const parsed = assignmentSchema.safeParse(request.body)
   if (!parsed.success) return response.status(400).json({ message: 'Provide a valid school, course and class.' })
   try {
-    const result = await platformPool.query(
-      `INSERT INTO class_courses (school_id, class_id, course_id)
-       SELECT school.id, class.id, course.id
-       FROM schools AS school
-       JOIN classes AS class ON class.school_id = school.id AND class.id = $3
-       JOIN courses AS course ON course.id = $2
-       WHERE school.id = $1 AND school.status = 'active'
-       ON CONFLICT (class_id, course_id) DO UPDATE SET status = 'active', assigned_at = NOW()
-       RETURNING class_id AS "classId", course_id AS "courseId"`,
-      [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
-    )
-    if (result.rowCount !== 1) {
-      const exists = await platformPool.query(
-        `SELECT 1
-         FROM schools AS school
-         JOIN classes AS class ON class.school_id = school.id AND class.id = $3
-         JOIN courses AS course ON course.id = $2
-         WHERE school.id = $1 AND school.status = 'active'`,
+    const result = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const assigned = await client.query(
+        'SELECT app.set_platform_school_course_assignment($1, $2, $3, TRUE) AS already_assigned',
         [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
       )
-      if (!exists.rowCount) {
-        return response.status(404).json({ message: 'The selected class and course must belong to the selected active school.' })
-      }
-      return response.status(409).json({ message: 'This course is already assigned to the selected class.' })
-    }
+      return assigned.rows[0].already_assigned as boolean
+    })
+    if (result) return response.status(409).json({ message: 'This course is already assigned to the selected class.' })
     response.status(201).json({
       assignment: result.rows[0],
       message: 'Course assigned to the class. Students in this class will receive it automatically.',
@@ -211,13 +155,14 @@ router.delete('/assignments', async (request, response, next) => {
   const parsed = assignmentSchema.safeParse(request.body)
   if (!parsed.success) return response.status(400).json({ message: 'Provide a valid school, course and class.' })
   try {
-    const result = await platformPool.query(
-      `DELETE FROM class_courses
-       WHERE school_id = $1 AND course_id = $2 AND class_id = $3
-       RETURNING class_id`,
-      [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
-    )
-    if (result.rowCount !== 1) return response.status(404).json({ message: 'Course assignment not found for this class.' })
+    const removed = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query(
+        'SELECT app.set_platform_school_course_assignment($1, $2, $3, FALSE) AS was_assigned',
+        [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
+      )
+      return result.rows[0].was_assigned as boolean
+    })
+    if (!removed) return response.status(404).json({ message: 'Course assignment not found for this class.' })
     response.status(204).end()
   } catch (error) { next(error) }
 })
