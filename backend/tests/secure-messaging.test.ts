@@ -177,6 +177,25 @@ test('secure messaging enforces authenticated participants, school isolation, an
       )
     }
 
+    // RLS uses canonical permission overrides, not the legacy JSON permission cache.
+    for (const [userId, tenantId] of [
+      [studentId, schoolId],
+      [schoolAdminId, schoolId],
+      [outsiderId, schoolId],
+      [teacherId, schoolId],
+      [otherSchoolStudentId, otherSchoolId],
+    ] as const) {
+      const grants = await pool!.query(
+        `INSERT INTO user_permission_overrides
+           (user_id, school_id, permission_id, effect, reason, created_by)
+         SELECT $1, $2, permission.id, 'allow', 'messaging test fixture', $3
+         FROM permissions AS permission
+         WHERE permission.key = ANY($4::text[])`,
+        [userId, tenantId, platformAdminId, Object.keys(messagingPermissions)],
+      )
+      assert.equal(grants.rowCount, 3, 'canonical messaging permissions must exist for the test fixture')
+    }
+
     process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
     process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL!
     const { default: app } = await import('../src/app.js')
