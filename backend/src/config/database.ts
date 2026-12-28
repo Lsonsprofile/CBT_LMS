@@ -124,6 +124,71 @@ export async function withSchoolMembershipTransaction<T>(
 }
 
 /**
+ * Creates a canonical eight-hour session for an already authenticated account.
+ * The requested school and role are matched against an active database membership;
+ * they are not trusted as authority supplied by the browser.
+ */
+export async function createAuthSession(
+  userId: string,
+  schoolId: string | null,
+  roleKey: string,
+  tokenHash: string,
+): Promise<{ expiresAt: Date }> {
+  const client = await pool.connect()
+
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', '', TRUE), set_config('app.current_membership_id', '', TRUE)",
+      [userId],
+    )
+
+    const membership = await client.query<{ id: string }>(
+      `SELECT membership.id
+       FROM public.school_memberships AS membership
+       JOIN public.roles AS role ON role.id = membership.role_id
+       JOIN public.users AS account ON account.id = membership.user_id
+       LEFT JOIN public.schools AS school ON school.id = membership.school_id
+       WHERE membership.user_id = $1
+         AND membership.school_id IS NOT DISTINCT FROM $2
+         AND role.key = $3
+         AND membership.status = 'active'
+         AND account.status = 'active'
+         AND (membership.school_id IS NULL OR school.status = 'active')
+       ORDER BY membership.joined_at ASC, membership.id ASC
+       LIMIT 1
+       FOR SHARE OF membership, account`,
+      [userId, schoolId, roleKey],
+    )
+
+    if (membership.rowCount !== 1) {
+      throw new Error('No active canonical membership matches the authenticated account and role.')
+    }
+
+    await client.query(
+      "SELECT set_config('app.current_school_id', $1, TRUE), set_config('app.current_membership_id', $2, TRUE)",
+      [schoolId ?? '', membership.rows[0].id],
+    )
+
+    const session = await client.query<{ expires_at: Date }>(
+      `INSERT INTO public.auth_sessions
+         (user_id, membership_id, refresh_token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '8 hours')
+       RETURNING expires_at`,
+      [userId, membership.rows[0].id, tokenHash],
+    )
+
+    await client.query('COMMIT')
+    return { expiresAt: session.rows[0].expires_at }
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+/**
  * Runs v2 database work under a verified canonical membership.
  *
  * The membership is resolved from the database, never from a browser-supplied
