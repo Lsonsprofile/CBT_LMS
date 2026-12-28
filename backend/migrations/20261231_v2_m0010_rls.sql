@@ -109,12 +109,17 @@ LANGUAGE SQL STABLE SECURITY DEFINER
 SET search_path = pg_catalog, public, app
 SET row_security = off
 AS $function$
+  -- Bind access to the exact membership selected for this transaction.
+  -- Multiple memberships never imply simultaneous access to multiple schools.
   SELECT EXISTS (
     SELECT 1
       FROM public.school_memberships AS membership
       JOIN public.users AS account ON account.id = membership.user_id
-     WHERE membership.user_id = app.current_user_id()
+     WHERE membership.id =
+           NULLIF(current_setting('app.current_membership_id', TRUE), '')::UUID
+       AND membership.user_id = app.current_user_id()
        AND membership.school_id IS NOT DISTINCT FROM p_school_id
+       AND p_school_id IS NOT DISTINCT FROM app.current_school_id()
        AND membership.status = 'active'
        AND account.status = 'active'
        AND (
