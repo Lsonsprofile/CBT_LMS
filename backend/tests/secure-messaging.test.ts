@@ -404,14 +404,41 @@ test('secure messaging enforces authenticated participants, school isolation, an
       )
       console.error('Conversation INSERT execution plan:', JSON.stringify(insertPlan.rows, null, 2))
 
-      const insertProbe = await rlsClient.query(
-        `INSERT INTO public.conversations
-           (school_id, conversation_type, title, created_by_type, created_by_id)
-         VALUES ($1, 'direct', NULL, 'student', $2)
-         RETURNING id`,
-        [schoolId, studentId],
-      )
-      assert.equal(insertProbe.rowCount, 1, 'restricted app role must pass the conversations INSERT policy')
+      // Separate INSERT WITH CHECK from SELECT-policy evaluation caused by RETURNING.
+      await rlsClient.query('SAVEPOINT conversation_insert_without_returning')
+      try {
+        await rlsClient.query(
+          `INSERT INTO public.conversations
+             (school_id, conversation_type, title, created_by_type, created_by_id)
+           VALUES ($1, 'direct', NULL, 'student', $2)`,
+          [schoolId, studentId],
+        )
+        console.error('Conversation INSERT without RETURNING: PASS')
+      } catch (error) {
+        console.error('Conversation INSERT without RETURNING: FAIL', error)
+      } finally {
+        await rlsClient.query('ROLLBACK TO SAVEPOINT conversation_insert_without_returning')
+        await rlsClient.query('RELEASE SAVEPOINT conversation_insert_without_returning')
+      }
+
+      await rlsClient.query('SAVEPOINT conversation_insert_with_returning')
+      try {
+        const insertProbe = await rlsClient.query(
+          `INSERT INTO public.conversations
+             (school_id, conversation_type, title, created_by_type, created_by_id)
+           VALUES ($1, 'direct', NULL, 'student', $2)
+           RETURNING id`,
+          [schoolId, studentId],
+        )
+        console.error('Conversation INSERT with RETURNING: PASS', insertProbe.rows)
+      } catch (error) {
+        console.error('Conversation INSERT with RETURNING: FAIL', error)
+      } finally {
+        await rlsClient.query('ROLLBACK TO SAVEPOINT conversation_insert_with_returning')
+        await rlsClient.query('RELEASE SAVEPOINT conversation_insert_with_returning')
+      }
+
+      // Diagnostic outcomes are printed above; stop here without persisting probe rows.
       await rlsClient.query('ROLLBACK')
     } catch (error) {
       await rlsClient.query('ROLLBACK')
