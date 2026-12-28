@@ -107,7 +107,7 @@ router.get('/statistics', requireSchoolAdminPermission('viewDashboard'), async (
            COUNT(*) FILTER (WHERE account.role = 'student' AND account.status = 'active')::int AS "activeStudents",
            COUNT(*) FILTER (WHERE account.role = 'teacher')::int AS "totalTeachers",
            COUNT(*) FILTER (WHERE account.role = 'teacher' AND account.status = 'pending_approval')::int AS "pendingTeacherApplications",
-           (SELECT COUNT(*)::int FROM courses WHERE school_id = $1) AS "totalCourses"
+           (SELECT COUNT(DISTINCT course_id)::int FROM class_courses WHERE school_id = $1 AND status = 'active') AS "totalCourses"
          FROM users AS account
          WHERE account.school_id = $1`,
         [user.schoolId],
