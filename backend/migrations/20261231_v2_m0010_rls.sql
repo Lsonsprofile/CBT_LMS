@@ -221,6 +221,56 @@ AS $function$
    LIMIT 1
 $function$;
 
+-- Keep the existing Super Admin permission editor in sync with canonical
+-- overrides until its UI is migrated. This trigger preserves explicit denies.
+CREATE OR REPLACE FUNCTION app.sync_legacy_user_permissions()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  target_school_id UUID;
+BEGIN
+  SELECT account.school_id
+    INTO target_school_id
+    FROM public.users AS account
+   WHERE account.id = NEW.user_id;
+
+  IF NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+
+  DELETE FROM public.user_permission_overrides
+   WHERE user_id = NEW.user_id
+     AND school_id IS NOT DISTINCT FROM target_school_id;
+
+  INSERT INTO public.user_permission_overrides (
+    user_id, school_id, permission_id, effect, reason, created_by
+  )
+  SELECT NEW.user_id,
+         target_school_id,
+         permission.id,
+         CASE WHEN entry.value = 'true'::JSONB THEN 'allow' ELSE 'deny' END,
+         'Synchronized from legacy access-control editor',
+         NEW.granted_by
+    FROM jsonb_each(NEW.permissions) AS entry(key, value)
+    JOIN public.permissions AS permission ON permission.key = entry.key
+   WHERE jsonb_typeof(entry.value) = 'boolean';
+
+  RETURN NEW;
+END
+$function$;
+
+DROP TRIGGER IF EXISTS user_access_permissions_sync_v2
+  ON public.user_access_permissions;
+CREATE TRIGGER user_access_permissions_sync_v2
+AFTER INSERT OR UPDATE OF permissions, role
+ON public.user_access_permissions
+FOR EACH ROW
+EXECUTE FUNCTION app.sync_legacy_user_permissions();
+
 -- Provision only an invited, active, unassigned teacher's global membership.
 -- The Platform Admin invitation transaction calls this after creating the account.
 CREATE OR REPLACE FUNCTION app.create_unassigned_teacher_membership(
@@ -929,6 +979,7 @@ ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.find_student_login_account(UUID, TEXT) OWNER TO app_internal;
+ALTER FUNCTION app.sync_legacy_user_permissions() OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
@@ -967,6 +1018,10 @@ GRANT SELECT (id, key)
   ON public.permissions TO app_internal;
 GRANT SELECT (user_id, school_id, permission_id, effect)
   ON public.user_permission_overrides TO app_internal;
+GRANT INSERT (user_id, school_id, permission_id, effect, reason, created_by), DELETE
+  ON public.user_permission_overrides TO app_internal;
+GRANT SELECT (user_id, role, permissions, granted_by)
+  ON public.user_access_permissions TO app_internal;
 GRANT SELECT (id, school_id, name)
   ON public.classes TO app_internal;
 GRANT INSERT (school_id, name) ON public.classes TO app_internal;
@@ -1021,6 +1076,7 @@ GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
 REVOKE ALL ON FUNCTION app.find_student_login_account(UUID, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.sync_legacy_user_permissions() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.find_student_login_account(UUID, TEXT) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) TO kidstech_platform;
