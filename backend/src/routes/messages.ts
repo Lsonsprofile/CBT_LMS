@@ -486,16 +486,33 @@ router.post('/conversations', requireMessagingPermission('messages.send'), async
         return null
       }
 
-      // Generate the ID before INSERT. PostgreSQL applies the SELECT policy
-      // to INSERT ... RETURNING, but a STABLE creator-check function cannot
-      // see the row being inserted in that same statement snapshot.
-      const conversationId = randomUUID()
+      // Let PostgreSQL apply the protected ID default. Serialize creates
+      // per actor, then retrieve the inserted row in a fresh statement snapshot.
+      await client.query(
+        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+        [actor.id],
+      )
       await client.query(
         `INSERT INTO public.conversations
-           (id, school_id, conversation_type, title, created_by_type, created_by_id)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [conversationId, schoolId, parsed.data.conversationType, parsed.data.title ?? null, actor.type, actor.id],
+           (school_id, conversation_type, title, created_by_type, created_by_id)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [schoolId, parsed.data.conversationType, parsed.data.title ?? null, actor.type, actor.id],
       )
+      const createdConversation = await client.query<{ id: string }>(
+        `SELECT id
+           FROM public.conversations
+          WHERE school_id = $1
+            AND created_by_type = $2
+            AND created_by_id = $3
+            AND created_at = transaction_timestamp()
+          ORDER BY id DESC
+          LIMIT 1`,
+        [schoolId, actor.type, actor.id],
+      )
+      if (createdConversation.rowCount !== 1) {
+        throw new Error('The newly created conversation could not be retrieved.')
+      }
+      const conversationId = createdConversation.rows[0].id
 
       const participants: Array<{ id: string; type: ParticipantType }> = [
         { id: actor.id, type: actor.type },
