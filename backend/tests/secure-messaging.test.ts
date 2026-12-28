@@ -192,6 +192,7 @@ test('secure messaging enforces authenticated participants, school isolation, an
          FROM permissions AS permission
          WHERE permission.key = ANY($4::text[])
          ON CONFLICT (user_id, school_id, permission_id)
+         WHERE school_id IS NOT NULL
          DO UPDATE SET
            effect = EXCLUDED.effect,
            reason = EXCLUDED.reason,
