@@ -592,10 +592,6 @@ test('secure messaging enforces authenticated participants, school isolation, an
         )
 
         await client.query(
-          'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
-          [studentId],
-        )
-        await client.query(
           `INSERT INTO public.conversations
              (school_id, conversation_type, title, created_by_type, created_by_id)
            VALUES ($1, 'direct', NULL, 'student', $2)`,
@@ -607,7 +603,7 @@ test('secure messaging enforces authenticated participants, school isolation, an
             WHERE school_id = $1
               AND created_by_type = 'student'
               AND created_by_id = $2
-              AND created_at = transaction_timestamp()
+              AND xmin = pg_current_xact_id()::xid
             ORDER BY id DESC
             LIMIT 1`,
           [schoolId, studentId],
