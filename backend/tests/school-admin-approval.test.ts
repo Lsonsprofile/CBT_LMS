@@ -27,7 +27,7 @@ async function createFixture(status = 'active'): Promise<Fixture> {
   )
   const admin = await pool.query<{ id: string }>(
     `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
-     VALUES ($1, $2, 'test-only-hash', 'active', TRUE)
+     VALUES ($1, $2, 'test-only-hash', 'active', FALSE)
      RETURNING id`,
     [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
   )
