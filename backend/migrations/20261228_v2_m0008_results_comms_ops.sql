@@ -215,23 +215,41 @@ CREATE TABLE IF NOT EXISTS public.file_assets (
     REFERENCES public.users (id, school_id) ON DELETE RESTRICT
 );
 
-ALTER TABLE public.learning_materials
-  ADD CONSTRAINT learning_materials_file_asset_school_fk
-  FOREIGN KEY (file_asset_id, school_id)
-  REFERENCES public.file_assets (id, school_id) ON DELETE RESTRICT;
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.learning_materials'::regclass
+       AND conname = 'learning_materials_file_asset_school_fk'
+  ) THEN
+    ALTER TABLE public.learning_materials
+      ADD CONSTRAINT learning_materials_file_asset_school_fk
+      FOREIGN KEY (file_asset_id, school_id)
+      REFERENCES public.file_assets (id, school_id) ON DELETE RESTRICT;
+  END IF;
+END
+$;
 
 -- File references for learning materials and submissions are added only after
 -- file_assets exists. The submission attachment uses a nullable composite FK.
-ALTER TABLE public.assignment_submissions
-  ADD COLUMN IF NOT EXISTS attachment_file_asset_id UUID;
-
-ALTER TABLE public.assignment_submissions
-  ADD COLUMN IF NOT EXISTS file_asset_id UUID;
-
-ALTER TABLE public.assignment_submissions
-  ADD CONSTRAINT assignment_submissions_file_asset_school_fk
-  FOREIGN KEY (attachment_file_asset_id, school_id)
-  REFERENCES public.file_assets (id, school_id) ON DELETE SET NULL;
+-- Stage 7 already defines file_asset_id. Reuse that canonical column rather
+-- than introducing a second attachment column. Null only the asset reference
+-- on deletion; school_id remains the tenant key.
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.assignment_submissions'::regclass
+       AND conname = 'assignment_submissions_file_asset_school_fk'
+  ) THEN
+    ALTER TABLE public.assignment_submissions
+      ADD CONSTRAINT assignment_submissions_file_asset_school_fk
+      FOREIGN KEY (file_asset_id, school_id)
+      REFERENCES public.file_assets (id, school_id)
+      ON DELETE SET NULL (file_asset_id);
+  END IF;
+END
+$;
 
 CREATE TABLE IF NOT EXISTS public.school_settings (
   school_id UUID PRIMARY KEY REFERENCES public.schools(id) ON DELETE CASCADE,
