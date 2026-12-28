@@ -378,7 +378,7 @@ router.get('/me', async (request, response, next) => {
       school_id: string | null
       is_class_teacher: boolean
       class_id: string | null
-    } | undefined
+    } | null | undefined
     if (canonical.rows[0]?.exists) {
       const resolved = await pool.query('SELECT * FROM app.resolve_auth_session($1)', [hash])
       if (resolved.rowCount !== 1) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
