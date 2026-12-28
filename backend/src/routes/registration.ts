@@ -270,7 +270,7 @@ router.post(
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
-        await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
+        await client.query("SELECT set_config('app.current_user_id', '', TRUE), set_config('app.current_school_id', $1, TRUE), set_config('app.current_membership_id', '', TRUE)", [schoolId])
         const teacher = await client.query<{ id: string }>(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at, google_sub)
