@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, platformPool, createAuthSession, withMembershipTransaction } from '../config/database.js'
+import { pool, platformPool, createAuthSession, withMembershipTransaction, withPlatformAdminTransaction } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity } from '../services/google-identity.js'
@@ -297,10 +297,12 @@ router.patch('/:teacherId/assignment', requirePlatformAdmin, async (request, res
   const parsed = assignmentSchema.safeParse(request.body)
   if (!teacherId.success || !parsed.success) return response.status(400).json({ message: 'Provide a valid school and class assignment.' })
   try {
-    await platformPool.query(
-      'SELECT app.assign_teacher($1, $2, $3, $4, $5)',
-      [teacherId.data, parsed.data.schoolId, parsed.data.classId, parsed.data.isClassTeacher, response.locals.platformAdmin.id],
-    )
+    await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      await client.query(
+        'SELECT app.assign_teacher($1, $2, $3, $4)',
+        [teacherId.data, parsed.data.schoolId, parsed.data.classId, parsed.data.isClassTeacher],
+      )
+    })
     response.json({ message: parsed.data.schoolId ? 'Teacher assignment updated.' : 'Teacher is now unassigned.' })
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'P0002') return response.status(404).json({ message: 'Teacher account not found.' })
