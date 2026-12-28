@@ -564,6 +564,34 @@ test('secure messaging enforces authenticated participants, school isolation, an
 
         const conversationId = randomUUID()
         probeStage = 'conversation INSERT'
+
+        // Capture the canonical helper context immediately before the failing
+        // INSERT. This is read-only and runs under the restricted app role.
+        const helperContextDiagnostics = await client.query(
+          `SELECT current_user AS db_role,
+                  session_user AS session_role,
+                  current_setting('app.current_user_id', TRUE) AS setting_user_id,
+                  current_setting('app.current_school_id', TRUE) AS setting_school_id,
+                  current_setting('app.current_membership_id', TRUE) AS setting_membership_id,
+                  app.current_user_id()::text AS context_user_id,
+                  app.current_school_id()::text AS context_school_id,
+                  app.current_role_key() AS context_role,
+                  app.is_member_of($1::uuid) AS membership_matches,
+                  app.has_current_permission('messages.send') AS send_permission,
+                  (
+                    $2::uuid = app.current_user_id()
+                    AND 'student' = app.current_role_key()
+                    AND $1::uuid = app.current_school_id()
+                    AND app.is_member_of($1::uuid)
+                    AND app.has_current_permission('messages.send')
+                  ) AS exact_insert_policy_check`,
+          [schoolId, studentId],
+        )
+        console.error(
+          'Conversation helper-context diagnostics:',
+          JSON.stringify(helperContextDiagnostics.rows, null, 2),
+        )
+
         await client.query(
           `INSERT INTO public.conversations
              (id, school_id, conversation_type, title, created_by_type, created_by_id)
