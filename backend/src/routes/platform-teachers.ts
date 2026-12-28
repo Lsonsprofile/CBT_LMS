@@ -164,13 +164,8 @@ router.get('/accept/:token', acceptLimiter, async (request, response, next) => {
            WHEN invitation.expires_at <= NOW() THEN 'expired'
            ELSE 'active'
          END AS status,
-         CASE
-           WHEN teacher.school_id IS NOT NULL THEN 'assigned'
-           ELSE 'unassigned'
-         END AS assignment_status
+         'unassigned' AS assignment_status
        FROM teacher_invitations invitation
-       LEFT JOIN users teacher
-         ON LOWER(teacher.email) = LOWER(invitation.email) AND teacher.role = 'teacher'
        WHERE invitation.token_hash = $1
        LIMIT 1`, [tokenHash(token.data)],
     )
