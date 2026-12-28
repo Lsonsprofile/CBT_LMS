@@ -1149,6 +1149,14 @@ REVOKE ALL ON FUNCTION public.platform_list_access_control_users(TEXT, UUID)
   FROM PUBLIC, kidstech_app, app_api;
 REVOKE ALL ON FUNCTION public.platform_set_access_control_permissions(UUID, TEXT, JSONB, UUID)
   FROM PUBLIC, kidstech_app, app_api;
+REVOKE ALL ON FUNCTION public.find_school_user_session(TEXT)
+  FROM PUBLIC, kidstech_app, app_api;
+REVOKE ALL ON FUNCTION public.find_staff_login_account(TEXT, TEXT)
+  FROM PUBLIC, kidstech_app, app_api;
+REVOKE ALL ON FUNCTION public.find_school_admin_login_account(TEXT)
+  FROM PUBLIC, kidstech_app, app_api;
+REVOKE ALL ON FUNCTION public.platform_assign_school_admin(UUID, UUID, JSONB)
+  FROM PUBLIC, kidstech_app, app_api;
 
 -- These compatibility functions are called only through the separately
 -- authenticated Platform Admin/teacher connection.
@@ -1159,6 +1167,10 @@ GRANT EXECUTE ON FUNCTION public.find_teacher_password_login_account(TEXT) TO ki
 GRANT EXECUTE ON FUNCTION public.get_platform_dashboard_statistics() TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION public.platform_list_access_control_users(TEXT, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION public.platform_set_access_control_permissions(UUID, TEXT, JSONB, UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION public.find_school_user_session(TEXT) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION public.find_staff_login_account(TEXT, TEXT) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION public.find_school_admin_login_account(TEXT) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION public.platform_assign_school_admin(UUID, UUID, JSONB) TO kidstech_platform;
 
 COMMENT ON FUNCTION app.current_role_key() IS
   'Returns the role key from the verified active school_memberships row for this transaction.';
