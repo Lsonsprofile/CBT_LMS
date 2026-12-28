@@ -320,6 +320,13 @@ router.post('/teachers/:teacherId/reject', requireSchoolAdminPermission('rejectT
          SET status = 'rejected', approved_at = NULL, approved_by = $3,
              rejection_reason = $4
          WHERE id = $1 AND status = 'pending_approval'
+           AND EXISTS (
+             SELECT 1 FROM school_memberships AS membership
+             JOIN roles AS role ON role.id = membership.role_id AND role.key = 'teacher'
+             WHERE membership.user_id = users.id
+               AND membership.school_id = $2
+               AND membership.status = 'suspended'
+           )
          RETURNING id`,
         [teacherId.data, user.schoolId, user.id, parsed.data.reason ?? null],
       ),
