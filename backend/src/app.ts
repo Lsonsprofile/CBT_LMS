@@ -9,6 +9,7 @@ import platformAuthRoutes from './routes/platform-auth.js'
 import platformSchoolRoutes from './routes/platform-schools.js'
 import platformSchoolAdminRoutes from './routes/platform-school-admins.js'
 import authRoutes from './routes/auth.js'
+import dashboardRoutes from './routes/dashboard.js'
 import schoolAdminRoutes from './routes/school-admin.js'
 import platformStatsRoutes from './routes/platform-stats.js'
 import platformTeacherRoutes from './routes/platform-teachers.js'
@@ -48,6 +49,7 @@ app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
 app.use('/api/prototype', prototypeRoutes)
 app.use('/api', registrationRoutes)
 app.use('/api/auth', authRoutes)
+app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/platform/auth', platformAuthRoutes)
 app.use('/api/platform/schools', platformSchoolRoutes)
 app.use('/api/platform/statistics', platformStatsRoutes)
