@@ -308,8 +308,8 @@ BEGIN
 
   IF p_is_class_teacher THEN
     INSERT INTO public.teacher_assignments
-      (school_id, teacher_id, role_type, class_id)
-    VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id);
+      (school_id, teacher_id, role_type, class_id, assigned_by, is_class_teacher, assigned_at, updated_at)
+    VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id, p_admin_id, TRUE, NOW(), NOW());
   END IF;
 END
 $function$;
@@ -501,7 +501,7 @@ GRANT UPDATE (school_id, updated_at)
   ON public.users TO app_internal;
 GRANT SELECT (teacher_id, role_type)
   ON public.teacher_assignments TO app_internal;
-GRANT INSERT (school_id, teacher_id, role_type, class_id)
+GRANT INSERT (school_id, teacher_id, role_type, class_id, assigned_by, is_class_teacher, assigned_at, updated_at)
   ON public.teacher_assignments TO app_internal;
 GRANT DELETE ON public.teacher_assignments TO app_internal;
 GRANT SELECT (student_id, class_id, school_id, status)
