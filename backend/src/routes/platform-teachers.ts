@@ -384,7 +384,6 @@ router.post('/login', teacherLoginLimiter, async (request, response, next) => {
 })
 
 router.get('/me', async (request, response, next) => {
-  if (!platformPool) return response.status(503).json({ message: 'Teacher sessions are not configured.' })
   const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
   if (!match) return response.status(401).json({ message: 'Authentication required.' })
   try {
@@ -425,6 +424,7 @@ router.get('/me', async (request, response, next) => {
       })
       if (!profile) return response.status(403).json({ message: 'This session is not a teacher session.' })
     } else {
+      if (!platformPool) return response.status(503).json({ message: 'Legacy teacher sessions are not configured.' })
       const legacy = await platformPool.query('SELECT * FROM find_teacher_session($1)', [hash])
       if (!legacy.rowCount) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
       profile = legacy.rows[0]
@@ -438,7 +438,6 @@ router.get('/me', async (request, response, next) => {
 })
 
 router.post('/logout', async (request, response, next) => {
-  if (!platformPool) return response.status(503).json({ message: 'Teacher sessions are not configured.' })
   const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
   if (!match) return response.status(401).json({ message: 'Authentication required.' })
   try {
@@ -460,6 +459,7 @@ router.post('/logout', async (request, response, next) => {
         await client.query('UPDATE public.auth_sessions SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [resolved.rows[0].session_id, resolved.rows[0].user_id])
       })
     } else {
+      if (!platformPool) return response.status(503).json({ message: 'Legacy teacher sessions are not configured.' })
       await platformPool.query('UPDATE teacher_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [hash])
     }
     response.json({ message: 'You have been logged out.' })
