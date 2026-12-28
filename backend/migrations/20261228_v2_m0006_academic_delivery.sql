@@ -234,7 +234,7 @@ BEGIN
     ALTER TABLE public.teacher_assignments
       ADD CONSTRAINT teacher_assignments_teacher_school_fk
       FOREIGN KEY (teacher_id, school_id)
-      REFERENCES public.users (id, school_id) ON DELETE CASCADE;
+      REFERENCES public.school_memberships (user_id, school_id) ON DELETE CASCADE;
   END IF;
 
   IF NOT EXISTS (
