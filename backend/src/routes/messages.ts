@@ -221,7 +221,7 @@ function getActor(response: Parameters<RequestHandler>[1]): MessagingActor {
 }
 
 function requireMessagingPermission(permission: 'messages.view' | 'messages.send' | 'messages.manage'): RequestHandler {
-  return async (_request, response, next) => {
+  return async (request, response, next) => {
     const actor = getActor(response)
     if (actor.type === 'platform_admin') {
       // Legacy pre-v2 sessions keep their old behavior during the staged rollout.
@@ -348,7 +348,7 @@ router.get('/conversations', requireMessagingPermission('messages.view'), async 
   }
 
   try {
-    const conversations = await withSchoolTransaction(schoolId, async (client) => {
+    const conversations = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const result = await client.query(
         `SELECT conversation.id, conversation.conversation_type AS "conversationType",
                 conversation.title, conversation.created_at AS "createdAt",
@@ -455,7 +455,7 @@ router.post('/conversations', requireMessagingPermission('messages.send'), async
   }
 
   try {
-    const conversation = await withSchoolTransaction(schoolId, async (client) => {
+    const conversation = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const recipientResult = await client.query<{ id: string; role: ParticipantType }>(
         `SELECT id, role
          FROM public.users
@@ -532,7 +532,7 @@ router.get('/conversations/:conversationId/messages', requireMessagingPermission
   }
 
   try {
-    const messages = await withSchoolTransaction(schoolId, async (client) => {
+    const messages = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const membership = await client.query(
         `SELECT 1 FROM public.conversation_participants
          WHERE conversation_id = $1 AND school_id = $2
@@ -590,7 +590,7 @@ router.post('/conversations/:conversationId/messages', requireMessagingPermissio
   }
 
   try {
-    const message = await withSchoolTransaction(schoolId, async (client) => {
+    const message = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const membership = await client.query(
         `SELECT 1 FROM public.conversation_participants
          WHERE conversation_id = $1 AND school_id = $2
@@ -643,7 +643,7 @@ router.patch('/conversations/:conversationId/state', requireMessagingPermission(
   }
 
   try {
-    const updated = await withSchoolTransaction(schoolId, async (client) => {
+    const updated = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const result = await client.query(
         `UPDATE public.conversation_participants
          SET archived_at = CASE WHEN $5::BOOLEAN IS NULL THEN archived_at
