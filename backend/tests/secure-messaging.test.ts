@@ -325,7 +325,6 @@ test('secure messaging enforces authenticated participants, school isolation, an
         )
         assert.equal(recipients.rowCount, 1, 'recipient lookup must return the active School Admin')
 
-        let conversationId = ''
         probeStage = 'conversation INSERT'
 
         await client.query(
@@ -346,7 +345,7 @@ test('secure messaging enforces authenticated participants, school isolation, an
           [schoolId, studentId],
         )
         assert.equal(createdConversation.rowCount, 1, 'the inserted conversation must be visible to its creator')
-        conversationId = createdConversation.rows[0].id
+        const conversationId = createdConversation.rows[0].id
 
         const participants = [
           { id: studentId!, type: 'student' },
