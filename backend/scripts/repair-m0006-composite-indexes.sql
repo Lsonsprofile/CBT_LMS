@@ -8,7 +8,7 @@
 -- Run only after explicit approval:
 -- psql -h 127.0.0.1 -p 5433 -U postgres -d kidstech_v2_test -v ON_ERROR_STOP=1 -f .\\scripts\\repair-m0006-composite-indexes.sql
 
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 
 DO $preflight$
