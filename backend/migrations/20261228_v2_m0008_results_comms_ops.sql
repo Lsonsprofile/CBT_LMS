@@ -228,7 +228,7 @@ BEGIN
       REFERENCES public.file_assets (id, school_id) ON DELETE RESTRICT;
   END IF;
 END
-$;
+$$;
 
 -- File references for learning materials and submissions are added only after
 -- file_assets exists. The submission attachment uses a nullable composite FK.
@@ -249,7 +249,7 @@ BEGIN
       ON DELETE SET NULL (file_asset_id);
   END IF;
 END
-$;
+$$;
 
 CREATE TABLE IF NOT EXISTS public.school_settings (
   school_id UUID PRIMARY KEY REFERENCES public.schools(id) ON DELETE CASCADE,
