@@ -217,8 +217,8 @@ DECLARE
 BEGIN
   -- The canonical model contains 30 distinct tenant-keyed tables.
   tenant_tables := ARRAY(
-    SELECT DISTINCT value
-      FROM unnest(tenant_tables) AS value
+    SELECT DISTINCT item.table_name
+      FROM unnest(tenant_tables) AS item(table_name)
   );
 
   IF cardinality(tenant_tables) <> 30 THEN
