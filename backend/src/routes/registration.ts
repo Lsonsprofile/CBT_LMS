@@ -205,6 +205,14 @@ router.post(
           [schoolId, firstName, middleName, lastName, username.toLowerCase(), passwordHash, studentPinHash],
         )
         await client.query(
+          `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+           SELECT $1, $2, role.id, 'active'
+             FROM public.roles AS role
+            WHERE role.key = 'student' AND role.school_id IS NULL
+           ON CONFLICT (school_id, user_id) DO NOTHING`,
+          [student.rows[0].id, schoolId],
+        )
+        await client.query(
           `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
            VALUES ($1, 'student', jsonb_build_object('dashboard.view', TRUE, 'student.courses.view', TRUE, 'student.timetable.view', TRUE, 'profile.view', TRUE), $2)
            ON CONFLICT (user_id) DO NOTHING`,
@@ -266,8 +274,17 @@ router.post(
         await client.query(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at, google_sub)
-           VALUES ($1, $2, $3, $4, $5, $5, $6, NULL, 'teacher', 'pending_approval', NOW(), $7)`,
+           VALUES ($1, $2, $3, $4, $5, $5, $6, NULL, 'teacher', 'pending_approval', NOW(), $7)
+           RETURNING id`,
           [schoolId, firstName, middleName, lastName, googleIdentity.email, phoneNumber, googleIdentity.subject],
+        )
+        await client.query(
+          `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+           SELECT $1, $2, role.id, 'suspended'
+             FROM public.roles AS role
+            WHERE role.key = 'teacher' AND role.school_id IS NULL
+           ON CONFLICT (school_id, user_id) DO NOTHING`,
+          [teacher.rows[0].id, schoolId],
         )
         await client.query('COMMIT')
         response.status(201).json({ message: 'Your teacher application has been submitted. Your school administrator must approve it before you can sign in.' })
