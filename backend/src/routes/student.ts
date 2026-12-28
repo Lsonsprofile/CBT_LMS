@@ -107,7 +107,7 @@ router.get('/timetable', async (_request, response, next) => {
          JOIN subjects AS subject
            ON subject.id = entry.subject_id
          JOIN users AS teacher
-           ON teacher.id = entry.teacher_id AND teacher.school_id = entry.school_id
+           ON teacher.id = entry.teacher_id 
          WHERE class_assignment.school_id = $1
            AND class_assignment.student_id = $2
            AND class_assignment.status = 'active'
