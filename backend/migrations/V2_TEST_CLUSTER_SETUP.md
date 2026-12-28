@@ -83,7 +83,7 @@ After migration completes, run the read-only verification queries:
 
 Confirm all 40 expected tables are present, all 30 tenant tables and the identity
 users table have RLS enabled and forced, the four roles have the expected login/BYPASSRLS
-attributes, and the active legacy-session-missing counts are zero.
+attributes, the active legacy-session-missing counts are zero, and every active account has its primary membership.
 
 The migration runner applies unapplied SQL files in filename order. Run it as
 the isolated cluster's PostgreSQL superuser because Stage 10 transfers helper
