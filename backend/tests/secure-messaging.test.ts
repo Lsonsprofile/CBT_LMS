@@ -238,6 +238,17 @@ test('secure messaging enforces authenticated participants, school isolation, an
         is_member: true,
         can_send: true,
       }, 'canonical messaging RLS context must authorize conversation creation')
+
+      // Exercise the exact INSERT policy on the same restricted connection
+      // used by the API pool. Roll it back so this diagnostic leaves no row.
+      const insertProbe = await rlsClient.query(
+        `INSERT INTO public.conversations
+           (school_id, conversation_type, title, created_by_type, created_by_id)
+         VALUES ($1, 'direct', NULL, 'student', $2)
+         RETURNING id`,
+        [schoolId, studentId],
+      )
+      assert.equal(insertProbe.rowCount, 1, 'restricted app role must pass the conversations INSERT policy')
       await rlsClient.query('ROLLBACK')
     } catch (error) {
       await rlsClient.query('ROLLBACK')
