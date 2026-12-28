@@ -538,6 +538,7 @@ SET row_security = off
 AS $function$
 BEGIN
   IF p_user_id IS DISTINCT FROM NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
+     OR p_school_id IS DISTINCT FROM NULLIF(current_setting('app.current_school_id', TRUE), '')::UUID
      OR p_password_hash IS NULL
      OR length(p_password_hash) = 0 THEN
     RAISE EXCEPTION 'A verified School Admin identity and password hash are required.'
