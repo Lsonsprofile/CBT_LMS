@@ -655,6 +655,12 @@ test('Keystech School Admin accounts authenticate with their registered username
      VALUES ($1, 'kids_tech', public.normalize_school_admin_identity($2))`,
     [account.rows[0].id, username],
   )
+  await pool!.query(
+    `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+     SELECT $1, NULL, role.id, 'active'
+     FROM roles AS role WHERE role.key = 'school_admin' AND role.school_id IS NULL`,
+    [account.rows[0].id],
+  )
 
   try {
     const { default: app } = await import('../src/app.js')
@@ -676,6 +682,9 @@ test('Keystech School Admin accounts authenticate with their registered username
     assert.equal(result.user?.role, 'school_admin')
   } finally {
     await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM school_admin_identity_registry WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [account.rows[0].id])
     await pool!.query('DELETE FROM users WHERE id = $1', [account.rows[0].id])
     if (server) {
       await new Promise<void>((resolve, reject) => {
@@ -794,6 +803,9 @@ test('Google School Admin accounts cannot authenticate with Keystech credentials
     assert.match(result.message ?? '', /registered with Google/i)
   } finally {
     await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM school_admin_identity_registry WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [account.rows[0].id])
     await pool!.query('DELETE FROM users WHERE id = $1', [account.rows[0].id])
     if (server) {
       await new Promise<void>((resolve, reject) => {
