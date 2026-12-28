@@ -268,12 +268,15 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
         )
       }
       if (assignment.type === 'class-student') {
-        return client.query(
+        await client.query(
           `UPDATE student_enrolments
            SET status = 'completed'
            WHERE school_id = $1 AND student_id = $3
-             AND status = 'active' AND class_id <> $2;
-          INSERT INTO student_enrolments (school_id, class_id, student_id, status)
+             AND status = 'active' AND class_id <> $2`,
+          [user.schoolId, assignment.classId, assignment.studentId],
+        )
+        return client.query(
+          `INSERT INTO student_enrolments (school_id, class_id, student_id, status)
            SELECT $1, class.id, student.id, 'active'
            FROM classes AS class, users AS student
            WHERE class.id = $2 AND class.school_id = $1
