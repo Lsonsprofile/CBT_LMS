@@ -96,6 +96,30 @@ const issueStudentResetLimiter = rateLimit({
   message: { message: 'Too many reset codes have been issued. Try again later.' },
 })
 
+
+router.get('/statistics', requireSchoolAdminPermission('viewDashboard'), async (_request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  try {
+    const result = await withSchoolTransaction(user.schoolId, (client) =>
+      client.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE account.role = 'student')::int AS "totalStudents",
+           COUNT(*) FILTER (WHERE account.role = 'student' AND account.status = 'active')::int AS "activeStudents",
+           COUNT(*) FILTER (WHERE account.role = 'teacher')::int AS "totalTeachers",
+           COUNT(*) FILTER (WHERE account.role = 'teacher' AND account.status = 'pending_approval')::int AS "pendingTeacherApplications",
+           (SELECT COUNT(*)::int FROM courses WHERE school_id = $1) AS "totalCourses"
+         FROM users AS account
+         WHERE account.school_id = $1`,
+        [user.schoolId],
+      ),
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ statistics: result.rows[0] })
+  } catch (error) {
+    next(error)
+  }
+})
+
 router.get('/students', requireSchoolAdminPermission('viewStudents'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {

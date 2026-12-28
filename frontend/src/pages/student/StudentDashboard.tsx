@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
-import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
+import { getPrototypeStudentSession, getStudentDashboardData, getStudentTimetable, logoutStudent } from '../../services/authService'
+import type { PrototypeStudentSession, StudentDashboardData, StudentTimetableEntry } from '../../services/authService'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import type { DashboardNavIcon } from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
@@ -45,6 +45,9 @@ const StudentDashboard = () => {
   const [dashboard, setDashboard] = useState<StudentDashboardData | null>(null)
   const [dashboardLoading, setDashboardLoading] = useState(true)
   const [dashboardError, setDashboardError] = useState('')
+  const [timetableEntries, setTimetableEntries] = useState<StudentTimetableEntry[]>([])
+  const [timetableLoading, setTimetableLoading] = useState(false)
+  const [timetableError, setTimetableError] = useState('')
   const [view, setView] = useState<ViewId>('overview')
   const [notice, setNotice] = useState('')
   const permissions = dashboard?.permissions ?? {}
@@ -57,12 +60,29 @@ const StudentDashboard = () => {
   useEffect(() => {
     if (!session) return
     let active = true
-    getStudentDashboardData(session.token)
-      .then((data) => { if (active) setDashboard(data) })
-      .catch((error: unknown) => {
+    const loadDashboard = async () => {
+      try {
+        const data = await getStudentDashboardData(session.token)
+        if (!active) return
+        setDashboard(data)
+        if (data.permissions['student.timetable.view'] === true) {
+          setTimetableLoading(true)
+          try {
+            const entries = await getStudentTimetable(session.token)
+            if (active) setTimetableEntries(entries)
+          } catch (error) {
+            if (active) setTimetableError(error instanceof Error ? error.message : 'Your timetable could not be loaded.')
+          } finally {
+            if (active) setTimetableLoading(false)
+          }
+        }
+      } catch (error) {
         if (active) setDashboardError(error instanceof Error ? error.message : 'Your student dashboard could not be loaded.')
-      })
-      .finally(() => { if (active) setDashboardLoading(false) })
+      } finally {
+        if (active) setDashboardLoading(false)
+      }
+    }
+    void loadDashboard()
     return () => { active = false }
   }, [session])
 
@@ -240,7 +260,24 @@ const StudentDashboard = () => {
                     <div><span className="student-section-eyebrow">YOUR SCHEDULE</span><h2>Upcoming Activities</h2></div>
                     <button type="button" onClick={() => selectView('timetable')} aria-label="Open timetable">↗</button>
                   </div>
-                  <div className="student-empty-calendar">No published timetable activities are available yet.</div>
+                  {timetableLoading ? (
+                    <div className="student-empty-calendar">Loading your published timetable…</div>
+                  ) : timetableError ? (
+                    <div className="student-empty-calendar" role="alert">{timetableError}</div>
+                  ) : timetableEntries.length ? (
+                    <div className="student-upcoming-list">
+                      {timetableEntries.slice(0, 3).map((entry) => (
+                        <div className="student-timetable-row" key={entry.id}>
+                          <strong>{dayName(entry.dayOfWeek)}</strong>
+                          <span>{entry.subjectName}</span>
+                          <small>{entry.startTime}–{entry.endTime}</small>
+                        </div>
+                      ))}
+                      <button type="button" className="student-inline-action" onClick={() => selectView('timetable')}>Open full timetable →</button>
+                    </div>
+                  ) : (
+                    <div className="student-empty-calendar">Your school has not published a timetable for your class yet.</div>
+                  )}
                 </section>
               )}
             </div>
@@ -267,6 +304,34 @@ const StudentDashboard = () => {
                   />
                 )) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin assigns courses through your class. They will appear here when available.</p></div>}
               </div>
+            ) : view === 'timetable' ? (
+              <section className="student-activity-card">
+                {timetableLoading ? (
+                  <p>Loading your timetable…</p>
+                ) : timetableError ? (
+                  <p role="alert">{timetableError}</p>
+                ) : timetableEntries.length ? (
+                  <div className="student-timetable-list">
+                    {timetableEntries.map((entry) => (
+                      <article className="student-timetable-card" key={entry.id}>
+                        <div className="student-timetable-card__day">{dayName(entry.dayOfWeek)}</div>
+                        <div className="student-timetable-card__main">
+                          <h2>{entry.subjectName}</h2>
+                          <p>{entry.className}{entry.room ? ` · ${entry.room}` : ''}</p>
+                          <small>{entry.teacherName}</small>
+                        </div>
+                        <time>{entry.startTime}–{entry.endTime}</time>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="student-empty-state">
+                    <span className="student-empty-state-icon">◷</span>
+                    <h2>No published timetable yet</h2>
+                    <p>Your School Admin will publish your class timetable here when it is ready.</p>
+                  </div>
+                )}
+              </section>
             ) : view === 'messages' ? (
               <SharedMessagesPage role="Student" token={session.token} schoolId={session.user.schoolId} currentUserId={session.user.id} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
             ) : view === 'profile' ? (
@@ -299,6 +364,9 @@ const StudentDashboard = () => {
     </SharedDashboardShell>
   )
 }
+
+const dayName = (dayOfWeek: number) =>
+  ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][dayOfWeek - 1] ?? 'Scheduled day'
 
 const CourseCard = ({ title, description, code, assignedAt, tone }: {
   title: string

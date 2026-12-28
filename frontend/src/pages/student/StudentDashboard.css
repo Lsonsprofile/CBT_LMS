@@ -538,6 +538,89 @@
 
 .student-secondary-view { min-height: 540px; }
 
+.student-upcoming-list,
+.student-timetable-list {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  margin-top: .8rem;
+}
+
+.student-timetable-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .6rem;
+  padding: .65rem .75rem;
+  border-radius: 12px;
+  background: #f4f8f4;
+}
+
+.student-timetable-row strong,
+.student-timetable-card__day {
+  color: #285b43;
+  font-size: .7rem;
+  font-weight: 800;
+}
+
+.student-timetable-row span {
+  overflow: hidden;
+  color: #294936;
+  font-size: .7rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-timetable-row small {
+  color: #718176;
+  font-size: .65rem;
+  white-space: nowrap;
+}
+
+.student-inline-action {
+  align-self: flex-start;
+  margin-top: .2rem;
+  padding: .25rem 0;
+  border: 0;
+  color: #286344;
+  background: transparent;
+  font: inherit;
+  font-size: .7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.student-timetable-card {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #e3eae2;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.student-timetable-card__day {
+  padding: .65rem .7rem;
+  border-radius: 12px;
+  background: #e8f4eb;
+  text-align: center;
+}
+
+.student-timetable-card__main { min-width: 0; }
+.student-timetable-card__main h2 { color: #203c2f; font-size: .9rem; font-weight: 800; }
+.student-timetable-card__main p,
+.student-timetable-card__main small { display: block; margin-top: .2rem; color: #718176; font-size: .72rem; }
+.student-timetable-card time { color: #285b43; font-size: .76rem; font-weight: 800; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .student-timetable-card { grid-template-columns: 1fr; gap: .55rem; }
+  .student-timetable-card__day { justify-self: start; min-width: 6rem; }
+  .student-timetable-card time { white-space: normal; }
+}
+
 .student-view-heading {
   display: flex;
   align-items: flex-end;
