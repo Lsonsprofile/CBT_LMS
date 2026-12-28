@@ -95,7 +95,7 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_roles
-     WHERE rolname='app_api' AND rolcanlogin=TRUE
+     WHERE rolname='app_api' AND rolcanlogin=FALSE
        AND rolsuper=FALSE AND rolbypassrls=FALSE
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_roles
