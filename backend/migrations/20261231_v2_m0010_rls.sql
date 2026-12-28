@@ -46,6 +46,27 @@ BEGIN
 END
 $$;
 
+-- Catch accounts created by legacy registration flows after Stage 2 but
+-- before Stage 10 completed. The unique membership indexes make this safe to
+-- rerun without duplicating a user's school context.
+INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+SELECT account.id,
+       account.school_id,
+       role.id,
+       CASE WHEN account.status = 'active' THEN 'active' ELSE 'suspended' END
+  FROM public.users AS account
+  JOIN public.roles AS role
+    ON role.key = account.role
+   AND role.school_id IS NULL
+ WHERE account.role IN ('student', 'teacher', 'school_admin')
+   AND NOT EXISTS (
+     SELECT 1
+       FROM public.school_memberships AS existing
+      WHERE existing.user_id = account.id
+        AND existing.school_id IS NOT DISTINCT FROM account.school_id
+   )
+ON CONFLICT DO NOTHING;
+
 CREATE OR REPLACE FUNCTION app.current_user_id()
 RETURNS UUID
 LANGUAGE SQL STABLE
