@@ -197,7 +197,7 @@ SELECT r.id, p.id
   JOIN public.permissions p ON p.key IN (
     'dashboard.view', 'profile.view', 'profile.update'
   )
- WHERE r.key IN ('student', 'teacher', 'school_admin')
+ WHERE r.key IN ('student', 'teacher', 'school_admin', 'platform_admin')
    AND r.school_id IS NULL
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
