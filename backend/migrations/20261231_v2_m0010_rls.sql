@@ -1693,6 +1693,41 @@ CREATE POLICY p_users_platform_school ON public.users
     )
   );
 
+-- Super Admins may provision and resolve only School Admin identity rows in
+-- the explicitly selected school (or the unassigned queue). This is not
+-- permission to browse the school's other user records.
+GRANT INSERT ON public.users TO kidstech_platform;
+GRANT SELECT (google_sub, auth_method, created_at) ON public.users TO kidstech_platform;
+
+DROP POLICY IF EXISTS p_users_platform_admin_provisioning ON public.users;
+CREATE POLICY p_users_platform_admin_provisioning ON public.users
+  FOR SELECT TO kidstech_platform
+  USING (
+    role = 'school_admin'
+    AND school_id IS NOT DISTINCT FROM app.current_school_id()
+    AND EXISTS (
+      SELECT 1
+        FROM public.platform_admins AS admin
+       WHERE admin.id = app.current_user_id()
+         AND admin.status = 'active'
+         AND admin.is_super_admin = TRUE
+    )
+  );
+
+CREATE POLICY p_users_platform_admin_provisioning_insert ON public.users
+  FOR INSERT TO kidstech_platform
+  WITH CHECK (
+    role = 'school_admin'
+    AND school_id IS NOT DISTINCT FROM app.current_school_id()
+    AND EXISTS (
+      SELECT 1
+        FROM public.platform_admins AS admin
+       WHERE admin.id = app.current_user_id()
+         AND admin.status = 'active'
+         AND admin.is_super_admin = TRUE
+    )
+  );
+
 -- Identity-scoped tables are protected separately from the 30 tenant tables.
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_profiles FORCE ROW LEVEL SECURITY;
