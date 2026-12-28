@@ -9,7 +9,7 @@ const pool = connectionString ? new pg.Pool({ connectionString, max: 5 }) : null
 after(async () => { await pool?.end() })
 
 test('Platform Admin academic API uses global catalogue and school-scoped assignments', {
-  skip: !connectionString,
+  skip: !connectionString || !process.env.TEST_APP_DATABASE_URL || !process.env.TEST_PLATFORM_DATABASE_URL,
 }, async () => {
   const suffix = randomUUID()
   const schoolIds: string[] = []
@@ -61,6 +61,7 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
     const grants = [
       { key: 'platform.school.access', schoolId: schoolIds[0] },
       { key: 'platform.school.academic.manage', schoolId: schoolIds[0] },
+      { key: 'platform.school.access', schoolId: schoolIds[1] },
       { key: 'platform.catalogue.manage', schoolId: null },
     ]
     for (const grant of grants) {
@@ -84,8 +85,8 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
     )
     courseId = course.rows[0].id
 
-    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
-    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
@@ -124,11 +125,11 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
     })
     assert.equal(duplicateResponse.status, 409)
 
-    const unauthorizedSchoolResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
+    const schoolAccessWithoutAcademicPermission = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
       body: JSON.stringify({ schoolId: schoolIds[1], courseId, classId: classes[1].rows[0].id }),
     })
-    assert.equal(unauthorizedSchoolResponse.status, 403)
+    assert.equal(schoolAccessWithoutAcademicPermission.status, 403)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
     if (adminId) {

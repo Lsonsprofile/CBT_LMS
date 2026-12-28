@@ -9,7 +9,7 @@ const pool = connectionString ? new pg.Pool({ connectionString, max: 8 }) : null
 after(async () => { await pool?.end() })
 
 test('secure messaging enforces authenticated participants, school isolation, and role-aware sessions', {
-  skip: !connectionString,
+  skip: !connectionString || !process.env.TEST_APP_DATABASE_URL || !process.env.TEST_PLATFORM_DATABASE_URL,
 }, async () => {
   const suffix = randomUUID()
   const tokens = {
@@ -134,19 +134,26 @@ test('secure messaging enforces authenticated participants, school isolation, an
       )
     }
 
-    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
-    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
     const address = server.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
-    const request = (path: string, token: string, method = 'GET', body?: unknown) => fetch(`${baseUrl}${path}`, {
+    const request = (
+      path: string,
+      token: string,
+      method = 'GET',
+      body?: unknown,
+      extraHeaders: Record<string, string> = {},
+    ) => fetch(`${baseUrl}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
+        ...extraHeaders,
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -165,6 +172,11 @@ test('secure messaging enforces authenticated participants, school isolation, an
     assert.equal(platformDirectory.status, 200)
     const platformDirectoryBody = await platformDirectory.json() as { directory: { id: string }[] }
     assert.equal(platformDirectoryBody.directory.some((member) => member.id === studentId), true)
+    const unauthorizedPlatformDirectory = await request(
+      `/api/messages/directory?schoolId=${otherSchoolId}`,
+      tokens.platformAdmin,
+    )
+    assert.equal(unauthorizedPlatformDirectory.status, 403)
 
     const created = await request('/api/messages/conversations', tokens.student, 'POST', {
       participantIds: [schoolAdminId],
@@ -195,6 +207,14 @@ test('secure messaging enforces authenticated participants, school isolation, an
 
     const outsiderRead = await request(`/api/messages/conversations/${directConversationId}/messages`, tokens.outsider)
     assert.equal(outsiderRead.status, 404)
+    const spoofedActorRead = await request(
+      `/api/messages/conversations/${directConversationId}/messages`,
+      tokens.outsider,
+      'GET',
+      undefined,
+      { 'X-User-Id': studentId!, 'X-School-Id': schoolId! },
+    )
+    assert.equal(spoofedActorRead.status, 404)
     const outsiderSend = await request(`/api/messages/conversations/${directConversationId}/messages`, tokens.outsider, 'POST', {
       body: 'This must not be sent.',
     })

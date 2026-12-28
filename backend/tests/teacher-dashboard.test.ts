@@ -9,7 +9,7 @@ const pool = connectionString ? new pg.Pool({ connectionString, max: 5 }) : null
 after(async () => { await pool?.end() })
 
 test('teacher dashboard returns only the authenticated teacher school assignments', {
-  skip: !connectionString,
+  skip: !connectionString || !process.env.TEST_APP_DATABASE_URL,
 }, async () => {
   const suffix = randomUUID()
   let schoolId: string | undefined
@@ -139,8 +139,8 @@ test('teacher dashboard returns only the authenticated teacher school assignment
       [teacherId, membershipId, tokenHash],
     )
 
-    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
-    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? ''
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))

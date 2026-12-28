@@ -9,7 +9,7 @@ const pool = connectionString ? new pg.Pool({ connectionString, max: 5 }) : null
 after(async () => { await pool?.end() })
 
 test('student dashboard returns only the authenticated student profile and class-distributed courses', {
-  skip: !connectionString,
+  skip: !connectionString || !process.env.TEST_APP_DATABASE_URL,
 }, async () => {
   const suffix = randomUUID()
   let schoolId: string | undefined
@@ -19,6 +19,7 @@ test('student dashboard returns only the authenticated student profile and class
   let permissionAdminId: string | undefined
   const classIds: string[] = []
   const courseIds: string[] = []
+  const subjectIds: string[] = []
   const userIds: string[] = []
   let server: import('node:http').Server | undefined
   const token = randomBytes(32).toString('base64url')
@@ -101,10 +102,31 @@ test('student dashboard returns only the authenticated student profile and class
       'INSERT INTO class_courses (school_id, class_id, course_id) VALUES ($1, $2, $3), ($1, $4, $5)',
       [schoolId, classIds[0], courseIds[0], classIds[1], courseIds[1]],
     )
+    const subject = await pool!.query<{ id: string }>(
+      'INSERT INTO subjects (course_id, name) VALUES ($1, $2) RETURNING id',
+      [courseIds[0], `Mathematics ${suffix}`],
+    )
+    subjectIds.push(subject.rows[0].id)
     await pool!.query(
       `INSERT INTO student_enrolments (school_id, class_id, student_id, status)
        VALUES ($1, $2, $3, 'active'), ($1, $4, $5, 'active')`,
       [schoolId, classIds[0], studentId, classIds[1], secondStudentId],
+    )
+    await pool!.query(
+      `INSERT INTO timetable_entries
+         (school_id, class_id, subject_id, teacher_id, day_of_week,
+          start_time, end_time, status, created_by)
+       VALUES ($1, $2, $3, $4, 1, '09:00', '10:00', 'published', $4)`,
+      [schoolId, classIds[0], subjectIds[0], teacherId],
+    )
+    await pool!.query(
+      `INSERT INTO user_permission_overrides
+         (user_id, school_id, permission_id, effect, reason, created_by)
+       SELECT $1, $2, permission.id, 'deny', 'Timetable names are not messaging directory access', $3
+         FROM permissions AS permission
+        WHERE permission.key = 'messages.view'
+       ON CONFLICT DO NOTHING`,
+      [studentId, schoolId, studentId],
     )
 
     await pool!.query(
@@ -114,8 +136,8 @@ test('student dashboard returns only the authenticated student profile and class
       [schoolId, studentId, tokenHash, teacherId, teacherTokenHash],
     )
 
-    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
-    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? ''
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
@@ -149,10 +171,20 @@ test('student dashboard returns only the authenticated student profile and class
     assert.equal(body.courses[0].description, 'A course assigned to the primary class.')
     assert.notEqual(body.user.id, secondStudentId)
     assert.equal(body.courses.some((assignedCourse) => assignedCourse.id === courseIds[1]), false)
+
+    const timetableResponse = await fetch(`${baseUrl}/api/student/timetable`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    })
+    assert.equal(timetableResponse.status, 200)
+    const timetableBody = await timetableResponse.json() as { entries: { teacherName: string; subjectName: string }[] }
+    assert.equal(timetableBody.entries.length, 1)
+    assert.equal(timetableBody.entries[0].teacherName, 'Grace Teacher')
+    assert.equal(timetableBody.entries[0].subjectName, `Mathematics ${suffix}`)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
     if (schoolId) {
       await pool!.query('DELETE FROM school_user_sessions WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM timetable_entries WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM student_enrolments WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM class_courses WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM user_access_permissions WHERE user_id = ANY($1::uuid[])', [userIds])
@@ -162,6 +194,7 @@ test('student dashboard returns only the authenticated student profile and class
       await pool!.query('DELETE FROM classes WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM schools WHERE id = $1', [schoolId])
     }
+    if (subjectIds.length) await pool!.query('DELETE FROM subjects WHERE id = ANY($1::uuid[])', [subjectIds])
     if (courseIds.length) await pool!.query('DELETE FROM courses WHERE id = ANY($1::uuid[])', [courseIds])
     if (permissionAdminId) await pool!.query('DELETE FROM platform_admins WHERE id = $1', [permissionAdminId])
   }
