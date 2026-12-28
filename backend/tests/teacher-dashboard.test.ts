@@ -182,7 +182,7 @@ test('teacher dashboard returns only the authenticated teacher school assignment
       await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [teacherId])
       await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [teacherId])
       await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = $1', [teacherId])
-      await pool!.query('DELETE FROM teacher_assignments WHERE teacher_id = $1 OR assigned_by = $1', [teacherId])
+      await pool!.query('DELETE FROM teacher_assignments WHERE teacher_id = $1', [teacherId])
     }
     if (schoolId) {
       await pool!.query('DELETE FROM student_enrolments WHERE school_id = $1', [schoolId])
