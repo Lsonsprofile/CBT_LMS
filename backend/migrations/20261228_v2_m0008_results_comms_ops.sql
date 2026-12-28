@@ -218,12 +218,7 @@ CREATE TABLE IF NOT EXISTS public.file_assets (
 ALTER TABLE public.learning_materials
   ADD CONSTRAINT learning_materials_file_asset_school_fk
   FOREIGN KEY (file_asset_id, school_id)
-  REFERENCES public.file_assets (id, school_id) ON DELETE SET NULL;
-
-ALTER TABLE public.assignments
-  ADD CONSTRAINT assignments_file_asset_school_fk
-  FOREIGN KEY (id, school_id)
-  REFERENCES public.assignments (id, school_id) ON DELETE CASCADE;
+  REFERENCES public.file_assets (id, school_id) ON DELETE RESTRICT;
 
 -- File references for learning materials and submissions are added only after
 -- file_assets exists. The submission attachment uses a nullable composite FK.
@@ -241,7 +236,7 @@ CREATE TABLE IF NOT EXISTS public.school_settings (
   updated_by UUID,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   FOREIGN KEY (updated_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE SET NULL
+    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.platform_settings (
