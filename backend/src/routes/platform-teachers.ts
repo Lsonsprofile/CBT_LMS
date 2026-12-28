@@ -217,7 +217,7 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
          RETURNING id, first_name, last_name, email, username`,
         [invite.first_name, invite.last_name, username, invite.email, passwordHash, identity?.subject ?? null],
       )
-      await client.query('SELECT app.create_unassigned_teacher_membership($1)', [account.rows[0].id])
+      await client.query('SELECT app.create_unassigned_teacher_membership($1, $2)', [account.rows[0].id, invite.id])
       const permissionGrant = await client.query(
         `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
          SELECT $1, 'teacher', jsonb_build_object('dashboard.view', TRUE), admin.id
