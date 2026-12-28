@@ -289,6 +289,7 @@ test('School Admin access is restricted to the assigned school and granted permi
     )
 
     process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+  process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
     process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
