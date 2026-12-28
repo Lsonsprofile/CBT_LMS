@@ -20,10 +20,10 @@ export const ROLE_LOGIN_PATH: Record<DashboardRole, string> = {
  * authorize the request independently on the server.
  */
 export const ROLE_ROUTE_PERMISSIONS: Record<DashboardRole, readonly string[]> = {
-  student: ['/dashboard'],
-  teacher: ['/dashboard'],
-  school_admin: ['/dashboard', '/schools/:schoolId/admin', '/students/:id'],
-  platform_admin: ['/dashboard', '/ktg-control-room/teacher-registration'],
+  student: ['/student/dashboard'],
+  teacher: ['/teacher/dashboard'],
+  school_admin: ['/school-admin', '/schools/:schoolId/admin', '/students/:id'],
+  platform_admin: ['/ktg-control-room/dashboard', '/ktg-control-room/teacher-registration'],
 }
 
 const routeMatches = (pattern: string, pathname: string): boolean => {
