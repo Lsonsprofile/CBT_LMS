@@ -1584,7 +1584,6 @@ BEGIN
          USING (
            school_id IS NULL
            OR app.is_member_of(school_id)
-           OR (app.current_user_id() IS NULL AND school_id = app.current_school_id())
          )',
         table_name
       );
@@ -1610,14 +1609,8 @@ BEGIN
     ELSE
       EXECUTE format(
         'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
-         USING (
-           app.is_member_of(school_id)
-           OR (app.current_user_id() IS NULL AND school_id = app.current_school_id())
-         )
-         WITH CHECK (
-           app.is_member_of(school_id)
-           OR (app.current_user_id() IS NULL AND school_id = app.current_school_id())
-         )',
+         USING (app.is_member_of(school_id))
+         WITH CHECK (app.is_member_of(school_id))',
         table_name
       );
     END IF;
