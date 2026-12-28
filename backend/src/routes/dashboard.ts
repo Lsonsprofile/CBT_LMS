@@ -183,7 +183,7 @@ router.get('/identity', async (request, response, next) => {
     // School-user sessions cover students and School Admins. The database
     // resolves the account and tenant from the opaque session hash.
     const schoolResult = await pool.query<SchoolSession>(
-      'SELECT * FROM find_school_user_session($1)',
+      'SELECT * FROM app.resolve_legacy_school_user_session($1)',
       [tokenHash],
     )
 
