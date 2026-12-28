@@ -177,6 +177,9 @@ VALUES
   ('results.view', 'results', 'view', 'View authorized results'),
   ('results.manage', 'results', 'manage', 'Manage results and report cards'),
   ('communication.view', 'communication', 'view', 'View authorized conversations'),
+  ('messages.view', 'messages', 'view', 'View authorized school messages'),
+  ('messages.send', 'messages', 'send', 'Send authorized school messages'),
+  ('messages.manage', 'messages', 'manage', 'Manage own message conversation state'),
   ('communication.manage', 'communication', 'manage', 'Manage school communications'),
   ('reports.view', 'reports', 'view', 'View school reports'),
   ('school.settings.view', 'settings', 'view', 'View school settings'),
@@ -208,6 +211,21 @@ SELECT r.id, p.id
     'student.courses.view', 'student.timetable.view'
   )
  WHERE r.key = 'student' AND r.school_id IS NULL
+ON CONFLICT (role_id, permission_id) DO NOTHING;
+
+-- Messaging defaults preserve the existing school-role experience.
+INSERT INTO public.role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+  FROM public.roles r
+  JOIN public.permissions p ON p.key IN ('messages.view', 'messages.send')
+ WHERE r.key IN ('student', 'teacher') AND r.school_id IS NULL
+ON CONFLICT (role_id, permission_id) DO NOTHING;
+
+INSERT INTO public.role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+  FROM public.roles r
+  JOIN public.permissions p ON p.key IN ('messages.view', 'messages.send', 'messages.manage')
+ WHERE r.key = 'school_admin' AND r.school_id IS NULL
 ON CONFLICT (role_id, permission_id) DO NOTHING;
 
 INSERT INTO public.role_permissions (role_id, permission_id)
