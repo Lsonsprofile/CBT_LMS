@@ -29,24 +29,18 @@ router.get('/dashboard', async (_request, response, next) => {
         ),
         client.query(
           `SELECT course.id, course.name, course.description,
-                  course.course_code AS "courseCode",
-                  MIN(assigned.assigned_at) AS "assignedAt"
-           FROM courses AS course
-           JOIN (
-             SELECT class_course.course_id, class_assignment.school_id,
-                    class_assignment.student_id, class_course.assigned_at
-             FROM student_class_assignments AS class_assignment
-             JOIN class_courses AS class_course
-               ON class_course.class_id = class_assignment.class_id
-              AND class_course.school_id = class_assignment.school_id
-             UNION
-             SELECT course_assignment.course_id, course_assignment.school_id,
-                    course_assignment.student_id, course_assignment.assigned_at
-             FROM student_course_assignments AS course_assignment
-           ) AS assigned
-             ON assigned.course_id = course.id AND assigned.school_id = course.school_id
-           WHERE course.school_id = $1 AND assigned.student_id = $2
-           GROUP BY course.id, course.name, course.description, course.course_code
+                  course.code AS "courseCode",
+                  MIN(class_course.assigned_at) AS "assignedAt"
+           FROM student_enrolments AS enrolment
+           JOIN class_courses AS class_course
+             ON class_course.class_id = enrolment.class_id
+            AND class_course.school_id = enrolment.school_id
+            AND class_course.status = 'active'
+           JOIN courses AS course ON course.id = class_course.course_id
+           WHERE enrolment.school_id = $1
+             AND enrolment.student_id = $2
+             AND enrolment.status = 'active'
+           GROUP BY course.id, course.name, course.description, course.code
            ORDER BY course.name`,
           [user.schoolId, user.id],
         ),
@@ -92,7 +86,7 @@ router.get('/timetable', async (_request, response, next) => {
                 subject.name AS "subjectName",
                 CONCAT(teacher.first_name, ' ', teacher.last_name) AS "teacherName",
                 class.name AS "className", entry.room
-         FROM student_class_assignments AS class_assignment
+         FROM student_enrolments AS class_assignment
          JOIN timetable_entries AS entry
            ON entry.class_id = class_assignment.class_id
           AND entry.school_id = class_assignment.school_id
@@ -101,17 +95,18 @@ router.get('/timetable', async (_request, response, next) => {
            ON class_course.class_id = entry.class_id
           AND class_course.course_id = (
             SELECT subject.course_id FROM subjects AS subject
-            WHERE subject.id = entry.subject_id AND subject.school_id = entry.school_id
+            WHERE subject.id = entry.subject_id
           )
           AND class_course.school_id = entry.school_id
          JOIN classes AS class
            ON class.id = entry.class_id AND class.school_id = entry.school_id
          JOIN subjects AS subject
-           ON subject.id = entry.subject_id AND subject.school_id = entry.school_id
+           ON subject.id = entry.subject_id
          JOIN users AS teacher
            ON teacher.id = entry.teacher_id AND teacher.school_id = entry.school_id
          WHERE class_assignment.school_id = $1
            AND class_assignment.student_id = $2
+           AND class_assignment.status = 'active'
          ORDER BY entry.day_of_week, entry.start_time`,
         [user.schoolId, user.id],
       ),
