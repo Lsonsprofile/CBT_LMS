@@ -131,7 +131,7 @@ AS $function$
 $function$;
 
 -- The BYPASSRLS role owns only these narrowly scoped helper functions. It is
--- not granted to the application role and receives SELECT on only four tables.
+-- not granted to the application role and receives SELECT on only five tables.
 ALTER FUNCTION app.current_user_id() OWNER TO app_internal;
 ALTER FUNCTION app.current_school_id() OWNER TO app_internal;
 ALTER FUNCTION app.current_role_key() OWNER TO app_internal;
