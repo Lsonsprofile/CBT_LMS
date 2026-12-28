@@ -524,8 +524,8 @@ REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
-GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
-GRANT EXECUTE ON FUNCTION app.current_school_id() TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api, kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.current_school_id() TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_role_key() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_email() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
