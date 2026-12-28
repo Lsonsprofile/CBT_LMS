@@ -27,7 +27,7 @@ async function createFixture(status = 'active'): Promise<Fixture> {
   )
   const admin = await pool.query<{ id: string }>(
     `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
-     VALUES ($1, $2, 'test-only-hash', 'active', FALSE)
+     VALUES ($1, $2, 'test-only-hash', 'active', TRUE)
      RETURNING id`,
     [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
   )
@@ -743,11 +743,13 @@ test('Keystech School Admin applications can be assigned to an active school', {
       assignStudentsToClasses: false, manageTeacherSubjects: false,
       manageExaminations: false, viewResults: false, manageSchoolSettings: false,
     }
-    const assigned = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [applicationId, fixture.schoolId, JSON.stringify(permissions)],
+    const assigned = await assignSchoolAdmin(
+      { ...fixture, platformAdminId: fixture.platformAdminId },
+      applicationId,
+      fixture.schoolId,
+      permissions,
     )
-    assert.equal(assigned.rows[0].assigned, true)
+    assert.equal(assigned, true)
 
     const savedUser = await pool!.query<{ school_id: string }>(
       'SELECT school_id FROM users WHERE id = $1',
