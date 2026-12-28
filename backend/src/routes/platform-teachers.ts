@@ -324,6 +324,7 @@ router.patch('/:teacherId/assignment', requirePlatformAdmin, async (request, res
     if (error instanceof Error && 'code' in error && error.code === '42501') return response.status(403).json({ message: 'You are not authorized to manage academic assignments in this school.' })
     if (error instanceof Error && 'code' in error && error.code === 'P0002') return response.status(404).json({ message: 'Teacher account not found.' })
     if (error instanceof Error && 'code' in error && error.code === '23514') return response.status(400).json({ message: error.message })
+    if (error instanceof Error && 'code' in error && error.code === '22023') return response.status(409).json({ message: error.message })
     next(error)
   }
 })
