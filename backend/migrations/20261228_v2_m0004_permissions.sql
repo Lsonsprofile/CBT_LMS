@@ -198,7 +198,7 @@ ON CONFLICT (key) DO NOTHING;
 INSERT INTO public.permissions (key, module, action, description)
 SELECT legacy.key,
        split_part(legacy.key, '.', 1),
-       regexp_replace(legacy.key, '^.*\\.', ''),
+       reverse(split_part(reverse(legacy.key), '.', 1)),
        'Preserved legacy access-control permission'
   FROM (
     SELECT unnest(ARRAY[
