@@ -102,6 +102,9 @@ router.post('/schools/:schoolId/courses', async (request, response, next) => {
     if (!course) return response.status(404).json({ message: 'The selected active school could not be found.' })
     response.status(201).json({ course, message: 'Course added to the global catalogue.' })
   } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to manage the global catalogue.' })
+    }
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
       return response.status(409).json({ message: 'A course with this name already exists in the global catalogue.' })
     }
