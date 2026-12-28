@@ -221,6 +221,51 @@ END
 $function$;
 
 -- Assign teachers through canonical school memberships and v2 assignment rows.
+-- School-specific Platform Admin permissions are explicit per-user grants.
+-- Platform Admin role membership alone does not grant access to school data.
+INSERT INTO public.permissions (key, module, action, description)
+VALUES
+  ('platform.school.access', 'platform.school', 'access', 'Access an individually authorized school workspace'),
+  ('platform.school.academic.manage', 'platform.school.academic', 'manage', 'Manage academic assignments in an individually authorized school')
+ON CONFLICT (key) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION app.has_platform_school_permission(
+  p_school_id UUID,
+  p_permission_key TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.users AS account
+      JOIN public.school_memberships AS membership
+        ON membership.user_id = account.id
+      JOIN public.roles AS role
+        ON role.id = membership.role_id
+      JOIN public.user_permission_overrides AS permission_override
+        ON permission_override.user_id = account.id
+       AND permission_override.school_id = p_school_id
+       AND permission_override.effect = 'allow'
+      JOIN public.permissions AS permission
+        ON permission.id = permission_override.permission_id
+       AND permission.key = p_permission_key
+      JOIN public.schools AS school
+        ON school.id = p_school_id
+       AND school.status = 'active'
+     WHERE account.id = app.current_user_id()
+       AND account.role = 'platform_admin'
+       AND account.status = 'active'
+       AND membership.school_id IS NULL
+       AND membership.status = 'active'
+       AND role.key = 'platform_admin'
+  )
+$function$;
+
 CREATE OR REPLACE FUNCTION app.assign_teacher(
   p_teacher_id UUID,
   p_school_id UUID,
@@ -254,6 +299,11 @@ BEGIN
        AND role.key = 'platform_admin'
   ) THEN
     RAISE EXCEPTION 'An authenticated active Platform Admin context is required.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT app.has_platform_school_permission(p_school_id, 'platform.school.academic.manage') THEN
+    RAISE EXCEPTION 'This Platform Admin is not authorized to manage academic assignments in the selected school.'
       USING ERRCODE = '42501';
   END IF;
 
@@ -528,6 +578,7 @@ ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.has_platform_school_permission(UUID, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
@@ -549,6 +600,10 @@ GRANT SELECT (id, key, school_id)
   ON public.roles TO app_internal;
 GRANT SELECT (id, status)
   ON public.schools TO app_internal;
+GRANT SELECT (id, key)
+  ON public.permissions TO app_internal;
+GRANT SELECT (user_id, school_id, permission_id, effect)
+  ON public.user_permission_overrides TO app_internal;
 GRANT SELECT (id, school_id)
   ON public.classes TO app_internal;
 GRANT UPDATE (school_id, updated_at)
@@ -577,6 +632,7 @@ REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.has_platform_school_permission(UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
@@ -591,6 +647,7 @@ GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_platform_admin_identity(UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.has_platform_school_permission(UUID, TEXT) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) TO kidstech_platform;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
