@@ -1,7 +1,21 @@
 import { Router } from 'express'
-import { withSchoolMembershipTransaction } from '../config/database.js'
+import { withMembershipTransaction, withSchoolMembershipTransaction } from '../config/database.js'
 import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
 import { getUserPermissions, userHasPermission } from '../middleware/user-permissions.js'
+
+async function withStudentMembership<T>(
+  user: SchoolUserIdentity,
+  membershipId: string | undefined,
+  work: (client: import('pg').PoolClient) => Promise<T>,
+): Promise<T> {
+  if (!membershipId) return withSchoolMembershipTransaction(user.id, user.schoolId, work)
+  return withMembershipTransaction(user.id, membershipId, async (client, context) => {
+    if (context.role !== 'student' || context.schoolId !== user.schoolId) {
+      throw new Error('The active student membership does not match the authenticated school context.')
+    }
+    return work(client)
+  })
+}
 
 const router = Router()
 
@@ -9,13 +23,14 @@ router.use(requireSchoolUser, requireSchoolRole('student'))
 
 router.get('/dashboard', async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
   try {
-    if (!await userHasPermission(user.id, 'student', 'dashboard.view')) {
+    if (!await userHasPermission(user.id, 'student', 'dashboard.view', session?.membershipId)) {
       response.status(403).json({ message: 'This action is not permitted.' })
       return
     }
-    const permissions = await getUserPermissions(user.id, 'student')
-    const dashboard = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
+    const permissions = await getUserPermissions(user.id, 'student', session?.membershipId)
+    const dashboard = await withStudentMembership(user, session?.membershipId, async (client) => {
       const [profile, courses] = await Promise.all([
         client.query(
           `SELECT account.id, account.first_name AS "firstName",
@@ -77,12 +92,13 @@ router.get('/dashboard', async (_request, response, next) => {
 
 router.get('/timetable', async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
   try {
-    if (!await userHasPermission(user.id, 'student', 'student.timetable.view')) {
+    if (!await userHasPermission(user.id, 'student', 'student.timetable.view', session?.membershipId)) {
       response.status(403).json({ message: 'This action is not permitted.' })
       return
     }
-    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
+    const result = await withStudentMembership(user, session?.membershipId, (client) =>
       client.query(
         `SELECT entry.id, entry.day_of_week AS "dayOfWeek",
                 TO_CHAR(entry.start_time, 'HH24:MI') AS "startTime",
