@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { platformPool, pool, withSchoolTransaction, withMembershipTransaction, withPlatformAdminTransaction, isV2DatabaseNotReady } from '../config/database.js'
+import { platformPool, pool, withSchoolTransaction, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
@@ -276,7 +276,17 @@ async function withMessagingSchoolTransaction<T>(
   schoolId: string,
   work: (client: import('pg').PoolClient) => Promise<T>,
 ): Promise<T> {
-  if (actor.membershipId && actor.type !== 'platform_admin') {
+  if (actor.type === 'platform_admin') {
+    try {
+      return await withPlatformAdminSchoolTransaction(actor.id, schoolId, work)
+    } catch (error) {
+      if (actor.canonical || !isV2DatabaseNotReady(error)) throw error
+      // Pre-v2 compatibility only. Once Stage 10 exists, Platform Admin
+      // messaging runs under the explicit school-access RLS policies.
+      return withSchoolTransaction(schoolId, work)
+    }
+  }
+  if (actor.membershipId) {
     return withMembershipTransaction(actor.id, actor.membershipId, async (client, context) => {
       if (context.schoolId !== schoolId) {
         throw new Error('The active membership does not authorize the selected messaging school.')
