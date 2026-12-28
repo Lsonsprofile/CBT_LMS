@@ -1638,7 +1638,9 @@ DROP POLICY IF EXISTS p_users_school_admin ON public.users;
 DROP POLICY IF EXISTS p_users_teacher_students ON public.users;
 DROP POLICY IF EXISTS p_users_message_directory ON public.users;
 DROP POLICY IF EXISTS p_users_registration ON public.users;
+DROP POLICY IF EXISTS p_users_teacher_registration ON public.users;
 DROP POLICY IF EXISTS p_users_platform_school ON public.users;
+DROP POLICY IF EXISTS p_users_platform_admin_provisioning_insert ON public.users;
 
 CREATE POLICY p_users_self ON public.users
   FOR ALL TO kidstech_app, app_api
