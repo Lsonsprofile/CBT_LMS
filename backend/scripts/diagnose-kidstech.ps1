@@ -131,8 +131,8 @@ SELECT table_schema, table_name,
        has_table_privilege('kidstech_app', format('%I.%I', table_schema, table_name), 'DELETE') AS app_delete,
        has_table_privilege('kidstech_platform', format('%I.%I', table_schema, table_name), 'SELECT') AS platform_select,
        has_table_privilege('kidstech_platform', format('%I.%I', table_schema, table_name), 'UPDATE') AS platform_update,
-       rowsecurity AS rls_enabled,
-       relforcerowsecurity AS rls_forced
+       relation.relrowsecurity AS rls_enabled,
+       relation.relforcerowsecurity AS rls_forced
 FROM information_schema.tables AS tables
 JOIN pg_class AS relation ON relation.relname = tables.table_name
 JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
