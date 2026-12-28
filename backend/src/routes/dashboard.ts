@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { createHash } from 'node:crypto'
-import { pool, platformPool, withSchoolTransaction, withMembershipTransaction } from '../config/database.js'
+import { pool, platformPool, withSchoolTransaction, withMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { getUserPermissions, type ManagedUserRole } from '../middleware/user-permissions.js'
 
 const router = Router()
@@ -64,12 +64,18 @@ router.get('/identity', async (request, response, next) => {
     // Canonical v2 sessions are authoritative. Resolve identity and the active
     // membership from the database; never accept role or school context from
     // the browser.
-    const canonicalExists = await pool.query<{ exists: boolean }>(
-      'SELECT app.auth_session_exists($1) AS exists',
-      [tokenHash],
-    )
+    let hasCanonicalSession = false
+    try {
+      const canonicalExists = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [tokenHash],
+      )
+      hasCanonicalSession = canonicalExists.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+    }
 
-    if (canonicalExists.rows[0]?.exists) {
+    if (hasCanonicalSession) {
       const resolved = await pool.query<{
         session_id: string
         user_id: string
