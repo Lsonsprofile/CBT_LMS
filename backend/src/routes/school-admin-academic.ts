@@ -42,7 +42,7 @@ const subjectSchema = nameSchema.extend({
 const assignmentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('class-course'), classId: z.string().uuid(), courseId: z.string().uuid() }),
   z.object({ type: z.literal('class-student'), classId: z.string().uuid(), studentId: z.string().uuid() }),
-  z.object({ type: z.literal('subject-teacher'), subjectId: z.string().uuid(), teacherId: z.string().uuid() }),
+  z.object({ type: z.literal('subject-teacher'), classId: z.string().uuid(), subjectId: z.string().uuid(), teacherId: z.string().uuid() }),
 ])
 
 const requireAssignmentPermission: RequestHandler = (request, response, next) => {
@@ -81,13 +81,11 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         [user.schoolId],
       )
       const courses = await client.query(
-        'SELECT id, name, course_code AS "courseCode", description FROM courses WHERE school_id = $1 ORDER BY name',
-        [user.schoolId],
+        "SELECT id, name, code AS \"courseCode\", description FROM courses WHERE status = 'active' ORDER BY name",
       )
       const subjects = await client.query(
         `SELECT id, course_id AS "courseId", name
-         FROM subjects WHERE school_id = $1 ORDER BY name`,
-        [user.schoolId],
+         FROM subjects WHERE status = 'active' ORDER BY name`,
       )
       const students = await client.query(
         `SELECT id, first_name AS "firstName", last_name AS "lastName"
@@ -96,17 +94,17 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         [user.schoolId],
       )
       const teachers = await client.query(
-        `SELECT teacher.id, teacher.first_name AS "firstName", teacher.last_name AS "lastName"
+        `SELECT DISTINCT teacher.id, teacher.first_name AS "firstName", teacher.last_name AS "lastName"
          FROM users AS teacher
-         JOIN teacher_assignments AS platform_assignment
-           ON platform_assignment.teacher_id = teacher.id
-          AND platform_assignment.school_id = $1
+         JOIN teacher_assignments AS assignment
+           ON assignment.teacher_id = teacher.id
+          AND assignment.school_id = $1
          WHERE teacher.school_id = $1 AND teacher.role = 'teacher' AND teacher.status = 'active'
          ORDER BY teacher.first_name, teacher.last_name`,
         [user.schoolId],
       )
       const classStudents = await client.query(
-        'SELECT class_id AS "classId", student_id AS "studentId" FROM student_class_assignments WHERE school_id = $1',
+        "SELECT class_id AS \"classId\", student_id AS \"studentId\" FROM student_enrolments WHERE school_id = $1 AND status = 'active'",
         [user.schoolId],
       )
       const courseStudents = await client.query(
@@ -114,7 +112,7 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         [user.schoolId],
       )
       const subjectTeachers = await client.query(
-        'SELECT subject_id AS "subjectId", teacher_id AS "teacherId" FROM teacher_subject_assignments WHERE school_id = $1',
+        'SELECT class_id AS "classId", subject_id AS "subjectId", teacher_id AS "teacherId" FROM teacher_assignments WHERE school_id = $1 AND role_type = \'subject_teacher\'',
         [user.schoolId],
       )
       const classCourses = await client.query(
@@ -224,148 +222,28 @@ router.delete('/classes/:id', requireSchoolAdminPermission('deleteClass'), async
   }
 })
 
-router.post('/courses', requireSchoolAdminPermission('createCourse'), async (request, response, next) => {
-  const parsed = courseSchema.safeParse(request.body)
-  if (!parsed.success) {
-    response.status(400).json({ message: 'Provide a course name and a description of at most 500 characters.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query(
-        'INSERT INTO courses (school_id, name, description) VALUES ($1, $2, $3) RETURNING id, name, course_code AS "courseCode", description',
-        [user.schoolId, parsed.data.name, parsed.data.description ?? ''],
-      ),
-    )
-    response.status(201).json({ course: result.rows[0] })
-  } catch (error) {
-    next(error)
-  }
+router.post('/courses', requireSchoolAdminPermission('createCourse'), (_request, response) => {
+  response.status(403).json({ message: 'The global course catalogue is managed by the Platform Admin.' })
 })
 
-router.patch('/courses/:id', requireSchoolAdminPermission('editCourse'), async (request, response, next) => {
-  const id = idSchema.safeParse(request.params.id)
-  const parsed = courseSchema.safeParse(request.body)
-  if (!id.success || !parsed.success) {
-    response.status(400).json({ message: 'Provide a valid course identifier, name and description.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query(
-        `UPDATE courses SET name = $3, description = $4
-         WHERE id = $1 AND school_id = $2
-         RETURNING id, name, course_code AS "courseCode", description`,
-        [id.data, user.schoolId, parsed.data.name, parsed.data.description ?? ''],
-      ),
-    )
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'Course not found in your school.' })
-      return
-    }
-    response.json({ course: result.rows[0] })
-  } catch (error) {
-    next(error)
-  }
+router.patch('/courses/:id', requireSchoolAdminPermission('editCourse'), (_request, response) => {
+  response.status(403).json({ message: 'The global course catalogue is managed by the Platform Admin.' })
 })
 
-router.delete('/courses/:id', requireSchoolAdminPermission('deleteCourse'), async (request, response, next) => {
-  const id = idSchema.safeParse(request.params.id)
-  if (!id.success) {
-    response.status(400).json({ message: 'Invalid course identifier.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query('DELETE FROM courses WHERE id = $1 AND school_id = $2 RETURNING id', [id.data, user.schoolId]),
-    )
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'Course not found in your school.' })
-      return
-    }
-    response.status(204).end()
-  } catch (error) {
-    next(error)
-  }
+router.delete('/courses/:id', requireSchoolAdminPermission('deleteCourse'), (_request, response) => {
+  response.status(403).json({ message: 'The global course catalogue is managed by the Platform Admin.' })
 })
 
-router.post('/subjects', requireSchoolAdminPermission('createSubject'), async (request, response, next) => {
-  const parsed = subjectSchema.safeParse(request.body)
-  if (!parsed.success) {
-    response.status(400).json({ message: 'Provide a subject name and a valid course.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query(
-        `INSERT INTO subjects (school_id, course_id, name)
-         SELECT $1, id, $3 FROM courses WHERE id = $2 AND school_id = $1
-         RETURNING id, course_id AS "courseId", name`,
-        [user.schoolId, parsed.data.courseId, parsed.data.name],
-      ),
-    )
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'Course not found in your school.' })
-      return
-    }
-    response.status(201).json({ subject: result.rows[0] })
-  } catch (error) {
-    next(error)
-  }
+router.post('/subjects', requireSchoolAdminPermission('createSubject'), (_request, response) => {
+  response.status(403).json({ message: 'The global subject catalogue is managed by the Platform Admin.' })
 })
 
-router.patch('/subjects/:id', requireSchoolAdminPermission('editSubject'), async (request, response, next) => {
-  const id = idSchema.safeParse(request.params.id)
-  const parsed = subjectSchema.safeParse(request.body)
-  if (!id.success || !parsed.success) {
-    response.status(400).json({ message: 'Provide a valid subject identifier, name and course.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query(
-        `UPDATE subjects AS subject SET name = $4, course_id = course.id
-         FROM courses AS course
-         WHERE subject.id = $1 AND subject.school_id = $2
-           AND course.id = $3 AND course.school_id = $2
-         RETURNING subject.id, subject.course_id AS "courseId", subject.name`,
-        [id.data, user.schoolId, parsed.data.courseId, parsed.data.name],
-      ),
-    )
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'Subject or course not found in your school.' })
-      return
-    }
-    response.json({ subject: result.rows[0] })
-  } catch (error) {
-    next(error)
-  }
+router.patch('/subjects/:id', requireSchoolAdminPermission('editSubject'), (_request, response) => {
+  response.status(403).json({ message: 'The global subject catalogue is managed by the Platform Admin.' })
 })
 
-router.delete('/subjects/:id', requireSchoolAdminPermission('deleteSubject'), async (request, response, next) => {
-  const id = idSchema.safeParse(request.params.id)
-  if (!id.success) {
-    response.status(400).json({ message: 'Invalid subject identifier.' })
-    return
-  }
-  const user = response.locals.schoolUser as SchoolUserIdentity
-  try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
-      client.query('DELETE FROM subjects WHERE id = $1 AND school_id = $2 RETURNING id', [id.data, user.schoolId]),
-    )
-    if (result.rowCount !== 1) {
-      response.status(404).json({ message: 'Subject not found in your school.' })
-      return
-    }
-    response.status(204).end()
-  } catch (error) {
-    next(error)
-  }
+router.delete('/subjects/:id', requireSchoolAdminPermission('deleteSubject'), (_request, response) => {
+  response.status(403).json({ message: 'The global subject catalogue is managed by the Platform Admin.' })
 })
 
 router.post('/assignments', requireAssignmentPermission, async (request, response, next) => {
@@ -383,7 +261,7 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
           `INSERT INTO class_courses (school_id, class_id, course_id)
            SELECT $1, class.id, course.id
            FROM classes AS class
-           JOIN courses AS course ON course.id = $3 AND course.school_id = $1
+           JOIN courses AS course ON course.id = $3
            WHERE class.id = $2 AND class.school_id = $1
            ON CONFLICT (class_id, course_id) DO UPDATE SET assigned_at = NOW()`,
           [user.schoolId, assignment.classId, assignment.courseId],
@@ -391,27 +269,37 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
       }
       if (assignment.type === 'class-student') {
         return client.query(
-          `INSERT INTO student_class_assignments (school_id, class_id, student_id)
-           SELECT $1, class.id, student.id FROM classes AS class, users AS student
+          `UPDATE student_enrolments
+           SET status = 'completed'
+           WHERE school_id = $1 AND student_id = $3
+             AND status = 'active' AND class_id <> $2;
+          INSERT INTO student_enrolments (school_id, class_id, student_id, status)
+           SELECT $1, class.id, student.id, 'active'
+           FROM classes AS class, users AS student
            WHERE class.id = $2 AND class.school_id = $1
              AND student.id = $3 AND student.school_id = $1
              AND student.role = 'student' AND student.status = 'active'
-           ON CONFLICT (student_id) DO UPDATE
-             SET class_id = EXCLUDED.class_id, assigned_at = NOW()
-           WHERE student_class_assignments.school_id = EXCLUDED.school_id`,
+           ON CONFLICT (school_id, class_id, student_id) DO UPDATE
+             SET status = 'active', enrolled_at = NOW()`,
           [user.schoolId, assignment.classId, assignment.studentId],
         )
       }
       return client.query(
-        `INSERT INTO teacher_subject_assignments (school_id, subject_id, teacher_id)
-         SELECT $1, subject.id, teacher.id FROM subjects AS subject
+        `INSERT INTO teacher_assignments
+           (school_id, teacher_id, role_type, class_id, subject_id, course_id)
+         SELECT $1, teacher.id, 'subject_teacher', class.id, subject.id, subject.course_id
+         FROM classes AS class
+         JOIN subjects AS subject ON subject.id = $4
+         JOIN class_courses AS allocation
+           ON allocation.school_id = $1
+          AND allocation.class_id = class.id
+          AND allocation.course_id = subject.course_id
+          AND allocation.status = 'active'
          JOIN users AS teacher ON teacher.id = $3 AND teacher.school_id = $1
-         JOIN teacher_assignments AS platform_assignment
-           ON platform_assignment.teacher_id = teacher.id AND platform_assignment.school_id = $1
-         WHERE subject.id = $2 AND subject.school_id = $1
+         WHERE class.id = $2 AND class.school_id = $1
            AND teacher.role = 'teacher' AND teacher.status = 'active'
          ON CONFLICT DO NOTHING`,
-        [user.schoolId, assignment.subjectId, assignment.teacherId],
+        [user.schoolId, assignment.classId, assignment.teacherId, assignment.subjectId],
       )
     })
     if (result.rowCount === 0) {
@@ -440,7 +328,7 @@ router.delete('/assignments', requireAssignmentPermission, async (request, respo
            SET status = 'draft', updated_at = NOW()
            WHERE school_id = $1 AND class_id = $2
              AND subject_id IN (
-               SELECT id FROM subjects WHERE school_id = $1 AND course_id = $3
+               SELECT id FROM subjects WHERE course_id = $3
              )`,
           [user.schoolId, assignment.classId, assignment.courseId],
         )
@@ -456,8 +344,10 @@ router.delete('/assignments', requireAssignmentPermission, async (request, respo
         )
       }
       return client.query(
-        'DELETE FROM teacher_subject_assignments WHERE school_id = $1 AND subject_id = $2 AND teacher_id = $3',
-        [user.schoolId, assignment.subjectId, assignment.teacherId],
+        `DELETE FROM teacher_assignments
+         WHERE school_id = $1 AND class_id = $2 AND subject_id = $3
+           AND teacher_id = $4 AND role_type = 'subject_teacher'`,
+        [user.schoolId, assignment.classId, assignment.subjectId, assignment.teacherId],
       )
     })
     if (result.rowCount === 0) {
