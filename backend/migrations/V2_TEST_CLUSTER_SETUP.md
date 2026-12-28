@@ -75,6 +75,16 @@ $env:MIGRATION_DATABASE_URL = "postgresql://postgres:<URL_ENCODED_TEST_PASSWORD>
 npm run migrate
 ```
 
+After migration completes, run the read-only verification queries:
+
+```powershell
+& "$PgBin\psql.exe" -h 127.0.0.1 -p 5433 -U postgres -d kidstech_v2_test -f .\migrations\verify_v2.sql
+```
+
+Confirm all 40 expected tables are present, all 30 tenant tables have both
+RLS enabled and forced, the four roles have the expected login/BYPASSRLS
+attributes, and the active legacy-session-missing counts are zero.
+
 The migration runner applies unapplied SQL files in filename order. Run it as
 the isolated cluster's PostgreSQL superuser because Stage 10 transfers helper
 function ownership and enables FORCE RLS.
