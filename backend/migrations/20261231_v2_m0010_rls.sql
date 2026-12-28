@@ -1016,20 +1016,11 @@ BEGIN
       );
     ELSIF table_name = 'audit_logs' THEN
       EXECUTE format(
-        'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
-         USING (
-           school_id IS NOT NULL
-           AND (
-             app.is_member_of(school_id)
-             OR (app.current_user_id() IS NULL AND school_id = app.current_school_id())
-           )
-         )
+        'CREATE POLICY p_tenant ON public.%I FOR INSERT TO kidstech_app, app_api
          WITH CHECK (
-           school_id IS NOT NULL
-           AND (
-             app.is_member_of(school_id)
-             OR (app.current_user_id() IS NULL AND school_id = app.current_school_id())
-           )
+           school_id = app.current_school_id()
+           AND actor_user_id = app.current_user_id()
+           AND app.is_member_of(school_id)
          )',
         table_name
       );
@@ -1055,15 +1046,8 @@ $;
 -- School Admins remain limited to audit events from their active school.
 DROP POLICY IF EXISTS p_admin_all ON public.audit_logs;
 CREATE POLICY p_admin_all ON public.audit_logs
-  FOR ALL TO kidstech_app, app_api
+  FOR SELECT TO kidstech_app, app_api
   USING (
-    (app.current_role_key() = 'school_admin'
-      AND school_id = app.current_school_id())
-    OR
-    (app.current_role_key() = 'platform_admin'
-      AND app.has_platform_permission('platform.audit.view'))
-  )
-  WITH CHECK (
     (app.current_role_key() = 'school_admin'
       AND school_id = app.current_school_id())
     OR
@@ -1080,7 +1064,6 @@ DROP POLICY IF EXISTS users_school_isolation ON public.users;
 CREATE POLICY users_school_isolation ON public.users
   USING (
     id = app.current_user_id()
-    OR school_id = app.current_school_id()
     OR school_id = app.current_school_id()
   )
   WITH CHECK (
