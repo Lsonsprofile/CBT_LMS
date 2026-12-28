@@ -147,15 +147,15 @@ router.get('/dashboard', async (request, response, next) => {
          JOIN courses AS course ON course.id = subject.course_id
          JOIN class_courses AS class_course
            ON class_course.course_id = course.id
-          AND class_course.class_id = assignment.class_id
           AND class_course.school_id = assignment.school_id
           AND class_course.status = 'active'
          JOIN classes AS class
-           ON class.id = assignment.class_id
+           ON class.id = class_course.class_id
           AND class.school_id = assignment.school_id
          WHERE assignment.school_id = $1
            AND assignment.teacher_id = $2
            AND assignment.role_type = 'subject_teacher'
+           AND (assignment.class_id IS NULL OR assignment.class_id = class.id)
          ORDER BY course.name, subject.name`,
         [teacher.school_id, teacher.teacher_id],
       )
