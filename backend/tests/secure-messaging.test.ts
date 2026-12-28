@@ -241,6 +241,16 @@ test('secure messaging enforces authenticated participants, school isolation, an
 
       // Exercise the exact INSERT policy on the same restricted connection
       // used by the API pool. Roll it back so this diagnostic leaves no row.
+      const policyDiagnostics = await rlsClient.query(
+        `SELECT current_user AS db_role, session_user AS session_role,
+                policyname, permissive, roles::text AS policy_roles,
+                cmd, qual, with_check
+           FROM pg_policies
+          WHERE schemaname = 'public' AND tablename = 'conversations'
+          ORDER BY policyname`,
+      )
+      console.error('Conversation RLS diagnostics:', JSON.stringify(policyDiagnostics.rows, null, 2))
+
       const insertProbe = await rlsClient.query(
         `INSERT INTO public.conversations
            (school_id, conversation_type, title, created_by_type, created_by_id)
