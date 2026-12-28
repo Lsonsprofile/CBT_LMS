@@ -66,3 +66,64 @@ export async function withSchoolTransaction<T>(
     client.release()
   }
 }
+
+/**
+ * Runs v2 database work under a verified canonical membership.
+ *
+ * The membership is resolved from the database, never from a browser-supplied
+ * school or role. Both identity settings are transaction-local and therefore
+ * cannot leak through pooled connections. This helper is intentionally
+ * additive: legacy routes continue using withSchoolTransaction until they
+ * have been migrated to canonical sessions and permissions.
+ *
+ * Requires the v2 identity migration (roles, school_memberships, users.status).
+ */
+export async function withMembershipTransaction<T>(
+  userId: string,
+  membershipId: string,
+  work: (client: PoolClient, context: { schoolId: string | null; role: string }) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect()
+
+  try {
+    await client.query('BEGIN')
+    const membership = await client.query<{
+      school_id: string | null
+      role_key: string
+    }>(
+      `SELECT membership.school_id, role.key AS role_key
+       FROM public.school_memberships AS membership
+       JOIN public.users AS account ON account.id = membership.user_id
+       JOIN public.roles AS role ON role.id = membership.role_id
+       WHERE membership.id = $1
+         AND membership.user_id = $2
+         AND membership.status = 'active'
+         AND account.status = 'active'
+       LIMIT 1
+       FOR SHARE OF membership, account`,
+      [membershipId, userId],
+    )
+
+    if (membership.rowCount !== 1) {
+      throw new Error('The active user membership could not be verified.')
+    }
+
+    const context = membership.rows[0]
+    await client.query(
+      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', $2, TRUE), set_config('app.current_role_key', $3, TRUE)",
+      [userId, context.school_id ?? '', context.role_key],
+    )
+
+    const result = await work(client, {
+      schoolId: context.school_id,
+      role: context.role_key,
+    })
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
