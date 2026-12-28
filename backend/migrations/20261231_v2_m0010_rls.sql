@@ -1002,6 +1002,25 @@ BEGIN
          )',
         table_name
       );
+    ELSIF table_name = 'audit_logs' THEN
+      EXECUTE format(
+        'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
+         USING (
+           school_id IS NOT NULL
+           AND (
+             app.is_member_of(school_id)
+             OR (app.current_user_id() IS NULL AND school_id = app.current_school_id())
+           )
+         )
+         WITH CHECK (
+           school_id IS NOT NULL
+           AND (
+             app.is_member_of(school_id)
+             OR (app.current_user_id() IS NULL AND school_id = app.current_school_id())
+           )
+         )',
+        table_name
+      );
     ELSE
       EXECUTE format(
         'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
@@ -1018,7 +1037,27 @@ BEGIN
     END IF;
   END LOOP;
 END
-$$;
+$;
+
+-- Platform-wide audit visibility is an explicit per-admin permission.
+-- School Admins remain limited to audit events from their active school.
+DROP POLICY IF EXISTS p_admin_all ON public.audit_logs;
+CREATE POLICY p_admin_all ON public.audit_logs
+  FOR ALL TO kidstech_app, app_api
+  USING (
+    (app.current_role_key() = 'school_admin'
+      AND school_id = app.current_school_id())
+    OR
+    (app.current_role_key() = 'platform_admin'
+      AND app.has_platform_permission('platform.audit.view'))
+  )
+  WITH CHECK (
+    (app.current_role_key() = 'school_admin'
+      AND school_id = app.current_school_id())
+    OR
+    (app.current_role_key() = 'platform_admin'
+      AND app.has_platform_permission('platform.audit.view'))
+  );
 
 -- Extend the legacy users policy to recognize a verified canonical principal.
 -- School context remains the tenant boundary; global accounts are visible only
