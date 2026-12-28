@@ -390,7 +390,7 @@ router.get('/me', async (request, response, next) => {
           ? await client.query('SELECT class_id FROM public.teacher_assignments WHERE teacher_id = $1 AND school_id = $2 AND role_type = $3 AND class_id IS NOT NULL ORDER BY class_id LIMIT 1', [resolved.rows[0].user_id, context.schoolId, 'class_teacher'])
           : { rows: [], rowCount: 0 }
         await client.query('UPDATE public.auth_sessions SET last_used_at = NOW() WHERE id = $1', [resolved.rows[0].session_id])
-        return { teacher_id: resolved.rows[0].user_id, first_name: account.rows[0].first_name, last_name: account.rows[0].last_name, email: account.rows[0].email, school_id: context.schoolId, is_class_teacher: assignment.rowCount > 0, class_id: assignment.rows[0]?.class_id ?? null }
+        return { teacher_id: resolved.rows[0].user_id, first_name: account.rows[0].first_name, last_name: account.rows[0].last_name, email: account.rows[0].email, school_id: context.schoolId, is_class_teacher: assignment.rows.length > 0, class_id: assignment.rows[0]?.class_id ?? null }
       })
       if (!profile) return response.status(403).json({ message: 'This session is not a teacher session.' })
     } else {
