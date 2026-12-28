@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, platformPool, withSchoolTransaction, createAuthSession, withMembershipTransaction, withSchoolMembershipTransaction } from '../config/database.js'
+import { pool, platformPool, withSchoolTransaction, createAuthSession, withMembershipTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
 import { getUserPermissions } from '../middleware/user-permissions.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
@@ -139,12 +139,31 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         return
       }
 
-      const result = await pool.query(
-        'SELECT * FROM app.find_student_login_account($1, $2)',
-        [selectedSchoolId, loginIdentity],
-      )
-
-      account = result.rows[0] ?? null
+      try {
+        const result = await pool.query(
+          'SELECT * FROM app.find_student_login_account($1, $2)',
+          [selectedSchoolId, loginIdentity],
+        )
+        account = result.rows[0] ?? null
+      } catch (error) {
+        if (!isV2DatabaseNotReady(error)) throw error
+        // Pre-v2 compatibility: the old tenant-scoped lookup remains active
+        // only until the canonical login function is installed.
+        const legacy = await withSchoolTransaction(
+          selectedSchoolId!,
+          async (client) => client.query(
+            `SELECT id, first_name, middle_name, last_name,
+                    username, email, password_hash, google_sub, auth_method, role, status
+             FROM users
+             WHERE school_id = $1
+               AND role = 'student'
+               AND username = LOWER($2)
+             LIMIT 1`,
+            [selectedSchoolId, loginIdentity],
+          ),
+        )
+        account = legacy.rows[0] ?? null
+      }
 
     // STAFF LOGIN
     } else {
