@@ -112,7 +112,7 @@ DECLARE
   school_fk RECORD;
 BEGIN
   SELECT constraint_row.conname,
-         ARRAY_AGG(attribute.attname ORDER BY key_column.ordinality)
+         ARRAY_AGG(attribute.attname::TEXT ORDER BY key_column.ordinality)
     INTO primary_key_name, primary_key_columns
     FROM pg_constraint AS constraint_row
     CROSS JOIN LATERAL unnest(constraint_row.conkey) WITH ORDINALITY
@@ -171,8 +171,8 @@ END
 $$;
 
 
--- Migrate legacy teacher/class and teacher/subject relationships before
--- applying stricter constraints to the unified assignment table.
+-- Migrate legacy class-teacher relationships before applying stricter
+-- constraints. Subject-teacher rows are resolved after class_courses exists.
 INSERT INTO public.teacher_assignments
   (school_id, teacher_id, role_type, class_id, assigned_at)
 SELECT old.school_id, old.teacher_id, 'class_teacher',
