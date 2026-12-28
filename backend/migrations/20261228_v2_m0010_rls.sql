@@ -224,12 +224,7 @@ BEGIN
     IF table_name = 'school_memberships' THEN
       EXECUTE format(
         'CREATE POLICY p_tenant ON public.%I FOR SELECT TO kidstech_app, app_api
-         USING (
-           user_id = app.current_user_id()
-         )
-         WITH CHECK (
-           user_id = app.current_user_id()
-         )',
+         USING (user_id = app.current_user_id())',
         table_name
       );
     ELSIF table_name = 'school_invitations' THEN
