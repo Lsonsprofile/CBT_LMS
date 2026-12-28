@@ -225,7 +225,7 @@ async function main() {
         '20261231_v2_m0010_rls.sql','20261231_v2_m0011_security_fixes.sql',
         '20261231_v2_m0012_legacy_school_session_lookup.sql']]);
     for (const r of ledger.rows) console.log('RECORDED ' + r.filename);
-    console.log('Recorded from these 13 migrations: ' + ledger.rowCount + '/12');
+    console.log('Recorded from these 13 migrations: ' + ledger.rowCount + '/13');
     console.log('READ ONLY: transaction will be rolled back; no data or schema changes performed.');
   } finally {
     try { await client.query('ROLLBACK'); } catch {}
