@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
-import { pool, platformPool, withMembershipTransaction } from '../config/database.js'
+import { pool, platformPool, withMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 
 export type PlatformAdminIdentity = {
   id: string
@@ -25,12 +25,18 @@ export const requirePlatformAdmin: RequestHandler = async (request, response, ne
   const tokenHash = createHash('sha256').update(match[1]).digest('hex')
 
   try {
-    const canonical = await pool.query<{ exists: boolean }>(
-      'SELECT app.auth_session_exists($1) AS exists',
-      [tokenHash],
-    )
+    let canonicalExists = false
+    try {
+      const canonical = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [tokenHash],
+      )
+      canonicalExists = canonical.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+    }
 
-    if (canonical.rows[0]?.exists) {
+    if (canonicalExists) {
       const resolved = await pool.query<{
         session_id: string
         user_id: string
