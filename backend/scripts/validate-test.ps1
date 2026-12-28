@@ -122,7 +122,8 @@ process.stdout.write(JSON.stringify(values));
 const { Client } = require('pg');
 
 const expected = [
-  { variable: 'TEST_DATABASE_URL', role: 'postgres', restricted: false },
+  // The setup connection must be privileged, but its role name is deployment-specific.
+  { variable: 'TEST_DATABASE_URL', privileged: true },
   { variable: 'TEST_APP_DATABASE_URL', role: 'kidstech_app', restricted: true },
   { variable: 'TEST_PLATFORM_DATABASE_URL', role: 'kidstech_platform', restricted: true },
 ];
@@ -150,9 +151,11 @@ async function verifyIdentity(connection) {
     return Boolean(
       identity &&
       identity.database_name === 'kidstech_v2_test' &&
-      identity.role_name === connection.role &&
+      (!connection.role || identity.role_name === connection.role) &&
       (!connection.restricted ||
-        (identity.is_superuser === false && identity.bypass_rls === false))
+        (identity.is_superuser === false && identity.bypass_rls === false)) &&
+      (!connection.privileged ||
+        (identity.is_superuser === true || identity.bypass_rls === true))
     );
   } finally {
     if (connected) {
