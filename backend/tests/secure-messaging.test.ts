@@ -251,6 +251,41 @@ test('secure messaging enforces authenticated participants, school isolation, an
       )
       console.error('Conversation RLS diagnostics:', JSON.stringify(policyDiagnostics.rows, null, 2))
 
+      const insertCheckDiagnostics = await rlsClient.query(
+        `SELECT
+           app.current_user_id()::text AS context_user_id,
+           $2::uuid::text AS proposed_creator_id,
+           ($2::uuid = app.current_user_id()) AS creator_matches,
+           app.current_role_key() AS context_role,
+           'student'::text AS proposed_creator_type,
+           ('student' = app.current_role_key()) AS creator_type_matches,
+           app.current_school_id()::text AS context_school_id,
+           $1::uuid::text AS proposed_school_id,
+           ($1::uuid = app.current_school_id()) AS school_matches,
+           app.is_member_of($1::uuid) AS membership_matches,
+           app.has_current_permission('messages.send') AS send_permission,
+           (
+             $2::uuid = app.current_user_id()
+             AND 'student' = app.current_role_key()
+             AND $1::uuid = app.current_school_id()
+             AND app.is_member_of($1::uuid)
+             AND app.has_current_permission('messages.send')
+           ) AS complete_student_policy_check,
+           COALESCE((
+             SELECT json_agg(json_build_object(
+               'trigger', trigger.tgname,
+               'enabled', trigger.tgenabled,
+               'definition', pg_get_triggerdef(trigger.oid),
+               'function', pg_get_functiondef(trigger.tgfoid)
+             ))
+             FROM pg_trigger AS trigger
+             WHERE trigger.tgrelid = 'public.conversations'::regclass
+               AND NOT trigger.tgisinternal
+           ), '[]'::json) AS conversation_triggers`,
+        [schoolId, studentId],
+      )
+      console.error('Conversation INSERT check diagnostics:', JSON.stringify(insertCheckDiagnostics.rows, null, 2))
+
       const insertProbe = await rlsClient.query(
         `INSERT INTO public.conversations
            (school_id, conversation_type, title, created_by_type, created_by_id)
