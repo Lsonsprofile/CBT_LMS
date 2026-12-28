@@ -123,6 +123,14 @@ ALTER FUNCTION app.current_email() OWNER TO app_internal;
 ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 
+GRANT USAGE ON SCHEMA public, app TO app_internal;
+GRANT SELECT ON
+  public.users,
+  public.school_memberships,
+  public.roles,
+  public.student_enrolments
+TO app_internal;
+
 REVOKE ALL ON FUNCTION app.current_user_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_school_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_role_key() FROM PUBLIC;
