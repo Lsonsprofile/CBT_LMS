@@ -685,7 +685,7 @@ BEGIN
     END IF;
   END LOOP;
 END
-$;
+$$;
 
 -- Extend the legacy users policy to recognize a verified canonical principal.
 -- School context remains the tenant boundary; global accounts are visible only
