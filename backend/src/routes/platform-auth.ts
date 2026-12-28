@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import type { QueryResult } from 'pg'
 import { rateLimit } from 'express-rate-limit'
-import { platformPool } from '../config/database.js'
+import { platformPool, createAuthSession } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
@@ -116,19 +116,18 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
     const token = randomBytes(32).toString('base64url')
     const tokenHash = createHash('sha256').update(token).digest('hex')
-    const session = await platformPool.query(
-      `INSERT INTO platform_admin_sessions
-         (platform_admin_id, token_hash, expires_at)
-       VALUES ($1, $2, NOW() + INTERVAL '8 hours')
-       RETURNING expires_at`,
-      [admin.id, tokenHash],
+    const session = await createAuthSession(
+      admin.id,
+      null,
+      'platform_admin',
+      tokenHash,
     )
 
     response.setHeader('Cache-Control', 'no-store')
     response.json({
       token,
       tokenType: 'Bearer',
-      expiresAt: session.rows[0].expires_at,
+      expiresAt: session.expiresAt,
       admin: { id: admin.id, username: admin.username, email: admin.email },
     })
   } catch (error) {
