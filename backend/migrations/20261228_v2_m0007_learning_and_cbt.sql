@@ -290,7 +290,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS questions_published_immutable_trg ON public.questions;
 CREATE TRIGGER questions_published_immutable_trg
