@@ -186,6 +186,35 @@ export async function createAuthSession(
     return { expiresAt: session.rows[0].expires_at }
   } catch (error) {
     await client.query('ROLLBACK')
+    if (!isV2DatabaseNotReady(error)) throw error
+
+    // Before the canonical identity tables are installed, keep existing login
+    // routes operational by writing to their legacy session store. Once v2
+    // identity tables exist, all new sessions are written only to auth_sessions.
+    if (roleKey === 'student' || roleKey === 'school_admin') {
+      if (!schoolId) throw error
+      const legacy = await pool.query<{ expires_at: Date }>(
+        `INSERT INTO public.school_user_sessions
+           (school_id, user_id, token_hash, expires_at)
+         VALUES ($1, $2, $3, NOW() + INTERVAL '8 hours')
+         RETURNING expires_at`,
+        [schoolId, userId, tokenHash],
+      )
+      return { expiresAt: legacy.rows[0].expires_at }
+    }
+
+    if ((roleKey === 'teacher' || roleKey === 'platform_admin') && platformPool) {
+      const table = roleKey === 'teacher' ? 'teacher_sessions' : 'platform_admin_sessions'
+      const idColumn = roleKey === 'teacher' ? 'teacher_id' : 'platform_admin_id'
+      const legacy = await platformPool.query<{ expires_at: Date }>(
+        `INSERT INTO public.${table} (${idColumn}, token_hash, expires_at)
+         VALUES ($1, $2, NOW() + INTERVAL '8 hours')
+         RETURNING expires_at`,
+        [userId, tokenHash],
+      )
+      return { expiresAt: legacy.rows[0].expires_at }
+    }
+
     throw error
   } finally {
     client.release()
