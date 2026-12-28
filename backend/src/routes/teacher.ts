@@ -101,10 +101,11 @@ router.get('/dashboard', async (request, response, next) => {
         response.status(401).json({ message: 'Invalid or expired teacher session.' })
         return
       }
-      teacher = legacy.rows[0]
+      const legacyTeacher = legacy.rows[0]
+      teacher = legacyTeacher
       await platformPool.query(
         'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
-        [teacher.session_id],
+        [legacyTeacher.session_id],
       )
     }
 
