@@ -509,6 +509,14 @@ AS $function$
          account.password_hash::TEXT, account.google_sub::TEXT,
          account.auth_method::TEXT, account.role::TEXT, account.status::TEXT
     FROM public.users AS account
+    JOIN public.school_memberships AS membership
+      ON membership.user_id = account.id
+     AND membership.school_id IS NULL
+     AND membership.status = 'active'
+    JOIN public.roles AS role
+      ON role.id = membership.role_id
+     AND role.key = 'school_admin'
+     AND role.school_id IS NULL
    WHERE account.id = p_user_id
      AND account.school_id IS NULL
      AND account.role = 'school_admin'
