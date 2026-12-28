@@ -294,7 +294,7 @@ FOR EACH ROW EXECUTE FUNCTION public.prevent_published_question_mutation();
 
 DROP TRIGGER IF EXISTS question_options_published_immutable_trg ON public.question_options;
 CREATE TRIGGER question_options_published_immutable_trg
-BEFORE UPDATE OR DELETE ON public.question_options
+BEFORE INSERT OR UPDATE OR DELETE ON public.question_options
 FOR EACH ROW EXECUTE FUNCTION public.prevent_published_question_mutation();
 
 -- Enforce marks against their parent records, including cross-row changes.
