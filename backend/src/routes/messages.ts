@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { platformPool, pool, withSchoolTransaction } from '../config/database.js'
+import { platformPool, pool, withSchoolTransaction, withMembershipTransaction, withPlatformAdminTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
@@ -11,6 +11,8 @@ type MessagingActor = {
   id: string
   type: ParticipantType
   schoolId: string | null
+  membershipId?: string
+  canonical?: boolean
 }
 
 const tokenSchema = /^Bearer ([A-Za-z0-9_-]{43})$/
@@ -25,6 +27,60 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
   const tokenHash = createHash('sha256').update(match[1]).digest('hex')
 
   try {
+    // Canonical sessions are authoritative after the v2 identity migration.
+    let canonicalExists = false
+    try {
+      const canonical = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [tokenHash],
+      )
+      canonicalExists = canonical.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+    }
+
+    if (canonicalExists) {
+      const resolved = await pool.query<{
+        session_id: string
+        user_id: string
+        membership_id: string
+      }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+      if (resolved.rowCount !== 1) {
+        response.status(401).json({ message: 'Invalid or expired session.' })
+        return
+      }
+
+      const actor = await withMembershipTransaction(
+        resolved.rows[0].user_id,
+        resolved.rows[0].membership_id,
+        async (client, context) => {
+          if (!['student', 'teacher', 'school_admin', 'platform_admin'].includes(context.role)) return null
+          await client.query(
+            'UPDATE public.auth_sessions SET last_used_at = NOW() WHERE id = $1 AND user_id = $2',
+            [resolved.rows[0].session_id, resolved.rows[0].user_id],
+          )
+          return {
+            id: resolved.rows[0].user_id,
+            type: context.role as ParticipantType,
+            schoolId: context.schoolId,
+            membershipId: resolved.rows[0].membership_id,
+            canonical: true,
+          } satisfies MessagingActor
+        },
+      )
+      if (!actor) {
+        response.status(403).json({ message: 'This account cannot use school messaging.' })
+        return
+      }
+      if (actor.type !== 'platform_admin' && !actor.schoolId) {
+        response.status(403).json({ message: 'An active school membership is required for messaging.' })
+        return
+      }
+      response.locals.messagingActor = actor
+      next()
+      return
+    }
+
     const schoolSession = await pool.query(
       'SELECT * FROM find_school_user_session($1)',
       [tokenHash],
@@ -168,11 +224,40 @@ function requireMessagingPermission(permission: 'messages.view' | 'messages.send
   return async (_request, response, next) => {
     const actor = getActor(response)
     if (actor.type === 'platform_admin') {
-      next()
-      return
+      // Legacy pre-v2 sessions keep their old behavior during the staged rollout.
+      // Canonical Platform Admin sessions require explicit access to this school.
+      const requestedSchoolId = request.query.schoolId ?? request.body?.schoolId
+      if (typeof requestedSchoolId !== 'string' || !isUuid(requestedSchoolId)) {
+        response.status(400).json({ message: 'A valid schoolId is required for Platform Admin messaging.' })
+        return
+      }
+      try {
+        const allowed = await withPlatformAdminTransaction(actor.id, async (client) => {
+          const result = await client.query<{ allowed: boolean }>(
+            "SELECT app.has_platform_school_permission($1, 'platform.school.access') AS allowed",
+            [requestedSchoolId],
+          )
+          return result.rows[0]?.allowed === true
+        })
+        if (!allowed) {
+          response.status(403).json({ message: 'This Platform Admin is not authorized to access the selected school.' })
+          return
+        }
+        next()
+        return
+      } catch (error) {
+        if (actor.canonical || !isV2DatabaseNotReady(error)) {
+          next(error)
+          return
+        }
+        // Before Stage 10 exists, retain compatibility with the existing
+        // legacy Platform Admin session flow.
+        next()
+        return
+      }
     }
     try {
-      const allowed = await userHasPermission(actor.id, actor.type, permission)
+      const allowed = await userHasPermission(actor.id, actor.type, permission, actor.membershipId)
       if (!allowed) {
         response.status(403).json({ message: 'This action is not permitted.' })
         return
@@ -184,6 +269,22 @@ function requireMessagingPermission(permission: 'messages.view' | 'messages.send
 
 function isUuid(value: string): boolean {
   return z.string().uuid().safeParse(value).success
+}
+
+async function withMessagingSchoolTransaction<T>(
+  actor: MessagingActor,
+  schoolId: string,
+  work: (client: import('pg').PoolClient) => Promise<T>,
+): Promise<T> {
+  if (actor.membershipId && actor.type !== 'platform_admin') {
+    return withMembershipTransaction(actor.id, actor.membershipId, async (client, context) => {
+      if (context.schoolId !== schoolId) {
+        throw new Error('The active membership does not authorize the selected messaging school.')
+      }
+      return work(client)
+    })
+  }
+  return withSchoolTransaction(schoolId, work)
 }
 
 function resolveSchoolId(actor: MessagingActor, requestedSchoolId: unknown): string | null {
@@ -211,7 +312,7 @@ router.get('/directory', requireMessagingPermission('messages.view'), async (req
     return
   }
   try {
-    const result = await withSchoolTransaction(schoolId, async (client) => client.query(
+    const result = await withMessagingSchoolTransaction(actor, schoolId, async (client) => client.query(
       `SELECT id, role,
               COALESCE(NULLIF(BTRIM(CONCAT_WS(' ', first_name, last_name)), ''), username) AS name
        FROM public.users
