@@ -685,6 +685,24 @@ BEGIN
 END
 $;
 
+-- Extend the legacy users policy to recognize a verified canonical principal.
+-- School context remains the tenant boundary; global accounts are visible only
+-- to their own canonical session (the legacy unassigned-admin clause is retained
+-- temporarily for the existing staff-login flow).
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS users_school_isolation ON public.users;
+CREATE POLICY users_school_isolation ON public.users
+  USING (
+    id = app.current_user_id()
+    OR school_id = app.current_school_id()
+    OR (school_id IS NULL AND role = 'school_admin')
+  )
+  WITH CHECK (
+    id = app.current_user_id()
+    OR school_id = app.current_school_id()
+    OR (school_id IS NULL AND role = 'school_admin')
+  );
+
 -- Identity-scoped tables are protected separately from the 30 tenant tables.
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_profiles FORCE ROW LEVEL SECURITY;
