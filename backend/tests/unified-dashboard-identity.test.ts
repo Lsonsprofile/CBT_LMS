@@ -44,6 +44,21 @@ test('unified dashboard identity resolves school, teacher and platform sessions 
     )
     teacherId = teacher.rows[0].id
 
+    await pool!.query(
+      `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+       SELECT $1, $2, role.id, 'active'
+         FROM roles AS role
+        WHERE role.key = 'student' AND role.school_id IS NULL`,
+      [studentId, schoolId],
+    )
+    await pool!.query(
+      `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+       SELECT $1, $2, role.id, 'active'
+         FROM roles AS role
+        WHERE role.key = 'teacher' AND role.school_id IS NULL`,
+      [teacherId, schoolId],
+    )
+
     const admin = await pool!.query<{ id: string }>(
       `INSERT INTO platform_admins (username, email, password_hash, status)
        VALUES ($1, $2, 'test-only-hash', 'active') RETURNING id`,
@@ -136,10 +151,14 @@ test('unified dashboard identity resolves school, teacher and platform sessions 
     assert.equal(platformBody.capabilities.includes('platform.access_control.view'), false)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
-    if (studentId) await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [studentId])
+    if (studentId) {
+      await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [studentId])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [studentId])
+    }
     if (teacherId) {
       await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [teacherId])
       await pool!.query('DELETE FROM teacher_sessions WHERE teacher_id = $1', [teacherId])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [teacherId])
     }
     if (schoolId) {
       await pool!.query('DELETE FROM school_user_sessions WHERE school_id = $1', [schoolId])
