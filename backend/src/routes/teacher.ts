@@ -108,6 +108,11 @@ router.get('/dashboard', async (request, response, next) => {
       )
     }
 
+    if (!teacher) {
+      response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      return
+    }
+
     if (!await userHasPermission(teacher.teacher_id, 'teacher', 'dashboard.view', membershipId)) {
       response.status(403).json({ message: 'This action is not permitted.' })
       return
