@@ -220,6 +220,72 @@ BEGIN
 END
 $function$;
 
+-- Bridge Platform Admin accounts created after the one-time v2 migration.
+CREATE OR REPLACE FUNCTION app.sync_platform_admin_identity(p_admin_id UUID)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  admin_record RECORD;
+  platform_role_id UUID;
+  existing_role TEXT;
+BEGIN
+  SELECT id, username, email, password_hash, google_sub, status, created_at, updated_at
+    INTO admin_record
+    FROM public.platform_admins
+   WHERE id = p_admin_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Platform Admin account % does not exist.', p_admin_id;
+  END IF;
+
+  SELECT role.id INTO platform_role_id
+    FROM public.roles AS role
+   WHERE role.key = 'platform_admin' AND role.school_id IS NULL
+   LIMIT 1;
+
+  IF platform_role_id IS NULL THEN
+    RAISE EXCEPTION 'The global Platform Admin role is not configured.';
+  END IF;
+
+  INSERT INTO public.users (
+    id, school_id, first_name, middle_name, last_name, username, email,
+    password_hash, google_sub, role, status, created_at, updated_at,
+    full_name, is_active
+  )
+  VALUES (
+    admin_record.id, NULL, admin_record.username, NULL, 'Platform Admin',
+    admin_record.username, admin_record.email, admin_record.password_hash,
+    admin_record.google_sub, 'platform_admin',
+    CASE WHEN admin_record.status = 'active' THEN 'active' ELSE 'suspended' END,
+    admin_record.created_at, admin_record.updated_at, admin_record.username,
+    admin_record.status = 'active'
+  )
+  ON CONFLICT (id) DO NOTHING;
+
+  SELECT account.role INTO existing_role
+    FROM public.users AS account
+   WHERE account.id = p_admin_id;
+
+  IF existing_role IS DISTINCT FROM 'platform_admin' THEN
+    RAISE EXCEPTION 'Platform Admin UUID % conflicts with a non-platform identity.', p_admin_id;
+  END IF;
+
+  INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+  VALUES (
+    p_admin_id, NULL, platform_role_id,
+    CASE WHEN admin_record.status = 'active' THEN 'active' ELSE 'suspended' END
+  )
+  ON CONFLICT (user_id, role_id) WHERE school_id IS NULL
+  DO UPDATE SET status = EXCLUDED.status;
+
+  RETURN p_admin_id;
+END
+$function$;
+
 -- Keep the approved School Admin's canonical membership aligned with
 -- the platform-managed school assignment.
 CREATE OR REPLACE FUNCTION app.sync_school_admin_membership(
@@ -313,16 +379,21 @@ ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
+ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email, role, school_id)
   ON public.users TO app_internal;
+GRANT SELECT (id, username, email, password_hash, google_sub, status, created_at, updated_at)
+  ON public.platform_admins TO app_internal;
 GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, school_id, status)
   ON public.users TO kidstech_app;
 GRANT SELECT (id, user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT INSERT (user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
+GRANT INSERT (id, school_id, first_name, middle_name, last_name, username, email, password_hash, google_sub, role, status, created_at, updated_at, full_name, is_active)
+  ON public.users TO app_internal;
 GRANT UPDATE (role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT SELECT (id, key, school_id)
@@ -345,6 +416,7 @@ REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
@@ -357,6 +429,7 @@ GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_ap
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kidstech_app, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.sync_platform_admin_identity(UUID) TO kidstech_platform;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
