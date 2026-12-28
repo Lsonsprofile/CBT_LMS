@@ -80,15 +80,22 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
          FROM subjects WHERE status = 'active' ORDER BY name`,
       )
       const students = await client.query(
-        `SELECT id, first_name AS "firstName", last_name AS "lastName"
-         FROM users WHERE school_id = $1 AND role = 'student' AND status = 'active'
-         ORDER BY first_name, last_name`,
+        `SELECT account.id, account.first_name AS "firstName", account.last_name AS "lastName"
+         FROM school_memberships AS membership
+         JOIN roles AS role ON role.id = membership.role_id AND role.key = 'student'
+         JOIN users AS account ON account.id = membership.user_id
+         WHERE membership.school_id = $1 AND membership.status = 'active'
+           AND account.status = 'active'
+         ORDER BY account.first_name, account.last_name`,
         [user.schoolId],
       )
       const teachers = await client.query(
         `SELECT teacher.id, teacher.first_name AS "firstName", teacher.last_name AS "lastName"
-         FROM users AS teacher
-         WHERE teacher.school_id = $1 AND teacher.role = 'teacher' AND teacher.status = 'active'
+         FROM school_memberships AS membership
+         JOIN roles AS role ON role.id = membership.role_id AND role.key = 'teacher'
+         JOIN users AS teacher ON teacher.id = membership.user_id
+         WHERE membership.school_id = $1 AND membership.status = 'active'
+           AND teacher.status = 'active'
          ORDER BY teacher.first_name, teacher.last_name`,
         [user.schoolId],
       )
@@ -267,10 +274,14 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
         return client.query(
           `INSERT INTO student_enrolments (school_id, class_id, student_id, status)
            SELECT $1, class.id, student.id, 'active'
-           FROM classes AS class, users AS student
+           FROM classes AS class
+           JOIN school_memberships AS membership
+             ON membership.school_id = $1 AND membership.user_id = $3
+            AND membership.status = 'active'
+           JOIN roles AS role ON role.id = membership.role_id AND role.key = 'student'
+           JOIN users AS student ON student.id = membership.user_id
            WHERE class.id = $2 AND class.school_id = $1
-             AND student.id = $3 AND student.school_id = $1
-             AND student.role = 'student' AND student.status = 'active'
+             AND student.status = 'active'
            ON CONFLICT (school_id, class_id, student_id) DO UPDATE
              SET status = 'active', enrolled_at = NOW()`,
           [user.schoolId, assignment.classId, assignment.studentId],
@@ -287,9 +298,13 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
           AND allocation.class_id = class.id
           AND allocation.course_id = subject.course_id
           AND allocation.status = 'active'
-         JOIN users AS teacher ON teacher.id = $3 AND teacher.school_id = $1
+         JOIN school_memberships AS membership
+           ON membership.user_id = $3 AND membership.school_id = $1
+          AND membership.status = 'active'
+         JOIN roles AS role ON role.id = membership.role_id AND role.key = 'teacher'
+         JOIN users AS teacher ON teacher.id = membership.user_id
          WHERE class.id = $2 AND class.school_id = $1
-           AND teacher.role = 'teacher' AND teacher.status = 'active'
+           AND teacher.status = 'active'
          ON CONFLICT DO NOTHING`,
         [user.schoolId, assignment.classId, assignment.teacherId, assignment.subjectId],
       )
