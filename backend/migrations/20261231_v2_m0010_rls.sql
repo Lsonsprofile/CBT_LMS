@@ -809,7 +809,7 @@ ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) OWNER TO app_intern
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email, role, school_id)
   ON public.users TO app_internal;
-GRANT SELECT (id, username, email, password_hash, google_sub, status, created_at, updated_at)
+GRANT SELECT (id, username, email, password_hash, google_sub, status, is_super_admin, created_at, updated_at)
   ON public.platform_admins TO app_internal;
 GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, school_id, status)
   ON public.users TO kidstech_app;
