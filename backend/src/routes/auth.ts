@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, platformPool, withSchoolTransaction } from '../config/database.js'
+import { pool, platformPool, withSchoolTransaction, createAuthSession } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
 import { getUserPermissions } from '../middleware/user-permissions.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
@@ -313,24 +313,12 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       .update(token)
       .digest('hex')
 
-    const session = schoolId
-      ? await withSchoolTransaction(
-        schoolId,
-        async (client) => client.query(
-          `INSERT INTO school_user_sessions
-             (school_id, user_id, token_hash, expires_at)
-           VALUES ($1, $2, $3, NOW() + INTERVAL '8 hours')
-           RETURNING expires_at`,
-          [schoolId, account.id, tokenHash],
-        ),
-      )
-      : await platformPool!.query(
-        `INSERT INTO school_user_sessions
-           (school_id, user_id, token_hash, expires_at)
-         VALUES (NULL, $1, $2, NOW() + INTERVAL '8 hours')
-         RETURNING expires_at`,
-        [account.id, tokenHash],
-      )
+    const session = await createAuthSession(
+      account.id,
+      schoolId ?? null,
+      role,
+      tokenHash,
+    )
 
     response.setHeader('Cache-Control', 'no-store')
     if (role === 'student') {
@@ -340,7 +328,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     response.json({
       token,
       tokenType: 'Bearer',
-      expiresAt: session.rows[0].expires_at,
+      expiresAt: session.expiresAt,
       user: {
         id: account.id,
         schoolId,
