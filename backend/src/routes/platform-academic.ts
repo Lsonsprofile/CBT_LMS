@@ -181,7 +181,7 @@ router.post('/assignments', async (request, response, next) => {
        JOIN classes AS class ON class.school_id = school.id AND class.id = $3
        JOIN courses AS course ON course.id = $2
        WHERE school.id = $1 AND school.status = 'active'
-       ON CONFLICT (class_id, course_id) DO NOTHING
+       ON CONFLICT (class_id, course_id) DO UPDATE SET status = 'active', assigned_at = NOW()
        RETURNING class_id AS "classId", course_id AS "courseId"`,
       [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
     )
