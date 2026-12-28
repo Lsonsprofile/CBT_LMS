@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-Write-Host "\`n===== KIDSTECH TEST DATABASE AUDIT (READ ONLY) =====" -ForegroundColor Cyan
+Write-Host "===== KIDSTECH TEST DATABASE AUDIT (READ ONLY) =====" -ForegroundColor Cyan
 
 $backendRoot = Split-Path -Parent $PSScriptRoot
 $envFile = Join-Path $backendRoot '.env'
