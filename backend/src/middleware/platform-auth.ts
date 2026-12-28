@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
-import { platformPool } from '../config/database.js'
+import { pool, platformPool, withMembershipTransaction } from '../config/database.js'
 
 export type PlatformAdminIdentity = {
   id: string
@@ -25,6 +25,57 @@ export const requirePlatformAdmin: RequestHandler = async (request, response, ne
   const tokenHash = createHash('sha256').update(match[1]).digest('hex')
 
   try {
+    const canonical = await pool.query<{ exists: boolean }>(
+      'SELECT app.auth_session_exists($1) AS exists',
+      [tokenHash],
+    )
+
+    if (canonical.rows[0]?.exists) {
+      const resolved = await pool.query<{
+        session_id: string
+        user_id: string
+        membership_id: string
+      }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+
+      if (resolved.rowCount !== 1) {
+        response.status(401).json({ message: 'Invalid or expired session.' })
+        return
+      }
+
+      const isPlatformMembership = await withMembershipTransaction(
+        resolved.rows[0].user_id,
+        resolved.rows[0].membership_id,
+        async (client, context) => {
+          if (context.role !== 'platform_admin') return false
+          await client.query(
+            'UPDATE public.auth_sessions SET last_used_at = NOW() WHERE id = $1',
+            [resolved.rows[0].session_id],
+          )
+          return true
+        },
+      )
+      if (!isPlatformMembership) {
+        response.status(403).json({ message: 'Platform Admin access is required.' })
+        return
+      }
+
+      const admin = await platformPool.query<PlatformAdminIdentity>(
+        `SELECT id, username, email, is_super_admin AS "isSuperAdmin"
+         FROM platform_admins
+         WHERE id = $1 AND status = 'active'
+         LIMIT 1`,
+        [resolved.rows[0].user_id],
+      )
+      if (admin.rowCount !== 1) {
+        response.status(401).json({ message: 'Platform administrator account is inactive.' })
+        return
+      }
+      response.locals.platformAdmin = admin.rows[0]
+      next()
+      return
+    }
+
+    // Existing Platform Admin sessions remain valid until they expire or are revoked.
     const result = await platformPool.query<PlatformAdminIdentity>(
       `SELECT admin.id, admin.username, admin.email, admin.is_super_admin AS "isSuperAdmin"
        FROM platform_admin_sessions AS session
