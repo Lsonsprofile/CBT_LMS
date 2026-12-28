@@ -254,7 +254,7 @@ BEGIN
           ON e.id = eq.examination_id
          AND e.school_id = eq.school_id
        WHERE eq.question_id = target_question_id
-         AND e.status IN ('published', 'in_progress', 'closed')
+         AND e.status IN ('published', 'in_progress', 'closed', 'archived')
     ) THEN
       RAISE EXCEPTION
         'Question % is used by a published examination and cannot be changed or removed.',
@@ -303,10 +303,79 @@ BEFORE INSERT OR UPDATE OR DELETE ON public.question_options
 FOR EACH ROW EXECUTE FUNCTION public.prevent_published_question_mutation();
 
 -- Enforce marks against their parent records, including cross-row changes.
+-- Prevent lowering an assignment maximum below grades already recorded.
+CREATE OR REPLACE FUNCTION public.prevent_assignment_maximum_reduction()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF NEW.total_marks < OLD.total_marks
+     AND EXISTS (
+       SELECT 1
+         FROM public.assignment_submissions AS submission
+         JOIN public.assignment_grades AS grade
+           ON grade.submission_id = submission.id
+          AND grade.school_id = submission.school_id
+        WHERE submission.assignment_id = OLD.id
+          AND submission.school_id = OLD.school_id
+          AND grade.score > NEW.total_marks
+     ) THEN
+    RAISE EXCEPTION
+      'Assignment maximum cannot be reduced below an existing grade.'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS assignment_maximum_reduction_trg ON public.assignments;
+CREATE TRIGGER assignment_maximum_reduction_trg
+BEFORE UPDATE OF total_marks ON public.assignments
+FOR EACH ROW EXECUTE FUNCTION public.prevent_assignment_maximum_reduction();
+
+-- Freeze the published exam-question snapshot, marks and question linkage.
+CREATE OR REPLACE FUNCTION public.prevent_published_exam_question_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $
+DECLARE
+  affected_exam_ids UUID[];
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    affected_exam_ids := ARRAY[NEW.examination_id];
+  ELSIF TG_OP = 'UPDATE' THEN
+    affected_exam_ids := ARRAY[OLD.examination_id, NEW.examination_id];
+  ELSE
+    affected_exam_ids := ARRAY[OLD.examination_id];
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+      FROM public.examinations AS examination
+     WHERE examination.id = ANY(affected_exam_ids)
+       AND examination.status IN ('published', 'in_progress', 'closed', 'archived')
+  ) THEN
+    RAISE EXCEPTION
+      'Questions and snapshots in a published examination cannot be changed or removed.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS exam_questions_published_immutable_trg ON public.exam_questions;
+CREATE TRIGGER exam_questions_published_immutable_trg
+BEFORE INSERT OR UPDATE OR DELETE ON public.exam_questions
+FOR EACH ROW EXECUTE FUNCTION public.prevent_published_exam_question_mutation();
+
 CREATE OR REPLACE FUNCTION public.enforce_assignment_grade_maximum()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $$
+AS $
 DECLARE
   maximum_marks NUMERIC(8,2);
 BEGIN
