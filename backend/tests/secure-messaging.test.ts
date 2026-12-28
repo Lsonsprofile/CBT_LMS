@@ -395,6 +395,15 @@ test('secure messaging enforces authenticated participants, school isolation, an
       )
       console.error('Conversation relation/partition diagnostics:', JSON.stringify(relationDiagnostics.rows, null, 2))
 
+      const insertPlan = await rlsClient.query(
+        `EXPLAIN (VERBOSE, COSTS OFF)
+         INSERT INTO public.conversations
+           (school_id, conversation_type, title, created_by_type, created_by_id)
+         VALUES ($1, 'direct', NULL, 'student', $2)`,
+        [schoolId, studentId],
+      )
+      console.error('Conversation INSERT execution plan:', JSON.stringify(insertPlan.rows, null, 2))
+
       const insertProbe = await rlsClient.query(
         `INSERT INTO public.conversations
            (school_id, conversation_type, title, created_by_type, created_by_id)
