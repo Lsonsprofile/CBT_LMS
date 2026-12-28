@@ -4,8 +4,10 @@ export const errorHandler: ErrorRequestHandler = (
   error,
   request,
   response,
-  _next,
+  next,
 ) => {
+  // Keep the four-argument Express error-handler signature.
+  void next
   // Detailed diagnostics stay in the backend terminal.
   console.error('API request failed:', {
     method: request.method,
