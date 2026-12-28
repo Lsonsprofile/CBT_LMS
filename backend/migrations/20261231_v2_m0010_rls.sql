@@ -490,6 +490,75 @@ BEGIN
 END
 $function$;
 
+-- Atomically accept a teacher invitation without granting the shared
+-- Platform Admin connection direct INSERT access to the users identity table.
+CREATE OR REPLACE FUNCTION app.accept_teacher_invitation(
+  p_invitation_id UUID,
+  p_username TEXT,
+  p_password_hash TEXT,
+  p_google_sub TEXT
+)
+RETURNS TABLE (
+  id UUID,
+  first_name TEXT,
+  last_name TEXT,
+  email TEXT,
+  username TEXT
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  invitation RECORD;
+  created_teacher RECORD;
+BEGIN
+  IF NULLIF(BTRIM(p_username), '') IS NULL
+     OR (p_password_hash IS NULL AND p_google_sub IS NULL) THEN
+    RAISE EXCEPTION 'A username and at least one sign-in method are required.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT source.id, source.first_name, source.last_name, source.email
+    INTO invitation
+    FROM public.teacher_invitations AS source
+   WHERE source.id = p_invitation_id
+     AND source.accepted_at IS NULL
+     AND source.revoked_at IS NULL
+     AND source.expires_at > NOW()
+   FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The teacher invitation is invalid or expired.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.users (
+    school_id, first_name, last_name, username, email,
+    password_hash, google_sub, role, status
+  )
+  VALUES (
+    NULL, invitation.first_name, invitation.last_name, p_username,
+    invitation.email, p_password_hash, p_google_sub, 'teacher', 'active'
+  )
+  RETURNING users.id, users.first_name, users.last_name, users.email, users.username
+    INTO created_teacher;
+
+  PERFORM app.create_unassigned_teacher_membership(created_teacher.id, p_invitation_id);
+
+  UPDATE public.teacher_invitations
+     SET accepted_at = NOW()
+   WHERE id = p_invitation_id
+     AND accepted_at IS NULL
+     AND revoked_at IS NULL;
+
+  RETURN QUERY
+  SELECT created_teacher.id, created_teacher.first_name,
+         created_teacher.last_name, created_teacher.email, created_teacher.username;
+END
+$function$;
+
 -- Assign teachers through canonical school memberships and v2 assignment rows.
 -- School-specific Platform Admin permissions are explicit per-user grants.
 -- Platform Admin role membership alone does not grant access to school data.
@@ -1135,6 +1204,7 @@ ALTER FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) OWNER TO app_i
 ALTER FUNCTION app.sync_legacy_user_permissions() OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) OWNER TO app_internal;
+ALTER FUNCTION app.accept_teacher_invitation(UUID, TEXT, TEXT, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.has_platform_permission(TEXT) OWNER TO app_internal;
@@ -1149,6 +1219,10 @@ ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) OWNER TO app_intern
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email, role, school_id, first_name, middle_name, last_name, username, password_hash, google_sub, auth_method)
   ON public.users TO app_internal;
+GRANT INSERT ON public.users TO app_internal;
+GRANT SELECT (id, first_name, last_name, email, accepted_at, revoked_at, expires_at)
+  ON public.teacher_invitations TO app_internal;
+GRANT UPDATE (accepted_at) ON public.teacher_invitations TO app_internal;
 GRANT UPDATE (password_hash, must_change_password, password_changed_at, updated_at)
   ON public.users TO app_internal;
 GRANT SELECT (school_id, user_id, code_hash, expires_at, used_at)
@@ -1221,6 +1295,7 @@ REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.accept_teacher_invitation(UUID, TEXT, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.has_platform_permission(TEXT) FROM PUBLIC;
@@ -1250,6 +1325,7 @@ REVOKE ALL ON FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) FROM P
 GRANT EXECUTE ON FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.accept_teacher_invitation(UUID, TEXT, TEXT, TEXT) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 -- sync_platform_admin_identity is migration/maintenance-only; no runtime route uses it.
 GRANT EXECUTE ON FUNCTION app.has_platform_permission(TEXT) TO kidstech_platform;
