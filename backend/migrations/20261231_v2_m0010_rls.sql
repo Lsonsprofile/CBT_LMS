@@ -407,7 +407,12 @@ BEGIN
      WHERE school_id = p_school_id
        AND class_id = p_class_id
        AND course_id = p_course_id
+       AND status = 'active'
   ) INTO existing_assignment;
+
+  IF existing_assignment = p_assigned THEN
+    RETURN existing_assignment;
+  END IF;
 
   IF p_assigned THEN
     INSERT INTO public.class_courses (school_id, class_id, course_id)
