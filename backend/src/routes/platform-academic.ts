@@ -49,14 +49,14 @@ router.get('/schools/:schoolId/assignments', async (request, response, next) => 
         AND class.school_id = class_course.school_id
        JOIN courses AS course
          ON course.id = class_course.course_id
-        AND course.school_id = class_course.school_id
+        AND course.status = 'active'
        LEFT JOIN student_enrolments AS student_assignment
          ON student_assignment.class_id = class_course.class_id
         AND student_assignment.school_id = class_course.school_id
         AND student_assignment.status = 'active'
        WHERE class_course.school_id = $1 AND school.status = 'active'
        GROUP BY class_course.class_id, class.name, class_course.course_id,
-                course.name, course.course_code, class_course.assigned_at
+                course.name, course.code, class_course.assigned_at
        ORDER BY class.name, course.name`,
       [schoolId.data],
     )
@@ -147,7 +147,7 @@ router.post('/assignments', async (request, response, next) => {
         `SELECT 1
          FROM schools AS school
          JOIN classes AS class ON class.school_id = school.id AND class.id = $3
-         JOIN courses AS course ON course.school_id = school.id AND course.id = $2
+         JOIN courses AS course ON course.id = $2
          WHERE school.id = $1 AND school.status = 'active'`,
         [parsed.data.schoolId, parsed.data.courseId, parsed.data.classId],
       )
