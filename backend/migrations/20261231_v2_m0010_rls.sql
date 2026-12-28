@@ -1404,6 +1404,7 @@ GRANT SELECT (id, username, email, password_hash, google_sub, status, is_super_a
 GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, school_id, status)
   ON public.users TO kidstech_app;
 GRANT INSERT ON public.users TO kidstech_app, app_api;
+GRANT UPDATE (status, approved_at, approved_by, rejection_reason, updated_at) ON public.users TO kidstech_app, app_api;
 GRANT SELECT (id, user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT SELECT (id, email, accepted_at, revoked_at, expires_at)
