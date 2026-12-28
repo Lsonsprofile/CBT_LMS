@@ -142,12 +142,8 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
       const membership = await withSchoolMembershipTransaction(
         session.teacher_id,
         session.school_id,
-        async (client, context) => {
+        async (_client, context) => {
           if (context.role !== 'teacher') return null
-          await client.query(
-            'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
-            [session.session_id],
-          )
           return context.membershipId
         },
       )
@@ -155,6 +151,12 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         response.status(403).json({ message: 'The teacher no longer has an active membership in this school.' })
         return
       }
+      // Legacy teacher sessions belong to platformPool, not the school-user
+      // transaction role. Keep the last-used write on the owning connection.
+      await platformPool.query(
+        'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
+        [session.session_id],
+      )
       response.locals.messagingActor = {
         id: session.teacher_id,
         type: 'teacher',
