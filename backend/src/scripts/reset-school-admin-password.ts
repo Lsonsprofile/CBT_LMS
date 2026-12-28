@@ -154,42 +154,17 @@ try {
   )
 
   // Step 5: Update the password and revoke sessions atomically.
-  await withSchoolMembershipTransaction(account.id, schoolId, async (client) => {
-    const updated = await client.query(
-      `UPDATE public.users
-       SET password_hash = $1,
-           password_changed_at = NOW(),
-           updated_at = NOW()
-       WHERE id = $2
-         AND school_id = $3::uuid
-         AND LOWER(email) = $4
-         AND role = 'school_admin'
-         AND status = 'active'
-       RETURNING id`,
-      [passwordHash, account.id, schoolId, email],
+  const reset = await withSchoolMembershipTransaction(account.id, schoolId, async (client) => {
+    const result = await client.query<{ reset: boolean }>(
+      'SELECT app.reset_school_admin_password($1, $2, $3, $4) AS reset',
+      [account.id, schoolId, email, passwordHash],
     )
-
-    if (updated.rowCount !== 1) {
-      throw new Error(
-        'The account changed during the reset. No password update was committed.',
-      )
-    }
-
-    await client.query(
-      `UPDATE public.auth_sessions
-       SET revoked_at = NOW()
-       WHERE user_id = $1 AND revoked_at IS NULL`,
-      [account.id],
-    )
-    await client.query(
-      `UPDATE public.school_user_sessions
-       SET revoked_at = NOW()
-       WHERE school_id = $1::uuid
-         AND user_id = $2
-         AND revoked_at IS NULL`,
-      [schoolId, account.id],
-    )
+    return result.rows[0]?.reset === true
   })
+
+  if (!reset) {
+    throw new Error('The account changed during the reset. No password update was committed.')
+  }
 
   console.log('School administrator password reset successfully.')
   console.log(`Account: ${account.email}`)
