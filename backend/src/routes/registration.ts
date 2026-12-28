@@ -196,7 +196,7 @@ router.post(
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
-        await client.query("SELECT set_config('app.current_user_id', '', TRUE), set_config('app.current_school_id', $1, TRUE), set_config('app.current_membership_id', '', TRUE)", [schoolId])
+        await client.query("SELECT set_config('app.current_user_id', '', TRUE), set_config('app.current_school_id', $1, TRUE), set_config('app.current_membership_id', '', TRUE), set_config('app.registration_user_id', '', TRUE)", [schoolId])
         const student = await client.query<{ id: string }>(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, password_hash, student_pin_hash, role, status, password_changed_at)
@@ -204,6 +204,7 @@ router.post(
            RETURNING id`,
           [schoolId, firstName, middleName, lastName, username.toLowerCase(), passwordHash, studentPinHash],
         )
+        await client.query("SELECT set_config('app.registration_user_id', $1, TRUE)", [student.rows[0].id])
         await client.query(
           `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
            SELECT $1, $2, role.id, 'active'
@@ -278,6 +279,7 @@ router.post(
            RETURNING id`,
           [schoolId, firstName, middleName, lastName, googleIdentity.email, phoneNumber, googleIdentity.subject],
         )
+        await client.query("SELECT set_config('app.registration_user_id', $1, TRUE)", [teacher.rows[0].id])
         await client.query(
           `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
            SELECT $1, $2, role.id, 'suspended'
