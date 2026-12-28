@@ -81,7 +81,7 @@ export async function withSchoolTransaction<T>(
 export async function withSchoolMembershipTransaction<T>(
   userId: string,
   schoolId: string,
-  work: (client: PoolClient, context: { schoolId: string; role: string }) => Promise<T>,
+  work: (client: PoolClient, context: { schoolId: string; role: string; membershipId: string }) => Promise<T>,
 ): Promise<T> {
   const client = await pool.connect()
 
@@ -117,7 +117,7 @@ export async function withSchoolMembershipTransaction<T>(
       [context.id],
     )
 
-    const result = await work(client, { schoolId, role: context.role_key })
+    const result = await work(client, { schoolId, role: context.role_key, membershipId: context.id })
     await client.query('COMMIT')
     return result
   } catch (error) {
