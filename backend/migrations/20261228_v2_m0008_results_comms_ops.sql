@@ -21,13 +21,13 @@ CREATE TABLE IF NOT EXISTS public.result_records (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (id, school_id),
   FOREIGN KEY (student_id, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE CASCADE,
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE CASCADE,
   FOREIGN KEY (examination_id, school_id)
     REFERENCES public.examinations (id, school_id) ON DELETE RESTRICT,
   FOREIGN KEY (assignment_id, school_id)
     REFERENCES public.assignments (id, school_id) ON DELETE RESTRICT,
   FOREIGN KEY (recorded_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT,
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT,
   CHECK (score <= maximum_score),
   CHECK (
     (result_type = 'examination' AND examination_id IS NOT NULL AND assignment_id IS NULL)
@@ -65,11 +65,11 @@ CREATE TABLE IF NOT EXISTS public.report_cards (
   UNIQUE (id, school_id),
   UNIQUE (school_id, student_id, academic_year_id, term),
   FOREIGN KEY (student_id, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE CASCADE,
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE CASCADE,
   FOREIGN KEY (academic_year_id, school_id)
     REFERENCES public.academic_years (id, school_id) ON DELETE RESTRICT,
   FOREIGN KEY (prepared_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.report_card_subjects (
@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS public.conversation_participants (
   FOREIGN KEY (conversation_id, school_id)
     REFERENCES public.conversations (id, school_id) ON DELETE CASCADE,
   FOREIGN KEY (school_user_id, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE CASCADE,
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE CASCADE,
   CHECK (
     (participant_type = 'platform_admin'
       AND platform_admin_id = participant_id AND school_user_id IS NULL)
@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS public.notifications (
   read_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   FOREIGN KEY (user_id, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE CASCADE
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS notifications_user_inbox_idx
@@ -212,7 +212,7 @@ CREATE TABLE IF NOT EXISTS public.file_assets (
   UNIQUE (school_id, storage_key),
   UNIQUE (id, school_id),
   FOREIGN KEY (uploaded_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT
 );
 
 DO $$
@@ -257,7 +257,7 @@ CREATE TABLE IF NOT EXISTS public.school_settings (
   updated_by UUID,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   FOREIGN KEY (updated_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.platform_settings (
