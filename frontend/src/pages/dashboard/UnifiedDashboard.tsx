@@ -26,7 +26,6 @@ const UnifiedDashboard = () => {
   const [status, setStatus] = useState<'loading' | 'error' | 'denied'>('loading')
   const [loginPath, setLoginPath] = useState('/login')
   const [sessionToken, setSessionToken] = useState('')
-  const [activeSessionKey, setActiveSessionKey] = useState('')
   const [memberships, setMemberships] = useState<MembershipOption[]>([])
   const [selectedMembership, setSelectedMembership] = useState('')
   const [switchingMembership, setSwitchingMembership] = useState(false)
@@ -69,7 +68,6 @@ const UnifiedDashboard = () => {
           const resolved = data as IdentityResponse
           if (!cancelled) {
             sessionStorage.setItem('kidstech.active.session', candidate.key === SESSION_KEYS.platform ? 'platform' : candidate.key === SESSION_KEYS.teacher ? 'teacher' : 'school')
-            setActiveSessionKey(candidate.key)
             setSessionToken(candidate.token)
             setIdentity(resolved)
           }
