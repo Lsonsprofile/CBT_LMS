@@ -116,7 +116,7 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         [user.schoolId],
       )
       const classCourses = await client.query(
-        'SELECT class_id AS "classId", course_id AS "courseId" FROM class_courses WHERE school_id = $1 ORDER BY class_id, course_id',
+        'SELECT class_id AS "classId", course_id AS "courseId" FROM class_courses WHERE school_id = $1 AND status = \'active\' ORDER BY class_id, course_id',
         [user.schoolId],
       )
       return {
@@ -342,7 +342,8 @@ router.delete('/assignments', requireAssignmentPermission, async (request, respo
       }
       if (assignment.type === 'class-student') {
         return client.query(
-          'DELETE FROM student_class_assignments WHERE school_id = $1 AND class_id = $2 AND student_id = $3',
+          `UPDATE student_enrolments SET status = 'withdrawn'
+           WHERE school_id = $1 AND class_id = $2 AND student_id = $3 AND status = 'active'`,
           [user.schoolId, assignment.classId, assignment.studentId],
         )
       }
