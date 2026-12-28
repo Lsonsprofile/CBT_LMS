@@ -31,14 +31,6 @@ const nameSchema = z.object({
   name: z.string().trim().min(1).max(120),
 }).strict()
 
-const courseSchema = nameSchema.extend({
-  description: z.string().trim().max(500).optional(),
-}).strict()
-
-const subjectSchema = nameSchema.extend({
-  courseId: z.string().uuid(),
-}).strict()
-
 const assignmentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('class-course'), classId: z.string().uuid(), courseId: z.string().uuid() }),
   z.object({ type: z.literal('class-student'), classId: z.string().uuid(), studentId: z.string().uuid() }),
@@ -94,11 +86,8 @@ router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, 
         [user.schoolId],
       )
       const teachers = await client.query(
-        `SELECT DISTINCT teacher.id, teacher.first_name AS "firstName", teacher.last_name AS "lastName"
+        `SELECT teacher.id, teacher.first_name AS "firstName", teacher.last_name AS "lastName"
          FROM users AS teacher
-         JOIN teacher_assignments AS assignment
-           ON assignment.teacher_id = teacher.id
-          AND assignment.school_id = $1
          WHERE teacher.school_id = $1 AND teacher.role = 'teacher' AND teacher.status = 'active'
          ORDER BY teacher.first_name, teacher.last_name`,
         [user.schoolId],
