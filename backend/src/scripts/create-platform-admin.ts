@@ -92,6 +92,8 @@ try {
     [username, created.rows[0].id],
   )
 
+  await client.query('SELECT app.sync_platform_admin_identity($1)', [created.rows[0].id])
+
   await client.query('COMMIT')
   console.log('Initial platform administrator created:')
   console.log(JSON.stringify(created.rows[0], null, 2))
