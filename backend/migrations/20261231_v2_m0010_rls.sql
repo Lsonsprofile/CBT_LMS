@@ -257,6 +257,7 @@ BEGIN
     );
 
     IF table_name = 'school_memberships' THEN
+      EXECUTE format('DROP POLICY IF EXISTS p_registration ON public.%I', table_name);
       EXECUTE format(
         'CREATE POLICY p_tenant ON public.%I FOR SELECT TO kidstech_app, app_api
          USING (user_id = app.current_user_id())',
