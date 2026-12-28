@@ -697,7 +697,29 @@ AS $function$
 DECLARE
   admin_role_id UUID;
   membership_id UUID;
+  actor_id UUID := app.current_user_id();
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.platform_admins AS platform_admin
+      JOIN public.users AS account ON account.id = platform_admin.id
+      JOIN public.school_memberships AS membership
+        ON membership.user_id = account.id
+       AND membership.school_id IS NULL
+       AND membership.status = 'active'
+      JOIN public.roles AS platform_role
+        ON platform_role.id = membership.role_id
+       AND platform_role.key = 'platform_admin'
+     WHERE platform_admin.id = actor_id
+       AND platform_admin.status = 'active'
+       AND platform_admin.is_super_admin = TRUE
+       AND account.role = 'platform_admin'
+       AND account.status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Active Super Admin identity is required.'
+      USING ERRCODE = '42501';
+  END IF;
+
   SELECT role.id INTO admin_role_id
     FROM public.roles AS role
    WHERE role.key = 'school_admin'
