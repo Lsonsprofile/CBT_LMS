@@ -68,6 +68,62 @@ export async function withSchoolTransaction<T>(
 }
 
 /**
+ * Runs school-scoped work under the canonical membership for a legacy
+ * authenticated school session. The caller supplies only the authenticated
+ * principal and school context; the database resolves and validates the role.
+ */
+export async function withSchoolMembershipTransaction<T>(
+  userId: string,
+  schoolId: string,
+  work: (client: PoolClient, context: { schoolId: string; role: string }) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect()
+
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', $2, TRUE), set_config('app.current_membership_id', '', TRUE)",
+      [userId, schoolId],
+    )
+
+    const membership = await client.query<{ id: string; role_key: string }>(
+      `SELECT membership.id, role.key AS role_key
+       FROM public.school_memberships AS membership
+       JOIN public.users AS account ON account.id = membership.user_id
+       JOIN public.roles AS role ON role.id = membership.role_id
+       JOIN public.schools AS school ON school.id = membership.school_id
+       WHERE membership.user_id = $1
+         AND membership.school_id = $2
+         AND membership.status = 'active'
+         AND account.status = 'active'
+         AND school.status = 'active'
+       LIMIT 1
+       FOR SHARE OF membership, account`,
+      [userId, schoolId],
+    )
+
+    if (membership.rowCount !== 1) {
+      throw new Error('The authenticated user does not have an active membership in this school.')
+    }
+
+    const context = membership.rows[0]
+    await client.query(
+      "SELECT set_config('app.current_membership_id', $1, TRUE)",
+      [context.id],
+    )
+
+    const result = await work(client, { schoolId, role: context.role_key })
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+/**
  * Runs v2 database work under a verified canonical membership.
  *
  * The membership is resolved from the database, never from a browser-supplied
