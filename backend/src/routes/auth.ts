@@ -190,31 +190,17 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
       const staffAccount = lookup.rows[0]
 
-      // Step 2: Retrieve the complete account under the school's
-      // RLS context.
+      // Step 2: retrieve credentials for only the exact account returned
+      // by the restricted staff identity lookup.
       if (staffAccount) {
         schoolId = staffAccount.school_id ?? null
-        const result = schoolId
-          ? await withSchoolTransaction(
-            schoolId,
-            async (client) => client.query(
-              `SELECT id, first_name, middle_name, last_name,
-                      username, email, password_hash, google_sub, auth_method, role, status
-               FROM users
-               WHERE school_id = $1 AND id = $2 AND role = $3
-               LIMIT 1`,
-              [schoolId, staffAccount.user_id, role],
-            ),
+        if (schoolId) {
+          const result = await pool.query(
+            'SELECT * FROM app.get_staff_login_account($1, $2, $3)',
+            [staffAccount.user_id, schoolId, role],
           )
-          : await platformPool!.query(
-            `SELECT id, first_name, middle_name, last_name,
-                    username, email, password_hash, google_sub, auth_method, role, status
-             FROM users
-             WHERE school_id IS NULL AND id = $1 AND role = $2
-             LIMIT 1`,
-            [staffAccount.user_id, role],
-          )
-        account = result.rows[0] ?? null
+          account = result.rows[0] ?? null
+        }
       }
     }
 
