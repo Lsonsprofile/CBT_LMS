@@ -109,7 +109,7 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
     assert.equal(catalogueResponse.status, 201)
     const catalogueBody = await catalogueResponse.json() as { course: { id: string; courseCode: string; name: string } }
     assert.equal(catalogueBody.course.name, `Global Catalogue Course ${suffix}`)
-    assert.match(catalogueBody.course.courseCode, /^KT-[A-F0-9]{10}$/)
+    assert.match(catalogueBody.course.courseCode, /^COURSE-[A-F0-9]{32}$/)
     createdCourseId = catalogueBody.course.id
 
     const assignmentResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
