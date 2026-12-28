@@ -19,7 +19,12 @@ router.get('/schools/:schoolId/courses', async (request, response, next) => {
     })
     response.setHeader('Cache-Control', 'no-store')
     response.json({ courses })
-  } catch (error) { next(error) }
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school operation.' })
+    }
+    next(error)
+  }
 })
 
 router.get('/schools/:schoolId/assignments', async (request, response, next) => {
@@ -33,7 +38,12 @@ router.get('/schools/:schoolId/assignments', async (request, response, next) => 
     })
     response.setHeader('Cache-Control', 'no-store')
     response.json({ assignments })
-  } catch (error) { next(error) }
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school operation.' })
+    }
+    next(error)
+  }
 })
 
 router.get('/schools/:schoolId/classes', async (request, response, next) => {
@@ -47,7 +57,12 @@ router.get('/schools/:schoolId/classes', async (request, response, next) => {
     })
     response.setHeader('Cache-Control', 'no-store')
     response.json({ classes })
-  } catch (error) { next(error) }
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school operation.' })
+    }
+    next(error)
+  }
 })
 
 const schoolCourseSchema = z.object({
@@ -99,7 +114,12 @@ router.get('/subjects', async (_request, response, next) => {
     )
     response.setHeader('Cache-Control', 'no-store')
     response.json({ subjects: result.rows })
-  } catch (error) { next(error) }
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school operation.' })
+    }
+    next(error)
+  }
 })
 
 router.post('/subjects', async (request, response, next) => {
@@ -147,7 +167,12 @@ router.post('/assignments', async (request, response, next) => {
       assignment: result.rows[0],
       message: 'Course assigned to the class. Students in this class will receive it automatically.',
     })
-  } catch (error) { next(error) }
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school operation.' })
+    }
+    next(error)
+  }
 })
 
 router.delete('/assignments', async (request, response, next) => {
@@ -164,7 +189,12 @@ router.delete('/assignments', async (request, response, next) => {
     })
     if (!removed) return response.status(404).json({ message: 'Course assignment not found for this class.' })
     response.status(204).end()
-  } catch (error) { next(error) }
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school operation.' })
+    }
+    next(error)
+  }
 })
 
 export default router
