@@ -102,6 +102,7 @@ router.get('/timetable', async (_request, response, next) => {
             WHERE subject.id = entry.subject_id
           )
           AND class_course.school_id = entry.school_id
+          AND class_course.status = 'active'
          JOIN classes AS class
            ON class.id = entry.class_id AND class.school_id = entry.school_id
          JOIN subjects AS subject
