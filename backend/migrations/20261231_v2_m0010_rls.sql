@@ -198,6 +198,8 @@ GRANT SELECT (id, status)
   ON public.schools TO app_internal;
 GRANT SELECT (student_id, class_id, school_id, status)
   ON public.student_enrolments TO app_internal;
+GRANT SELECT (id, user_id, membership_id, refresh_token_hash, expires_at, revoked_at)
+  ON public.auth_sessions TO app_internal;
 REVOKE CREATE ON SCHEMA app FROM app_internal;
 
 REVOKE ALL ON FUNCTION app.current_user_id() FROM PUBLIC;
@@ -205,7 +207,8 @@ REVOKE ALL ON FUNCTION app.current_school_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_role_key() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_email() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_member_of(UUID) FROM PUBLIC;
-REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;\nREVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
@@ -213,7 +216,8 @@ GRANT EXECUTE ON FUNCTION app.current_school_id() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_role_key() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_email() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
-GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;\nGRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
