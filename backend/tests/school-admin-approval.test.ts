@@ -125,9 +125,10 @@ async function cleanFixture(fixture: Fixture) {
     'DELETE FROM school_memberships WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2)',
     [`${fixture.emailPrefix}%`, fixture.platformAdminId],
   )
+  await pool.query('DELETE FROM platform_admin_sessions WHERE platform_admin_id = $1', [fixture.platformAdminId])
+  await pool.query('DELETE FROM platform_admins WHERE id = $1', [fixture.platformAdminId])
   await pool.query('DELETE FROM users WHERE school_id = $1 OR email LIKE $2 OR id = $3', [fixture.schoolId, `${fixture.emailPrefix}%`, fixture.platformAdminId])
   await pool.query('DELETE FROM schools WHERE id = $1', [fixture.schoolId])
-  await pool.query('DELETE FROM platform_admins WHERE id = $1', [fixture.platformAdminId])
 }
 
 after(async () => {
