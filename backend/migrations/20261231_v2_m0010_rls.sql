@@ -179,7 +179,10 @@ $function$;
 
 -- Provision only an invited, active, unassigned teacher's global membership.
 -- The Platform Admin invitation transaction calls this after creating the account.
-CREATE OR REPLACE FUNCTION app.create_unassigned_teacher_membership(p_user_id UUID)
+CREATE OR REPLACE FUNCTION app.create_unassigned_teacher_membership(
+  p_user_id UUID,
+  p_invitation_id UUID
+)
 RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -188,7 +191,30 @@ SET row_security = off
 AS $function$
 DECLARE
   created_membership_id UUID;
+  invited_email TEXT;
 BEGIN
+  -- Bind provisioning to a live invitation for this exact teacher identity.
+  SELECT invitation.email
+    INTO invited_email
+    FROM public.teacher_invitations AS invitation
+   WHERE invitation.id = p_invitation_id
+     AND invitation.accepted_at IS NULL
+     AND invitation.revoked_at IS NULL
+     AND invitation.expires_at > NOW();
+
+  IF invited_email IS NULL OR NOT EXISTS (
+    SELECT 1
+      FROM public.users AS account
+     WHERE account.id = p_user_id
+       AND account.role = 'teacher'
+       AND account.school_id IS NULL
+       AND account.status = 'active'
+       AND LOWER(account.email) = LOWER(invited_email)
+  ) THEN
+    RAISE EXCEPTION 'A matching active teacher invitation is required.'
+      USING ERRCODE = '42501';
+  END IF;
+
   INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
   SELECT account.id, NULL, role.id, 'active'
     FROM public.users AS account
@@ -859,7 +885,7 @@ ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
-ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.has_platform_permission(TEXT) OWNER TO app_internal;
@@ -880,6 +906,8 @@ GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, sch
   ON public.users TO kidstech_app;
 GRANT SELECT (id, user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
+GRANT SELECT (id, email, accepted_at, revoked_at, expires_at)
+  ON public.teacher_invitations TO app_internal;
 GRANT INSERT (user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT INSERT (id, school_id, first_name, middle_name, last_name, username, email, password_hash, google_sub, role, status, created_at, updated_at, full_name, is_active)
@@ -927,7 +955,7 @@ REVOKE ALL ON FUNCTION app.is_member_of(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
-REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.has_platform_permission(TEXT) FROM PUBLIC;
@@ -948,7 +976,7 @@ GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
-GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 -- sync_platform_admin_identity is migration/maintenance-only; no runtime route uses it.
 GRANT EXECUTE ON FUNCTION app.has_platform_permission(TEXT) TO kidstech_platform;
