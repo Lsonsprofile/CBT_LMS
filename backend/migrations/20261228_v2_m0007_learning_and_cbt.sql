@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS public.learning_materials (
   FOREIGN KEY (class_id, school_id)
     REFERENCES public.classes (id, school_id) ON DELETE CASCADE,
   FOREIGN KEY (created_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.assignments (
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS public.assignments (
   FOREIGN KEY (subject_id, school_id)
     REFERENCES public.subjects (id, school_id) ON DELETE RESTRICT,
   FOREIGN KEY (created_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.assignment_submissions (
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS public.assignment_submissions (
   FOREIGN KEY (assignment_id, school_id)
     REFERENCES public.assignments (id, school_id) ON DELETE CASCADE,
   FOREIGN KEY (student_id, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE CASCADE
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS public.assignment_grades (
@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS public.assignment_grades (
   FOREIGN KEY (submission_id, school_id)
     REFERENCES public.assignment_submissions (id, school_id) ON DELETE CASCADE,
   FOREIGN KEY (graded_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.question_banks (
@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS public.question_banks (
   FOREIGN KEY (subject_id, school_id)
     REFERENCES public.subjects (id, school_id) ON DELETE RESTRICT,
   FOREIGN KEY (created_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.questions (
@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS public.questions (
   FOREIGN KEY (question_bank_id, school_id)
     REFERENCES public.question_banks (id, school_id) ON DELETE CASCADE,
   FOREIGN KEY (created_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS public.question_options (
@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS public.examinations (
   FOREIGN KEY (subject_id, school_id)
     REFERENCES public.subjects (id, school_id) ON DELETE RESTRICT,
   FOREIGN KEY (created_by, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE RESTRICT,
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE RESTRICT,
   CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at > starts_at)
 );
 
@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS public.exam_attempts (
   FOREIGN KEY (examination_id, school_id)
     REFERENCES public.examinations (id, school_id) ON DELETE CASCADE,
   FOREIGN KEY (student_id, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE CASCADE
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS public.student_answers (
