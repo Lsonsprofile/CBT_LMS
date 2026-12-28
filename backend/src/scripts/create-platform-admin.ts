@@ -94,6 +94,7 @@ try {
 
   const canonicalSync = await client.query("SELECT to_regprocedure('app.sync_platform_admin_identity(uuid)') IS NOT NULL AS available")
   if (canonicalSync.rows[0].available) {
+    await client.query("SELECT set_config('app.current_user_id', $1, TRUE)", [created.rows[0].id])
     await client.query('SELECT app.sync_platform_admin_identity($1)', [created.rows[0].id])
   }
 
