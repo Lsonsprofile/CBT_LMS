@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, platformPool, withSchoolTransaction, createAuthSession } from '../config/database.js'
+import { pool, platformPool, withSchoolTransaction, createAuthSession, withMembershipTransaction } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
 import { getUserPermissions } from '../middleware/user-permissions.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
@@ -464,29 +464,46 @@ router.post('/logout', requireSchoolUser, async (request, response, next) => {
     .digest('hex')
 
   const user = response.locals.schoolUser as {
+    id: string
     schoolId: string
+  }
+  const sessionInfo = response.locals.schoolSession as {
+    canonical: boolean
+    sessionId: string
+    membershipId?: string
   }
 
   try {
-    const revokeSession = async (client: import('pg').PoolClient) => client.query(
-      `UPDATE school_user_sessions
-       SET revoked_at = NOW()
-       WHERE token_hash = $1 AND revoked_at IS NULL`,
-      [tokenHash],
-    )
-    if (user.schoolId) {
-      await withSchoolTransaction(user.schoolId, revokeSession)
+    if (sessionInfo?.canonical && sessionInfo.membershipId) {
+      await withMembershipTransaction(user.id, sessionInfo.membershipId, async (client) => {
+        await client.query(
+          `UPDATE public.auth_sessions
+           SET revoked_at = NOW()
+           WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [sessionInfo.sessionId, user.id],
+        )
+      })
     } else {
-      const client = await pool.connect()
-      try {
-        await client.query('BEGIN')
-        await revokeSession(client)
-        await client.query('COMMIT')
-      } catch (error) {
-        await client.query('ROLLBACK')
-        throw error
-      } finally {
-        client.release()
+      const revokeSession = async (client: import('pg').PoolClient) => client.query(
+        `UPDATE school_user_sessions
+         SET revoked_at = NOW()
+         WHERE token_hash = $1 AND revoked_at IS NULL`,
+        [tokenHash],
+      )
+      if (user.schoolId) {
+        await withSchoolTransaction(user.schoolId, revokeSession)
+      } else {
+        const client = await pool.connect()
+        try {
+          await client.query('BEGIN')
+          await revokeSession(client)
+          await client.query('COMMIT')
+        } catch (error) {
+          await client.query('ROLLBACK')
+          throw error
+        } finally {
+          client.release()
+        }
       }
     }
 
