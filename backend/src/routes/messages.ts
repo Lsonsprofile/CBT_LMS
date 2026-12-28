@@ -144,7 +144,7 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         session.school_id,
         async (client, context) => {
           if (context.role !== 'teacher') return null
-          await platformPool!.query(
+          await client.query(
             'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
             [session.session_id],
           )
