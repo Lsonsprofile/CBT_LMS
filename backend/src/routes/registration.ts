@@ -271,7 +271,7 @@ router.post(
       try {
         await client.query('BEGIN')
         await client.query("SELECT set_config('app.current_school_id', $1, TRUE)", [schoolId])
-        await client.query(
+        const teacher = await client.query<{ id: string }>(
           `INSERT INTO users
             (school_id, first_name, middle_name, last_name, username, email, phone_number, password_hash, role, status, password_changed_at, google_sub)
            VALUES ($1, $2, $3, $4, $5, $5, $6, NULL, 'teacher', 'pending_approval', NOW(), $7)
