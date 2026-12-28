@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 const connectionString = process.env.MIGRATION_DATABASE_URL
 const expectedDatabase = process.env.MIGRATION_TARGET_DATABASE
-const dryRun = process.env.MIGRATION_DRY_RUN !== 'false'
+const dryRun = !process.argv.includes('--apply')
 const approval = process.env.MIGRATION_APPROVAL
 
 if (!connectionString) {
