@@ -1705,6 +1705,22 @@ CREATE POLICY p_users_registration ON public.users
     )
   );
 
+CREATE POLICY p_users_teacher_registration ON public.users
+  FOR INSERT TO kidstech_app, app_api
+  WITH CHECK (
+    app.current_user_id() IS NULL
+    AND school_id = app.current_school_id()
+    AND role = 'teacher'
+    AND status = 'pending_approval'
+    AND google_sub IS NOT NULL
+    AND EXISTS (
+      SELECT 1
+        FROM public.schools AS school
+       WHERE school.id = users.school_id
+         AND school.status = 'active'
+    )
+  );
+
 CREATE POLICY p_users_platform_school ON public.users
   FOR SELECT TO kidstech_platform
   USING (
