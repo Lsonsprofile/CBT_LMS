@@ -71,6 +71,7 @@ export const requirePlatformAdmin: RequestHandler = async (request, response, ne
         return
       }
       response.locals.platformAdmin = admin.rows[0]
+      response.locals.platformSession = { canonical: true, sessionId: resolved.rows[0].session_id, membershipId: resolved.rows[0].membership_id }
       next()
       return
     }
@@ -100,6 +101,7 @@ export const requirePlatformAdmin: RequestHandler = async (request, response, ne
     )
 
     response.locals.platformAdmin = result.rows[0]
+    response.locals.platformSession = { canonical: false }
     next()
   } catch (error) {
     next(error)
