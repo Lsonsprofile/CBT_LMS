@@ -81,8 +81,8 @@ test('unified dashboard identity resolves school, teacher and platform sessions 
       [adminId, hash(platformToken)],
     )
 
-    process.env.DATABASE_URL = connectionString!
-    process.env.PLATFORM_DATABASE_URL = connectionString!
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
