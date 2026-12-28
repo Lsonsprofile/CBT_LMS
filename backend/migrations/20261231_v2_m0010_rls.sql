@@ -1040,7 +1040,7 @@ BEGIN
     END IF;
   END LOOP;
 END
-$;
+$$;
 
 -- Platform-wide audit visibility is an explicit per-admin permission.
 -- School Admins remain limited to audit events from their active school.
