@@ -52,7 +52,14 @@ test('secure messaging enforces authenticated participants, school isolation, an
          VALUES ($1, $2, $3, $4, $5, $6, 'active') RETURNING id`,
         [tenantId, label, 'Messaging Test', `msg_${label.toLowerCase()}_${suffix}`, `msg_${label.toLowerCase()}_${suffix}@example.test`, role],
       )
-      return result.rows[0].id
+      const userId = result.rows[0].id
+      await pool!.query(
+        `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+         SELECT $1, $2, role.id, 'active'
+         FROM roles AS role WHERE role.key = $3 AND role.school_id IS NULL`,
+        [userId, tenantId, role],
+      )
+      return userId
     }
 
     studentId = await createSchoolUser('student', 'Student', schoolId)
@@ -84,6 +91,24 @@ test('secure messaging enforces authenticated participants, school isolation, an
       [`msg_platform_${suffix}`, `msg_platform_${suffix}@example.test`],
     )
     platformAdminId = platformAdmin.rows[0].id
+    await pool!.query(
+      `INSERT INTO users
+         (id, school_id, first_name, last_name, username, email, role, status, full_name, is_active)
+       VALUES ($1, NULL, 'Platform', 'Messaging', $2, $3, 'platform_admin', 'active', 'Platform Messaging', TRUE)`,
+      [platformAdminId, `msg_platform_${suffix}`, `msg_platform_${suffix}@example.test`],
+    )
+    await pool!.query(
+      `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+       SELECT $1, NULL, role.id, 'active'
+       FROM roles AS role WHERE role.key = 'platform_admin' AND role.school_id IS NULL`,
+      [platformAdminId],
+    )
+    await pool!.query(
+      `INSERT INTO user_permission_overrides (user_id, school_id, permission_id, effect, reason, created_by)
+       SELECT $1, $2, permission.id, 'allow', 'messaging test fixture', $1
+       FROM permissions AS permission WHERE permission.key = 'platform.school.access'`,
+      [platformAdminId, schoolId],
+    )
     await pool!.query(
       `INSERT INTO platform_admin_sessions (platform_admin_id, token_hash, expires_at)
        VALUES ($1, $2, NOW() + INTERVAL '1 hour')`,
@@ -237,15 +262,25 @@ test('secure messaging enforces authenticated participants, school isolation, an
       await pool!.query('DELETE FROM conversations WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM school_user_sessions WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM teacher_sessions WHERE teacher_id = $1', [teacherId])
+      await pool!.query('DELETE FROM user_access_permissions WHERE user_id = ANY($1::uuid[])', [[studentId, schoolAdminId, outsiderId, teacherId].filter(Boolean)])
+      await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = ANY($1::uuid[]) OR created_by = $2', [[studentId, schoolAdminId, outsiderId, teacherId].filter(Boolean), platformAdminId])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = ANY($1::uuid[])', [[studentId, schoolAdminId, outsiderId, teacherId].filter(Boolean)])
       await pool!.query('DELETE FROM users WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM schools WHERE id = $1', [schoolId])
     }
     if (otherSchoolId) {
       await pool!.query('DELETE FROM school_user_sessions WHERE school_id = $1', [otherSchoolId])
+      await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [otherSchoolStudentId])
+      await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = $1', [otherSchoolStudentId])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [otherSchoolStudentId])
       await pool!.query('DELETE FROM users WHERE school_id = $1', [otherSchoolId])
       await pool!.query('DELETE FROM schools WHERE id = $1', [otherSchoolId])
     }
     if (platformAdminId) {
+      await pool!.query('DELETE FROM platform_admin_sessions WHERE platform_admin_id = $1', [platformAdminId])
+      await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = $1 OR created_by = $1', [platformAdminId])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [platformAdminId])
+      await pool!.query('DELETE FROM users WHERE id = $1', [platformAdminId])
       await pool!.query('DELETE FROM platform_admins WHERE id = $1', [platformAdminId])
     }
   }
