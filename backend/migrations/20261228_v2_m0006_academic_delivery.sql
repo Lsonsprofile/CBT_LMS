@@ -62,6 +62,10 @@ CREATE INDEX IF NOT EXISTS student_enrolments_school_student_idx
 CREATE INDEX IF NOT EXISTS student_enrolments_school_class_idx
   ON public.student_enrolments (school_id, class_id, status);
 
+CREATE UNIQUE INDEX IF NOT EXISTS student_enrolments_one_active_class_per_student
+  ON public.student_enrolments (school_id, student_id)
+  WHERE status = 'active';
+
 -- Ensure the merged assignment table has the v2 columns while preserving
 -- any legacy columns already present in this table.
 CREATE TABLE IF NOT EXISTS public.teacher_assignments (
