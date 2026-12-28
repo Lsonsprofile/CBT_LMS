@@ -139,18 +139,9 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         return
       }
 
-      const result = await withSchoolTransaction(
-        selectedSchoolId!,
-        async (client) => client.query(
-          `SELECT id, first_name, middle_name, last_name,
-                  username, email, password_hash, google_sub, auth_method, role, status
-           FROM users
-           WHERE school_id = $1
-             AND role = 'student'
-             AND username = LOWER($2)
-           LIMIT 1`,
-          [selectedSchoolId, loginIdentity],
-        ),
+      const result = await pool.query(
+        'SELECT * FROM app.find_student_login_account($1, $2)',
+        [selectedSchoolId, loginIdentity],
       )
 
       account = result.rows[0] ?? null
