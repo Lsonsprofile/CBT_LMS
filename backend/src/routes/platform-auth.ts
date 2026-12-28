@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { QueryResult } from 'pg'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool, createAuthSession, withMembershipTransaction } from '../config/database.js'
-import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { requirePlatformAdmin, type PlatformAdminIdentity } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
