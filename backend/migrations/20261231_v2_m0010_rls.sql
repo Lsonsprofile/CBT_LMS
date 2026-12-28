@@ -930,6 +930,12 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY', table_name);
     EXECUTE format('DROP POLICY IF EXISTS p_admin_all ON public.%I', table_name);
     EXECUTE format('DROP POLICY IF EXISTS p_tenant ON public.%I', table_name);
+    -- Remove the legacy class-course policy created by the 20261229 bridge.
+    -- PostgreSQL permissive policies are OR-combined, so leaving it would
+    -- weaken the canonical membership-based policy installed below.
+    IF table_name = 'class_courses' THEN
+      EXECUTE 'DROP POLICY IF EXISTS class_courses_school_isolation ON public.class_courses';
+    END IF;
 
     EXECUTE format(
       'CREATE POLICY p_admin_all ON public.%I FOR ALL TO kidstech_app, app_api
