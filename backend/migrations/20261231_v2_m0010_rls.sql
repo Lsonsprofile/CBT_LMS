@@ -697,12 +697,12 @@ CREATE POLICY users_school_isolation ON public.users
   USING (
     id = app.current_user_id()
     OR school_id = app.current_school_id()
-    OR (school_id IS NULL AND role = 'school_admin')
+    OR school_id = app.current_school_id()
   )
   WITH CHECK (
     id = app.current_user_id()
     OR school_id = app.current_school_id()
-    OR (school_id IS NULL AND role = 'school_admin')
+    OR school_id = app.current_school_id()
   );
 
 -- Identity-scoped tables are protected separately from the 30 tenant tables.
