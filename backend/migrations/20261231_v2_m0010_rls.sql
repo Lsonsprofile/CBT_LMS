@@ -177,6 +177,23 @@ AS $function$
    LIMIT 1
 $function$;
 
+-- Distinguish unknown legacy tokens from canonical tokens that are expired,
+-- revoked, or attached to a disabled membership. A known canonical token must
+-- never fall back to a still-present legacy copy.
+CREATE OR REPLACE FUNCTION app.auth_session_exists(p_token_hash CHAR(64))
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.auth_sessions AS session
+    WHERE session.refresh_token_hash = p_token_hash
+  )
+$function$;
+
 -- The BYPASSRLS role owns only these narrowly scoped helper functions. It is
 -- not granted to the application role and receives SELECT on only five tables.
 ALTER FUNCTION app.current_user_id() OWNER TO app_internal;
@@ -186,6 +203,7 @@ ALTER FUNCTION app.current_email() OWNER TO app_internal;
 ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
+ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email)
@@ -211,6 +229,7 @@ REVOKE ALL ON FUNCTION app.current_email() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_member_of(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
@@ -220,6 +239,7 @@ GRANT EXECUTE ON FUNCTION app.current_email() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
