@@ -133,8 +133,11 @@ INSERT INTO public.auth_sessions (
 SELECT s.teacher_id, m.id, s.token_hash,
        s.expires_at, s.revoked_at, s.last_used_at, s.created_at
   FROM public.teacher_sessions s
+  JOIN public.users u
+    ON u.id = s.teacher_id
   JOIN public.school_memberships m
     ON m.user_id = s.teacher_id
+   AND m.school_id IS NOT DISTINCT FROM u.school_id
  WHERE NOT EXISTS (
    SELECT 1 FROM public.auth_sessions a
     WHERE a.refresh_token_hash = s.token_hash
