@@ -226,6 +226,9 @@ ALTER TABLE public.assignment_submissions
   ADD COLUMN IF NOT EXISTS attachment_file_asset_id UUID;
 
 ALTER TABLE public.assignment_submissions
+  ADD COLUMN IF NOT EXISTS file_asset_id UUID;
+
+ALTER TABLE public.assignment_submissions
   ADD CONSTRAINT assignment_submissions_file_asset_school_fk
   FOREIGN KEY (attachment_file_asset_id, school_id)
   REFERENCES public.file_assets (id, school_id) ON DELETE SET NULL;
