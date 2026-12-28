@@ -443,8 +443,9 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
 // Return the current user's explicit grants. Missing records are deny-all.
 router.get('/permissions', requireSchoolUser, async (_request, response, next) => {
   const user = response.locals.schoolUser as { id: string; role: 'school_admin' | 'teacher' | 'student' }
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
   try {
-    const permissions = await getUserPermissions(user.id, user.role)
+    const permissions = await getUserPermissions(user.id, user.role, session?.membershipId)
     response.setHeader('Cache-Control', 'no-store')
     response.json({ permissions })
   } catch (error) { next(error) }
@@ -458,8 +459,9 @@ router.get('/me', requireSchoolUser, async (_request, response, next) => {
     username: string
     email: string | null
   }
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
   try {
-    const permissions = await getUserPermissions(user.id, user.role)
+    const permissions = await getUserPermissions(user.id, user.role, session?.membershipId)
     response.setHeader('Cache-Control', 'no-store')
     response.json({
       user: {
