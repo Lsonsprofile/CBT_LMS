@@ -82,6 +82,7 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
         return
       }
       response.locals.schoolUser = identity satisfies SchoolUserIdentity
+      response.locals.schoolSession = { canonical: true, sessionId: resolved.rows[0].session_id, membershipId: resolved.rows[0].membership_id }
       next()
       return
     }
@@ -119,6 +120,7 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
       })
     }
 
+    response.locals.schoolSession = { canonical: false, sessionId: session.session_id }
     response.locals.schoolUser = {
       id: session.user_id,
       schoolId: session.school_id ?? '',
