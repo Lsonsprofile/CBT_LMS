@@ -5,6 +5,16 @@
 
 -- Academic year is nullable during the compatibility window because existing
 -- classes have no reliable year dates. New class creation should supply it.
+-- Composite unique targets required by tenant-preserving foreign keys.
+-- UUID primary keys remain canonical; these indexes allow PostgreSQL to
+-- enforce that referenced records belong to the same school.
+CREATE UNIQUE INDEX IF NOT EXISTS users_id_school_unique
+  ON public.users (id, school_id);
+CREATE UNIQUE INDEX IF NOT EXISTS courses_id_school_unique
+  ON public.courses (id, school_id);
+CREATE UNIQUE INDEX IF NOT EXISTS subjects_id_school_unique
+  ON public.subjects (id, school_id);
+
 ALTER TABLE public.classes
   ADD COLUMN IF NOT EXISTS academic_year_id UUID;
 
