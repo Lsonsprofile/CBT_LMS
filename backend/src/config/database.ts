@@ -101,10 +101,12 @@ export async function withMembershipTransaction<T>(
        FROM public.school_memberships AS membership
        JOIN public.users AS account ON account.id = membership.user_id
        JOIN public.roles AS role ON role.id = membership.role_id
+       LEFT JOIN public.schools AS school ON school.id = membership.school_id
        WHERE membership.id = $1
          AND membership.user_id = $2
          AND membership.status = 'active'
          AND account.status = 'active'
+         AND (membership.school_id IS NULL OR school.status = 'active')
        LIMIT 1
        FOR SHARE OF membership, account`,
       [membershipId, userId],
