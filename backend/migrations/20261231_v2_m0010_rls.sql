@@ -1563,7 +1563,10 @@ CREATE POLICY p_users_message_directory ON public.users
   FOR SELECT TO kidstech_app, app_api
   USING (
     school_id = app.current_school_id()
-    AND app.has_current_permission('messages.view')
+    AND (
+      app.has_current_permission('messages.view')
+      OR app.has_current_permission('messages.send')
+    )
   );
 
 CREATE POLICY p_users_registration ON public.users
