@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { withSchoolTransaction } from '../config/database.js'
+import { withSchoolMembershipTransaction } from '../config/database.js'
 import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
 import { getUserPermissions, userHasPermission } from '../middleware/user-permissions.js'
 
@@ -15,7 +15,7 @@ router.get('/dashboard', async (_request, response, next) => {
       return
     }
     const permissions = await getUserPermissions(user.id, 'student')
-    const dashboard = await withSchoolTransaction(user.schoolId, async (client) => {
+    const dashboard = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       const [profile, courses] = await Promise.all([
         client.query(
           `SELECT account.id, account.first_name AS "firstName",
@@ -78,7 +78,7 @@ router.get('/timetable', async (_request, response, next) => {
       response.status(403).json({ message: 'This action is not permitted.' })
       return
     }
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `SELECT entry.id, entry.day_of_week AS "dayOfWeek",
                 TO_CHAR(entry.start_time, 'HH24:MI') AS "startTime",
