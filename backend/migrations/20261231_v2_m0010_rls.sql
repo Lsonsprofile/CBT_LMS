@@ -1099,6 +1099,23 @@ BEGIN
     VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id, acting_admin_id, TRUE, NOW(), NOW());
   END IF;
 
+  -- Keep school membership active while any assignment in that school remains.
+  -- An unassigned teacher retains the global Teacher membership only.
+  IF COALESCE(p_school_id, previous_school_id) IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1
+         FROM public.teacher_assignments AS remaining
+        WHERE remaining.teacher_id = p_teacher_id
+          AND remaining.school_id = COALESCE(p_school_id, previous_school_id)
+     ) THEN
+    UPDATE public.school_memberships
+       SET status = 'suspended'
+     WHERE user_id = p_teacher_id
+       AND school_id = COALESCE(p_school_id, previous_school_id)
+       AND role_id = teacher_role_id
+       AND status = 'active';
+  END IF;
+
   INSERT INTO public.audit_logs (
     school_id, actor_user_id, actor_type, action, resource_type, resource_id,
     before_data, after_data
