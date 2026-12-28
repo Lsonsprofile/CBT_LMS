@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "create-platform-admin": "tsx src/scripts/create-platform-admin.ts",
     "reset-school-admin-password": "tsx src/scripts/reset-school-admin-password.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --import ./tests/test-env.setup.ts --test tests/*.test.ts",
     "reset-platform-admin-password": "tsx src/scripts/reset-platform-admin-password.ts"
   },
   "dependencies": {
