@@ -34,10 +34,10 @@ BEGIN
 END;
 $$;
 
--- app_internal already has narrow SELECT privileges on the account,
--- membership, role and school columns used below. Add only the three
--- session columns required for token resolution.
-GRANT SELECT (id, token_hash, expires_at)
+-- Grant only the session columns referenced by this resolver.
+-- M0010 already grants school_id, user_id and revoked_at; listing all six
+-- here makes this migration's complete privilege requirement explicit.
+GRANT SELECT (id, school_id, user_id, token_hash, expires_at, revoked_at)
   ON public.school_user_sessions TO app_internal;
 
 CREATE OR REPLACE FUNCTION app.resolve_legacy_school_user_session(
