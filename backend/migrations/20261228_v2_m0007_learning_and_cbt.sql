@@ -277,7 +277,7 @@ BEGIN
           ON e.id = eq.examination_id
          AND e.school_id = eq.school_id
        WHERE eq.question_id = ANY(affected_question_ids)
-         AND e.status IN ('published', 'in_progress', 'closed')
+         AND e.status IN ('published', 'in_progress', 'closed', 'archived')
     ) THEN
       RAISE EXCEPTION
         'Options belonging to a question used by a published examination cannot be changed or removed.'
