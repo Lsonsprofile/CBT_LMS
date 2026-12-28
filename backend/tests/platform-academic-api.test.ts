@@ -65,12 +65,26 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
       { key: 'platform.catalogue.manage', schoolId: null },
     ]
     for (const grant of grants) {
-      await pool!.query(
+      const granted = await pool!.query(
         `INSERT INTO user_permission_overrides (user_id, school_id, permission_id, effect, reason, created_by)
          SELECT $1, $2, permission.id, 'allow', 'test fixture', $1
          FROM permissions AS permission WHERE permission.key = $3
          ON CONFLICT DO NOTHING`,
         [adminId, grant.schoolId, grant.key],
+      )
+      const existingGrant = await pool!.query(
+        `SELECT override.effect
+           FROM user_permission_overrides AS override
+           JOIN permissions AS permission ON permission.id = override.permission_id
+          WHERE override.user_id = $1
+            AND override.school_id IS NOT DISTINCT FROM $2::uuid
+            AND permission.key = $3`,
+        [adminId, grant.schoolId, grant.key],
+      )
+      assert.equal(
+        existingGrant.rows[0]?.effect,
+        'allow',
+        `Test fixture could not establish required permission: ${grant.key} (inserted ${granted.rowCount} row(s))`,
       )
     }
 
