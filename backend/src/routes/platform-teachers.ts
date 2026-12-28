@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { platformPool } from '../config/database.js'
+import { platformPool, createAuthSession } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity } from '../services/google-identity.js'
@@ -348,14 +348,15 @@ router.post('/login', teacherLoginLimiter, async (request, response, next) => {
     }
 
     const token = randomBytes(32).toString('base64url')
-    const session = await platformPool.query(
-      `INSERT INTO teacher_sessions (teacher_id, token_hash, expires_at)
-       VALUES ($1, $2, NOW() + INTERVAL '8 hours') RETURNING expires_at`,
-      [teacher.id, tokenHash(token)],
+    const session = await createAuthSession(
+      teacher.id,
+      teacher.school_id,
+      'teacher',
+      tokenHash(token),
     )
     response.setHeader('Cache-Control', 'no-store')
     response.json({
-      token, tokenType: 'Bearer', expiresAt: session.rows[0].expires_at,
+      token, tokenType: 'Bearer', expiresAt: session.expiresAt,
       user: { id: teacher.id, role: 'teacher', firstName: teacher.first_name, lastName: teacher.last_name, email: teacher.email, schoolId: teacher.school_id },
     })
   } catch (error) { next(error) }
