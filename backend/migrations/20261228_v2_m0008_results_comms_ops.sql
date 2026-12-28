@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS public.file_assets (
     REFERENCES public.users (id, school_id) ON DELETE RESTRICT
 );
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -235,7 +235,7 @@ $$;
 -- Stage 7 already defines file_asset_id. Reuse that canonical column rather
 -- than introducing a second attachment column. Null only the asset reference
 -- on deletion; school_id remains the tenant key.
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
