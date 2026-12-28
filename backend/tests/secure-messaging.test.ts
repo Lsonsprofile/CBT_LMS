@@ -562,11 +562,10 @@ test('secure messaging enforces authenticated participants, school isolation, an
         )
         assert.equal(recipients.rowCount, 1, 'recipient lookup must return the active School Admin')
 
-        const conversationId = randomUUID()
+        let conversationId = ''
         probeStage = 'conversation INSERT'
 
-        // Capture the canonical helper context immediately before the failing
-        // INSERT. This is read-only and runs under the restricted app role.
+        // Capture the canonical helper context immediately before the insert.
         const helperContextDiagnostics = await client.query(
           `SELECT current_user AS db_role,
                   session_user AS session_role,
@@ -593,11 +592,28 @@ test('secure messaging enforces authenticated participants, school isolation, an
         )
 
         await client.query(
-          `INSERT INTO public.conversations
-             (id, school_id, conversation_type, title, created_by_type, created_by_id)
-           VALUES ($1, $2, 'direct', NULL, 'student', $3)`,
-          [conversationId, schoolId, studentId],
+          'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+          [studentId],
         )
+        await client.query(
+          `INSERT INTO public.conversations
+             (school_id, conversation_type, title, created_by_type, created_by_id)
+           VALUES ($1, 'direct', NULL, 'student', $2)`,
+          [schoolId, studentId],
+        )
+        const createdConversation = await client.query<{ id: string }>(
+          `SELECT id
+             FROM public.conversations
+            WHERE school_id = $1
+              AND created_by_type = 'student'
+              AND created_by_id = $2
+              AND created_at = transaction_timestamp()
+            ORDER BY id DESC
+            LIMIT 1`,
+          [schoolId, studentId],
+        )
+        assert.equal(createdConversation.rowCount, 1, 'the inserted conversation must be visible to its creator')
+        conversationId = createdConversation.rows[0].id
 
         const participants = [
           { id: studentId!, type: 'student' },
