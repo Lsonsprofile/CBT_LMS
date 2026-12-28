@@ -1576,6 +1576,120 @@ CREATE POLICY p_platform_school_access ON public.messages
     AND app.has_platform_school_permission(school_id, 'platform.school.access')
   );
 
+-- Catch identities and sessions created while the staged rollout was in
+-- progress. Existing memberships and sessions are preserved; only missing
+-- canonical rows are added.
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1
+      FROM public.platform_admins AS admin
+      JOIN public.users AS account ON account.id = admin.id
+     WHERE account.role <> 'platform_admin'
+  ) THEN
+    RAISE EXCEPTION 'A Platform Admin UUID conflicts with a non-Platform-Admin user identity.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+      FROM public.platform_admins AS admin
+      JOIN public.users AS account
+        ON account.google_sub = admin.google_sub
+       AND account.id <> admin.id
+     WHERE admin.google_sub IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'A Platform Admin Google identity conflicts with another canonical user.';
+  END IF;
+END
+$;
+
+INSERT INTO public.users (
+  id, school_id, first_name, middle_name, last_name, username,
+  email, password_hash, google_sub, role, status,
+  must_change_password, created_at, updated_at, full_name, is_active
+)
+SELECT admin.id, NULL, admin.username, NULL, 'Platform Admin', admin.username,
+       admin.email, admin.password_hash, admin.google_sub, 'platform_admin',
+       CASE WHEN admin.status = 'active' THEN 'active' ELSE 'suspended' END,
+       FALSE, admin.created_at, admin.updated_at, admin.username,
+       (admin.status = 'active')
+  FROM public.platform_admins AS admin
+ON CONFLICT (id) DO UPDATE
+  SET username = EXCLUDED.username,
+      email = EXCLUDED.email,
+      password_hash = EXCLUDED.password_hash,
+      google_sub = EXCLUDED.google_sub,
+      status = EXCLUDED.status,
+      full_name = EXCLUDED.full_name,
+      is_active = EXCLUDED.is_active,
+      updated_at = EXCLUDED.updated_at
+  WHERE public.users.role = 'platform_admin'
+    AND public.users.school_id IS NULL;
+
+INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+SELECT account.id, account.school_id, role.id,
+       CASE WHEN account.status = 'active' THEN 'active' ELSE 'suspended' END
+  FROM public.users AS account
+  JOIN public.roles AS role
+    ON role.key = account.role
+   AND role.school_id IS NULL
+ WHERE account.role IN ('student', 'teacher', 'school_admin')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+SELECT admin.id, NULL, role.id,
+       CASE WHEN admin.status = 'active' THEN 'active' ELSE 'suspended' END
+  FROM public.platform_admins AS admin
+  JOIN public.roles AS role
+    ON role.key = 'platform_admin'
+   AND role.school_id IS NULL
+ON CONFLICT DO NOTHING;
+
+-- Copy any legacy sessions created after Stage 2. Tokens remain hashed and
+-- legacy rows remain untouched for the rollback/transition window.
+INSERT INTO public.auth_sessions (
+  user_id, membership_id, refresh_token_hash,
+  expires_at, revoked_at, last_used_at, created_at
+)
+SELECT legacy.user_id, membership.id, legacy.token_hash,
+       legacy.expires_at, legacy.revoked_at, legacy.last_used_at, legacy.created_at
+  FROM public.school_user_sessions AS legacy
+  JOIN public.school_memberships AS membership
+    ON membership.user_id = legacy.user_id
+   AND membership.school_id IS NOT DISTINCT FROM legacy.school_id
+ON CONFLICT (refresh_token_hash) DO NOTHING;
+
+INSERT INTO public.auth_sessions (
+  user_id, membership_id, refresh_token_hash,
+  expires_at, revoked_at, last_used_at, created_at
+)
+SELECT legacy.teacher_id, membership.id, legacy.token_hash,
+       legacy.expires_at, legacy.revoked_at, legacy.last_used_at, legacy.created_at
+  FROM public.teacher_sessions AS legacy
+  JOIN public.users AS account ON account.id = legacy.teacher_id
+  JOIN public.school_memberships AS membership
+    ON membership.user_id = account.id
+   AND membership.school_id IS NOT DISTINCT FROM account.school_id
+  JOIN public.roles AS role
+    ON role.id = membership.role_id
+   AND role.key = 'teacher'
+ON CONFLICT (refresh_token_hash) DO NOTHING;
+
+INSERT INTO public.auth_sessions (
+  user_id, membership_id, refresh_token_hash,
+  expires_at, revoked_at, last_used_at, created_at
+)
+SELECT legacy.platform_admin_id, membership.id, legacy.token_hash,
+       legacy.expires_at, legacy.revoked_at, legacy.last_used_at, legacy.created_at
+  FROM public.platform_admin_sessions AS legacy
+  JOIN public.school_memberships AS membership
+    ON membership.user_id = legacy.platform_admin_id
+   AND membership.school_id IS NULL
+  JOIN public.roles AS role
+    ON role.id = membership.role_id
+   AND role.key = 'platform_admin'
+ON CONFLICT (refresh_token_hash) DO NOTHING;
+
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
 -- global role templates are intentionally readable by school members.
