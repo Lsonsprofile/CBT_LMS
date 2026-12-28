@@ -185,6 +185,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
             }),
           ],
         )
+        await client.query("SELECT set_config('app.registration_user_id', $1, TRUE)", [student.rows[0].id])
         await client.query(
           `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
            SELECT $1, $2, role.id, 'active'
