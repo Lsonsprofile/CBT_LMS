@@ -208,8 +208,8 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
       let account: { id: string; first_name: string; last_name: string; email: string; username: string }
       try {
         const created = await client.query(
-          'SELECT * FROM app.accept_teacher_invitation($1, $2, $3, $4)',
-          [invite.id, username, passwordHash, identity?.subject ?? null],
+          'SELECT * FROM app.accept_teacher_invitation($1, $2, $3, $4, $5)',
+          [invite.id, tokenHash(token.data), username, passwordHash, identity?.subject ?? null],
         )
         account = created.rows[0]
       } catch (error) {
