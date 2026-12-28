@@ -1130,6 +1130,27 @@ TO kidstech_app;
 GRANT SELECT ON public.permissions TO kidstech_app;
 GRANT SELECT, INSERT ON public.audit_logs TO kidstech_app;
 
+-- Legacy teacher SECURITY DEFINER functions are retained only for the
+-- compatibility login/directory paths. They must not remain executable by
+-- PUBLIC or the ordinary school application role.
+REVOKE ALL ON FUNCTION public.platform_assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID)
+  FROM PUBLIC, kidstech_app, app_api;
+REVOKE ALL ON FUNCTION public.platform_list_teachers()
+  FROM PUBLIC, kidstech_app, app_api;
+REVOKE ALL ON FUNCTION public.find_teacher_login_account(TEXT)
+  FROM PUBLIC, kidstech_app, app_api;
+REVOKE ALL ON FUNCTION public.find_teacher_session(TEXT)
+  FROM PUBLIC, kidstech_app, app_api;
+REVOKE ALL ON FUNCTION public.find_teacher_password_login_account(TEXT)
+  FROM PUBLIC, kidstech_app, app_api;
+
+-- These compatibility functions are called only through the separately
+-- authenticated Platform Admin/teacher connection.
+GRANT EXECUTE ON FUNCTION public.platform_list_teachers() TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION public.find_teacher_login_account(TEXT) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION public.find_teacher_session(TEXT) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION public.find_teacher_password_login_account(TEXT) TO kidstech_platform;
+
 COMMENT ON FUNCTION app.current_role_key() IS
   'Returns the role key from the verified active school_memberships row for this transaction.';
 COMMENT ON FUNCTION app.is_member_of(UUID) IS
