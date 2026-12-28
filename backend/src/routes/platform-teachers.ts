@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, platformPool, createAuthSession, withMembershipTransaction, withPlatformAdminTransaction } from '../config/database.js'
+import { pool, platformPool, createAuthSession, withMembershipTransaction, withPlatformAdminTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity } from '../services/google-identity.js'
@@ -389,7 +389,17 @@ router.get('/me', async (request, response, next) => {
   if (!match) return response.status(401).json({ message: 'Authentication required.' })
   try {
     const hash = tokenHash(match[1])
-    const canonical = await pool.query('SELECT app.auth_session_exists($1) AS exists', [hash])
+    let canonicalExists = false
+    try {
+      const canonical = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [hash],
+      )
+      canonicalExists = canonical.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+    }
+    let membershipId: string | undefined
     let profile: {
       teacher_id: string
       first_name: string
@@ -399,9 +409,10 @@ router.get('/me', async (request, response, next) => {
       is_class_teacher: boolean
       class_id: string | null
     } | null | undefined
-    if (canonical.rows[0]?.exists) {
+    if (canonicalExists) {
       const resolved = await pool.query('SELECT * FROM app.resolve_auth_session($1)', [hash])
       if (resolved.rowCount !== 1) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      membershipId = resolved.rows[0].membership_id
       profile = await withMembershipTransaction(resolved.rows[0].user_id, resolved.rows[0].membership_id, async (client, context) => {
         if (context.role !== 'teacher') return null
         const account = await client.query('SELECT first_name, last_name, email FROM public.users WHERE id = $1 LIMIT 1', [resolved.rows[0].user_id])
@@ -420,7 +431,7 @@ router.get('/me', async (request, response, next) => {
       await platformPool.query('UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1', [legacy.rows[0].session_id])
     }
     if (!profile) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
-    if (!await userHasPermission(profile.teacher_id, 'teacher', 'profile.view')) return response.status(403).json({ message: 'This action is not permitted.' })
+    if (!await userHasPermission(profile.teacher_id, 'teacher', 'profile.view', membershipId)) return response.status(403).json({ message: 'This action is not permitted.' })
     response.setHeader('Cache-Control', 'no-store')
     response.json({ user: { id: profile.teacher_id, role: 'teacher', firstName: profile.first_name, lastName: profile.last_name, email: profile.email, schoolId: profile.school_id, isClassTeacher: profile.is_class_teacher, classId: profile.class_id } })
   } catch (error) { next(error) }
@@ -432,8 +443,17 @@ router.post('/logout', async (request, response, next) => {
   if (!match) return response.status(401).json({ message: 'Authentication required.' })
   try {
     const hash = tokenHash(match[1])
-    const canonical = await pool.query('SELECT app.auth_session_exists($1) AS exists', [hash])
-    if (canonical.rows[0]?.exists) {
+    let canonicalExists = false
+    try {
+      const canonical = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [hash],
+      )
+      canonicalExists = canonical.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+    }
+    if (canonicalExists) {
       const resolved = await pool.query('SELECT * FROM app.resolve_auth_session($1)', [hash])
       if (resolved.rowCount !== 1) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
       await withMembershipTransaction(resolved.rows[0].user_id, resolved.rows[0].membership_id, async (client) => {
