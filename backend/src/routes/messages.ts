@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { platformPool, pool, withSchoolTransaction, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
+import { platformPool, pool, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
@@ -93,16 +93,27 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         user_id: string
         role: 'student' | 'teacher' | 'school_admin'
       }
-      await withSchoolTransaction(session.school_id, async (client) => {
-        await client.query(
-          'UPDATE school_user_sessions SET last_used_at = NOW() WHERE id = $1',
-          [session.session_id],
-        )
-      })
+      const membership = await withSchoolMembershipTransaction(
+        session.user_id,
+        session.school_id,
+        async (client, context) => {
+          if (context.role !== session.role) return null
+          await client.query(
+            'UPDATE school_user_sessions SET last_used_at = NOW() WHERE id = $1 AND user_id = $2',
+            [session.session_id, session.user_id],
+          )
+          return context.membershipId
+        },
+      )
+      if (!membership) {
+        response.status(403).json({ message: 'This account no longer has an active membership in the selected school.' })
+        return
+      }
       response.locals.messagingActor = {
         id: session.user_id,
         type: session.role,
         schoolId: session.school_id,
+        membershipId: membership,
       } satisfies MessagingActor
       next()
       return
@@ -128,24 +139,27 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         response.status(403).json({ message: 'A teacher must be assigned to an active school before using messages.' })
         return
       }
-      const activeSchool = await withSchoolTransaction(session.school_id, async (client) => (
-        client.query(
-          "SELECT id FROM public.schools WHERE id = $1 AND status = 'active'",
-          [session.school_id],
-        )
-      ))
-      if (!activeSchool.rowCount) {
-        response.status(403).json({ message: 'The teacher’s assigned school is not active.' })
+      const membership = await withSchoolMembershipTransaction(
+        session.teacher_id,
+        session.school_id,
+        async (client, context) => {
+          if (context.role !== 'teacher') return null
+          await platformPool!.query(
+            'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
+            [session.session_id],
+          )
+          return context.membershipId
+        },
+      )
+      if (!membership) {
+        response.status(403).json({ message: 'The teacher no longer has an active membership in this school.' })
         return
       }
-      await platformPool.query(
-        'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
-        [session.session_id],
-      )
       response.locals.messagingActor = {
         id: session.teacher_id,
         type: 'teacher',
         schoolId: session.school_id,
+        membershipId: membership,
       } satisfies MessagingActor
       next()
       return
@@ -246,13 +260,7 @@ function requireMessagingPermission(permission: 'messages.view' | 'messages.send
         next()
         return
       } catch (error) {
-        if (actor.canonical || !isV2DatabaseNotReady(error)) {
-          next(error)
-          return
-        }
-        // Before Stage 10 exists, retain compatibility with the existing
-        // legacy Platform Admin session flow.
-        next()
+        next(error)
         return
       }
     }
@@ -277,14 +285,7 @@ async function withMessagingSchoolTransaction<T>(
   work: (client: import('pg').PoolClient) => Promise<T>,
 ): Promise<T> {
   if (actor.type === 'platform_admin') {
-    try {
-      return await withPlatformAdminSchoolTransaction(actor.id, schoolId, work)
-    } catch (error) {
-      if (actor.canonical || !isV2DatabaseNotReady(error)) throw error
-      // Pre-v2 compatibility only. Once Stage 10 exists, Platform Admin
-      // messaging runs under the explicit school-access RLS policies.
-      return withSchoolTransaction(schoolId, work)
-    }
+    return withPlatformAdminSchoolTransaction(actor.id, schoolId, work)
   }
   if (actor.membershipId) {
     return withMembershipTransaction(actor.id, actor.membershipId, async (client, context) => {
@@ -294,12 +295,12 @@ async function withMessagingSchoolTransaction<T>(
       return work(client)
     })
   }
-  try {
-    return await withSchoolMembershipTransaction(actor.id, schoolId, work)
-  } catch (error) {
-    if (actor.canonical || !isV2DatabaseNotReady(error)) throw error
-    return withSchoolTransaction(schoolId, work)
-  }
+  return withSchoolMembershipTransaction(actor.id, schoolId, async (client, context) => {
+    if (context.schoolId !== schoolId) {
+      throw new Error('The active membership does not authorize the selected messaging school.')
+    }
+    return work(client)
+  })
 }
 
 function resolveSchoolId(actor: MessagingActor, requestedSchoolId: unknown): string | null {
