@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
-import { withSchoolTransaction } from '../config/database.js'
+import { withSchoolMembershipTransaction } from '../config/database.js'
 import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
 import { requireUserPermission, userHasPermission } from '../middleware/user-permissions.js'
 
@@ -65,7 +65,7 @@ router.use(requireSchoolUser, (request, response, next) => {
 router.get('/', requireSchoolAdminPermission('manageClasses'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const data = await withSchoolTransaction(user.schoolId, async (client) => {
+    const data = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       // A transaction uses one PostgreSQL client. Execute its queries sequentially;
       // pg does not support concurrent client.query() calls on the same client.
       const classes = await client.query(
@@ -153,7 +153,7 @@ router.post('/classes', requireSchoolAdminPermission('createClass'), async (requ
   }
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id, name',
         [user.schoolId, parsed.data.name],
@@ -174,7 +174,7 @@ router.patch('/classes/:id', requireSchoolAdminPermission('editClass'), async (r
   }
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         'UPDATE classes SET name = $3 WHERE id = $1 AND school_id = $2 RETURNING id, name',
         [id.data, user.schoolId, parsed.data.name],
@@ -198,7 +198,7 @@ router.delete('/classes/:id', requireSchoolAdminPermission('deleteClass'), async
   }
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query('DELETE FROM classes WHERE id = $1 AND school_id = $2 RETURNING id', [id.data, user.schoolId]),
     )
     if (result.rowCount !== 1) {
@@ -244,7 +244,7 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
   const user = response.locals.schoolUser as SchoolUserIdentity
   const assignment = parsed.data
   try {
-    const result = await withSchoolTransaction(user.schoolId, async (client) => {
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       if (assignment.type === 'class-course') {
         return client.query(
           `INSERT INTO class_courses (school_id, class_id, course_id)
@@ -313,7 +313,7 @@ router.delete('/assignments', requireAssignmentPermission, async (request, respo
   const user = response.locals.schoolUser as SchoolUserIdentity
   const assignment = parsed.data
   try {
-    const result = await withSchoolTransaction(user.schoolId, async (client) => {
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       if (assignment.type === 'class-course') {
         await client.query(
           `UPDATE timetable_entries
