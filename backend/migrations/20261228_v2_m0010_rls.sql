@@ -223,7 +223,7 @@ BEGIN
 
     IF table_name = 'school_memberships' THEN
       EXECUTE format(
-        'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
+        'CREATE POLICY p_tenant ON public.%I FOR SELECT TO kidstech_app, app_api
          USING (
            user_id = app.current_user_id()
          )
@@ -240,19 +240,14 @@ BEGIN
       );
     ELSIF table_name = 'roles' THEN
       EXECUTE format(
-        'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
-         USING (school_id IS NULL OR app.is_member_of(school_id))
-         WITH CHECK (school_id IS NULL OR app.is_member_of(school_id))',
+        'CREATE POLICY p_tenant ON public.%I FOR SELECT TO kidstech_app, app_api
+         USING (school_id IS NULL OR app.is_member_of(school_id))',
         table_name
       );
     ELSIF table_name = 'user_permission_overrides' THEN
       EXECUTE format(
-        'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
+        'CREATE POLICY p_tenant ON public.%I FOR SELECT TO kidstech_app, app_api
          USING (
-           user_id = app.current_user_id()
-           AND (school_id IS NULL OR school_id = app.current_school_id())
-         )
-         WITH CHECK (
            user_id = app.current_user_id()
            AND (school_id IS NULL OR school_id = app.current_school_id())
          )',
