@@ -246,6 +246,69 @@ export async function withPlatformAdminTransaction<T>(
 }
 
 /**
+ * Runs an explicitly authorized Platform Admin operation inside one school.
+ * The Platform Admin keeps a global membership; school scope is set only after
+ * the database confirms the per-user platform.school.access override.
+ */
+export async function withPlatformAdminSchoolTransaction<T>(
+  adminUserId: string,
+  schoolId: string,
+  work: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  if (!platformPool) throw new Error('Platform administration is not configured.')
+  const client = await platformPool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', '', TRUE), set_config('app.current_membership_id', '', TRUE)",
+      [adminUserId],
+    )
+    const membership = await client.query<{ id: string }>(
+      `SELECT membership.id
+       FROM public.school_memberships AS membership
+       JOIN public.roles AS role ON role.id = membership.role_id
+       JOIN public.users AS account ON account.id = membership.user_id
+       WHERE membership.user_id = $1
+         AND membership.school_id IS NULL
+         AND membership.status = 'active'
+         AND role.key = 'platform_admin'
+         AND account.role = 'platform_admin'
+         AND account.status = 'active'
+       LIMIT 1`,
+      [adminUserId],
+    )
+    if (membership.rowCount !== 1) {
+      const error = new Error('An active global Platform Admin membership is required.') as Error & { code: string }
+      error.code = '42501'
+      throw error
+    }
+
+    await client.query(
+      "SELECT set_config('app.current_school_id', $1, TRUE), set_config('app.current_membership_id', $2, TRUE)",
+      [schoolId, membership.rows[0].id],
+    )
+    const access = await client.query<{ allowed: boolean }>(
+      "SELECT app.has_platform_school_permission($1, 'platform.school.access') AS allowed",
+      [schoolId],
+    )
+    if (access.rows[0]?.allowed !== true) {
+      const error = new Error('This Platform Admin is not authorized to access the selected school.') as Error & { code: string }
+      error.code = '42501'
+      throw error
+    }
+
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+/**
  * Runs v2 database work under a verified canonical membership.
  *
  * The membership is resolved from the database, never from a browser-supplied
