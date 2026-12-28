@@ -104,6 +104,7 @@ async function validateAssignments(
        ON class_course.class_id = class.id
       AND class_course.course_id = subject.course_id
       AND class_course.school_id = $1
+      AND class_course.status = 'active'
      JOIN users AS teacher
        ON teacher.id = $3 
       AND teacher.role = 'teacher' AND teacher.status = 'active'
