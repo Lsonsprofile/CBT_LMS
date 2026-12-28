@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
-import { pool, withSchoolTransaction } from '../config/database.js'
+import { pool, withSchoolTransaction, withMembershipTransaction } from '../config/database.js'
 
 export type SchoolUserIdentity = {
   id: string
@@ -24,6 +24,69 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
   const tokenHash = createHash('sha256').update(match[1]).digest('hex')
 
   try {
+    const canonical = await pool.query<{ exists: boolean }>(
+      'SELECT app.auth_session_exists($1) AS exists',
+      [tokenHash],
+    )
+
+    if (canonical.rows[0]?.exists) {
+      const resolved = await pool.query<{
+        session_id: string
+        user_id: string
+        membership_id: string
+      }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+
+      if (resolved.rowCount !== 1) {
+        response.status(401).json({ message: 'Invalid or expired session.' })
+        return
+      }
+
+      const identity = await withMembershipTransaction(
+        resolved.rows[0].user_id,
+        resolved.rows[0].membership_id,
+        async (client, context) => {
+          if (!['student', 'teacher', 'school_admin'].includes(context.role)) return null
+          const account = await client.query<{
+            first_name: string
+            middle_name: string | null
+            last_name: string
+            username: string
+            email: string | null
+          }>(
+            `SELECT first_name, middle_name, last_name, username, email
+             FROM public.users WHERE id = $1 LIMIT 1`,
+            [resolved.rows[0].user_id],
+          )
+          if (account.rowCount !== 1) return null
+
+          await client.query(
+            'UPDATE public.auth_sessions SET last_used_at = NOW() WHERE id = $1',
+            [resolved.rows[0].session_id],
+          )
+
+          return {
+            id: resolved.rows[0].user_id,
+            schoolId: context.schoolId ?? '',
+            firstName: account.rows[0].first_name,
+            middleName: account.rows[0].middle_name,
+            lastName: account.rows[0].last_name,
+            username: account.rows[0].username,
+            email: account.rows[0].email,
+            role: context.role as SchoolUserIdentity['role'],
+          }
+        },
+      )
+
+      if (!identity) {
+        response.status(403).json({ message: 'This session is not a school-user session.' })
+        return
+      }
+      response.locals.schoolUser = identity satisfies SchoolUserIdentity
+      next()
+      return
+    }
+
+    // Legacy sessions remain readable during the transition.
     // The SECURITY DEFINER function resolves the tenant from the opaque token hash.
     const result = await pool.query(
       'SELECT * FROM find_school_user_session($1)',
