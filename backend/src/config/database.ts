@@ -103,8 +103,7 @@ export async function withSchoolMembershipTransaction<T>(
          AND membership.status = 'active'
          AND account.status = 'active'
          AND school.status = 'active'
-       LIMIT 1
-       FOR SHARE OF membership, account`,
+       LIMIT 1`,
       [userId, schoolId],
     )
 
@@ -162,8 +161,7 @@ export async function createAuthSession(
          AND account.status = 'active'
          AND (membership.school_id IS NULL OR school.status = 'active')
        ORDER BY membership.joined_at ASC, membership.id ASC
-       LIMIT 1
-       FOR SHARE OF membership, account`,
+       LIMIT 1`,
       [userId, schoolId, roleKey],
     )
 
@@ -348,8 +346,7 @@ export async function withMembershipTransaction<T>(
          AND membership.status = 'active'
          AND account.status = 'active'
          AND (membership.school_id IS NULL OR school.status = 'active')
-       LIMIT 1
-       FOR SHARE OF membership, account`,
+       LIMIT 1`,
       [membershipId, userId],
     )
 
