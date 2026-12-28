@@ -445,6 +445,132 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
 })
 
 // Return the current user's explicit grants. Missing records are deny-all.
+router.get('/memberships', async (request, response, next) => {
+  const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
+  if (!match) {
+    response.status(401).json({ message: 'Authentication required.' })
+    return
+  }
+  const tokenHash = createHash('sha256').update(match[1]).digest('hex')
+  try {
+    const resolved = await pool.query<{
+      session_id: string
+      user_id: string
+      membership_id: string
+    }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+    if (resolved.rowCount !== 1) {
+      response.status(401).json({ message: 'Invalid or expired session.' })
+      return
+    }
+
+    const memberships = await withMembershipTransaction(
+      resolved.rows[0].user_id,
+      resolved.rows[0].membership_id,
+      async (client) => {
+        const result = await client.query(
+          `SELECT membership.id AS "membershipId",
+                  membership.school_id AS "schoolId",
+                  role.key AS role,
+                  school.name AS "schoolName"
+           FROM public.school_memberships AS membership
+           JOIN public.roles AS role ON role.id = membership.role_id
+           LEFT JOIN public.schools AS school ON school.id = membership.school_id
+           WHERE membership.user_id = $1
+             AND membership.status = 'active'
+             AND (membership.school_id IS NULL OR school.status = 'active')
+           ORDER BY (membership.id = $2) DESC, role.key, school.name NULLS FIRST`,
+          [resolved.rows[0].user_id, resolved.rows[0].membership_id],
+        )
+        return result.rows
+      },
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ memberships })
+  } catch (error) {
+    if (isV2DatabaseNotReady(error)) {
+      response.status(409).json({ message: 'Membership switching becomes available after the v2 identity migration.' })
+      return
+    }
+    next(error)
+  }
+})
+
+router.post('/switch-membership', async (request, response, next) => {
+  const parsed = z.object({ membershipId: z.string().uuid() }).strict().safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Provide a valid membershipId.' })
+    return
+  }
+  const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
+  if (!match) {
+    response.status(401).json({ message: 'Authentication required.' })
+    return
+  }
+  const tokenHash = createHash('sha256').update(match[1]).digest('hex')
+  try {
+    const resolved = await pool.query<{
+      session_id: string
+      user_id: string
+      membership_id: string
+    }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+    if (resolved.rowCount !== 1) {
+      response.status(401).json({ message: 'Invalid or expired session.' })
+      return
+    }
+
+    const switched = await withMembershipTransaction(
+      resolved.rows[0].user_id,
+      resolved.rows[0].membership_id,
+      async (client) => {
+        const target = await client.query<{
+          membershipId: string
+          schoolId: string | null
+          role: string
+          schoolName: string | null
+        }>(
+          `SELECT membership.id AS "membershipId",
+                  membership.school_id AS "schoolId",
+                  role.key AS role,
+                  school.name AS "schoolName"
+           FROM public.school_memberships AS membership
+           JOIN public.roles AS role ON role.id = membership.role_id
+           LEFT JOIN public.schools AS school ON school.id = membership.school_id
+           WHERE membership.id = $1
+             AND membership.user_id = $2
+             AND membership.status = 'active'
+             AND (membership.school_id IS NULL OR school.status = 'active')
+           LIMIT 1`,
+          [parsed.data.membershipId, resolved.rows[0].user_id],
+        )
+        if (target.rowCount !== 1) return null
+
+        const updated = await client.query(
+          `UPDATE public.auth_sessions
+           SET membership_id = $1, last_used_at = NOW()
+           WHERE id = $2 AND user_id = $3
+             AND revoked_at IS NULL AND expires_at > NOW()
+           RETURNING id`,
+          [parsed.data.membershipId, resolved.rows[0].session_id, resolved.rows[0].user_id],
+        )
+        return updated.rowCount === 1 ? target.rows[0] : null
+      },
+    )
+
+    if (!switched) {
+      response.status(403).json({ message: 'That membership is not active or does not belong to this account.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ membership: switched })
+  } catch (error) {
+    if (isV2DatabaseNotReady(error)) {
+      response.status(409).json({ message: 'Membership switching becomes available after the v2 identity migration.' })
+      return
+    }
+    next(error)
+  }
+})
+
 router.get('/permissions', requireSchoolUser, async (_request, response, next) => {
   const user = response.locals.schoolUser as { id: string; role: 'school_admin' | 'teacher' | 'student' }
   const session = response.locals.schoolSession as { membershipId?: string } | undefined
