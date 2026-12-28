@@ -304,3 +304,145 @@ COMMENT ON TABLE public.student_enrolments IS
   'School-scoped student class enrolment history; status supports transfers and completion without deleting history.';
 COMMENT ON TABLE public.teacher_assignments IS
   'Unified teacher assignment model for class, subject and examination responsibilities. Replaces the separate assignment concepts after transition.';
+
+
+-- Preserve the existing platform assignment API while writing canonical
+-- school memberships and multi-row teacher assignments.
+CREATE OR REPLACE FUNCTION public.platform_assign_teacher(
+  p_teacher_id UUID,
+  p_school_id UUID,
+  p_class_id UUID,
+  p_is_class_teacher BOOLEAN,
+  p_admin_id UUID
+)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public
+SET row_security = off
+AS $function$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.users
+     WHERE id = p_teacher_id AND role = 'teacher' AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Teacher account not found or inactive' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF p_school_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.schools WHERE id = p_school_id AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Select an active school' USING ERRCODE = '23514';
+  END IF;
+
+  IF p_is_class_teacher AND (
+    p_school_id IS NULL OR p_class_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.classes
+       WHERE id = p_class_id AND school_id = p_school_id
+    )
+  ) THEN
+    RAISE EXCEPTION 'Select a class belonging to the assigned school' USING ERRCODE = '23514';
+  END IF;
+
+  IF NOT p_is_class_teacher AND p_class_id IS NOT NULL THEN
+    RAISE EXCEPTION 'A class can only be assigned to a Class Teacher' USING ERRCODE = '23514';
+  END IF;
+
+  IF p_school_id IS NOT NULL THEN
+    INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+    SELECT p_teacher_id, p_school_id, role.id, 'active'
+      FROM public.roles AS role
+     WHERE role.key = 'teacher' AND role.school_id IS NULL
+    ON CONFLICT (school_id, user_id) DO UPDATE
+      SET role_id = EXCLUDED.role_id,
+          status = 'active';
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'The canonical Teacher role is missing.' USING ERRCODE = '23514';
+    END IF;
+
+    -- Retain the legacy default school only when the account has no default.
+    UPDATE public.users
+       SET school_id = COALESCE(school_id, p_school_id),
+           updated_at = NOW()
+     WHERE id = p_teacher_id;
+  END IF;
+
+  DELETE FROM public.teacher_assignments
+   WHERE teacher_id = p_teacher_id
+     AND school_id IS NOT DISTINCT FROM p_school_id
+     AND role_type = 'class_teacher'
+     AND (NOT p_is_class_teacher OR class_id IS DISTINCT FROM p_class_id);
+
+  IF p_is_class_teacher THEN
+    INSERT INTO public.teacher_assignments
+      (school_id, teacher_id, role_type, class_id, assigned_at)
+    VALUES
+      (p_school_id, p_teacher_id, 'class_teacher', p_class_id, NOW())
+    ON CONFLICT DO NOTHING;
+  END IF;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.find_teacher_session(p_token_hash TEXT)
+RETURNS TABLE (
+  session_id UUID, teacher_id UUID, first_name TEXT, last_name TEXT,
+  email TEXT, school_id UUID, is_class_teacher BOOLEAN, class_id UUID
+)
+LANGUAGE SQL SECURITY DEFINER
+SET search_path = pg_catalog, public
+SET row_security = off
+AS $function$
+  SELECT ts.id, u.id, u.first_name::TEXT, u.last_name::TEXT,
+         u.email::TEXT, u.school_id,
+         (assignment.class_id IS NOT NULL),
+         assignment.class_id
+    FROM public.teacher_sessions AS ts
+    JOIN public.users AS u
+      ON u.id = ts.teacher_id AND u.role = 'teacher'
+    LEFT JOIN LATERAL (
+      SELECT ta.class_id
+        FROM public.teacher_assignments AS ta
+       WHERE ta.teacher_id = u.id
+         AND ta.school_id = u.school_id
+         AND ta.role_type = 'class_teacher'
+       ORDER BY ta.assigned_at DESC
+       LIMIT 1
+    ) AS assignment ON TRUE
+   WHERE ts.token_hash = p_token_hash
+     AND ts.revoked_at IS NULL
+     AND ts.expires_at > NOW()
+     AND u.status = 'active'
+   LIMIT 1
+$function$;
+
+CREATE OR REPLACE FUNCTION public.platform_list_teachers()
+RETURNS TABLE (
+  id UUID, first_name TEXT, last_name TEXT, email TEXT,
+  school_id UUID, school_name TEXT, is_class_teacher BOOLEAN,
+  class_id UUID, class_name TEXT, created_at TIMESTAMPTZ
+)
+LANGUAGE SQL SECURITY DEFINER
+SET search_path = pg_catalog, public
+SET row_security = off
+AS $function$
+  SELECT u.id, u.first_name::TEXT, u.last_name::TEXT, u.email::TEXT,
+         u.school_id, school.name::TEXT,
+         (assignment.class_id IS NOT NULL),
+         assignment.class_id, class.name::TEXT, u.created_at
+    FROM public.users AS u
+    LEFT JOIN public.schools AS school ON school.id = u.school_id
+    LEFT JOIN LATERAL (
+      SELECT ta.class_id
+        FROM public.teacher_assignments AS ta
+       WHERE ta.teacher_id = u.id
+         AND ta.school_id = u.school_id
+         AND ta.role_type = 'class_teacher'
+       ORDER BY ta.assigned_at DESC
+       LIMIT 1
+    ) AS assignment ON TRUE
+    LEFT JOIN public.classes AS class
+      ON class.id = assignment.class_id
+     AND class.school_id = u.school_id
+   WHERE u.role = 'teacher'
+   ORDER BY u.created_at DESC
+$function$;
