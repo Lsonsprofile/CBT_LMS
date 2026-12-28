@@ -1238,6 +1238,50 @@ CREATE POLICY p_platform_global_roles ON public.roles
   FOR SELECT TO kidstech_platform
   USING (school_id IS NULL);
 
+-- Explicitly authorized Platform Admins may use messaging tables only while
+-- a transaction carries the selected school context and access override.
+GRANT SELECT (id, school_id, first_name, last_name, username, role, status)
+  ON public.users TO kidstech_platform;
+GRANT SELECT, INSERT, UPDATE
+  ON public.conversations, public.conversation_participants TO kidstech_platform;
+GRANT SELECT, INSERT ON public.messages TO kidstech_platform;
+
+DROP POLICY IF EXISTS p_platform_school_access ON public.conversations;
+CREATE POLICY p_platform_school_access ON public.conversations
+  FOR ALL TO kidstech_platform
+  USING (
+    school_id = app.current_school_id()
+    AND app.has_platform_school_permission(school_id, 'platform.school.access')
+  )
+  WITH CHECK (
+    school_id = app.current_school_id()
+    AND app.has_platform_school_permission(school_id, 'platform.school.access')
+  );
+
+DROP POLICY IF EXISTS p_platform_school_access ON public.conversation_participants;
+CREATE POLICY p_platform_school_access ON public.conversation_participants
+  FOR ALL TO kidstech_platform
+  USING (
+    school_id = app.current_school_id()
+    AND app.has_platform_school_permission(school_id, 'platform.school.access')
+  )
+  WITH CHECK (
+    school_id = app.current_school_id()
+    AND app.has_platform_school_permission(school_id, 'platform.school.access')
+  );
+
+DROP POLICY IF EXISTS p_platform_school_access ON public.messages;
+CREATE POLICY p_platform_school_access ON public.messages
+  FOR ALL TO kidstech_platform
+  USING (
+    school_id = app.current_school_id()
+    AND app.has_platform_school_permission(school_id, 'platform.school.access')
+  )
+  WITH CHECK (
+    school_id = app.current_school_id()
+    AND app.has_platform_school_permission(school_id, 'platform.school.access')
+  );
+
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
 -- global role templates are intentionally readable by school members.
