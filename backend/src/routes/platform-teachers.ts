@@ -234,7 +234,7 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
           [account.id],
         )
         if (!permissionGrant.rowCount) {
-          throw new Error('A Platform Admin is required to initialize teacher dashboard access.')
+          throw new Error('A Platform Admin is required to initialize teacher dashboard access.', { cause: error })
         }
         await client.query('UPDATE teacher_invitations SET accepted_at = NOW() WHERE id = $1', [invite.id])
       }
