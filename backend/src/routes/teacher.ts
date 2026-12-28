@@ -67,15 +67,22 @@ router.get('/dashboard', async (request, response, next) => {
       const subjects = await client.query(
         `SELECT DISTINCT subject.id, subject.name,
                 course.id AS "courseId", course.name AS "courseName",
-                course.course_code AS "courseCode"
-         FROM teacher_subject_assignments AS assignment
-         JOIN subjects AS subject
-           ON subject.id = assignment.subject_id AND subject.school_id = assignment.school_id
-         JOIN courses AS course
-           ON course.id = subject.course_id AND course.school_id = subject.school_id
+                course.code AS "courseCode",
+                class.id AS "classId", class.name AS "className"
+         FROM teacher_assignments AS assignment
+         JOIN subjects AS subject ON subject.id = assignment.subject_id
+         JOIN courses AS course ON course.id = subject.course_id
          JOIN class_courses AS class_course
-           ON class_course.course_id = course.id AND class_course.school_id = course.school_id
-         WHERE assignment.school_id = $1 AND assignment.teacher_id = $2
+           ON class_course.course_id = course.id
+          AND class_course.class_id = assignment.class_id
+          AND class_course.school_id = assignment.school_id
+          AND class_course.status = 'active'
+         JOIN classes AS class
+           ON class.id = assignment.class_id
+          AND class.school_id = assignment.school_id
+         WHERE assignment.school_id = $1
+           AND assignment.teacher_id = $2
+           AND assignment.role_type = 'subject_teacher'
          ORDER BY course.name, subject.name`,
         [teacher.school_id, teacher.teacher_id],
       )
@@ -93,11 +100,11 @@ router.get('/dashboard', async (request, response, next) => {
         ? await client.query(
           `SELECT student.id, student.first_name AS "firstName",
                   student.last_name AS "lastName", student.username
-           FROM student_class_assignments AS assignment
+           FROM student_enrolments AS assignment
            JOIN users AS student
              ON student.id = assignment.student_id
             AND student.school_id = assignment.school_id
-           WHERE assignment.school_id = $1 AND assignment.class_id = $2
+           WHERE assignment.school_id = $1 AND assignment.class_id = $2 AND assignment.status = 'active'
              AND student.role = 'student' AND student.status = 'active'
            ORDER BY student.first_name, student.last_name, student.username`,
           [teacher.school_id, teacher.class_id],
