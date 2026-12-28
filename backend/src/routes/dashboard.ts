@@ -198,7 +198,7 @@ router.get('/identity', async (request, response, next) => {
         })
       }
 
-      const permissions = await getUserPermissions(session.user_id, session.role)
+      const permissions = await getUserPermissions(session.user_id, session.role, undefined, session.school_id)
       if (permissions['dashboard.view'] !== true) {
         response.status(403).json({ message: 'Dashboard access is not enabled for this account.' })
         return
@@ -241,7 +241,7 @@ router.get('/identity', async (request, response, next) => {
         [session.session_id],
       )
 
-      const permissions = await getUserPermissions(session.teacher_id, 'teacher')
+      const permissions = await getUserPermissions(session.teacher_id, 'teacher', undefined, session.school_id)
       if (permissions['dashboard.view'] !== true) {
         response.status(403).json({ message: 'Dashboard access is not enabled for this account.' })
         return
