@@ -1099,8 +1099,12 @@ BEGIN
 
   IF p_is_class_teacher THEN
     INSERT INTO public.teacher_assignments
-      (school_id, teacher_id, role_type, class_id, assigned_by, is_class_teacher, assigned_at, updated_at)
-    VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id, acting_admin_id, TRUE, NOW(), NOW());
+      (school_id, teacher_id, role_type, class_id, assigned_at, created_at)
+    VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id, NOW(), NOW());
+
+    UPDATE public.users
+       SET school_id = p_school_id, updated_at = NOW()
+     WHERE id = p_teacher_id;
   END IF;
 
   -- Keep school membership active while any assignment in that school remains.
@@ -1142,7 +1146,14 @@ BEGIN
        WHERE id = previous_membership_id;
 
       UPDATE public.users
-         SET school_id = NULL, updated_at = NOW()
+         SET school_id = (
+               SELECT remaining.school_id
+                 FROM public.teacher_assignments AS remaining
+                WHERE remaining.teacher_id = p_teacher_id
+                ORDER BY remaining.assigned_at DESC NULLS LAST
+                LIMIT 1
+             ),
+             updated_at = NOW()
        WHERE id = p_teacher_id
          AND school_id = COALESCE(p_school_id, previous_school_id);
     END IF;
