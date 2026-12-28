@@ -780,6 +780,13 @@ GRANT SELECT (user_id, school_id, permission_id, effect)
   ON public.user_permission_overrides TO app_internal;
 GRANT SELECT (id, school_id)
   ON public.classes TO app_internal;
+GRANT SELECT (school_id, class_id, course_id, status, assigned_at),
+      INSERT (school_id, class_id, course_id),
+      UPDATE (status, assigned_at),
+      DELETE
+  ON public.class_courses TO app_internal;
+GRANT SELECT (id, name, code, description, status)
+  ON public.courses TO app_internal;
 GRANT UPDATE (school_id, updated_at)
   ON public.users TO app_internal;
 GRANT SELECT (teacher_id, role_type)
