@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
-import { pool, withSchoolTransaction, withMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
+import { pool, withMembershipTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 
 export type SchoolUserIdentity = {
   id: string
