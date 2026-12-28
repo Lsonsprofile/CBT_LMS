@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, platformPool, withSchoolTransaction, createAuthSession, withMembershipTransaction } from '../config/database.js'
+import { pool, platformPool, withSchoolTransaction, createAuthSession, withMembershipTransaction, withSchoolMembershipTransaction } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
 import { getUserPermissions } from '../middleware/user-permissions.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
@@ -388,7 +388,7 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
         [schoolId, username, codeHash],
       )
 
-      if (claimed.rowCount !== 1) return false
+      if (claimed.rowCount !== 1) return null
 
       const updated = await client.query(
         `UPDATE users
@@ -408,13 +408,20 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
          WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
         [schoolId, claimed.rows[0].user_id],
       )
-      return true
+      return claimed.rows[0].user_id as string
     })
 
     if (!completed) {
       response.status(400).json({ message: 'The reset code or student details are invalid, expired, or already used.' })
       return
     }
+
+    await withSchoolMembershipTransaction(completed, schoolId, async (client) => {
+      await client.query(
+        'UPDATE public.auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
+        [completed],
+      )
+    })
 
     response.setHeader('Cache-Control', 'no-store')
     response.json({ message: 'Your password has been reset. You can now sign in with your new password.' })
