@@ -30,6 +30,12 @@ ALTER TABLE public.courses
 ALTER TABLE public.subjects
   ALTER COLUMN code SET NOT NULL;
 
+ALTER TABLE public.courses
+  ALTER COLUMN code SET DEFAULT ('COURSE-' || UPPER(REPLACE(gen_random_uuid()::text, '-', '')));
+
+ALTER TABLE public.subjects
+  ALTER COLUMN code SET DEFAULT ('SUBJECT-' || UPPER(REPLACE(gen_random_uuid()::text, '-', '')));
+
 DO $$
 BEGIN
   IF NOT EXISTS (
