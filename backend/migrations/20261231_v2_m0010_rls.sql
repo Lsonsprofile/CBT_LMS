@@ -168,6 +168,7 @@ AS $function$
        AND account_role.key = account.role
        AND account_role.school_id IS NULL
      WHERE account.id = p_user_id
+       AND NULLIF(current_setting('app.registration_user_id', TRUE), '')::UUID = p_user_id
        AND account.school_id = p_school_id
        AND account.role IN ('student', 'teacher')
        AND (
