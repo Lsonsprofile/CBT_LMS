@@ -184,7 +184,7 @@ main().catch(error => {
 });
 '@
 
-    $auditScriptPath = Join-Path $env:TEMP ('kidstech-audit-' + [Guid]::NewGuid().ToString('N') + '.js')
+    $auditScriptPath = Join-Path $backendRoot ('.kidstech-audit-' + [Guid]::NewGuid().ToString('N') + '.js')
     try {
         $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
         [System.IO.File]::WriteAllText($auditScriptPath, $auditScript, $utf8NoBom)
