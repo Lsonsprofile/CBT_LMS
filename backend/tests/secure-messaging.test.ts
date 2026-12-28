@@ -202,6 +202,50 @@ test('secure messaging enforces authenticated participants, school isolation, an
       assert.equal(grants.rowCount, 3, 'canonical messaging permissions must exist for the test fixture')
     }
 
+    // Verify the exact RLS context before exercising the HTTP route. Keep this
+    // diagnostic on the restricted app connection, not the superuser fixture pool.
+    const studentMembership = await pool!.query<{ id: string }>(
+      `SELECT id FROM school_memberships
+       WHERE user_id = $1 AND school_id = $2 AND status = 'active'`,
+      [studentId, schoolId],
+    )
+    assert.equal(studentMembership.rowCount, 1, 'student must have exactly one active canonical membership')
+    const rlsClient = await appPool!.connect()
+    try {
+      await rlsClient.query('BEGIN')
+      await rlsClient.query(
+        "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', $2, TRUE), set_config('app.current_membership_id', $3, TRUE)",
+        [studentId, schoolId, studentMembership.rows[0].id],
+      )
+      const rlsContext = await rlsClient.query<{
+        current_user: string
+        current_school: string
+        current_role: string
+        is_member: boolean
+        can_send: boolean
+      }>(
+        `SELECT app.current_user_id()::text AS current_user,
+                app.current_school_id()::text AS current_school,
+                app.current_role_key() AS current_role,
+                app.is_member_of($1::uuid) AS is_member,
+                app.has_current_permission('messages.send') AS can_send`,
+        [schoolId],
+      )
+      assert.deepEqual(rlsContext.rows[0], {
+        current_user: studentId,
+        current_school: schoolId,
+        current_role: 'student',
+        is_member: true,
+        can_send: true,
+      }, 'canonical messaging RLS context must authorize conversation creation')
+      await rlsClient.query('ROLLBACK')
+    } catch (error) {
+      await rlsClient.query('ROLLBACK')
+      throw error
+    } finally {
+      rlsClient.release()
+    }
+
     process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
     process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL!
     const { default: app } = await import('../src/app.js')
