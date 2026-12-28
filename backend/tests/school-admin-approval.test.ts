@@ -244,8 +244,8 @@ test('School Admin access is restricted to the assigned school and granted permi
       [firstFixture.schoolId, firstAdmin.userId, tokenHash],
     )
 
-    process.env.DATABASE_URL = connectionString!
-    process.env.PLATFORM_DATABASE_URL = connectionString!
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
@@ -298,7 +298,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
   skip: !connectionString,
 }, async () => {
   process.env.GOOGLE_CLIENT_ID = 'kidstech-test-client'
-  process.env.DATABASE_URL = connectionString!
+  process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
   let server: import('node:http').Server | undefined
   const originalFetch = globalThis.fetch
   const googleSubject = randomUUID()
@@ -515,7 +515,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
 test('School Admin Keystech registration stores only a password hash and the selected method', {
   skip: !connectionString,
 }, async () => {
-  process.env.DATABASE_URL = connectionString!
+  process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
   let server: import('node:http').Server | undefined
   const username = `keystech-admin-${randomUUID().slice(0, 12)}`
   const password = 'A-secure-test-password-123'
@@ -591,8 +591,8 @@ test('School Admin Keystech registration stores only a password hash and the sel
 test('Keystech School Admin accounts authenticate with their registered username and password', {
   skip: !connectionString,
 }, async () => {
-  process.env.DATABASE_URL = connectionString!
-  process.env.PLATFORM_DATABASE_URL = connectionString!
+  process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+  process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
   let server: import('node:http').Server | undefined
   const username = `keystech-login-${randomUUID().slice(0, 12)}`
   const password = 'A-secure-login-password-123'
@@ -710,8 +710,8 @@ test('Keystech School Admin applications can be assigned to an active school', {
 test('Google School Admin accounts cannot authenticate with Keystech credentials', {
   skip: !connectionString,
 }, async () => {
-  process.env.DATABASE_URL = connectionString!
-  process.env.PLATFORM_DATABASE_URL = connectionString!
+  process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+  process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
   let server: import('node:http').Server | undefined
   const email = `google-method-${randomUUID()}@example.test`
   const account = await pool!.query<{ id: string }>(
