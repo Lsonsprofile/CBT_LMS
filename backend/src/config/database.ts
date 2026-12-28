@@ -222,8 +222,7 @@ export async function withPlatformAdminTransaction<T>(
           AND role.key = 'platform_admin'
           AND account.role = 'platform_admin'
           AND account.status = 'active'
-        LIMIT 1
-        FOR SHARE OF membership, account`,
+        LIMIT 1`,
       [adminUserId],
     )
     if (membership.rowCount !== 1) {
