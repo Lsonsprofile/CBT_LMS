@@ -1135,13 +1135,20 @@ DECLARE
   platform_role_id UUID;
   existing_role TEXT;
 BEGIN
-  SELECT id, username, email, password_hash, google_sub, status, created_at, updated_at
+  SELECT id, username, email, password_hash, google_sub, status, created_at, updated_at, is_super_admin
     INTO admin_record
     FROM public.platform_admins
    WHERE id = p_admin_id;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Platform Admin account % does not exist.', p_admin_id;
+  END IF;
+
+  IF p_admin_id IS DISTINCT FROM NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
+     OR admin_record.status <> 'active'
+     OR admin_record.is_super_admin IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'Only the active Super Admin identity can synchronize its own canonical account.'
+      USING ERRCODE = '42501';
   END IF;
 
   SELECT role.id INTO platform_role_id
@@ -1404,6 +1411,7 @@ REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) FROM
 REVOKE ALL ON FUNCTION app.accept_teacher_invitation(UUID, TEXT, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.sync_platform_admin_identity(UUID) TO kidstech_platform;
 REVOKE ALL ON FUNCTION app.has_platform_permission(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.has_platform_school_permission(UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.get_platform_school_courses(UUID) FROM PUBLIC;
