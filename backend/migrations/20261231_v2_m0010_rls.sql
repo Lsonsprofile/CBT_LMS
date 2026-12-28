@@ -1586,6 +1586,7 @@ BEGIN
       FROM public.platform_admins AS admin
       JOIN public.users AS account ON account.id = admin.id
      WHERE account.role <> 'platform_admin'
+        OR account.school_id IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'A Platform Admin UUID conflicts with a non-Platform-Admin user identity.';
   END IF;
