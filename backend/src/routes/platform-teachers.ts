@@ -243,7 +243,7 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
         message: identity
           ? 'Teacher account created. You can now sign in with Google.'
           : 'Teacher account created. You can now sign in with your email and password.',
-        teacher: account.rows[0],
+        teacher: account,
         unassigned: true,
       })
     } catch (error) {
