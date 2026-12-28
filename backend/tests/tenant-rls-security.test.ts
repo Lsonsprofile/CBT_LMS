@@ -422,14 +422,26 @@ test('application roles enforce school, student, teacher, invitation, and revoca
       [invitationId],
     )
     assert.equal(invitationToken.rows[0]?.token_hash.trim(), invitationHash)
-    const acceptedTeacher = await platformPool!.query<{ id: string }>(
-      `SELECT accepted.id
+    const acceptedUsername = `m0011_accepted_${suffix}`
+    const acceptedTeacher = await platformPool!.query<{
+      id: string
+      first_name: string
+      last_name: string
+      email: string
+      username: string
+    }>(
+      `SELECT accepted.id, accepted.first_name, accepted.last_name,
+              accepted.email, accepted.username
          FROM app.accept_teacher_invitation(
            $1::uuid, $2::char(64), $3::text, $4::text, NULL
          ) AS accepted`,
-      [invitationId, invitationHash, `m0011_accepted_${suffix}`, 'test-only-password-hash'],
+      [invitationId, invitationHash, acceptedUsername, 'test-only-password-hash'],
     )
     acceptedTeacherId = acceptedTeacher.rows[0].id
+    assert.equal(acceptedTeacher.rows[0].first_name, 'Invite')
+    assert.equal(acceptedTeacher.rows[0].last_name, 'Test')
+    assert.equal(acceptedTeacher.rows[0].email, `m0011-invite-${suffix}@example.test`)
+    assert.equal(acceptedTeacher.rows[0].username, acceptedUsername)
     assert.ok(acceptedTeacherId)
 
     const platformSession = await platformPool!.query<{ id: string }>(
