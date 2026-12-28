@@ -13,7 +13,10 @@
     "create-platform-admin": "tsx src/scripts/create-platform-admin.ts",
     "reset-school-admin-password": "tsx src/scripts/reset-school-admin-password.ts",
     "test": "node --import tsx --import ./tests/test-env.setup.ts --test tests/*.test.ts",
-    "reset-platform-admin-password": "tsx src/scripts/reset-platform-admin-password.ts"
+    "reset-platform-admin-password": "tsx src/scripts/reset-platform-admin-password.ts",
+    "audit:production": "tsx src/scripts/audit-production.ts",
+    "migrate:dry-run": "cross-env MIGRATION_DRY_RUN=true tsx src/scripts/migrate.ts",
+    "migrate:apply": "tsx src/scripts/migrate.ts"
   },
   "dependencies": {
     "@sentry/node": "^11.29.0",
