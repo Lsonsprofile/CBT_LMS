@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { withSchoolTransaction } from '../config/database.js'
+import { withSchoolMembershipTransaction } from '../config/database.js'
 import { requireSchoolUser, type SchoolUserIdentity } from '../middleware/school-auth.js'
 import { requireUserPermission } from '../middleware/user-permissions.js'
 
@@ -31,7 +31,7 @@ router.use(requireSchoolUser, (request, response, next) => {
 router.get('/', requireUserPermission('timetable.view'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const data = await withSchoolTransaction(user.schoolId, async (client) => {
+    const data = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       const [entries, classes, subjects, teachers, classCourses] = await Promise.all([
         client.query(
           `SELECT entry.id, entry.class_id AS "classId", class.name AS "className",
@@ -149,7 +149,7 @@ router.post('/', requireUserPermission('timetable.manage'), async (request, resp
   }
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const entry = await withSchoolTransaction(user.schoolId, async (client) => {
+    const entry = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       if (!await validateAssignments(client, user.schoolId, parsed.data)) return { error: 'assignment' as const }
       if (await hasScheduleConflict(client, user.schoolId, parsed.data)) return { error: 'conflict' as const }
       const result = await client.query(
@@ -185,7 +185,7 @@ router.patch('/:id', requireUserPermission('timetable.manage'), async (request, 
   }
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const outcome = await withSchoolTransaction(user.schoolId, async (client) => {
+    const outcome = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       if (!await validateAssignments(client, user.schoolId, parsed.data)) return 'assignment'
       if (await hasScheduleConflict(client, user.schoolId, parsed.data, id.data)) return 'conflict'
       const result = await client.query(
@@ -224,7 +224,7 @@ router.patch('/:id/status', requireUserPermission('timetable.manage'), async (re
   }
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `UPDATE timetable_entries SET status = $3, updated_at = NOW()
          WHERE id = $1 AND school_id = $2 RETURNING id`,
@@ -247,7 +247,7 @@ router.delete('/:id', requireUserPermission('timetable.manage'), async (request,
   }
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query('DELETE FROM timetable_entries WHERE id = $1 AND school_id = $2 RETURNING id', [id.data, user.schoolId]),
     )
     if (result.rowCount !== 1) {
