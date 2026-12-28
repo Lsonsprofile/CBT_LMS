@@ -333,6 +333,27 @@ CREATE TRIGGER assignment_maximum_reduction_trg
 BEFORE UPDATE OF total_marks ON public.assignments
 FOR EACH ROW EXECUTE FUNCTION public.prevent_assignment_maximum_reduction();
 
+-- A published examination cannot be reset to draft to bypass immutability.
+CREATE OR REPLACE FUNCTION public.prevent_published_exam_reset()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF OLD.status IN ('published', 'in_progress', 'closed', 'archived')
+     AND NEW.status = 'draft' THEN
+    RAISE EXCEPTION
+      'A published examination cannot be reset to draft.'
+      USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS examinations_no_reset_to_draft_trg ON public.examinations;
+CREATE TRIGGER examinations_no_reset_to_draft_trg
+BEFORE UPDATE OF status ON public.examinations
+FOR EACH ROW EXECUTE FUNCTION public.prevent_published_exam_reset();
+
 -- Freeze the published exam-question snapshot, marks and question linkage.
 CREATE OR REPLACE FUNCTION public.prevent_published_exam_question_mutation()
 RETURNS TRIGGER
