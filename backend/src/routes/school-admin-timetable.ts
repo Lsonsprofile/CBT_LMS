@@ -99,7 +99,7 @@ async function validateAssignments(
     `SELECT 1
      FROM classes AS class
      JOIN subjects AS subject
-       ON subject.id = $2 AND subject.school_id = $1
+       ON subject.id = $2
      JOIN class_courses AS class_course
        ON class_course.class_id = class.id
       AND class_course.course_id = subject.course_id
