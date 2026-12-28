@@ -401,7 +401,17 @@ router.post('/logout', async (request, response, next) => {
   const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
   if (!match) return response.status(401).json({ message: 'Authentication required.' })
   try {
-    await platformPool.query('UPDATE teacher_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash(match[1])])
+    const hash = tokenHash(match[1])
+    const canonical = await pool.query('SELECT app.auth_session_exists($1) AS exists', [hash])
+    if (canonical.rows[0]?.exists) {
+      const resolved = await pool.query('SELECT * FROM app.resolve_auth_session($1)', [hash])
+      if (resolved.rowCount !== 1) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      await withMembershipTransaction(resolved.rows[0].user_id, resolved.rows[0].membership_id, async (client) => {
+        await client.query('UPDATE public.auth_sessions SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [resolved.rows[0].session_id, resolved.rows[0].user_id])
+      })
+    } else {
+      await platformPool.query('UPDATE teacher_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [hash])
+    }
     response.json({ message: 'You have been logged out.' })
   } catch (error) { next(error) }
 })
