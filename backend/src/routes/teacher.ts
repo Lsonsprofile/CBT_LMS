@@ -103,7 +103,7 @@ router.get('/dashboard', async (request, response, next) => {
            FROM student_enrolments AS assignment
            JOIN users AS student
              ON student.id = assignment.student_id
-            AND student.school_id = assignment.school_id
+            
            WHERE assignment.school_id = $1 AND assignment.class_id = $2 AND assignment.status = 'active'
              AND student.role = 'student' AND student.status = 'active'
            ORDER BY student.first_name, student.last_name, student.username`,
