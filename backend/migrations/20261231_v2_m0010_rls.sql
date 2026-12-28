@@ -539,6 +539,7 @@ DECLARE
   teacher_role_id UUID;
   previous_school_id UUID;
   previous_class_id UUID;
+  assignment_count INT := 0;
   acting_admin_id UUID := app.current_user_id();
 BEGIN
   IF acting_admin_id IS NULL OR NOT EXISTS (
@@ -569,6 +570,20 @@ BEGIN
       USING ERRCODE = 'P0002';
   END IF;
 
+  -- Unassignment must never guess which school to modify. The current API
+  -- supports one class-teacher assignment per teacher; halt if legacy or
+  -- manually-created data contains multiple school assignments.
+  SELECT COUNT(*)::INT
+    INTO assignment_count
+    FROM public.teacher_assignments AS assignment
+   WHERE assignment.teacher_id = p_teacher_id
+     AND assignment.role_type = 'class_teacher';
+
+  IF p_school_id IS NULL AND assignment_count > 1 THEN
+    RAISE EXCEPTION 'This teacher has assignments in multiple schools. Select the school to unassign explicitly.'
+      USING ERRCODE = '22023';
+  END IF;
+
   SELECT assignment.school_id, assignment.class_id
     INTO previous_school_id, previous_class_id
     FROM public.teacher_assignments AS assignment
@@ -576,6 +591,11 @@ BEGIN
      AND assignment.role_type = 'class_teacher'
    ORDER BY assignment.assigned_at DESC NULLS LAST
    LIMIT 1;
+
+  -- Saving an already-unassigned teacher is a harmless no-op.
+  IF p_school_id IS NULL AND previous_school_id IS NULL THEN
+    RETURN;
+  END IF;
 
   IF NOT app.has_platform_school_permission(COALESCE(p_school_id, previous_school_id), 'platform.school.academic.manage') THEN
     RAISE EXCEPTION 'This Platform Admin is not authorized to manage academic assignments in the selected school.'
