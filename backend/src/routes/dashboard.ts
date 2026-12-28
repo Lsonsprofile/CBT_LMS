@@ -132,7 +132,9 @@ router.get('/identity', async (request, response, next) => {
       response.json({
         identity: {
           id: session.teacher_id,
-          schoolId: session.school_id,
+          schoolId: permissions['profile.view'] === true || permissions['teacher.subjects.view'] === true || permissions['teacher.class.view'] === true
+            ? session.school_id
+            : null,
           firstName: session.first_name,
           lastName: session.last_name,
           email: permissions['profile.view'] === true ? session.email : null,
