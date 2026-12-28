@@ -3,7 +3,22 @@
 -- cross-table invariants. This is the final structural transition before RLS.
 
 -- The class-course bridge is the tenant-owned association to the global
--- course catalogue. Preserve existing bridge rows and add explicit status.
+-- course catalogue. Create it here because this timestamped v2 migration runs
+-- before the legacy 20261229 bridge migration.
+CREATE TABLE IF NOT EXISTS public.class_courses (
+  school_id UUID NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
+  class_id UUID NOT NULL,
+  course_id UUID NOT NULL,
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  status VARCHAR(20) NOT NULL DEFAULT 'active',
+  PRIMARY KEY (class_id, course_id),
+  CONSTRAINT class_courses_class_school_fk
+    FOREIGN KEY (class_id, school_id)
+    REFERENCES public.classes (id, school_id) ON DELETE CASCADE,
+  CONSTRAINT class_courses_course_fk
+    FOREIGN KEY (course_id) REFERENCES public.courses (id) ON DELETE RESTRICT
+);
+
 ALTER TABLE public.class_courses
   ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'active';
 
