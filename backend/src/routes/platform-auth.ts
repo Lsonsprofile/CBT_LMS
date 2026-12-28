@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import type { QueryResult } from 'pg'
 import { rateLimit } from 'express-rate-limit'
-import { platformPool, createAuthSession } from '../config/database.js'
+import { platformPool, createAuthSession, withMembershipTransaction } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
@@ -146,15 +146,32 @@ router.post('/logout', requirePlatformAdmin, async (request, response, next) => 
     return
   }
 
-  const authorization = request.get('authorization')!
-  const token = authorization.slice('Bearer '.length)
-  const tokenHash = createHash('sha256').update(token).digest('hex')
+  const admin = response.locals.platformAdmin as PlatformAdminIdentity
+  const sessionInfo = response.locals.platformSession as {
+    canonical: boolean
+    sessionId?: string
+    membershipId?: string
+  }
 
   try {
-    await platformPool.query(
-      'UPDATE platform_admin_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL',
-      [tokenHash],
-    )
+    if (sessionInfo?.canonical && sessionInfo.membershipId && sessionInfo.sessionId) {
+      await withMembershipTransaction(admin.id, sessionInfo.membershipId, async (client) => {
+        await client.query(
+          `UPDATE public.auth_sessions
+           SET revoked_at = NOW()
+           WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [sessionInfo.sessionId, admin.id],
+        )
+      })
+    } else {
+      const authorization = request.get('authorization')!
+      const token = authorization.slice('Bearer '.length)
+      const tokenHash = createHash('sha256').update(token).digest('hex')
+      await platformPool.query(
+        'UPDATE platform_admin_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL',
+        [tokenHash],
+      )
+    }
     response.status(200).json({ message: 'You have been logged out.' })
   } catch (error) {
     next(error)
