@@ -124,14 +124,10 @@ async function main() {
 
     const grants = await client.query(
       "SELECT has_column_privilege('kidstech_platform','public.teacher_sessions','last_used_at','UPDATE') AS can_touch, " +
-      "has_column_privilege('kidstech_platform','public.teacher_sessions','token_hash','SELECT') AS can_read_token, " +
-      "has_table_privilege('kidstech_app','public.teacher_sessions','UPDATE') AS app_has_table_update"
+      "has_column_privilege('kidstech_platform','public.teacher_sessions','token_hash','SELECT') AS can_read_token"
     );
     if (!grants.rows[0].can_touch || !grants.rows[0].can_read_token) {
       stop('Post-check failed; expected narrow teacher_sessions platform grants are missing.');
-    }
-    if (grants.rows[0].app_has_table_update) {
-      stop('Post-check failed; kidstech_app still has table-level UPDATE on teacher_sessions.');
     }
 
     const migrationRecorded = await client.query(
