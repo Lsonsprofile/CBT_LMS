@@ -31,6 +31,19 @@ BEGIN
     RAISE EXCEPTION
       'kidstech_app must be a LOGIN, NOSUPERUSER, NOBYPASSRLS application role.';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_roles AS executor
+     WHERE executor.rolname = current_user
+       AND (
+         executor.rolsuper
+         OR pg_has_role(current_user, 'app_internal', 'MEMBER')
+       )
+  ) THEN
+    RAISE EXCEPTION
+      'Stage 10 must run as a database administrator or a role authorized to transfer helper-function ownership to app_internal.';
+  END IF;
 END
 $$;
 
