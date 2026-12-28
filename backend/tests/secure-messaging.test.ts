@@ -286,6 +286,78 @@ test('secure messaging enforces authenticated participants, school isolation, an
       )
       console.error('Conversation INSERT check diagnostics:', JSON.stringify(insertCheckDiagnostics.rows, null, 2))
 
+      // Evaluate the policy against a row-shaped relation, not only literals.
+      // This preserves the column names and varchar types used by the policy.
+      const rowPolicyDiagnostics = await rlsClient.query(
+        `WITH candidate AS (
+           SELECT $1::uuid AS school_id,
+                  'student'::varchar AS created_by_type,
+                  $2::uuid AS created_by_id
+         )
+         SELECT
+           pg_typeof(candidate.school_id)::text AS school_id_type,
+           pg_typeof(candidate.created_by_type)::text AS creator_type_type,
+           pg_typeof(candidate.created_by_id)::text AS creator_id_type,
+           candidate.created_by_id = app.current_user_id() AS creator_matches,
+           (
+             (candidate.created_by_type = 'platform_admin'
+               AND candidate.school_id = app.current_school_id()
+               AND app.has_platform_school_permission(candidate.school_id, 'platform.school.access'))
+             OR
+             (candidate.created_by_type IN ('student', 'teacher', 'school_admin')
+               AND candidate.created_by_type = app.current_role_key()
+               AND candidate.school_id = app.current_school_id()
+               AND app.is_member_of(candidate.school_id)
+               AND app.has_current_permission('messages.send'))
+           ) AS exact_policy_branch,
+           (
+             candidate.created_by_id = app.current_user_id()
+             AND (
+               (candidate.created_by_type = 'platform_admin'
+                 AND candidate.school_id = app.current_school_id()
+                 AND app.has_platform_school_permission(candidate.school_id, 'platform.school.access'))
+               OR
+               (candidate.created_by_type IN ('student', 'teacher', 'school_admin')
+                 AND candidate.created_by_type = app.current_role_key()
+                 AND candidate.school_id = app.current_school_id()
+                 AND app.is_member_of(candidate.school_id)
+                 AND app.has_current_permission('messages.send'))
+             )
+           ) AS exact_policy_check
+         FROM candidate`,
+        [schoolId, studentId],
+      )
+      console.error('Conversation row-shaped policy diagnostics:', JSON.stringify(rowPolicyDiagnostics.rows, null, 2))
+
+      const schemaDiagnostics = await rlsClient.query(
+        `SELECT column_name, data_type, udt_schema, udt_name, is_nullable,
+                column_default, is_generated
+           FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'conversations'
+          ORDER BY ordinal_position`,
+      )
+      console.error('Conversation column diagnostics:', JSON.stringify(schemaDiagnostics.rows, null, 2))
+
+      const policyFunctionDiagnostics = await rlsClient.query(
+        `SELECT namespace.nspname AS schema_name,
+                procedure.proname AS function_name,
+                pg_get_function_identity_arguments(procedure.oid) AS arguments,
+                procedure.provolatile AS volatility,
+                procedure.prosecdef AS security_definer,
+                procedure.proconfig AS function_settings,
+                pg_get_functiondef(procedure.oid) AS definition
+           FROM pg_proc AS procedure
+           JOIN pg_namespace AS namespace ON namespace.oid = procedure.pronamespace
+          WHERE namespace.nspname = 'app'
+            AND procedure.proname IN (
+              'current_user_id', 'current_school_id', 'current_role_key',
+              'has_current_permission', 'is_member_of',
+              'has_platform_school_permission'
+            )
+          ORDER BY procedure.proname, arguments`,
+      )
+      console.error('Conversation policy function diagnostics:', JSON.stringify(policyFunctionDiagnostics.rows, null, 2))
+
       const relationDiagnostics = await rlsClient.query(
         `SELECT relation.oid::regclass::text AS relation_name,
                 relation.relkind, relation.relispartition,
