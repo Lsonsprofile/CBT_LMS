@@ -62,18 +62,6 @@ CREATE INDEX IF NOT EXISTS student_enrolments_school_student_idx
 CREATE INDEX IF NOT EXISTS student_enrolments_school_class_idx
   ON public.student_enrolments (school_id, class_id, status);
 
--- The legacy teacher_assignments table used teacher_id as its primary
--- key (one row per teacher), which is incompatible with multiple class/subject
--- assignments. The latest verified inventory showed this table is empty.
-DO $
-BEGIN
-  IF EXISTS (SELECT 1 FROM public.teacher_assignments) THEN
-    RAISE EXCEPTION
-      'Legacy teacher_assignments contains rows. Reconcile these rows before converting its primary key to the v2 assignment identity.';
-  END IF;
-END
-$;
-
 -- Ensure the merged assignment table has the v2 columns while preserving
 -- any legacy columns already present in this table.
 CREATE TABLE IF NOT EXISTS public.teacher_assignments (
@@ -87,6 +75,18 @@ CREATE TABLE IF NOT EXISTS public.teacher_assignments (
   assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- The legacy table used teacher_id as its primary key (one row per teacher),
+-- incompatible with multiple class/subject assignments. The latest verified
+-- inventory showed this table is empty; stop if that has changed.
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.teacher_assignments) THEN
+    RAISE EXCEPTION
+      'Legacy teacher_assignments contains rows. Reconcile them before converting its primary key to the v2 assignment identity.';
+  END IF;
+END
+$;
 
 ALTER TABLE public.teacher_assignments
   ADD COLUMN IF NOT EXISTS id UUID DEFAULT gen_random_uuid(),
