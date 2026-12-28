@@ -1247,6 +1247,11 @@ BEGIN
 END
 $function$;
 
+-- The legacy assignment function updates several legacy identity tables.
+-- Keep its SECURITY DEFINER owner explicit; its body independently validates
+-- the transaction-local Super Admin identity before performing any write.
+ALTER FUNCTION public.platform_assign_school_admin(UUID, UUID, JSONB) OWNER TO postgres;
+
 -- Legacy teacher SECURITY DEFINER functions are retained only for the
 -- compatibility login/directory paths. They must not remain executable by
 -- PUBLIC or the ordinary school application role.
