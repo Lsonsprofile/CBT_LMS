@@ -74,7 +74,7 @@ async function main() {
     console.log('Target verified: ' + who.db + ' / ' + who.role + ' (superuser)');
 
     const ledgerExists = await client.query(
-      \"SELECT to_regclass('public.schema_migrations') IS NOT NULL AS present\"
+      "SELECT to_regclass('public.schema_migrations') IS NOT NULL AS present"
     );
     if (!ledgerExists.rows[0].present) stop('schema_migrations is missing; no changes made.');
 
@@ -100,7 +100,7 @@ async function main() {
     );
 
     const policies = await client.query(
-      'SELECT policyname FROM pg_policies WHERE schemaname = \\'public\\' AND policyname = ANY($1::text[])',
+      "SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND policyname = ANY($1::text[])",
       [expectedPolicies]
     );
     const policySet = new Set(policies.rows.map(row => row.policyname));
@@ -123,9 +123,9 @@ async function main() {
     if (missingTriggers.length) stop('Post-check failed; missing triggers: ' + missingTriggers.join(', '));
 
     const grants = await client.query(
-      \"SELECT has_column_privilege('kidstech_platform','public.teacher_sessions','last_used_at','UPDATE') AS can_touch, \" +
-      \"has_column_privilege('kidstech_platform','public.teacher_sessions','token_hash','SELECT') AS can_read_token, \" +
-      \"has_table_privilege('kidstech_app','public.teacher_sessions','UPDATE') AS app_has_table_update\"
+      "SELECT has_column_privilege('kidstech_platform','public.teacher_sessions','last_used_at','UPDATE') AS can_touch, " +
+      "has_column_privilege('kidstech_platform','public.teacher_sessions','token_hash','SELECT') AS can_read_token, " +
+      "has_table_privilege('kidstech_app','public.teacher_sessions','UPDATE') AS app_has_table_update"
     );
     if (!grants.rows[0].can_touch || !grants.rows[0].can_read_token) {
       stop('Post-check failed; expected narrow teacher_sessions platform grants are missing.');
