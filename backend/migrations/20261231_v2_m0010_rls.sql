@@ -1383,6 +1383,7 @@ GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
 REVOKE ALL ON FUNCTION app.find_student_login_account(UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_legacy_user_permissions() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.sync_legacy_user_permissions() TO kidstech_app, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.find_student_login_account(UUID, TEXT) TO kidstech_app, app_api;
 REVOKE ALL ON FUNCTION app.get_staff_login_account(UUID, UUID, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.get_staff_login_account(UUID, UUID, TEXT) TO kidstech_app, app_api;
