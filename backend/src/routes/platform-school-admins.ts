@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { requirePlatformAdmin, requireSuperAdmin } from '../middleware/platform-auth.js'
-import { platformPool } from '../config/database.js'
+import { platformPool, withPlatformAdminTransaction } from '../config/database.js'
 
 const router = Router()
 
@@ -166,6 +166,10 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
     const client = await platformPool.connect()
     try {
       await client.query('BEGIN')
+      await client.query(
+        "SELECT set_config('app.current_user_id', $1, TRUE), set_config('app.current_school_id', '', TRUE), set_config('app.current_membership_id', '', TRUE)",
+        [response.locals.platformAdmin.id],
+      )
       const application = await client.query(
         `SELECT id, google_email, contact_email, google_sub, auth_method, username, password_hash,
                 first_name, middle_name, last_name, mobile_number,
@@ -306,29 +310,33 @@ router.patch('/:userId/assignment', requirePlatformAdmin, requireSuperAdmin, asy
     return
   }
   try {
-    const result = await platformPool.query<{ assigned: boolean }>(
-      'SELECT public.platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [applicationId.data, parsed.data.schoolId, JSON.stringify(parsed.data.permissions)],
-    )
-    if (result.rows[0]?.assigned !== true) {
+    const assigned = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query<{ assigned: boolean }>(
+        'SELECT public.platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+        [applicationId.data, parsed.data.schoolId, JSON.stringify(parsed.data.permissions)],
+      )
+      if (result.rows[0]?.assigned !== true) return false
+      const identity = await client.query<{ user_id: string }>(
+        `SELECT user_id FROM school_admin_identity_registry
+         WHERE application_id = $1 AND user_id IS NOT NULL LIMIT 1`,
+        [applicationId.data],
+      )
+      if (identity.rowCount !== 1) throw new Error('The approved School Admin account could not be resolved.')
+      await client.query('SELECT app.sync_school_admin_membership($1, $2)', [identity.rows[0].user_id, parsed.data.schoolId])
+      await client.query(
+        `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by, updated_at)
+         VALUES ($1, 'school_admin', $2::jsonb, $3, NOW())
+         ON CONFLICT (user_id) DO UPDATE
+         SET role = EXCLUDED.role, permissions = EXCLUDED.permissions,
+             granted_by = EXCLUDED.granted_by, updated_at = NOW()`,
+        [identity.rows[0].user_id, JSON.stringify(toManagedPermissions(parsed.data.permissions)), response.locals.platformAdmin.id],
+      )
+      return true
+    })
+    if (!assigned) {
       response.status(400).json({ message: 'The account could not be assigned. Confirm it is approved and the school is active.' })
       return
     }
-    const identity = await platformPool.query<{ user_id: string }>(
-      `SELECT user_id FROM school_admin_identity_registry
-       WHERE application_id = $1 AND user_id IS NOT NULL LIMIT 1`,
-      [applicationId.data],
-    )
-    if (identity.rowCount !== 1) throw new Error('The approved School Admin account could not be resolved.')
-    await platformPool.query('SELECT app.sync_school_admin_membership($1, $2)', [identity.rows[0].user_id, parsed.data.schoolId])
-    await platformPool.query(
-      `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by, updated_at)
-       VALUES ($1, 'school_admin', $2::jsonb, $3, NOW())
-       ON CONFLICT (user_id) DO UPDATE
-       SET role = EXCLUDED.role, permissions = EXCLUDED.permissions,
-           granted_by = EXCLUDED.granted_by, updated_at = NOW()`,
-      [identity.rows[0].user_id, JSON.stringify(toManagedPermissions(parsed.data.permissions)), response.locals.platformAdmin.id],
-    )
     response.setHeader('Cache-Control', 'no-store')
     response.json({ message: 'School Admin assigned and permissions updated.', assigned: true })
   } catch (error) {
