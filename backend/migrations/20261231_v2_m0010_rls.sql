@@ -220,6 +220,70 @@ BEGIN
 END
 $function$;
 
+-- Keep the approved School Admin's canonical membership aligned with
+-- the platform-managed school assignment.
+CREATE OR REPLACE FUNCTION app.sync_school_admin_membership(
+  p_user_id UUID,
+  p_school_id UUID
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  admin_role_id UUID;
+  membership_id UUID;
+BEGIN
+  SELECT role.id INTO admin_role_id
+    FROM public.roles AS role
+   WHERE role.key = 'school_admin'
+     AND role.school_id IS NULL
+   LIMIT 1;
+
+  IF admin_role_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.users AS account
+    WHERE account.id = p_user_id
+      AND account.role = 'school_admin'
+      AND account.status = 'active'
+      AND account.school_id IS NOT DISTINCT FROM p_school_id
+  ) THEN
+    RAISE EXCEPTION 'School Admin identity or school assignment is invalid for user %.', p_user_id;
+  END IF;
+
+  IF p_school_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.schools AS school
+    WHERE school.id = p_school_id AND school.status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'The assigned school is not active.';
+  END IF;
+
+  UPDATE public.school_memberships
+     SET status = 'suspended'
+   WHERE user_id = p_user_id
+     AND role_id = admin_role_id
+     AND school_id IS DISTINCT FROM p_school_id
+     AND status = 'active';
+
+  IF p_school_id IS NULL THEN
+    INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+    VALUES (p_user_id, NULL, admin_role_id, 'active')
+    ON CONFLICT (user_id, role_id) WHERE school_id IS NULL
+    DO UPDATE SET status = 'active'
+    RETURNING id INTO membership_id;
+  ELSE
+    INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+    VALUES (p_user_id, p_school_id, admin_role_id, 'active')
+    ON CONFLICT (school_id, user_id)
+    DO UPDATE SET role_id = EXCLUDED.role_id, status = 'active'
+    RETURNING id INTO membership_id;
+  END IF;
+
+  RETURN membership_id;
+END
+$function$;
+
 -- Distinguish unknown legacy tokens from canonical tokens that are expired,
 -- revoked, or attached to a disabled membership. A known canonical token must
 -- never fall back to a still-present legacy copy.
@@ -248,6 +312,7 @@ ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email, role, school_id)
@@ -257,6 +322,8 @@ GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, sch
 GRANT SELECT (id, user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT INSERT (user_id, school_id, role_id, status)
+  ON public.school_memberships TO app_internal;
+GRANT UPDATE (role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT SELECT (id, key, school_id)
   ON public.roles TO app_internal;
@@ -277,6 +344,7 @@ REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
@@ -288,6 +356,7 @@ GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kidstech_app, kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
