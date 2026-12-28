@@ -1152,6 +1152,101 @@ TO kidstech_app;
 GRANT SELECT ON public.permissions TO kidstech_app;
 GRANT SELECT, INSERT ON public.audit_logs TO kidstech_app;
 
+-- Revalidate the acting Super Admin inside the legacy assignment function;
+-- a caller-supplied school-admin/application ID is never proof of authority.
+CREATE OR REPLACE FUNCTION public.platform_assign_school_admin(
+  p_application_id UUID,
+  p_school_id UUID,
+  p_permissions JSONB
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  v_user_id UUID;
+  v_actor_id UUID := app.current_user_id();
+  v_auth_method TEXT;
+  v_username TEXT;
+  v_google_sub TEXT;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.platform_admins AS platform_admin
+      JOIN public.users AS account ON account.id = platform_admin.id
+      JOIN public.school_memberships AS membership
+        ON membership.user_id = account.id
+       AND membership.school_id IS NULL
+       AND membership.status = 'active'
+      JOIN public.roles AS platform_role
+        ON platform_role.id = membership.role_id
+       AND platform_role.key = 'platform_admin'
+     WHERE platform_admin.id = v_actor_id
+       AND platform_admin.status = 'active'
+       AND platform_admin.is_super_admin = TRUE
+       AND account.role = 'platform_admin'
+       AND account.status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Active Super Admin identity is required.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_permissions ->> 'viewDashboard' IS DISTINCT FROM 'true' THEN
+    RETURN FALSE;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.schools
+    WHERE id = p_school_id AND status = 'active'
+  ) THEN
+    RETURN FALSE;
+  END IF;
+
+  SELECT auth_method, username, google_sub
+    INTO v_auth_method, v_username, v_google_sub
+  FROM public.school_admin_applications
+  WHERE id = p_application_id
+    AND status = 'approved'
+    AND assigned_school_id IS NULL;
+
+  IF NOT FOUND THEN
+    RETURN FALSE;
+  END IF;
+
+  SELECT id INTO v_user_id
+  FROM public.users
+  WHERE role = 'school_admin'
+    AND school_id IS NULL
+    AND (
+      (v_auth_method = 'google' AND google_sub = v_google_sub)
+      OR (v_auth_method = 'kids_tech' AND LOWER(username) = LOWER(v_username))
+    )
+  LIMIT 1;
+
+  IF v_user_id IS NULL THEN
+    RETURN FALSE;
+  END IF;
+
+  UPDATE public.users
+  SET school_id = p_school_id, updated_at = NOW()
+  WHERE id = v_user_id AND role = 'school_admin';
+
+  UPDATE public.school_admin_applications
+  SET assigned_school_id = p_school_id,
+      permissions = p_permissions,
+      reviewed_at = NOW()
+  WHERE id = p_application_id AND status = 'approved';
+
+  UPDATE public.school_user_sessions
+  SET revoked_at = NOW()
+  WHERE user_id = v_user_id AND revoked_at IS NULL;
+
+  RETURN TRUE;
+END
+$function$;
+
 -- Legacy teacher SECURITY DEFINER functions are retained only for the
 -- compatibility login/directory paths. They must not remain executable by
 -- PUBLIC or the ordinary school application role.
