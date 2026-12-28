@@ -1324,6 +1324,15 @@ BEGIN
     RETURNING id INTO membership_id;
   END IF;
 
+  -- Rebind active canonical sessions to the newly selected School Admin
+  -- membership so school reassignment does not force users to sign in again.
+  UPDATE public.auth_sessions
+     SET membership_id = membership_id,
+         last_used_at = NOW()
+   WHERE user_id = p_user_id
+     AND revoked_at IS NULL
+     AND expires_at > NOW();
+
   RETURN membership_id;
 END
 $function$;
