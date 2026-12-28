@@ -59,7 +59,7 @@ export async function withSchoolTransaction<T>(
   try {
     await client.query('BEGIN')
     await client.query(
-      "SELECT set_config('app.current_user_id', '', TRUE), set_config('app.current_school_id', $1, TRUE), set_config('app.current_membership_id', '', TRUE)",
+      "SELECT set_config('app.current_user_id', '', TRUE), set_config('app.current_school_id', $1, TRUE), set_config('app.current_membership_id', '', TRUE), set_config('app.registration_user_id', '', TRUE)",
       [schoolId],
     )
     const result = await work(client)
