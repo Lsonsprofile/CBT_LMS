@@ -784,6 +784,12 @@ test('Google School Admin accounts cannot authenticate with Keystech credentials
      FROM users WHERE id = $1`,
     [account.rows[0].id, email],
   )
+  await pool!.query(
+    `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+     SELECT $1, NULL, role.id, 'active'
+     FROM roles AS role WHERE role.key = 'school_admin' AND role.school_id IS NULL`,
+    [account.rows[0].id],
+  )
 
   try {
     const { default: app } = await import('../src/app.js')
