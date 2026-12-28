@@ -91,6 +91,41 @@ AS $function$
    LIMIT 1
 $function$;
 
+CREATE OR REPLACE FUNCTION app.has_current_permission(p_permission_key TEXT)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+  SELECT COALESCE((
+    SELECT CASE
+             WHEN permission_override.effect = 'deny' THEN FALSE
+             WHEN permission_override.effect = 'allow' THEN TRUE
+             ELSE role_permission.permission_id IS NOT NULL
+           END
+      FROM public.school_memberships AS membership
+      JOIN public.users AS account ON account.id = membership.user_id
+      JOIN public.roles AS role ON role.id = membership.role_id
+      JOIN public.permissions AS permission ON permission.key = p_permission_key
+      LEFT JOIN public.role_permissions AS role_permission
+        ON role_permission.role_id = membership.role_id
+       AND role_permission.permission_id = permission.id
+      LEFT JOIN public.user_permission_overrides AS permission_override
+        ON permission_override.user_id = membership.user_id
+       AND permission_override.school_id IS NOT DISTINCT FROM membership.school_id
+       AND permission_override.permission_id = permission.id
+     WHERE membership.id =
+           NULLIF(current_setting('app.current_membership_id', TRUE), '')::UUID
+       AND membership.user_id = app.current_user_id()
+       AND membership.school_id IS NOT DISTINCT FROM app.current_school_id()
+       AND membership.status = 'active'
+       AND account.status = 'active'
+     LIMIT 1
+  ), FALSE)
+$function$;
+
 CREATE OR REPLACE FUNCTION app.current_email()
 RETURNS TEXT
 LANGUAGE SQL STABLE SECURITY DEFINER
@@ -1089,6 +1124,7 @@ $function$;
 ALTER FUNCTION app.current_user_id() OWNER TO app_internal;
 ALTER FUNCTION app.current_school_id() OWNER TO app_internal;
 ALTER FUNCTION app.current_role_key() OWNER TO app_internal;
+ALTER FUNCTION app.has_current_permission(TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.current_email() OWNER TO app_internal;
 ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
@@ -1125,6 +1161,7 @@ GRANT SELECT (id, username, email, password_hash, google_sub, status, is_super_a
   ON public.platform_admins TO app_internal;
 GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, school_id, status)
   ON public.users TO kidstech_app;
+GRANT INSERT ON public.users TO kidstech_app, app_api;
 GRANT SELECT (id, user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT SELECT (id, email, accepted_at, revoked_at, expires_at)
@@ -1141,6 +1178,7 @@ GRANT SELECT (id, status)
   ON public.schools TO app_internal;
 GRANT SELECT (id, key)
   ON public.permissions TO app_internal;
+GRANT SELECT ON public.role_permissions TO app_internal;
 GRANT SELECT (user_id, school_id, permission_id, effect)
   ON public.user_permission_overrides TO app_internal;
 GRANT INSERT (user_id, school_id, permission_id, effect, reason, created_by), DELETE
@@ -1176,6 +1214,7 @@ REVOKE CREATE ON SCHEMA app FROM app_internal;
 REVOKE ALL ON FUNCTION app.current_user_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_school_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_role_key() FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.has_current_permission(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_email() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_member_of(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
@@ -1197,6 +1236,7 @@ GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_school_id() TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_role_key() TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.has_current_permission(TEXT) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_email() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
@@ -1472,16 +1512,84 @@ CREATE POLICY p_admin_all ON public.audit_logs
 -- to their own canonical session (the legacy unassigned-admin clause is retained
 -- temporarily for the existing staff-login flow).
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.users FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS users_school_isolation ON public.users;
-CREATE POLICY users_school_isolation ON public.users
+DROP POLICY IF EXISTS p_users_self ON public.users;
+DROP POLICY IF EXISTS p_users_school_admin ON public.users;
+DROP POLICY IF EXISTS p_users_teacher_students ON public.users;
+DROP POLICY IF EXISTS p_users_message_directory ON public.users;
+DROP POLICY IF EXISTS p_users_registration ON public.users;
+DROP POLICY IF EXISTS p_users_platform_school ON public.users;
+
+CREATE POLICY p_users_self ON public.users
+  FOR ALL TO kidstech_app, app_api
+  USING (id = app.current_user_id())
+  WITH CHECK (id = app.current_user_id());
+
+CREATE POLICY p_users_school_admin ON public.users
+  FOR ALL TO kidstech_app, app_api
   USING (
-    id = app.current_user_id()
-    OR school_id = app.current_school_id()
+    app.current_role_key() = 'school_admin'
+    AND school_id = app.current_school_id()
   )
   WITH CHECK (
+    app.current_role_key() = 'school_admin'
+    AND school_id = app.current_school_id()
+  );
+
+CREATE POLICY p_users_teacher_students ON public.users
+  FOR SELECT TO kidstech_app, app_api
+  USING (
     id = app.current_user_id()
-    OR school_id = app.current_school_id()
-    OR school_id = app.current_school_id()
+    OR (
+      app.current_role_key() = 'teacher'
+      AND school_id = app.current_school_id()
+      AND EXISTS (
+        SELECT 1
+          FROM public.teacher_assignments AS assignment
+          JOIN public.student_enrolments AS enrolment
+            ON enrolment.school_id = assignment.school_id
+           AND enrolment.class_id = assignment.class_id
+           AND enrolment.status = 'active'
+         WHERE assignment.teacher_id = app.current_user_id()
+           AND assignment.school_id = app.current_school_id()
+           AND assignment.class_id IS NOT NULL
+           AND enrolment.student_id = users.id
+      )
+    )
+  );
+
+CREATE POLICY p_users_message_directory ON public.users
+  FOR SELECT TO kidstech_app, app_api
+  USING (
+    school_id = app.current_school_id()
+    AND app.has_current_permission('messages.view')
+  );
+
+CREATE POLICY p_users_registration ON public.users
+  FOR INSERT TO kidstech_app, app_api
+  WITH CHECK (
+    app.current_user_id() IS NULL
+    AND school_id = app.current_school_id()
+    AND role = 'student'
+    AND status = 'active'
+    AND EXISTS (
+      SELECT 1
+        FROM public.schools AS school
+       WHERE school.id = users.school_id
+         AND school.status = 'active'
+         AND school.registration_enabled = TRUE
+    )
+  );
+
+CREATE POLICY p_users_platform_school ON public.users
+  FOR SELECT TO kidstech_platform
+  USING (
+    id = app.current_user_id()
+    OR (
+      school_id = app.current_school_id()
+      AND app.has_platform_school_permission(school_id, 'platform.school.access')
+    )
   );
 
 -- Identity-scoped tables are protected separately from the 30 tenant tables.
