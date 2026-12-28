@@ -152,13 +152,16 @@ ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
-GRANT SELECT ON
-  public.users,
-  public.schools,
-  public.school_memberships,
-  public.roles,
-  public.student_enrolments
-TO app_internal;
+GRANT SELECT (id, status, email)
+  ON public.users TO app_internal;
+GRANT SELECT (id, user_id, school_id, role_id, status)
+  ON public.school_memberships TO app_internal;
+GRANT SELECT (id, key)
+  ON public.roles TO app_internal;
+GRANT SELECT (id, status)
+  ON public.schools TO app_internal;
+GRANT SELECT (student_id, class_id, school_id, status)
+  ON public.student_enrolments TO app_internal;
 REVOKE CREATE ON SCHEMA app FROM app_internal;
 
 REVOKE ALL ON FUNCTION app.current_user_id() FROM PUBLIC;
