@@ -15,7 +15,7 @@ type Fixture = {
   emailPrefix: string
 }
 
-async function createFixture(status = 'active'): Promise<Fixture> {
+async function createFixture(status = 'active', isSuperAdmin = true): Promise<Fixture> {
   if (!pool) throw new Error('TEST_DATABASE_URL is required.')
   const suffix = randomUUID()
   const emailPrefix = `approval-test-${suffix}`
@@ -27,9 +27,9 @@ async function createFixture(status = 'active'): Promise<Fixture> {
   )
   const admin = await pool.query<{ id: string }>(
     `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
-     VALUES ($1, $2, 'test-only-hash', 'active', TRUE)
+     VALUES ($1, $2, 'test-only-hash', 'active', $3)
      RETURNING id`,
-    [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
+    [`approval-test-${suffix}`, `${emailPrefix}@example.test`, isSuperAdmin],
   )
   await pool.query(
     `INSERT INTO users
@@ -226,7 +226,7 @@ test('School Admin access is restricted to the assigned school and granted permi
   skip: !connectionString,
 }, async () => {
   const firstFixture = await createFixture()
-  const secondFixture = await createFixture()
+  const secondFixture = await createFixture('active', false)
   let server: import('node:http').Server | undefined
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
@@ -242,7 +242,7 @@ test('School Admin access is restricted to the assigned school and granted permi
       manageSchoolSettings: false,
     }
     const firstAssignment = await assignSchoolAdmin(firstFixture, firstAdmin.applicationId, firstFixture.schoolId, permissions)
-    const secondAssignment = await assignSchoolAdmin(secondFixture, secondAdmin.applicationId, secondFixture.schoolId, permissions)
+    const secondAssignment = await assignSchoolAdmin(firstFixture, secondAdmin.applicationId, secondFixture.schoolId, permissions)
     assert.equal(firstAssignment, true)
     assert.equal(secondAssignment, true)
 
