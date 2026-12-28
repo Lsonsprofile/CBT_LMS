@@ -525,16 +525,6 @@ BEGIN
       USING ERRCODE = 'P0002';
   END IF;
 
-  SELECT account.school_id
-    INTO previous_school_id
-    FROM public.users AS account
-   WHERE account.id = p_teacher_id;
-
-  IF NOT app.has_platform_school_permission(COALESCE(p_school_id, previous_school_id), 'platform.school.academic.manage') THEN
-    RAISE EXCEPTION 'This Platform Admin is not authorized to manage academic assignments in the selected school.'
-      USING ERRCODE = '42501';
-  END IF;
-
   SELECT assignment.school_id, assignment.class_id
     INTO previous_school_id, previous_class_id
     FROM public.teacher_assignments AS assignment
@@ -542,6 +532,11 @@ BEGIN
      AND assignment.role_type = 'class_teacher'
    ORDER BY assignment.assigned_at DESC NULLS LAST
    LIMIT 1;
+
+  IF NOT app.has_platform_school_permission(COALESCE(p_school_id, previous_school_id), 'platform.school.academic.manage') THEN
+    RAISE EXCEPTION 'This Platform Admin is not authorized to manage academic assignments in the selected school.'
+      USING ERRCODE = '42501';
+  END IF;
 
   IF p_school_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.schools
