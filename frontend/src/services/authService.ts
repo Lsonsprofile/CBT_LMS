@@ -207,6 +207,30 @@ export const getStudentDashboardData = async (token: string): Promise<StudentDas
   return data as StudentDashboardData
 }
 
+export type StudentTimetableEntry = {
+  id: string
+  dayOfWeek: number
+  startTime: string
+  endTime: string
+  subjectName: string
+  teacherName: string
+  className: string
+  room: string | null
+}
+
+export const getStudentTimetable = async (token: string): Promise<StudentTimetableEntry[]> => {
+  const response = await fetch('/api/student/timetable', {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    cache: 'no-store',
+  })
+  const data: unknown = await response.json()
+  if (!response.ok) throw new Error(readMessage(data, 'Your timetable could not be loaded.'))
+  if (typeof data !== 'object' || data === null || !('entries' in data) || !Array.isArray(data.entries)) {
+    throw new Error('The student timetable returned an invalid response.')
+  }
+  return data.entries as StudentTimetableEntry[]
+}
+
 export type TeacherDashboardData = {
   permissions: Record<string, boolean>
   user: {

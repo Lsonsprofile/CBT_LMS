@@ -61,13 +61,14 @@ const SCHOOL_ADMIN_NAV_PERMISSIONS: Record<string, string> = {
 }
 
 const metrics = [
-  { label: 'Total teachers', value: '—', note: 'Registered teaching staff', icon: '♙' },
-  { label: 'Total students', value: '—', note: 'Student accounts', icon: '♧' },
-  { label: 'Active courses', value: '—', note: 'Published courses', icon: '▤' },
-  { label: 'Pending applications', value: '—', note: 'Awaiting your review', icon: '◷', highlight: true },
+  { label: 'Total teachers', note: 'Registered teaching staff', icon: '♙' },
+  { label: 'Total students', note: 'Student accounts', icon: '♧' },
+  { label: 'Active courses', note: 'Courses in your school catalogue', icon: '▤' },
+  { label: 'Pending applications', note: 'Awaiting your review', icon: '◷', highlight: true },
 ]
 
 type StudentRecord = { id: string; firstName: string; middleName: string | null; lastName: string; username: string; status: string; createdAt: string }
+type SchoolStatistics = { totalStudents: number; activeStudents: number; totalTeachers: number; pendingTeacherApplications: number; totalCourses: number }
 
 type SchoolAdminProfile = {
   id: string
@@ -85,6 +86,8 @@ const SchoolAdminDashboard = () => {
   const [administrator, setAdministrator] = useState<SchoolAdminProfile | null>(null)
   const [permissions, setPermissions] = useState<Record<string, boolean>>({})
   const [schoolName, setSchoolName] = useState('')
+  const [schoolStatistics, setSchoolStatistics] = useState<SchoolStatistics | null>(null)
+  const [statisticsLoading, setStatisticsLoading] = useState(false)
   const [assignedSchoolId, setAssignedSchoolId] = useState('')
   const [isAssigned, setIsAssigned] = useState(true)
   const [profileLoading, setProfileLoading] = useState(true)
@@ -221,6 +224,41 @@ const SchoolAdminDashboard = () => {
     void loadAdministratorProfile()
     return () => controller.abort()
   }, [routeSchoolId])
+
+  useEffect(() => {
+    if (!assignedSchoolId) return
+    const controller = new AbortController()
+    const loadStatistics = async () => {
+      setStatisticsLoading(true)
+      const token = sessionStorage.getItem('kidstech.school.session')
+      if (!token) { setStatisticsLoading(false); return }
+      try {
+        const response = await fetch('/api/school-admin/statistics', {
+          headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (!response.ok) throw new Error('School statistics could not be loaded.')
+        const data: unknown = await response.json()
+        if (typeof data !== 'object' || data === null || !('statistics' in data)
+          || typeof data.statistics !== 'object' || data.statistics === null) {
+          throw new Error('The school statistics response is invalid.')
+        }
+        const values = data.statistics as Record<string, unknown>
+        const keys = ['totalStudents', 'activeStudents', 'totalTeachers', 'pendingTeacherApplications', 'totalCourses']
+        if (keys.some((key) => typeof values[key] !== 'number' || !Number.isInteger(values[key]) || (values[key] as number) < 0)) {
+          throw new Error('The school statistics contain invalid values.')
+        }
+        setSchoolStatistics(values as SchoolStatistics)
+      } catch (error) {
+        if (!(error instanceof Error && error.name === 'AbortError')) setSchoolStatistics(null)
+      } finally {
+        if (!controller.signal.aborted) setStatisticsLoading(false)
+      }
+    }
+    void loadStatistics()
+    return () => controller.abort()
+  }, [assignedSchoolId])
 
   useEffect(() => {
     if (activeSection !== 'Students') return
@@ -475,7 +513,14 @@ const SchoolAdminDashboard = () => {
                         <span>{metric.label}</span>
                         <span className="school-admin__metric-icon" aria-hidden="true">{metric.icon}</span>
                       </div>
-                      <strong className="school-admin__metric-value">{metric.value}</strong>
+                      <strong className="school-admin__metric-value">
+                        {statisticsLoading ? '…' : schoolStatistics ? String(
+                          metric.label === 'Total teachers' ? schoolStatistics.totalTeachers
+                            : metric.label === 'Total students' ? schoolStatistics.totalStudents
+                              : metric.label === 'Active courses' ? schoolStatistics.totalCourses
+                                : schoolStatistics.pendingTeacherApplications,
+                        ) : '—'}
+                      </strong>
                       <small>{metric.note}</small>
                     </article>
                   ))}
@@ -573,7 +618,7 @@ const SchoolAdminDashboard = () => {
                   {studentsLoading ? (
                     <p className="school-admin__students-loading" role="status">Loading student accounts…</p>
                   ) : students.length === 0 ? (
-                    <p className="school-admin__table-empty">No student accounts were found for this school.</p>
+                    <p className="school-admin__table-empty">No student accounts were found for {schoolName || 'this school'}. Confirm the student registered with this school's six-digit code.</p>
                   ) : (
                     <div className="school-admin__students-table-wrap">
                       <table className="school-admin__students-table">

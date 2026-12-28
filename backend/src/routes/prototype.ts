@@ -187,7 +187,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
         )
         await client.query(
           `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
-           VALUES ($1, 'student', jsonb_build_object('dashboard.view', TRUE), $2)
+           VALUES ($1, 'student', jsonb_build_object('dashboard.view', TRUE, 'student.courses.view', TRUE, 'student.timetable.view', TRUE, 'profile.view', TRUE), $2)
            ON CONFLICT (user_id) DO NOTHING`,
           [student.rows[0].id, permissionAdminId],
         )
