@@ -220,6 +220,100 @@ BEGIN
 END
 $function$;
 
+-- Assign teachers through canonical school memberships and v2 assignment rows.
+CREATE OR REPLACE FUNCTION app.assign_teacher(
+  p_teacher_id UUID,
+  p_school_id UUID,
+  p_class_id UUID,
+  p_is_class_teacher BOOLEAN,
+  p_admin_id UUID
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  teacher_role_id UUID;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.users
+     WHERE id = p_teacher_id
+       AND role = 'teacher'
+       AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Teacher account not found or inactive.'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF p_school_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.schools
+     WHERE id = p_school_id AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'Select an active school.'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF p_is_class_teacher AND (
+    p_school_id IS NULL OR p_class_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.classes
+       WHERE id = p_class_id AND school_id = p_school_id
+    )
+  ) THEN
+    RAISE EXCEPTION 'A Class Teacher must be assigned to a class in the selected school.'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NOT p_is_class_teacher AND p_class_id IS NOT NULL THEN
+    RAISE EXCEPTION 'A class can only be assigned to a Class Teacher.'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT id INTO teacher_role_id
+    FROM public.roles
+   WHERE key = 'teacher' AND school_id IS NULL
+   LIMIT 1;
+
+  IF teacher_role_id IS NULL THEN
+    RAISE EXCEPTION 'The global Teacher role is not configured.';
+  END IF;
+
+  UPDATE public.users
+     SET school_id = p_school_id, updated_at = NOW()
+   WHERE id = p_teacher_id;
+
+  UPDATE public.school_memberships
+     SET status = 'suspended'
+   WHERE user_id = p_teacher_id
+     AND role_id = teacher_role_id
+     AND school_id IS DISTINCT FROM p_school_id
+     AND status = 'active';
+
+  IF p_school_id IS NULL THEN
+    INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+    VALUES (p_teacher_id, NULL, teacher_role_id, 'active')
+    ON CONFLICT (user_id, role_id) WHERE school_id IS NULL
+    DO UPDATE SET status = 'active';
+  ELSE
+    INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+    VALUES (p_teacher_id, p_school_id, teacher_role_id, 'active')
+    ON CONFLICT (school_id, user_id)
+    DO UPDATE SET role_id = EXCLUDED.role_id, status = 'active';
+  END IF;
+
+  DELETE FROM public.teacher_assignments
+   WHERE teacher_id = p_teacher_id
+     AND role_type = 'class_teacher';
+
+  IF p_is_class_teacher THEN
+    INSERT INTO public.teacher_assignments
+      (school_id, teacher_id, role_type, class_id)
+    VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id);
+  END IF;
+END
+$function$;
+
 -- Bridge Platform Admin accounts created after the one-time v2 migration.
 CREATE OR REPLACE FUNCTION app.sync_platform_admin_identity(p_admin_id UUID)
 RETURNS UUID
@@ -380,6 +474,7 @@ ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email, role, school_id)
@@ -400,6 +495,13 @@ GRANT SELECT (id, key, school_id)
   ON public.roles TO app_internal;
 GRANT SELECT (id, status)
   ON public.schools TO app_internal;
+GRANT SELECT (id, school_id)
+  ON public.classes TO app_internal;
+GRANT UPDATE (school_id)
+  ON public.users TO app_internal;
+GRANT INSERT (school_id, teacher_id, role_type, class_id)
+  ON public.teacher_assignments TO app_internal;
+GRANT DELETE ON public.teacher_assignments TO app_internal;
 GRANT SELECT (student_id, class_id, school_id, status)
   ON public.student_enrolments TO app_internal;
 GRANT SELECT (id, user_id, membership_id, refresh_token_hash, expires_at, revoked_at)
@@ -417,6 +519,7 @@ REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
@@ -430,6 +533,7 @@ GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kidstech_app, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_platform_admin_identity(UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID) TO kidstech_platform;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
