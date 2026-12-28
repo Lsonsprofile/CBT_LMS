@@ -177,6 +177,49 @@ AS $function$
    LIMIT 1
 $function$;
 
+-- Provision only an invited, active, unassigned teacher's global membership.
+-- The Platform Admin invitation transaction calls this after creating the account.
+CREATE OR REPLACE FUNCTION app.create_unassigned_teacher_membership(p_user_id UUID)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  created_membership_id UUID;
+BEGIN
+  INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+  SELECT account.id, NULL, role.id, 'active'
+    FROM public.users AS account
+    JOIN public.roles AS role
+      ON role.key = 'teacher'
+     AND role.school_id IS NULL
+   WHERE account.id = p_user_id
+     AND account.role = 'teacher'
+     AND account.school_id IS NULL
+     AND account.status = 'active'
+  ON CONFLICT DO NOTHING
+  RETURNING id INTO created_membership_id;
+
+  IF created_membership_id IS NULL THEN
+    SELECT membership.id INTO created_membership_id
+      FROM public.school_memberships AS membership
+      JOIN public.roles AS role ON role.id = membership.role_id
+     WHERE membership.user_id = p_user_id
+       AND membership.school_id IS NULL
+       AND role.key = 'teacher'
+       AND membership.status = 'active'
+     LIMIT 1;
+  END IF;
+
+  IF created_membership_id IS NULL THEN
+    RAISE EXCEPTION 'Cannot provision an unassigned teacher membership for user %.', p_user_id;
+  END IF;
+  RETURN created_membership_id;
+END
+$function$;
+
 -- Distinguish unknown legacy tokens from canonical tokens that are expired,
 -- revoked, or attached to a disabled membership. A known canonical token must
 -- never fall back to a still-present legacy copy.
@@ -204,6 +247,7 @@ ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
+ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email)
@@ -211,6 +255,8 @@ GRANT SELECT (id, status, email)
 GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, school_id, status)
   ON public.users TO kidstech_app;
 GRANT SELECT (id, user_id, school_id, role_id, status)
+  ON public.school_memberships TO app_internal;
+GRANT INSERT (user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT SELECT (id, key)
   ON public.roles TO app_internal;
@@ -230,6 +276,7 @@ REVOKE ALL ON FUNCTION app.is_member_of(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api;
@@ -240,6 +287,7 @@ GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.resolve_auth_session(CHAR) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kidstech_app, kidstech_platform;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
