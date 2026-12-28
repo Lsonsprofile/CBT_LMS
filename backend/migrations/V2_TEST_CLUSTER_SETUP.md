@@ -78,7 +78,7 @@ npm run migrate
 After migration completes, run the read-only verification queries:
 
 ```powershell
-& "$PgBin\psql.exe" -h 127.0.0.1 -p 5433 -U postgres -d kidstech_v2_test -f .\migrations\verify_v2.sql
+& "$PgBin\psql.exe" -h 127.0.0.1 -p 5433 -U postgres -d kidstech_v2_test -f .\scripts\verify_v2.psql
 ```
 
 Confirm all 40 expected tables are present, all 30 tenant tables and the identity
