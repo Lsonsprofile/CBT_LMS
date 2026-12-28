@@ -130,6 +130,7 @@ GRANT SELECT ON
   public.roles,
   public.student_enrolments
 TO app_internal;
+REVOKE CREATE ON SCHEMA app FROM app_internal;
 
 REVOKE ALL ON FUNCTION app.current_user_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_school_id() FROM PUBLIC;
