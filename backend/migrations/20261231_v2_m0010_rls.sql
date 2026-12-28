@@ -1098,6 +1098,23 @@ GRANT EXECUTE ON FUNCTION app.get_platform_school_assignments(UUID) TO kidstech_
 GRANT EXECUTE ON FUNCTION app.set_platform_school_course_assignment(UUID, UUID, UUID, BOOLEAN) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) TO kidstech_platform;
 
+-- The separate Platform Admin connection may resolve only its own
+-- canonical global membership. It receives no general school-row visibility.
+GRANT SELECT (id, role, status) ON public.users TO kidstech_platform;
+GRANT SELECT (id, user_id, school_id, role_id, status)
+  ON public.school_memberships TO kidstech_platform;
+GRANT SELECT (id, key, school_id) ON public.roles TO kidstech_platform;
+
+DROP POLICY IF EXISTS p_platform_membership_self ON public.school_memberships;
+CREATE POLICY p_platform_membership_self ON public.school_memberships
+  FOR SELECT TO kidstech_platform
+  USING (user_id = app.current_user_id());
+
+DROP POLICY IF EXISTS p_platform_global_roles ON public.roles;
+CREATE POLICY p_platform_global_roles ON public.roles
+  FOR SELECT TO kidstech_platform
+  USING (school_id IS NULL);
+
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
 -- global role templates are intentionally readable by school members.
