@@ -62,6 +62,18 @@ CREATE INDEX IF NOT EXISTS student_enrolments_school_student_idx
 CREATE INDEX IF NOT EXISTS student_enrolments_school_class_idx
   ON public.student_enrolments (school_id, class_id, status);
 
+-- The legacy teacher_assignments table used teacher_id as its primary
+-- key (one row per teacher), which is incompatible with multiple class/subject
+-- assignments. The latest verified inventory showed this table is empty.
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.teacher_assignments) THEN
+    RAISE EXCEPTION
+      'Legacy teacher_assignments contains rows. Reconcile these rows before converting its primary key to the v2 assignment identity.';
+  END IF;
+END
+$;
+
 -- Ensure the merged assignment table has the v2 columns while preserving
 -- any legacy columns already present in this table.
 CREATE TABLE IF NOT EXISTS public.teacher_assignments (
@@ -142,6 +154,77 @@ ALTER TABLE public.teacher_assignments
   ALTER COLUMN role_type SET NOT NULL,
   ALTER COLUMN assigned_at SET NOT NULL,
   ALTER COLUMN created_at SET NOT NULL;
+
+-- Remove legacy one-row-per-teacher constraints and nullable-school
+-- semantics before applying the canonical multi-assignment key.
+ALTER TABLE public.teacher_assignments
+  DROP CONSTRAINT IF EXISTS teacher_assignment_class_requires_school,
+  DROP CONSTRAINT IF EXISTS teacher_assignment_class_same_school;
+
+DO $
+DECLARE
+  primary_key_name TEXT;
+  primary_key_columns TEXT[];
+  school_fk RECORD;
+BEGIN
+  SELECT constraint_row.conname,
+         ARRAY_AGG(attribute.attname ORDER BY key_column.ordinality)
+    INTO primary_key_name, primary_key_columns
+    FROM pg_constraint AS constraint_row
+    CROSS JOIN LATERAL unnest(constraint_row.conkey) WITH ORDINALITY
+      AS key_column(attnum, ordinality)
+    JOIN pg_attribute AS attribute
+      ON attribute.attrelid = constraint_row.conrelid
+     AND attribute.attnum = key_column.attnum
+   WHERE constraint_row.conrelid = 'public.teacher_assignments'::regclass
+     AND constraint_row.contype = 'p'
+   GROUP BY constraint_row.conname;
+
+  IF primary_key_columns = ARRAY['teacher_id']::TEXT[] THEN
+    EXECUTE format(
+      'ALTER TABLE public.teacher_assignments DROP CONSTRAINT %I',
+      primary_key_name
+    );
+    ALTER TABLE public.teacher_assignments
+      ADD CONSTRAINT teacher_assignments_pkey PRIMARY KEY (id);
+  ELSIF primary_key_columns IS DISTINCT FROM ARRAY['id']::TEXT[] THEN
+    RAISE EXCEPTION
+      'Unexpected teacher_assignments primary key %. Expected teacher_id (legacy) or id (v2).',
+      primary_key_columns;
+  END IF;
+
+  FOR school_fk IN
+    SELECT conname
+      FROM pg_constraint
+     WHERE conrelid = 'public.teacher_assignments'::regclass
+       AND contype = 'f'
+       AND confrelid = 'public.schools'::regclass
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE public.teacher_assignments DROP CONSTRAINT %I',
+      school_fk.conname
+    );
+  END LOOP;
+
+  ALTER TABLE public.teacher_assignments
+    ADD CONSTRAINT teacher_assignments_school_fk
+    FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+END
+$;
+
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'teacher_assignments'
+       AND column_name = 'assigned_by'
+  ) THEN
+    ALTER TABLE public.teacher_assignments
+      ALTER COLUMN assigned_by DROP NOT NULL;
+  END IF;
+END
+$;
 
 DO $$
 BEGIN
