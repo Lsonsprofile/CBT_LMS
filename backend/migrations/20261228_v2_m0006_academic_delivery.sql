@@ -79,14 +79,14 @@ CREATE TABLE IF NOT EXISTS public.teacher_assignments (
 -- The legacy table used teacher_id as its primary key (one row per teacher),
 -- incompatible with multiple class/subject assignments. The latest verified
 -- inventory showed this table is empty; stop if that has changed.
-DO $
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.teacher_assignments) THEN
     RAISE EXCEPTION
       'Legacy teacher_assignments contains rows. Reconcile them before converting its primary key to the v2 assignment identity.';
   END IF;
 END
-$;
+$$;
 
 ALTER TABLE public.teacher_assignments
   ADD COLUMN IF NOT EXISTS id UUID DEFAULT gen_random_uuid(),
