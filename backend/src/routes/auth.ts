@@ -195,11 +195,27 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       if (staffAccount) {
         schoolId = staffAccount.school_id ?? null
         if (schoolId) {
-          const result = await pool.query(
-            'SELECT * FROM app.get_staff_login_account($1, $2, $3)',
-            [staffAccount.user_id, schoolId, role],
-          )
-          account = result.rows[0] ?? null
+          try {
+            const result = await pool.query(
+              'SELECT * FROM app.get_staff_login_account($1, $2, $3)',
+              [staffAccount.user_id, schoolId, role],
+            )
+            account = result.rows[0] ?? null
+          } catch (error) {
+            if (!isV2DatabaseNotReady(error)) throw error
+            const legacy = await withSchoolTransaction(
+              schoolId,
+              (client) => client.query(
+                `SELECT id, first_name, middle_name, last_name,
+                        username, email, password_hash, google_sub, auth_method, role, status
+                 FROM users
+                 WHERE school_id = $1 AND id = $2 AND role = $3
+                 LIMIT 1`,
+                [schoolId, staffAccount.user_id, role],
+              ),
+            )
+            account = legacy.rows[0] ?? null
+          }
         }
       }
     }
