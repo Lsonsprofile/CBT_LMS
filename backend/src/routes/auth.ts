@@ -216,6 +216,25 @@ router.post('/login', loginLimiter, async (request, response, next) => {
             )
             account = legacy.rows[0] ?? null
           }
+        } else if (role === 'school_admin') {
+          try {
+            const result = await pool.query(
+              'SELECT * FROM app.get_unassigned_school_admin_login_account($1)',
+              [staffAccount.user_id],
+            )
+            account = result.rows[0] ?? null
+          } catch (error) {
+            if (!isV2DatabaseNotReady(error)) throw error
+            const legacy = await platformPool!.query(
+              `SELECT id, first_name, middle_name, last_name,
+                      username, email, password_hash, google_sub, auth_method, role, status
+               FROM users
+               WHERE school_id IS NULL AND id = $1 AND role = 'school_admin'
+               LIMIT 1`,
+              [staffAccount.user_id],
+            )
+            account = legacy.rows[0] ?? null
+          }
         }
       }
     }
