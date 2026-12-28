@@ -127,12 +127,14 @@ router.get('/students', requireSchoolAdminPermission('viewStudents'), async (_re
   try {
     const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
-        `SELECT id, first_name AS "firstName", middle_name AS "middleName",
-                last_name AS "lastName", username, status,
-                created_at AS "createdAt"
-         FROM users
-         WHERE school_id = $1 AND role = 'student'
-         ORDER BY created_at DESC
+        `SELECT account.id, account.first_name AS "firstName", account.middle_name AS "middleName",
+                account.last_name AS "lastName", account.username, account.status,
+                account.created_at AS "createdAt"
+         FROM school_memberships AS membership
+         JOIN roles AS role ON role.id = membership.role_id AND role.key = 'student'
+         JOIN users AS account ON account.id = membership.user_id
+         WHERE membership.school_id = $1 AND membership.status = 'active'
+         ORDER BY account.created_at DESC
          LIMIT 500`,
         [user.schoolId],
       ),
@@ -155,11 +157,15 @@ router.get('/students/:studentId', requireSchoolAdminPermission('viewStudents'),
   try {
     const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
-        `SELECT id, first_name AS "firstName", middle_name AS "middleName",
-                last_name AS "lastName", username, status,
-                created_at AS "createdAt"
-         FROM users
-         WHERE id = $1 AND school_id = $2 AND role = 'student'
+        `SELECT account.id, account.first_name AS "firstName", account.middle_name AS "middleName",
+                account.last_name AS "lastName", account.username, account.status,
+                account.created_at AS "createdAt"
+         FROM users AS account
+         JOIN school_memberships AS membership
+           ON membership.user_id = account.id AND membership.school_id = $2
+          AND membership.status = 'active'
+         JOIN roles AS role ON role.id = membership.role_id AND role.key = 'student'
+         WHERE account.id = $1
          LIMIT 1`,
         [studentId.data, user.schoolId],
       ),
@@ -188,10 +194,14 @@ router.post('/students/:studentId/password-reset', issueStudentResetLimiter, req
     const codeHash = createHash('sha256').update(code).digest('hex')
     const result = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       const student = await client.query(
-        `SELECT id FROM users
-         WHERE id = $1 AND school_id = $2 AND role = 'student' AND status = 'active'
+        `SELECT account.id FROM users AS account
+         JOIN school_memberships AS membership
+           ON membership.user_id = account.id AND membership.school_id = $2
+          AND membership.status = 'active'
+         JOIN roles AS role ON role.id = membership.role_id AND role.key = 'student'
+         WHERE account.id = $1 AND account.status = 'active'
          LIMIT 1
-         FOR UPDATE`,
+         FOR UPDATE OF account`,
         [studentId.data, user.schoolId],
       )
       if (student.rowCount !== 1) return false
@@ -232,12 +242,16 @@ router.get('/teachers/pending', requireSchoolAdminPermission('viewTeachers'), as
   try {
     const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
-        `SELECT id, first_name AS "firstName", middle_name AS "middleName",
-                last_name AS "lastName", email, phone_number AS "phoneNumber",
-                created_at AS "submittedAt"
-         FROM users
-         WHERE school_id = $1 AND role = 'teacher' AND status = 'pending_approval'
-         ORDER BY created_at ASC
+        `SELECT account.id, account.first_name AS "firstName", account.middle_name AS "middleName",
+                account.last_name AS "lastName", account.email, account.phone_number AS "phoneNumber",
+                account.created_at AS "submittedAt"
+         FROM users AS account
+         JOIN school_memberships AS membership
+           ON membership.user_id = account.id AND membership.school_id = $1
+          AND membership.status = 'suspended'
+         JOIN roles AS role ON role.id = membership.role_id AND role.key = 'teacher'
+         WHERE account.status = 'pending_approval'
+         ORDER BY account.created_at ASC
          LIMIT 200`,
         [user.schoolId],
       ),
@@ -257,16 +271,23 @@ router.post('/teachers/:teacherId/approve', requireSchoolAdminPermission('approv
     return
   }
   try {
-    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
-      client.query(
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
+      const account = await client.query(
         `UPDATE users
          SET status = 'active', approved_at = NOW(), approved_by = $3, rejection_reason = NULL
-         WHERE id = $1 AND school_id = $2
-           AND role = 'teacher' AND status = 'pending_approval'
+         WHERE id = $1 AND status = 'pending_approval'
          RETURNING id`,
         [teacherId.data, user.schoolId, user.id],
-      ),
-    )
+      )
+      if (account.rowCount !== 1) return account
+      await client.query(
+        `UPDATE school_memberships
+         SET status = 'active'
+         WHERE user_id = $1 AND school_id = $2 AND status = 'suspended'`,
+        [teacherId.data, user.schoolId],
+      )
+      return account
+    })
     if (result.rowCount !== 1) {
       response.status(404).json({ message: 'Pending teacher application not found.' })
       return
@@ -291,8 +312,7 @@ router.post('/teachers/:teacherId/reject', requireSchoolAdminPermission('rejectT
         `UPDATE users
          SET status = 'rejected', approved_at = NULL, approved_by = $3,
              rejection_reason = $4
-         WHERE id = $1 AND school_id = $2
-           AND role = 'teacher' AND status = 'pending_approval'
+         WHERE id = $1 AND status = 'pending_approval'
          RETURNING id`,
         [teacherId.data, user.schoolId, user.id, parsed.data.reason ?? null],
       ),
