@@ -92,7 +92,10 @@ try {
     [username, created.rows[0].id],
   )
 
-  await client.query('SELECT app.sync_platform_admin_identity($1)', [created.rows[0].id])
+  const canonicalSync = await client.query("SELECT to_regprocedure('app.sync_platform_admin_identity(uuid)') IS NOT NULL AS available")
+  if (canonicalSync.rows[0].available) {
+    await client.query('SELECT app.sync_platform_admin_identity($1)', [created.rows[0].id])
+  }
 
   await client.query('COMMIT')
   console.log('Initial platform administrator created:')
