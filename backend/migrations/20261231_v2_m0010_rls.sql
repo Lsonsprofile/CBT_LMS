@@ -935,6 +935,12 @@ BEGIN
     -- weaken the canonical membership-based policy installed below.
     IF table_name = 'class_courses' THEN
       EXECUTE 'DROP POLICY IF EXISTS class_courses_school_isolation ON public.class_courses';
+    ELSIF table_name = 'conversations' THEN
+      EXECUTE 'DROP POLICY IF EXISTS conversations_school_isolation ON public.conversations';
+    ELSIF table_name = 'conversation_participants' THEN
+      EXECUTE 'DROP POLICY IF EXISTS conversation_participants_school_isolation ON public.conversation_participants';
+    ELSIF table_name = 'messages' THEN
+      EXECUTE 'DROP POLICY IF EXISTS messages_school_isolation ON public.messages';
     END IF;
 
     EXECUTE format(
