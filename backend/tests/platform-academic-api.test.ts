@@ -8,12 +8,14 @@ const pool = connectionString ? new pg.Pool({ connectionString, max: 5 }) : null
 
 after(async () => { await pool?.end() })
 
-test('Platform Admin academic API lists course codes and controls class course assignment', {
+test('Platform Admin academic API uses global catalogue and school-scoped assignments', {
   skip: !connectionString,
 }, async () => {
   const suffix = randomUUID()
   const schoolIds: string[] = []
   let adminId: string | undefined
+  let courseId: string | undefined
+  let createdCourseId: string | undefined
   let server: import('node:http').Server | undefined
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
@@ -27,28 +29,63 @@ test('Platform Admin academic API lists course codes and controls class course a
       )
       schoolIds.push(school.rows[0].id)
     }
+
     const admin = await pool!.query<{ id: string }>(
       `INSERT INTO platform_admins (username, email, password_hash, status)
        VALUES ($1, $2, 'test-only-hash', 'active') RETURNING id`,
       [`academic-api-${suffix}`, `academic-api-${suffix}@example.test`],
     )
     adminId = admin.rows[0].id
+
     await pool!.query(
-      `INSERT INTO platform_admin_sessions (platform_admin_id, token_hash, expires_at)
-       VALUES ($1, $2, NOW() + INTERVAL '1 hour')`,
-      [adminId, tokenHash],
+      `INSERT INTO users
+         (id, school_id, first_name, last_name, username, email, role, status, full_name, is_active)
+       VALUES ($1, NULL, 'Platform', 'Test', $2, $3, 'platform_admin', 'active', 'Platform Test', TRUE)`,
+      [adminId, `academic-api-${suffix}`, `academic-api-${suffix}@example.test`],
     )
+    const membership = await pool!.query<{ id: string }>(
+      `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+       SELECT $1, NULL, role.id, 'active'
+       FROM roles AS role
+       WHERE role.key = 'platform_admin' AND role.school_id IS NULL
+       RETURNING id`,
+      [adminId],
+    )
+    assert.equal(membership.rowCount, 1)
+    await pool!.query(
+      `INSERT INTO auth_sessions (user_id, membership_id, refresh_token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
+      [adminId, membership.rows[0].id, tokenHash],
+    )
+
+    const grants = [
+      { key: 'platform.school.access', schoolId: schoolIds[0] },
+      { key: 'platform.school.academic.manage', schoolId: schoolIds[0] },
+      { key: 'platform.catalogue.manage', schoolId: null },
+    ]
+    for (const grant of grants) {
+      await pool!.query(
+        `INSERT INTO user_permission_overrides (user_id, school_id, permission_id, effect, reason, created_by)
+         SELECT $1, $2, permission.id, 'allow', 'test fixture', $1
+         FROM permissions AS permission WHERE permission.key = $3
+         ON CONFLICT DO NOTHING`,
+        [adminId, grant.schoolId, grant.key],
+      )
+    }
+
     const classes = await Promise.all(schoolIds.map((schoolId, index) => pool!.query<{ id: string }>(
       'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id',
       [schoolId, `Academic API Class ${suffix} ${index}`],
     )))
-    const course = await pool!.query<{ id: string; course_code: string }>(
-      'INSERT INTO courses (school_id, name) VALUES ($1, $2) RETURNING id, course_code',
-      [schoolIds[0], `Academic API Course ${suffix}`],
-    )
 
-    process.env.DATABASE_URL = connectionString!
-    process.env.PLATFORM_DATABASE_URL = connectionString!
+    const course = await pool!.query<{ id: string; code: string }>(
+      'INSERT INTO courses (code, name, description, status) VALUES ($1, $2, $3, \'active\') RETURNING id, code',
+      [`TST-${suffix.slice(0, 8).toUpperCase()}`, `Academic API Course ${suffix}`, 'Global catalogue test course.'],
+    )
+    courseId = course.rows[0].id
+
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
@@ -63,49 +100,54 @@ test('Platform Admin academic API lists course codes and controls class course a
     const coursesResponse = await fetch(`${baseUrl}/api/platform/academic/schools/${schoolIds[0]}/courses`, { headers })
     assert.equal(coursesResponse.status, 200)
     const coursesBody = await coursesResponse.json() as { courses: { id: string; courseCode: string }[] }
-    assert.equal(coursesBody.courses[0]?.id, course.rows[0].id)
-    assert.equal(coursesBody.courses[0]?.courseCode, course.rows[0].course_code)
+    assert.ok(coursesBody.courses.some((item) => item.id === courseId && item.courseCode === course.rows[0].code))
 
-    const schoolCourseResponse = await fetch(`${baseUrl}/api/platform/academic/schools/${schoolIds[1]}/courses`, {
+    const catalogueResponse = await fetch(`${baseUrl}/api/platform/academic/schools/${schoolIds[1]}/courses`, {
       method: 'POST', headers,
-      body: JSON.stringify({ name: `School Catalogue Course ${suffix}`, description: 'Available to students after individual assignment.' }),
+      body: JSON.stringify({ name: `Global Catalogue Course ${suffix}`, description: 'Shared catalogue entry.' }),
     })
-    assert.equal(schoolCourseResponse.status, 201)
-    const schoolCourseBody = await schoolCourseResponse.json() as { course: { id: string; schoolId: string; courseCode: string } }
-    assert.equal(schoolCourseBody.course.schoolId, schoolIds[1])
-    assert.match(schoolCourseBody.course.courseCode, /^KT-[A-F0-9]{10}$/)
-
-    const duplicateSchoolCourseResponse = await fetch(`${baseUrl}/api/platform/academic/schools/${schoolIds[1]}/courses`, {
-      method: 'POST', headers,
-      body: JSON.stringify({ name: `School Catalogue Course ${suffix}` }),
-    })
-    assert.equal(duplicateSchoolCourseResponse.status, 409)
+    assert.equal(catalogueResponse.status, 201)
+    const catalogueBody = await catalogueResponse.json() as { course: { id: string; courseCode: string; name: string } }
+    assert.equal(catalogueBody.course.name, `Global Catalogue Course ${suffix}`)
+    assert.match(catalogueBody.course.courseCode, /^KT-[A-F0-9]{10}$/)
+    createdCourseId = catalogueBody.course.id
 
     const assignmentResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
-      body: JSON.stringify({ schoolId: schoolIds[0], courseId: course.rows[0].id, classId: classes[0].rows[0].id }),
+      body: JSON.stringify({ schoolId: schoolIds[0], courseId, classId: classes[0].rows[0].id }),
     })
     assert.equal(assignmentResponse.status, 201)
 
     const duplicateResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
-      body: JSON.stringify({ schoolId: schoolIds[0], courseId: course.rows[0].id, classId: classes[0].rows[0].id }),
+      body: JSON.stringify({ schoolId: schoolIds[0], courseId, classId: classes[0].rows[0].id }),
     })
     assert.equal(duplicateResponse.status, 409)
 
-    const crossSchoolResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
+    const unauthorizedSchoolResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
-      body: JSON.stringify({ schoolId: schoolIds[1], courseId: course.rows[0].id, classId: classes[1].rows[0].id }),
+      body: JSON.stringify({ schoolId: schoolIds[1], courseId, classId: classes[1].rows[0].id }),
     })
-    assert.equal(crossSchoolResponse.status, 404)
+    assert.equal(unauthorizedSchoolResponse.status, 403)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
+    if (adminId) {
+      await pool!.query('DELETE FROM audit_logs WHERE actor_user_id = $1', [adminId])
+      await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = $1', [adminId])
+      await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [adminId])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [adminId])
+    }
     if (schoolIds.length) {
       await pool!.query('DELETE FROM class_courses WHERE school_id = ANY($1::uuid[])', [schoolIds])
-      await pool!.query('DELETE FROM courses WHERE school_id = ANY($1::uuid[])', [schoolIds])
       await pool!.query('DELETE FROM classes WHERE school_id = ANY($1::uuid[])', [schoolIds])
     }
-    if (adminId) await pool!.query('DELETE FROM platform_admins WHERE id = $1', [adminId])
+    if (courseId || createdCourseId) {
+      await pool!.query('DELETE FROM courses WHERE id = ANY($1::uuid[])', [[courseId, createdCourseId].filter(Boolean)])
+    }
+    if (adminId) {
+      await pool!.query('DELETE FROM users WHERE id = $1', [adminId])
+      await pool!.query('DELETE FROM platform_admins WHERE id = $1', [adminId])
+    }
     if (schoolIds.length) await pool!.query('DELETE FROM schools WHERE id = ANY($1::uuid[])', [schoolIds])
   }
 })
