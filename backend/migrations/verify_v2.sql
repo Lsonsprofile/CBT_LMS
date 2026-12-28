@@ -135,6 +135,24 @@ SELECT 'platform_admin_sessions',
        )
 FROM public.platform_admin_sessions AS legacy;
 
+SELECT account.role,
+       COUNT(*) FILTER (
+         WHERE account.status = 'active'
+           AND NOT EXISTS (
+             SELECT 1
+               FROM public.school_memberships AS membership
+               JOIN public.roles AS membership_role ON membership_role.id = membership.role_id
+              WHERE membership.user_id = account.id
+                AND membership.school_id IS NOT DISTINCT FROM account.school_id
+                AND membership.status = 'active'
+                AND membership_role.key = account.role
+           )
+       ) AS active_accounts_missing_primary_membership
+FROM public.users AS account
+WHERE account.role IN ('student', 'teacher', 'school_admin', 'platform_admin')
+GROUP BY account.role
+ORDER BY account.role;
+
 SELECT role.key, COUNT(membership.id) AS membership_count
 FROM public.roles AS role
 LEFT JOIN public.school_memberships AS membership
