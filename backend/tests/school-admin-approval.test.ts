@@ -26,15 +26,52 @@ async function createFixture(status = 'active'): Promise<Fixture> {
     [`Approval Test ${suffix}`, `approval-test-${suffix}`, String(randomInt(100000, 1000000)), status],
   )
   const admin = await pool.query<{ id: string }>(
-    `INSERT INTO platform_admins (username, email, password_hash, status)
-     VALUES ($1, $2, 'test-only-hash', 'active')
+    `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
+     VALUES ($1, $2, 'test-only-hash', 'active', TRUE)
      RETURNING id`,
     [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
+  )
+  await pool.query(
+    `INSERT INTO users
+       (id, school_id, first_name, last_name, username, email, role, status, full_name, is_active)
+     VALUES ($1, NULL, 'Platform', 'Test', $2, $3, 'platform_admin', 'active', 'Platform Test', TRUE)`,
+    [admin.rows[0].id, `approval-test-${suffix}`, `${emailPrefix}@example.test`],
+  )
+  await pool.query(
+    `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+     SELECT $1, NULL, role.id, 'active'
+     FROM roles AS role WHERE role.key = 'platform_admin' AND role.school_id IS NULL`,
+    [admin.rows[0].id],
   )
   return {
     schoolId: school.rows[0].id,
     platformAdminId: admin.rows[0].id,
     emailPrefix,
+  }
+}
+
+async function assignSchoolAdmin(fixture: Fixture, applicationId: string, schoolId: string, permissions: Record<string, boolean>) {
+  if (!pool) throw new Error('TEST_DATABASE_URL is required.')
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      `SELECT set_config('app.current_user_id', $1, TRUE),
+              set_config('app.current_school_id', '', TRUE),
+              set_config('app.current_membership_id', '', TRUE)`,
+      [fixture.platformAdminId],
+    )
+    const result = await client.query<{ assigned: boolean }>(
+      'SELECT public.platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [applicationId, schoolId, JSON.stringify(permissions)],
+    )
+    await client.query('COMMIT')
+    return result.rows[0].assigned
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
   }
 }
 
@@ -67,10 +104,28 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
 
 async function cleanFixture(fixture: Fixture) {
   if (!pool) return
-  await pool.query('DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
-  await pool.query('DELETE FROM users WHERE school_id = $1', [fixture.schoolId])
-  await pool.query('DELETE FROM users WHERE email LIKE $1', [`${fixture.emailPrefix}%`])
+  await pool.query(
+    'DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2)',
+    [`${fixture.emailPrefix}%`, fixture.platformAdminId],
+  )
+  await pool.query(
+    'DELETE FROM auth_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2)',
+    [`${fixture.emailPrefix}%`, fixture.platformAdminId],
+  )
+  await pool.query(
+    'DELETE FROM user_permission_overrides WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2) OR created_by = $2',
+    [`${fixture.emailPrefix}%`, fixture.platformAdminId],
+  )
+  await pool.query('DELETE FROM user_access_permissions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1) OR granted_by = $2', [`${fixture.emailPrefix}%`, fixture.platformAdminId])
+  await pool.query('DELETE FROM audit_logs WHERE actor_user_id = $1', [fixture.platformAdminId])
+  await pool.query('DELETE FROM school_admin_identity_phone_keys WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
+  await pool.query('DELETE FROM school_admin_identity_registry WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM school_admin_applications WHERE google_email LIKE $1', [`${fixture.emailPrefix}%`])
+  await pool.query(
+    'DELETE FROM school_memberships WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2)',
+    [`${fixture.emailPrefix}%`, fixture.platformAdminId],
+  )
+  await pool.query('DELETE FROM users WHERE school_id = $1 OR email LIKE $2 OR id = $3', [fixture.schoolId, `${fixture.emailPrefix}%`, fixture.platformAdminId])
   await pool.query('DELETE FROM schools WHERE id = $1', [fixture.schoolId])
   await pool.query('DELETE FROM platform_admins WHERE id = $1', [fixture.platformAdminId])
 }
@@ -115,11 +170,8 @@ test('Platform Admin assignment connects an approved account and revokes its old
       manageClasses: false, manageExaminations: false, viewResults: false,
       manageSchoolSettings: false,
     }
-    const assigned = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [account.applicationId, fixture.schoolId, JSON.stringify(permissions)],
-    )
-    assert.equal(assigned.rows[0].assigned, true)
+    const assigned = await assignSchoolAdmin(fixture, account.applicationId, fixture.schoolId, permissions)
+    assert.equal(assigned, true)
 
     const user = await pool!.query<{ school_id: string }>(
       'SELECT school_id FROM users WHERE id = $1',
@@ -151,11 +203,8 @@ test('an approved School Admin cannot be assigned to an inactive school', {
   try {
     const account = await addUnassignedSchoolAdmin(fixture, 3)
     const permissions = { viewDashboard: true }
-    const assigned = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [account.applicationId, fixture.schoolId, JSON.stringify(permissions)],
-    )
-    assert.equal(assigned.rows[0].assigned, false)
+    const assigned = await assignSchoolAdmin(fixture, account.applicationId, fixture.schoolId, permissions)
+    assert.equal(assigned, false)
     const application = await pool!.query<{ assigned_school_id: string | null }>(
       'SELECT assigned_school_id FROM school_admin_applications WHERE id = $1',
       [account.applicationId],
@@ -185,16 +234,10 @@ test('School Admin access is restricted to the assigned school and granted permi
       manageClasses: false, manageExaminations: false, viewResults: false,
       manageSchoolSettings: false,
     }
-    const firstAssignment = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [firstAdmin.applicationId, firstFixture.schoolId, JSON.stringify(permissions)],
-    )
-    const secondAssignment = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [secondAdmin.applicationId, secondFixture.schoolId, JSON.stringify(permissions)],
-    )
-    assert.equal(firstAssignment.rows[0].assigned, true)
-    assert.equal(secondAssignment.rows[0].assigned, true)
+    const firstAssignment = await assignSchoolAdmin(firstFixture, firstAdmin.applicationId, firstFixture.schoolId, permissions)
+    const secondAssignment = await assignSchoolAdmin(secondFixture, secondAdmin.applicationId, secondFixture.schoolId, permissions)
+    assert.equal(firstAssignment, true)
+    assert.equal(secondAssignment, true)
 
     const accessPermissions = {
       'dashboard.view': true,
