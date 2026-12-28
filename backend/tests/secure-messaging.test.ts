@@ -5,8 +5,13 @@ import pg from 'pg'
 
 const connectionString = process.env.TEST_DATABASE_URL
 const pool = connectionString ? new pg.Pool({ connectionString, max: 8 }) : null
+const appConnectionString = process.env.TEST_APP_DATABASE_URL
+const appPool = appConnectionString ? new pg.Pool({ connectionString: appConnectionString, max: 2 }) : null
 
-after(async () => { await pool?.end() })
+after(async () => {
+  await appPool?.end()
+  await pool?.end()
+})
 
 test('secure messaging enforces authenticated participants, school isolation, and role-aware sessions', {
   skip: !connectionString || !process.env.TEST_APP_DATABASE_URL || !process.env.TEST_PLATFORM_DATABASE_URL,
@@ -80,6 +85,44 @@ test('secure messaging enforces authenticated participants, school isolation, an
        VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
       [otherSchoolId, otherSchoolStudentId, tokenHash(tokens.otherSchoolStudent)],
     )
+
+    const legacyLookup = await appPool!.query<{
+      session_id: string
+      school_id: string
+      user_id: string
+    }>(
+      `SELECT session_id, school_id, user_id
+       FROM app.resolve_legacy_school_user_session($1)`,
+      [tokenHash(tokens.student)],
+    )
+    assert.equal(legacyLookup.rowCount, 1)
+    assert.equal(legacyLookup.rows[0].user_id, studentId)
+    assert.equal(legacyLookup.rows[0].school_id, schoolId)
+
+    const unknownLegacyLookup = await appPool!.query(
+      `SELECT * FROM app.resolve_legacy_school_user_session($1)`,
+      [tokenHash('unknown-legacy-session-token')],
+    )
+    assert.equal(unknownLegacyLookup.rowCount, 0)
+
+    const lookupPrivileges = await appPool!.query<{
+      can_use_scoped_lookup: boolean
+      can_use_legacy_compatibility_lookup: boolean
+    }>(
+      `SELECT
+         has_function_privilege(
+           current_user,
+           'app.resolve_legacy_school_user_session(text)',
+           'EXECUTE'
+         ) AS can_use_scoped_lookup,
+         has_function_privilege(
+           current_user,
+           'public.find_school_user_session(text)',
+           'EXECUTE'
+         ) AS can_use_legacy_compatibility_lookup`,
+    )
+    assert.equal(lookupPrivileges.rows[0].can_use_scoped_lookup, true)
+    assert.equal(lookupPrivileges.rows[0].can_use_legacy_compatibility_lookup, false)
     await pool!.query(
       `INSERT INTO teacher_sessions (teacher_id, token_hash, expires_at)
        VALUES ($1, $2, NOW() + INTERVAL '1 hour')`,

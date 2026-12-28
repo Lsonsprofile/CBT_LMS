@@ -96,7 +96,7 @@ export const requireSchoolUser: RequestHandler = async (request, response, next)
     // Legacy sessions remain readable during the transition.
     // The SECURITY DEFINER function resolves the tenant from the opaque token hash.
     const result = await pool.query(
-      'SELECT * FROM find_school_user_session($1)',
+      'SELECT * FROM app.resolve_legacy_school_user_session($1)',
       [tokenHash],
     )
 
