@@ -235,7 +235,8 @@ SELECT access.user_id,
        permission.id,
        CASE WHEN entry.value = 'true'::JSONB THEN 'allow' ELSE 'deny' END,
        'Migrated from legacy user_access_permissions',
-       access.granted_by
+       CASE WHEN EXISTS (SELECT 1 FROM public.users AS creator WHERE creator.id = access.granted_by)
+            THEN access.granted_by ELSE NULL END
   FROM public.user_access_permissions AS access
   JOIN public.users AS account ON account.id = access.user_id
   CROSS JOIN LATERAL jsonb_each(access.permissions) AS entry(key, value)
