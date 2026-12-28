@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.class_courses (
 ALTER TABLE public.class_courses
   ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'active';
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -34,7 +34,7 @@ BEGIN
       CHECK (status IN ('active', 'inactive', 'archived'));
   END IF;
 END
-$;
+$$;
 
 -- Remove legacy composite tenant FKs involving course/subject catalogue rows.
 -- Their tenant ownership is represented by class_courses in the v2 model.
@@ -103,7 +103,7 @@ ALTER TABLE public.subjects
   ADD CONSTRAINT subjects_course_fk
   FOREIGN KEY (course_id) REFERENCES public.courses(id) ON DELETE RESTRICT;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -115,7 +115,7 @@ BEGIN
       FOREIGN KEY (course_id) REFERENCES public.courses(id) ON DELETE RESTRICT;
   END IF;
 END
-$;
+$$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS class_courses_school_class_course_unique
   ON public.class_courses (school_id, class_id, course_id);
