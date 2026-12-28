@@ -82,6 +82,9 @@ ON CONFLICT (school_id, user_id) DO NOTHING;
 CREATE UNIQUE INDEX IF NOT EXISTS school_memberships_id_user_unique
   ON public.school_memberships (id, user_id);
 
+CREATE UNIQUE INDEX IF NOT EXISTS school_memberships_user_school_unique
+  ON public.school_memberships (user_id, school_id);
+
 CREATE TABLE IF NOT EXISTS public.auth_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
