@@ -3,6 +3,7 @@ import './PlatformCourseAssignments.css'
 
 type School = { id: string; name: string }
 type Course = { id: string; name: string; courseCode?: string | null; description?: string | null }
+type Subject = { id: string; courseId: string; name: string; subjectCode?: string | null; courseName?: string }
 type SchoolClass = { id: string; name: string; studentCount: number }
 type ClassCourseAssignment = {
   classId: string
@@ -26,6 +27,10 @@ const PlatformCourseAssignments = () => {
   const [schools, setSchools] = useState<School[]>([])
   const [schoolId, setSchoolId] = useState('')
   const [courses, setCourses] = useState<Course[]>([])
+  const [subjects, setSubjects] = useState<Subject[]>([])
+  const [subjectCourseId, setSubjectCourseId] = useState('')
+  const [newSubjectName, setNewSubjectName] = useState('')
+  const [addingSubject, setAddingSubject] = useState(false)
   const [classes, setClasses] = useState<SchoolClass[]>([])
   const [assignments, setAssignments] = useState<ClassCourseAssignment[]>([])
   const [courseId, setCourseId] = useState('')
@@ -80,26 +85,30 @@ const PlatformCourseAssignments = () => {
       setError('')
       try {
         const headers = { Accept: 'application/json', Authorization: `Bearer ${session}` }
-        const [courseResponse, classResponse, assignmentResponse] = await Promise.all([
+        const [courseResponse, classResponse, assignmentResponse, subjectResponse] = await Promise.all([
           fetch(`/api/platform/academic/schools/${schoolId}/courses`, { headers, cache: 'no-store', signal: controller.signal }),
           fetch(`/api/platform/academic/schools/${schoolId}/classes`, { headers, cache: 'no-store', signal: controller.signal }),
           fetch(`/api/platform/academic/schools/${schoolId}/assignments`, { headers, cache: 'no-store', signal: controller.signal }),
+          fetch('/api/platform/academic/subjects', { headers, cache: 'no-store', signal: controller.signal }),
         ])
-        if (!courseResponse.ok || !classResponse.ok || !assignmentResponse.ok) {
-          const failed = !courseResponse.ok ? courseResponse : !classResponse.ok ? classResponse : assignmentResponse
+        if (!courseResponse.ok || !classResponse.ok || !assignmentResponse.ok || !subjectResponse.ok) {
+          const failed = !courseResponse.ok ? courseResponse : !classResponse.ok ? classResponse : !assignmentResponse.ok ? assignmentResponse : subjectResponse
           throw new Error(await readMessage(failed, 'The selected school records could not be loaded.'))
         }
-        const [courseData, classData, assignmentData]: [unknown, unknown, unknown] = await Promise.all([
-          courseResponse.json(), classResponse.json(), assignmentResponse.json(),
+        const [courseData, classData, assignmentData, subjectData]: [unknown, unknown, unknown, unknown] = await Promise.all([
+          courseResponse.json(), classResponse.json(), assignmentResponse.json(), subjectResponse.json(),
         ])
         if (typeof courseData !== 'object' || courseData === null || !('courses' in courseData) || !Array.isArray(courseData.courses)
           || typeof classData !== 'object' || classData === null || !('classes' in classData) || !Array.isArray(classData.classes)
-          || typeof assignmentData !== 'object' || assignmentData === null || !('assignments' in assignmentData) || !Array.isArray(assignmentData.assignments)) {
+          || typeof assignmentData !== 'object' || assignmentData === null || !('assignments' in assignmentData) || !Array.isArray(assignmentData.assignments)
+          || typeof subjectData !== 'object' || subjectData === null || !('subjects' in subjectData) || !Array.isArray(subjectData.subjects)) {
           throw new Error('The academic records response is invalid.')
         }
         setCourses(courseData.courses as Course[])
         setClasses(classData.classes as SchoolClass[])
         setAssignments(assignmentData.assignments as ClassCourseAssignment[])
+        setSubjects(subjectData.subjects as Subject[])
+        setSubjectCourseId('')
         setCourseId('')
         setClassId('')
       } catch (cause) {
@@ -139,6 +148,35 @@ const PlatformCourseAssignments = () => {
       setError(cause instanceof Error ? cause.message : 'The course could not be added to this school.')
     } finally {
       setAddingCourse(false)
+    }
+  }
+
+  const addSubject = async () => {
+    const session = token()
+    if (!session) { window.location.assign('/platform-admin/login'); return }
+    if (!subjectCourseId || !newSubjectName.trim()) return
+    setAddingSubject(true)
+    setError('')
+    setNotice('')
+    try {
+      const response = await fetch('/api/platform/academic/subjects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${session}` },
+        body: JSON.stringify({ courseId: subjectCourseId, name: newSubjectName.trim() }),
+      })
+      if (!response.ok) throw new Error(await readMessage(response, 'The subject could not be added to the global catalogue.'))
+      const result: unknown = await response.json()
+      if (typeof result !== 'object' || result === null || !('subject' in result)) {
+        throw new Error('The subject was created, but the response was invalid.')
+      }
+      const created = result.subject as Subject
+      setSubjects((existing) => [...existing, created].sort((a, b) => a.name.localeCompare(b.name)))
+      setNewSubjectName('')
+      setNotice(`${created.name} has been added to the global subject catalogue.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The subject could not be added.')
+    } finally {
+      setAddingSubject(false)
     }
   }
 
@@ -257,6 +295,23 @@ const PlatformCourseAssignments = () => {
             </button>
           </div>
 
+          <div className="platform-course-assignments__course-form">
+            <div className="platform-course-assignments__section-intro">
+              <h3>Add a global subject</h3>
+              <p>Subjects belong to a shared course and are available across schools.</p>
+            </div>
+            <label htmlFor="subject-course">Course</label>
+            <select id="subject-course" value={subjectCourseId} onChange={(event) => setSubjectCourseId(event.target.value)} disabled={!courses.length}>
+              <option value="">Select a course</option>
+              {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
+            </select>
+            <label htmlFor="new-subject-name">Subject name</label>
+            <input id="new-subject-name" value={newSubjectName} onChange={(event) => setNewSubjectName(event.target.value)} maxLength={120} placeholder="e.g. Programming" disabled={!subjectCourseId} />
+            <button className="platform-course-assignments__primary-button" type="button" onClick={() => void addSubject()} disabled={addingSubject || !subjectCourseId || !newSubjectName.trim()}>
+              {addingSubject ? 'Adding subject…' : 'Add global subject'}
+            </button>
+          </div>
+
           <div className="platform-course-assignments__catalogue-list">
             <div className="platform-course-assignments__section-intro">
               <h3>Available courses</h3>
@@ -271,6 +326,14 @@ const PlatformCourseAssignments = () => {
                       <span className="platform-course-assignments__course-label">COURSE</span>
                       <h4>{course.name}</h4>
                       {course.description && <p>{course.description}</p>}
+                    </div>
+                    <div className="platform-course-assignments__course-subjects">
+                      <strong>Subjects</strong>
+                      {subjects.filter((subject) => subject.courseId === course.id).length === 0
+                        ? <p>No subjects in this course yet.</p>
+                        : <ul>{subjects.filter((subject) => subject.courseId === course.id).map((subject) => (
+                          <li key={subject.id}>{subject.name}</li>
+                        ))}</ul>}
                     </div>
                     {course.courseCode && <span className="platform-course-assignments__course-code">{course.courseCode}</span>}
                   </article>
