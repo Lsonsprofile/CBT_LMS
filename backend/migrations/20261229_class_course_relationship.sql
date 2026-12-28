@@ -37,7 +37,7 @@ ON CONFLICT (class_id, course_id) DO NOTHING;
 
 -- A legacy subject-teacher assignment did not identify a class.
 -- Resolve it against the classes that take the subject's parent course.
-DO $
+DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -53,7 +53,7 @@ BEGIN
       'A legacy teacher-subject assignment has no class-course allocation. Reconcile the class/course relationship before migrating it.';
   END IF;
 END
-$;
+$$;
 
 INSERT INTO public.teacher_assignments
   (school_id, teacher_id, role_type, class_id, subject_id, course_id, assigned_at)
