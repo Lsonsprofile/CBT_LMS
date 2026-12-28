@@ -298,7 +298,7 @@ router.patch('/:teacherId/assignment', requirePlatformAdmin, async (request, res
   if (!teacherId.success || !parsed.success) return response.status(400).json({ message: 'Provide a valid school and class assignment.' })
   try {
     await platformPool.query(
-      'SELECT platform_assign_teacher($1, $2, $3, $4, $5)',
+      'SELECT app.assign_teacher($1, $2, $3, $4, $5)',
       [teacherId.data, parsed.data.schoolId, parsed.data.classId, parsed.data.isClassTeacher, response.locals.platformAdmin.id],
     )
     response.json({ message: parsed.data.schoolId ? 'Teacher assignment updated.' : 'Teacher is now unassigned.' })
