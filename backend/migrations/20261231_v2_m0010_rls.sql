@@ -237,14 +237,23 @@ DECLARE
   teacher_role_id UUID;
   previous_school_id UUID;
   previous_class_id UUID;
+  acting_admin_id UUID := app.current_user_id();
 BEGIN
-  IF NOT EXISTS (
+  IF acting_admin_id IS NULL OR NOT EXISTS (
     SELECT 1
-      FROM public.platform_admins AS admin
-     WHERE admin.id = p_admin_id
-       AND admin.status = 'active'
+      FROM public.users AS account
+      JOIN public.school_memberships AS membership
+        ON membership.user_id = account.id
+      JOIN public.roles AS role
+        ON role.id = membership.role_id
+     WHERE account.id = acting_admin_id
+       AND account.role = 'platform_admin'
+       AND account.status = 'active'
+       AND membership.school_id IS NULL
+       AND membership.status = 'active'
+       AND role.key = 'platform_admin'
   ) THEN
-    RAISE EXCEPTION 'An active Platform Admin is required to assign a teacher.'
+    RAISE EXCEPTION 'An authenticated active Platform Admin context is required.'
       USING ERRCODE = '42501';
   END IF;
 
