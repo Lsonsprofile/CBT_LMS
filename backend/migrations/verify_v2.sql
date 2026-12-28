@@ -91,6 +91,12 @@ LEFT JOIN pg_class AS actual
   ON actual.oid = to_regclass('public.' || expected.name)
 ORDER BY expected.name;
 
+SELECT 'users' AS table_name,
+       relrowsecurity AS rls_enabled,
+       relforcerowsecurity AS rls_forced
+FROM pg_class
+WHERE oid = 'public.users'::regclass;
+
 SELECT rolname, rolcanlogin, rolsuper, rolbypassrls
 FROM pg_roles
 WHERE rolname IN ('app_api', 'app_internal', 'kidstech_app', 'kidstech_platform')
