@@ -74,7 +74,9 @@ AS $function$
     FROM public.school_memberships AS membership
     JOIN public.roles AS role ON role.id = membership.role_id
     JOIN public.users AS account ON account.id = membership.user_id
-   WHERE membership.user_id = app.current_user_id()
+   WHERE membership.id =
+         NULLIF(current_setting('app.current_membership_id', TRUE), '')::UUID
+     AND membership.user_id = app.current_user_id()
      AND membership.school_id IS NOT DISTINCT FROM app.current_school_id()
      AND membership.status = 'active'
      AND account.status = 'active'
