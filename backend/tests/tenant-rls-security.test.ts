@@ -527,13 +527,18 @@ test('application roles enforce school, student, teacher, invitation, and revoca
        VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
       [firstSchool, student, schoolSessionHash],
     )
-    await appPool!.query(
-      'UPDATE public.school_user_sessions SET revoked_at = NOW() WHERE token_hash = $1',
-      [schoolSessionHash],
+    const schoolSessionRevoked = await asAppUser(student, firstSchool, (client) =>
+      client.query(
+        'UPDATE public.school_user_sessions SET revoked_at = NOW() WHERE token_hash = $1',
+        [schoolSessionHash],
+      ),
     )
-    await appPool!.query(
-      'UPDATE public.school_user_sessions SET last_used_at = NOW() WHERE token_hash = $1',
-      [schoolSessionHash],
+    assert.equal(schoolSessionRevoked.rowCount, 1)
+    await asAppUser(student, firstSchool, (client) =>
+      client.query(
+        'UPDATE public.school_user_sessions SET last_used_at = NOW() WHERE token_hash = $1',
+        [schoolSessionHash],
+      ),
     )
     const stillRevokedSchoolSession = await setupPool!.query<{ revoked_at: Date | null }>(
       'SELECT revoked_at FROM public.school_user_sessions WHERE token_hash = $1',
@@ -542,9 +547,11 @@ test('application roles enforce school, student, teacher, invitation, and revoca
     assert.equal(stillRevokedSchoolSession.rowCount, 1)
     assert.notEqual(stillRevokedSchoolSession.rows[0]?.revoked_at, null)
     await assert.rejects(
-      appPool!.query(
-        'UPDATE public.school_user_sessions SET revoked_at = NULL WHERE token_hash = $1',
-        [schoolSessionHash],
+      asAppUser(student, firstSchool, (client) =>
+        client.query(
+          'UPDATE public.school_user_sessions SET revoked_at = NULL WHERE token_hash = $1',
+          [schoolSessionHash],
+        ),
       ),
       (error: unknown) => typeof error === 'object' && error !== null && 'code' in error && error.code === '42501',
     )
