@@ -236,7 +236,19 @@ SET row_security = off
 AS $function$
 DECLARE
   teacher_role_id UUID;
+  previous_school_id UUID;
+  previous_class_id UUID;
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.platform_admins AS admin
+     WHERE admin.id = p_admin_id
+       AND admin.status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'An active Platform Admin is required to assign a teacher.'
+      USING ERRCODE = '42501';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM public.users
      WHERE id = p_teacher_id
@@ -246,6 +258,19 @@ BEGIN
     RAISE EXCEPTION 'Teacher account not found or inactive.'
       USING ERRCODE = 'P0002';
   END IF;
+
+  SELECT account.school_id
+    INTO previous_school_id
+    FROM public.users AS account
+   WHERE account.id = p_teacher_id;
+
+  SELECT assignment.class_id
+    INTO previous_class_id
+    FROM public.teacher_assignments AS assignment
+   WHERE assignment.teacher_id = p_teacher_id
+     AND assignment.role_type = 'class_teacher'
+   ORDER BY assignment.assigned_at DESC NULLS LAST
+   LIMIT 1;
 
   IF p_school_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.schools
@@ -311,6 +336,27 @@ BEGIN
       (school_id, teacher_id, role_type, class_id, assigned_by, is_class_teacher, assigned_at, updated_at)
     VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id, p_admin_id, TRUE, NOW(), NOW());
   END IF;
+
+  INSERT INTO public.audit_logs (
+    school_id, actor_user_id, actor_type, action, resource_type, resource_id,
+    before_data, after_data
+  )
+  VALUES (
+    COALESCE(p_school_id, previous_school_id),
+    p_admin_id,
+    'platform_admin',
+    'teacher.assignment.updated',
+    'teacher',
+    p_teacher_id,
+    jsonb_build_object(
+      'school_id', previous_school_id,
+      'class_id', previous_class_id
+    ),
+    jsonb_build_object(
+      'school_id', p_school_id,
+      'class_id', CASE WHEN p_is_class_teacher THEN p_class_id ELSE NULL END
+    )
+  );
 END
 $function$;
 
@@ -504,6 +550,8 @@ GRANT SELECT (teacher_id, role_type)
 GRANT INSERT (school_id, teacher_id, role_type, class_id, assigned_by, is_class_teacher, assigned_at, updated_at)
   ON public.teacher_assignments TO app_internal;
 GRANT DELETE ON public.teacher_assignments TO app_internal;
+GRANT INSERT (school_id, actor_user_id, actor_type, action, resource_type, resource_id, before_data, after_data)
+  ON public.audit_logs TO app_internal;
 GRANT SELECT (student_id, class_id, school_id, status)
   ON public.student_enrolments TO app_internal;
 GRANT SELECT (id, user_id, membership_id, refresh_token_hash, expires_at, revoked_at)
