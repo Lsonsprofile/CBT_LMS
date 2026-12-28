@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { platformPool, pool, withSchoolTransaction, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, isV2DatabaseNotReady } from '../config/database.js'
+import { platformPool, pool, withSchoolTransaction, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
@@ -294,7 +294,12 @@ async function withMessagingSchoolTransaction<T>(
       return work(client)
     })
   }
-  return withSchoolTransaction(schoolId, work)
+  try {
+    return await withSchoolMembershipTransaction(actor.id, schoolId, work)
+  } catch (error) {
+    if (actor.canonical || !isV2DatabaseNotReady(error)) throw error
+    return withSchoolTransaction(schoolId, work)
+  }
 }
 
 function resolveSchoolId(actor: MessagingActor, requestedSchoolId: unknown): string | null {
