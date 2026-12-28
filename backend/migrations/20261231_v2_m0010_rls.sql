@@ -266,6 +266,176 @@ AS $function$
   )
 $function$;
 
+CREATE OR REPLACE FUNCTION app.get_platform_school_courses(p_school_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+BEGIN
+  IF NOT app.has_platform_school_permission(p_school_id, 'platform.school.access') THEN
+    RAISE EXCEPTION 'This Platform Admin is not authorized to access the selected school.'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+      'id', course.id,
+      'name', course.name,
+      'courseCode', course.code,
+      'description', course.description
+    ) ORDER BY course.name)
+    FROM public.courses AS course
+    WHERE course.status = 'active'
+  ), '[]'::jsonb);
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION app.get_platform_school_classes(p_school_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+BEGIN
+  IF NOT app.has_platform_school_permission(p_school_id, 'platform.school.access') THEN
+    RAISE EXCEPTION 'This Platform Admin is not authorized to access the selected school.'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+      'id', class.id,
+      'name', class.name,
+      'studentCount', class.student_count
+    ) ORDER BY class.name)
+    FROM (
+      SELECT class.id, class.name,
+             COUNT(DISTINCT enrolment.student_id)::int AS student_count
+      FROM public.classes AS class
+      LEFT JOIN public.student_enrolments AS enrolment
+        ON enrolment.class_id = class.id
+       AND enrolment.school_id = class.school_id
+       AND enrolment.status = 'active'
+      WHERE class.school_id = p_school_id
+      GROUP BY class.id, class.name
+    ) AS class
+  ), '[]'::jsonb);
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION app.get_platform_school_assignments(p_school_id UUID)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+BEGIN
+  IF NOT app.has_platform_school_permission(p_school_id, 'platform.school.access') THEN
+    RAISE EXCEPTION 'This Platform Admin is not authorized to access the selected school.'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+      'classId', assignment.class_id,
+      'className', assignment.class_name,
+      'courseId', assignment.course_id,
+      'courseName', assignment.course_name,
+      'courseCode', assignment.course_code,
+      'studentCount', assignment.student_count,
+      'assignedAt', assignment.assigned_at
+    ) ORDER BY assignment.class_name, assignment.course_name)
+    FROM (
+      SELECT class_course.class_id, class.name AS class_name,
+             class_course.course_id, course.name AS course_name,
+             course.code AS course_code,
+             COUNT(DISTINCT enrolment.student_id)::int AS student_count,
+             class_course.assigned_at
+      FROM public.class_courses AS class_course
+      JOIN public.classes AS class
+        ON class.id = class_course.class_id
+       AND class.school_id = class_course.school_id
+      JOIN public.courses AS course
+        ON course.id = class_course.course_id
+       AND course.status = 'active'
+      LEFT JOIN public.student_enrolments AS enrolment
+        ON enrolment.class_id = class_course.class_id
+       AND enrolment.school_id = class_course.school_id
+       AND enrolment.status = 'active'
+      WHERE class_course.school_id = p_school_id
+        AND class_course.status = 'active'
+      GROUP BY class_course.class_id, class.name, class_course.course_id,
+               course.name, course.code, class_course.assigned_at
+    ) AS assignment
+  ), '[]'::jsonb);
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION app.set_platform_school_course_assignment(
+  p_school_id UUID,
+  p_course_id UUID,
+  p_class_id UUID,
+  p_assigned BOOLEAN
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+DECLARE
+  existing_assignment BOOLEAN;
+BEGIN
+  IF NOT app.has_platform_school_permission(p_school_id, 'platform.school.academic.manage') THEN
+    RAISE EXCEPTION 'This Platform Admin is not authorized to manage academic assignments in the selected school.'
+      USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.classes
+     WHERE id = p_class_id AND school_id = p_school_id
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.courses
+     WHERE id = p_course_id AND status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'The selected class and course must belong to the selected active school.'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM public.class_courses
+     WHERE school_id = p_school_id
+       AND class_id = p_class_id
+       AND course_id = p_course_id
+  ) INTO existing_assignment;
+
+  IF p_assigned THEN
+    INSERT INTO public.class_courses (school_id, class_id, course_id)
+    VALUES (p_school_id, p_class_id, p_course_id)
+    ON CONFLICT (school_id, class_id, course_id)
+    DO UPDATE SET status = 'active', assigned_at = NOW();
+  ELSE
+    DELETE FROM public.class_courses
+     WHERE school_id = p_school_id
+       AND class_id = p_class_id
+       AND course_id = p_course_id;
+  END IF;
+
+  INSERT INTO public.audit_logs (
+    school_id, actor_user_id, actor_type, action, resource_type, resource_id,
+    before_data, after_data
+  )
+  VALUES (
+    p_school_id, app.current_user_id(), 'platform_admin',
+    CASE WHEN p_assigned THEN 'course.assignment.created' ELSE 'course.assignment.removed' END,
+    'class_course', p_class_id,
+    jsonb_build_object('course_id', p_course_id, 'assigned', existing_assignment),
+    jsonb_build_object('course_id', p_course_id, 'assigned', p_assigned)
+  );
+  RETURN existing_assignment;
+END
+$function$;
+
 CREATE OR REPLACE FUNCTION app.assign_teacher(
   p_teacher_id UUID,
   p_school_id UUID,
@@ -579,6 +749,10 @@ ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_inter
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.has_platform_school_permission(UUID, TEXT) OWNER TO app_internal;
+ALTER FUNCTION app.get_platform_school_courses(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.get_platform_school_classes(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.get_platform_school_assignments(UUID) OWNER TO app_internal;
+ALTER FUNCTION app.set_platform_school_course_assignment(UUID, UUID, UUID, BOOLEAN) OWNER TO app_internal;
 ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
@@ -633,6 +807,10 @@ REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLI
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.has_platform_school_permission(UUID, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.get_platform_school_courses(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.get_platform_school_classes(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.get_platform_school_assignments(UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.set_platform_school_course_assignment(UUID, UUID, UUID, BOOLEAN) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
@@ -648,6 +826,10 @@ GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kids
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_platform_admin_identity(UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.has_platform_school_permission(UUID, TEXT) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.get_platform_school_courses(UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.get_platform_school_classes(UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.get_platform_school_assignments(UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.set_platform_school_course_assignment(UUID, UUID, UUID, BOOLEAN) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) TO kidstech_platform;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
