@@ -177,8 +177,8 @@ GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
--- school_id for global identity/operations records; NULL is only visible to
--- the matching global Platform Admin membership, not as access to school data.
+-- school_id for global records. NULL never grants access to school rows;
+-- global role templates are intentionally readable by school members.
 DO $$
 DECLARE
   table_name TEXT;
