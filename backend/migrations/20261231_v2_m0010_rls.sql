@@ -225,8 +225,7 @@ CREATE OR REPLACE FUNCTION app.assign_teacher(
   p_teacher_id UUID,
   p_school_id UUID,
   p_class_id UUID,
-  p_is_class_teacher BOOLEAN,
-  p_admin_id UUID
+  p_is_class_teacher BOOLEAN
 )
 RETURNS VOID
 LANGUAGE plpgsql
@@ -334,7 +333,7 @@ BEGIN
   IF p_is_class_teacher THEN
     INSERT INTO public.teacher_assignments
       (school_id, teacher_id, role_type, class_id, assigned_by, is_class_teacher, assigned_at, updated_at)
-    VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id, p_admin_id, TRUE, NOW(), NOW());
+    VALUES (p_school_id, p_teacher_id, 'class_teacher', p_class_id, acting_admin_id, TRUE, NOW(), NOW());
   END IF;
 
   INSERT INTO public.audit_logs (
@@ -343,7 +342,7 @@ BEGIN
   )
   VALUES (
     COALESCE(p_school_id, previous_school_id),
-    p_admin_id,
+    acting_admin_id,
     'platform_admin',
     'teacher.assignment.updated',
     'teacher',
@@ -520,7 +519,7 @@ ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
-ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID) OWNER TO app_internal;
+ALTER FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) OWNER TO app_internal;
 
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT (id, status, email, role, school_id)
@@ -569,7 +568,7 @@ REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
-REVOKE ALL ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) FROM PUBLIC;
 
 GRANT USAGE ON SCHEMA app TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api, kidstech_platform;
@@ -583,7 +582,7 @@ GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_platform_admin_identity(UUID) TO kidstech_platform;
-GRANT EXECUTE ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN, UUID) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.assign_teacher(UUID, UUID, UUID, BOOLEAN) TO kidstech_platform;
 
 -- Exactly 30 tenant-keyed tables are protected. Several tables permit NULL
 -- school_id for global records. NULL never grants access to school rows;
