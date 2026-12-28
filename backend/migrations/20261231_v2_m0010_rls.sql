@@ -524,6 +524,74 @@ AS $function$
    LIMIT 1
 $function$;
 
+CREATE OR REPLACE FUNCTION app.reset_school_admin_password(
+  p_user_id UUID,
+  p_school_id UUID,
+  p_email TEXT,
+  p_password_hash TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+BEGIN
+  IF p_user_id IS DISTINCT FROM NULLIF(current_setting('app.current_user_id', TRUE), '')::UUID
+     OR p_password_hash IS NULL
+     OR length(p_password_hash) = 0 THEN
+    RAISE EXCEPTION 'A verified School Admin identity and password hash are required.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+      FROM public.users AS account
+      JOIN public.school_memberships AS membership
+        ON membership.user_id = account.id
+       AND membership.school_id = account.school_id
+      JOIN public.roles AS role
+        ON role.id = membership.role_id
+       AND role.key = 'school_admin'
+     WHERE account.id = p_user_id
+       AND account.school_id = p_school_id
+       AND LOWER(account.email) = LOWER(p_email)
+       AND account.role = 'school_admin'
+       AND account.status = 'active'
+       AND membership.status = 'active'
+  ) THEN
+    RAISE EXCEPTION 'The School Admin account does not have an active matching school membership.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.users
+     SET password_hash = p_password_hash,
+         password_changed_at = NOW(),
+         updated_at = NOW()
+   WHERE id = p_user_id
+     AND school_id = p_school_id
+     AND role = 'school_admin'
+     AND status = 'active';
+
+  IF NOT FOUND THEN
+    RETURN FALSE;
+  END IF;
+
+  UPDATE public.auth_sessions
+     SET revoked_at = NOW()
+   WHERE user_id = p_user_id
+     AND revoked_at IS NULL;
+
+  UPDATE public.school_user_sessions
+     SET revoked_at = NOW()
+   WHERE school_id = p_school_id
+     AND user_id = p_user_id
+     AND revoked_at IS NULL;
+
+  RETURN TRUE;
+END
+$function$;
+
 -- Provision only an invited, active, unassigned teacher's global membership.
 -- The Platform Admin invitation transaction calls this after creating the account.
 CREATE OR REPLACE FUNCTION app.create_unassigned_teacher_membership(
@@ -1380,6 +1448,7 @@ ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.resolve_auth_session(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.find_student_login_account(UUID, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.get_staff_login_account(UUID, UUID, TEXT) OWNER TO app_internal;
+ALTER FUNCTION app.reset_school_admin_password(UUID, UUID, TEXT, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.get_unassigned_school_admin_login_account(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.sync_legacy_user_permissions() OWNER TO app_internal;
@@ -1418,7 +1487,7 @@ GRANT SELECT (id, first_name, middle_name, last_name, username, email, role, sch
   ON public.users TO kidstech_app;
 GRANT INSERT ON public.users TO kidstech_app, app_api;
 GRANT UPDATE (status, approved_at, approved_by, rejection_reason, updated_at) ON public.users TO kidstech_app, app_api;
-GRANT UPDATE (password_hash, password_changed_at) ON public.users TO kidstech_app, app_api;
+
 GRANT SELECT (id, user_id, school_id, role_id, status)
   ON public.school_memberships TO app_internal;
 GRANT SELECT (id, email, accepted_at, revoked_at, expires_at)
@@ -1508,8 +1577,10 @@ REVOKE ALL ON FUNCTION app.sync_legacy_user_permissions() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.sync_legacy_user_permissions() TO kidstech_app, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.find_student_login_account(UUID, TEXT) TO kidstech_app, app_api;
 REVOKE ALL ON FUNCTION app.get_staff_login_account(UUID, UUID, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.reset_school_admin_password(UUID, UUID, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.get_unassigned_school_admin_login_account(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.get_staff_login_account(UUID, UUID, TEXT) TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.reset_school_admin_password(UUID, UUID, TEXT, TEXT) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.get_unassigned_school_admin_login_account(UUID) TO kidstech_app, app_api;
 REVOKE ALL ON FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) TO kidstech_app, app_api;
