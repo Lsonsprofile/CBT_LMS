@@ -82,7 +82,7 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
     }
 
     const schoolSession = await pool.query(
-      'SELECT * FROM find_school_user_session($1)',
+      'SELECT * FROM app.resolve_legacy_school_user_session($1)',
       [tokenHash],
     )
 
