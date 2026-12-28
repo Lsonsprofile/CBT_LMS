@@ -93,6 +93,31 @@ try {
       'UPDATE public.platform_admins SET email = $1, password_hash = $2, updated_at = NOW() WHERE id = $3',
       [email, passwordHash, account.rows[0].id],
     )
+
+    const canonicalReady = await client.query(
+      "SELECT to_regprocedure('app.resolve_auth_session(bpchar)') IS NOT NULL AS ready",
+    )
+    if (canonicalReady.rows[0].ready) {
+      await client.query(
+        `SELECT set_config('app.current_user_id', $1, TRUE),
+                set_config('app.current_school_id', '', TRUE),
+                set_config('app.current_membership_id', '', TRUE)`,
+        [account.rows[0].id],
+      )
+      await client.query(
+        `UPDATE public.users
+         SET email = $1, password_hash = $2, updated_at = NOW()
+         WHERE id = $3 AND role = 'platform_admin' AND school_id IS NULL`,
+        [email, passwordHash, account.rows[0].id],
+      )
+      await client.query(
+        `UPDATE public.auth_sessions
+         SET revoked_at = NOW()
+         WHERE user_id = $1 AND revoked_at IS NULL`,
+        [account.rows[0].id],
+      )
+    }
+
     await client.query(
       `UPDATE public.platform_admin_sessions
        SET revoked_at = NOW()
