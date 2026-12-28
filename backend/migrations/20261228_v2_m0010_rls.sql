@@ -66,6 +66,14 @@ AS $function$
      AND membership.school_id IS NOT DISTINCT FROM app.current_school_id()
      AND membership.status = 'active'
      AND account.status = 'active'
+     AND (
+       membership.school_id IS NULL
+       OR EXISTS (
+         SELECT 1 FROM public.schools AS school
+          WHERE school.id = membership.school_id
+            AND school.status = 'active'
+       )
+     )
    LIMIT 1
 $function$;
 
@@ -95,6 +103,14 @@ AS $function$
        AND membership.school_id IS NOT DISTINCT FROM p_school_id
        AND membership.status = 'active'
        AND account.status = 'active'
+       AND (
+         membership.school_id IS NULL
+         OR EXISTS (
+           SELECT 1 FROM public.schools AS school
+            WHERE school.id = membership.school_id
+              AND school.status = 'active'
+         )
+       )
   )
 $function$;
 
@@ -126,6 +142,7 @@ ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
 GRANT USAGE ON SCHEMA public, app TO app_internal;
 GRANT SELECT ON
   public.users,
+  public.schools,
   public.school_memberships,
   public.roles,
   public.student_enrolments
