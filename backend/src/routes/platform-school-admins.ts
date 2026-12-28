@@ -231,6 +231,8 @@ router.post('/:userId/review', requirePlatformAdmin, async (request, response, n
         [record.google_sub, record.username],
       )
       if (createdUser.rowCount !== 1) throw new Error('The approved School Admin identity could not be linked.')
+      await client.query('SELECT app.sync_school_admin_membership($1, $2)', [createdUser.rows[0].id, schoolId])
+
       const linkedIdentity = await client.query(
         `UPDATE school_admin_identity_registry
          SET user_id = $2
@@ -318,6 +320,7 @@ router.patch('/:userId/assignment', requirePlatformAdmin, requireSuperAdmin, asy
       [applicationId.data],
     )
     if (identity.rowCount !== 1) throw new Error('The approved School Admin account could not be resolved.')
+    await platformPool.query('SELECT app.sync_school_admin_membership($1, $2)', [identity.rows[0].user_id, parsed.data.schoolId])
     await platformPool.query(
       `INSERT INTO user_access_permissions (user_id, role, permissions, granted_by, updated_at)
        VALUES ($1, 'school_admin', $2::jsonb, $3, NOW())
