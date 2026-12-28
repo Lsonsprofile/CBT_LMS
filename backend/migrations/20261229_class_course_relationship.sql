@@ -35,6 +35,38 @@ JOIN public.subjects AS subject
   ON subject.id = entry.subject_id
 ON CONFLICT (class_id, course_id) DO NOTHING;
 
+-- A legacy subject-teacher assignment did not identify a class.
+-- Resolve it against the classes that take the subject's parent course.
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1
+      FROM public.teacher_subject_assignments AS legacy
+      JOIN public.subjects AS subject
+        ON subject.id = legacy.subject_id
+      LEFT JOIN public.class_courses AS allocation
+        ON allocation.school_id = legacy.school_id
+       AND allocation.course_id = subject.course_id
+     WHERE allocation.class_id IS NULL
+  ) THEN
+    RAISE EXCEPTION
+      'A legacy teacher-subject assignment has no class-course allocation. Reconcile the class/course relationship before migrating it.';
+  END IF;
+END
+$;
+
+INSERT INTO public.teacher_assignments
+  (school_id, teacher_id, role_type, class_id, subject_id, course_id, assigned_at)
+SELECT legacy.school_id, legacy.teacher_id, 'subject_teacher',
+       allocation.class_id, legacy.subject_id, subject.course_id, legacy.assigned_at
+  FROM public.teacher_subject_assignments AS legacy
+  JOIN public.subjects AS subject
+    ON subject.id = legacy.subject_id
+  JOIN public.class_courses AS allocation
+    ON allocation.school_id = legacy.school_id
+   AND allocation.course_id = subject.course_id
+ON CONFLICT DO NOTHING;
+
 ALTER TABLE public.class_courses ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS class_courses_school_isolation ON public.class_courses;
