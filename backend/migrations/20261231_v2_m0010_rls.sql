@@ -597,6 +597,7 @@ $function$;
 -- Platform Admin connection direct INSERT access to the users identity table.
 CREATE OR REPLACE FUNCTION app.accept_teacher_invitation(
   p_invitation_id UUID,
+  p_token_hash CHAR(64),
   p_username TEXT,
   p_password_hash TEXT,
   p_google_sub TEXT
@@ -627,6 +628,7 @@ BEGIN
     INTO invitation
     FROM public.teacher_invitations AS source
    WHERE source.id = p_invitation_id
+     AND source.token_hash = p_token_hash
      AND source.accepted_at IS NULL
      AND source.revoked_at IS NULL
      AND source.expires_at > NOW()
@@ -1372,7 +1374,7 @@ ALTER FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) OWNER TO app_i
 ALTER FUNCTION app.sync_legacy_user_permissions() OWNER TO app_internal;
 ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) OWNER TO app_internal;
-ALTER FUNCTION app.accept_teacher_invitation(UUID, TEXT, TEXT, TEXT) OWNER TO app_internal;
+ALTER FUNCTION app.accept_teacher_invitation(UUID, CHARACTER, TEXT, TEXT, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.has_platform_permission(TEXT) OWNER TO app_internal;
@@ -1466,7 +1468,7 @@ REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.resolve_auth_session(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) FROM PUBLIC;
-REVOKE ALL ON FUNCTION app.accept_teacher_invitation(UUID, TEXT, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.accept_teacher_invitation(UUID, CHARACTER, TEXT, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.sync_platform_admin_identity(UUID) TO kidstech_platform;
@@ -1500,8 +1502,8 @@ GRANT EXECUTE ON FUNCTION app.get_unassigned_school_admin_login_account(UUID) TO
 REVOKE ALL ON FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.reset_student_password(UUID, TEXT, CHAR, TEXT) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api;
-GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) TO kidstech_platform;
-GRANT EXECUTE ON FUNCTION app.accept_teacher_invitation(UUID, TEXT, TEXT, TEXT) TO kidstech_platform;
+REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID, UUID) FROM kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.accept_teacher_invitation(UUID, CHARACTER, TEXT, TEXT, TEXT) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 -- sync_platform_admin_identity is migration/maintenance-only; no runtime route uses it.
 GRANT EXECUTE ON FUNCTION app.has_platform_permission(TEXT) TO kidstech_platform;
