@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS public.student_enrolments (
     REFERENCES public.classes (id, school_id) ON DELETE CASCADE,
   CONSTRAINT student_enrolments_student_school_fk
     FOREIGN KEY (student_id, school_id)
-    REFERENCES public.users (id, school_id) ON DELETE CASCADE
+    REFERENCES public.school_memberships (user_id, school_id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS student_enrolments_school_student_idx
