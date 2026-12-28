@@ -21,6 +21,7 @@ test('application roles enforce school, student, teacher, invitation, and revoca
   const schoolIds: string[] = []
   const userIds: string[] = []
   const classIds: string[] = []
+  const courseIds: string[] = []
   const membershipIds: Record<string, string> = {}
   const invitationHash = randomUUID().replaceAll('-', '').padEnd(64, 'a')
   const sessionHash = randomUUID().replaceAll('-', '').padEnd(64, 'b')
@@ -179,6 +180,56 @@ test('application roles enforce school, student, teacher, invitation, and revoca
       ),
     )
     assert.deepEqual(teacherAssignments.rows, [{ teacher_id: teacher, class_id: classA }])
+
+    const assignedCourse = await setupPool!.query<{ id: string }>(
+      'INSERT INTO public.courses (name, description) VALUES ($1, $2) RETURNING id',
+      [`M0011 assigned course ${suffix}`, 'RLS regression fixture.'],
+    )
+    courseIds.push(assignedCourse.rows[0].id)
+
+    const otherCourse = await setupPool!.query<{ id: string }>(
+      'INSERT INTO public.courses (name, description) VALUES ($1, $2) RETURNING id',
+      [`M0011 other course ${suffix}`, 'RLS regression fixture.'],
+    )
+    courseIds.push(otherCourse.rows[0].id)
+
+    const assignedSubject = await setupPool!.query<{ id: string }>(
+      'INSERT INTO public.subjects (course_id, name) VALUES ($1, $2) RETURNING id',
+      [assignedCourse.rows[0].id, `M0011 assigned subject ${suffix}`],
+    )
+
+    await setupPool!.query(
+      `INSERT INTO public.class_courses (school_id, class_id, course_id)
+       VALUES ($1, $2, $3), ($1, $2, $4)`,
+      [firstSchool, classA, assignedCourse.rows[0].id, otherCourse.rows[0].id],
+    )
+
+    await setupPool!.query(
+      `INSERT INTO public.teacher_assignments
+         (school_id, teacher_id, role_type, class_id, subject_id, course_id)
+       VALUES ($1, $2, 'subject_teacher', $3, $4, $5)`,
+      [
+        firstSchool,
+        teacher,
+        classA,
+        assignedSubject.rows[0].id,
+        assignedCourse.rows[0].id,
+      ],
+    )
+
+    const teacherCourseAllocations = await asAppUser(teacher, firstSchool, (client) =>
+      client.query<{ course_id: string }>(
+        `SELECT course_id
+           FROM public.class_courses
+          WHERE school_id = $1 AND class_id = $2
+          ORDER BY course_id`,
+        [firstSchool, classA],
+      ),
+    )
+    assert.deepEqual(
+      teacherCourseAllocations.rows.map((row) => row.course_id),
+      [assignedCourse.rows[0].id],
+    )
 
     const adminCrossSchoolRead = await asAppUser(schoolAdmin, firstSchool, (client) =>
       client.query('SELECT id FROM public.classes WHERE id = $1', [classOtherSchool]),
@@ -552,6 +603,18 @@ test('application roles enforce school, student, teacher, invitation, and revoca
     }
     if (schoolIds.length) {
       await setupPool!.query('DELETE FROM public.classes WHERE school_id = ANY($1::uuid[])', [schoolIds])
+    }
+    if (courseIds.length) {
+      await setupPool!.query(
+        'DELETE FROM public.subjects WHERE course_id = ANY($1::uuid[])',
+        [courseIds],
+      )
+      await setupPool!.query(
+        'DELETE FROM public.courses WHERE id = ANY($1::uuid[])',
+        [courseIds],
+      )
+    }
+    if (schoolIds.length) {
       await setupPool!.query('DELETE FROM public.schools WHERE id = ANY($1::uuid[])', [schoolIds])
     }
   }

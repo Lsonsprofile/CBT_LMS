@@ -605,6 +605,7 @@ CREATE POLICY class_courses_scoped_select ON public.class_courses
          WHERE assignment.teacher_id = app.current_user_id()
            AND assignment.school_id = class_courses.school_id
            AND assignment.role_type = 'subject_teacher'
+           AND assignment.course_id = class_courses.course_id
            AND (assignment.class_id IS NULL OR assignment.class_id = class_courses.class_id)
       )
     )
