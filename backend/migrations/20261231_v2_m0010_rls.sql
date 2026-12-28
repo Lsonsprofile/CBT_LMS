@@ -229,6 +229,43 @@ VALUES
   ('platform.school.academic.manage', 'platform.school.academic', 'manage', 'Manage academic assignments in an individually authorized school')
 ON CONFLICT (key) DO NOTHING;
 
+INSERT INTO public.permissions (key, module, action, description)
+VALUES
+  ('platform.catalogue.view', 'platform.catalogue', 'view', 'View the global course and subject catalogues'),
+  ('platform.catalogue.manage', 'platform.catalogue', 'manage', 'Create and maintain the global course and subject catalogues')
+ON CONFLICT (key) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION app.has_platform_permission(p_permission_key TEXT)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.users AS account
+      JOIN public.school_memberships AS membership
+        ON membership.user_id = account.id
+      JOIN public.roles AS role
+        ON role.id = membership.role_id
+      JOIN public.user_permission_overrides AS permission_override
+        ON permission_override.user_id = account.id
+       AND permission_override.school_id IS NULL
+       AND permission_override.effect = 'allow'
+      JOIN public.permissions AS permission
+        ON permission.id = permission_override.permission_id
+       AND permission.key = p_permission_key
+     WHERE account.id = app.current_user_id()
+       AND account.role = 'platform_admin'
+       AND account.status = 'active'
+       AND membership.school_id IS NULL
+       AND membership.status = 'active'
+       AND role.key = 'platform_admin'
+  )
+$function$;
+
 CREATE OR REPLACE FUNCTION app.has_platform_school_permission(
   p_school_id UUID,
   p_permission_key TEXT
@@ -753,7 +790,7 @@ ALTER FUNCTION app.auth_session_exists(CHAR) OWNER TO app_internal;
 ALTER FUNCTION app.create_unassigned_teacher_membership(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_school_admin_membership(UUID, UUID) OWNER TO app_internal;
 ALTER FUNCTION app.sync_platform_admin_identity(UUID) OWNER TO app_internal;
-ALTER FUNCTION app.has_platform_school_permission(UUID, TEXT) OWNER TO app_internal;
+ALTER FUNCTION app.has_platform_permission(TEXT) OWNER TO app_internal;\nALTER FUNCTION app.has_platform_school_permission(UUID, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.get_platform_school_courses(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.get_platform_school_classes(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.get_platform_school_assignments(UUID) OWNER TO app_internal;
@@ -818,7 +855,7 @@ REVOKE ALL ON FUNCTION app.auth_session_exists(CHAR) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.create_unassigned_teacher_membership(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_school_admin_membership(UUID, UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.sync_platform_admin_identity(UUID) FROM PUBLIC;
-REVOKE ALL ON FUNCTION app.has_platform_school_permission(UUID, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.has_platform_permission(TEXT) FROM PUBLIC;\nREVOKE ALL ON FUNCTION app.has_platform_school_permission(UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.get_platform_school_courses(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.get_platform_school_classes(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.get_platform_school_assignments(UUID) FROM PUBLIC;
@@ -837,7 +874,7 @@ GRANT EXECUTE ON FUNCTION app.auth_session_exists(CHAR) TO kidstech_app, app_api
 GRANT EXECUTE ON FUNCTION app.create_unassigned_teacher_membership(UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_school_admin_membership(UUID, UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.sync_platform_admin_identity(UUID) TO kidstech_platform;
-GRANT EXECUTE ON FUNCTION app.has_platform_school_permission(UUID, TEXT) TO kidstech_platform;
+GRANT EXECUTE ON FUNCTION app.has_platform_permission(TEXT) TO kidstech_platform;\nGRANT EXECUTE ON FUNCTION app.has_platform_school_permission(UUID, TEXT) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.get_platform_school_courses(UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.get_platform_school_classes(UUID) TO kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.get_platform_school_assignments(UUID) TO kidstech_platform;
