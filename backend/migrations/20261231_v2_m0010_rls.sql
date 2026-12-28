@@ -1256,7 +1256,7 @@ SET row_security = off
 AS $function$
 DECLARE
   admin_role_id UUID;
-  membership_id UUID;
+  selected_membership_id UUID;
   actor_id UUID := app.current_user_id();
 BEGIN
   IF NOT EXISTS (
@@ -1315,25 +1315,25 @@ BEGIN
     VALUES (p_user_id, NULL, admin_role_id, 'active')
     ON CONFLICT (user_id, role_id) WHERE school_id IS NULL
     DO UPDATE SET status = 'active'
-    RETURNING id INTO membership_id;
+    RETURNING id INTO selected_membership_id;
   ELSE
     INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
     VALUES (p_user_id, p_school_id, admin_role_id, 'active')
     ON CONFLICT (school_id, user_id)
     DO UPDATE SET role_id = EXCLUDED.role_id, status = 'active'
-    RETURNING id INTO membership_id;
+    RETURNING id INTO selected_membership_id;
   END IF;
 
   -- Rebind active canonical sessions to the newly selected School Admin
   -- membership so school reassignment does not force users to sign in again.
   UPDATE public.auth_sessions
-     SET membership_id = membership_id,
+     SET membership_id = selected_membership_id,
          last_used_at = NOW()
    WHERE user_id = p_user_id
      AND revoked_at IS NULL
      AND expires_at > NOW();
 
-  RETURN membership_id;
+  RETURN selected_membership_id;
 END
 $function$;
 
