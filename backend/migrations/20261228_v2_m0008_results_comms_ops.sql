@@ -161,6 +161,28 @@ CREATE INDEX IF NOT EXISTS conversation_participants_inbox_idx
 CREATE INDEX IF NOT EXISTS messages_conversation_created_idx
   ON public.messages (school_id, conversation_id, created_at DESC, id DESC);
 
+-- The pre-v2 messaging table referenced users(id, school_id), which
+-- prevents a canonical user from participating in more than one school.
+-- Scope school participants through school_memberships instead.
+ALTER TABLE public.conversation_participants
+  DROP CONSTRAINT IF EXISTS conversation_participants_school_user_id_school_id_fkey;
+
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid = 'public.conversation_participants'::regclass
+       AND conname = 'conversation_participants_school_membership_fk'
+  ) THEN
+    ALTER TABLE public.conversation_participants
+      ADD CONSTRAINT conversation_participants_school_membership_fk
+      FOREIGN KEY (school_user_id, school_id)
+      REFERENCES public.school_memberships (user_id, school_id)
+      ON DELETE CASCADE;
+  END IF;
+END
+$;
+
 CREATE TABLE IF NOT EXISTS public.notifications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID NOT NULL REFERENCES public.schools(id) ON DELETE CASCADE,
