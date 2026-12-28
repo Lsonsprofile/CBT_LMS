@@ -14,11 +14,13 @@ router.get('/schools/:schoolId/courses', async (request, response, next) => {
   if (!schoolId.success) return response.status(400).json({ message: 'Invalid school identifier.' })
   try {
     const result = await platformPool.query(
-      `SELECT course.id, course.school_id AS "schoolId", course.name,
-              course.course_code AS "courseCode", course.description
+      `SELECT course.id, course.name,
+              course.code AS "courseCode", course.description
        FROM courses AS course
-       JOIN schools AS school ON school.id = course.school_id
-       WHERE course.school_id = $1 AND school.status = 'active'
+       WHERE EXISTS (
+         SELECT 1 FROM schools AS school
+          WHERE school.id = $1 AND school.status = 'active'
+       )
        ORDER BY course.name`,
       [schoolId.data],
     )
@@ -37,7 +39,7 @@ router.get('/schools/:schoolId/assignments', async (request, response, next) => 
               class.name AS "className",
               class_course.course_id AS "courseId",
               course.name AS "courseName",
-              course.course_code AS "courseCode",
+              course.code AS "courseCode",
               COUNT(DISTINCT student_assignment.student_id)::int AS "studentCount",
               class_course.assigned_at AS "assignedAt"
        FROM class_courses AS class_course
@@ -48,9 +50,10 @@ router.get('/schools/:schoolId/assignments', async (request, response, next) => 
        JOIN courses AS course
          ON course.id = class_course.course_id
         AND course.school_id = class_course.school_id
-       LEFT JOIN student_class_assignments AS student_assignment
+       LEFT JOIN student_enrolments AS student_assignment
          ON student_assignment.class_id = class_course.class_id
         AND student_assignment.school_id = class_course.school_id
+        AND student_assignment.status = 'active'
        WHERE class_course.school_id = $1 AND school.status = 'active'
        GROUP BY class_course.class_id, class.name, class_course.course_id,
                 course.name, course.course_code, class_course.assigned_at
@@ -72,9 +75,10 @@ router.get('/schools/:schoolId/classes', async (request, response, next) => {
               COUNT(DISTINCT student_assignment.student_id)::int AS "studentCount"
        FROM classes AS class
        JOIN schools AS school ON school.id = class.school_id
-       LEFT JOIN student_class_assignments AS student_assignment
+       LEFT JOIN student_enrolments AS student_assignment
          ON student_assignment.class_id = class.id
         AND student_assignment.school_id = class.school_id
+        AND student_assignment.status = 'active'
        WHERE class.school_id = $1 AND school.status = 'active'
        GROUP BY class.id, class.name
        ORDER BY class.name`,
@@ -99,18 +103,18 @@ router.post('/schools/:schoolId/courses', async (request, response, next) => {
   }
   try {
     const result = await platformPool.query(
-      `INSERT INTO courses (school_id, name, description)
-       SELECT id, $2, $3 FROM schools WHERE id = $1 AND status = 'active'
-       RETURNING id, school_id AS "schoolId", name, course_code AS "courseCode", description`,
+      `INSERT INTO courses (name, description)
+       SELECT $2, $3 FROM schools WHERE id = $1 AND status = 'active'
+       RETURNING id, name, code AS "courseCode", description`,
       [schoolId.data, parsed.data.name, parsed.data.description ?? ''],
     )
     if (result.rowCount !== 1) {
       return response.status(404).json({ message: 'The selected active school could not be found.' })
     }
-    response.status(201).json({ course: result.rows[0], message: 'Course added to the school catalogue.' })
+    response.status(201).json({ course: result.rows[0], message: 'Course added to the global catalogue.' })
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
-      return response.status(409).json({ message: 'A course with this name already exists for the selected school.' })
+      return response.status(409).json({ message: 'A course with this name already exists in the global catalogue.' })
     }
     next(error)
   }
@@ -132,7 +136,7 @@ router.post('/assignments', async (request, response, next) => {
        SELECT school.id, class.id, course.id
        FROM schools AS school
        JOIN classes AS class ON class.school_id = school.id AND class.id = $3
-       JOIN courses AS course ON course.school_id = school.id AND course.id = $2
+       JOIN courses AS course ON course.id = $2
        WHERE school.id = $1 AND school.status = 'active'
        ON CONFLICT (class_id, course_id) DO NOTHING
        RETURNING class_id AS "classId", course_id AS "courseId"`,
