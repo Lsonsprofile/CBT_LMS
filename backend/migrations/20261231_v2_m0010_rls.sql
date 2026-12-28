@@ -1543,6 +1543,7 @@ CREATE POLICY p_users_teacher_students ON public.users
     id = app.current_user_id()
     OR (
       app.current_role_key() = 'teacher'
+      AND app.has_current_permission('teacher.class.view')
       AND school_id = app.current_school_id()
       AND EXISTS (
         SELECT 1
