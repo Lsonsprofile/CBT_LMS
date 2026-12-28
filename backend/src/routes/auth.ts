@@ -382,58 +382,60 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
     }
 
     const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
-    const completed = await withSchoolTransaction(schoolId, async (client) => {
-      const claimed = await client.query(
-        `UPDATE student_password_reset_codes
-         SET used_at = NOW()
-         WHERE school_id = $1
-           AND user_id = (
-             SELECT id FROM users
-             WHERE school_id = $1 AND username = LOWER($2)
-               AND role = 'student' AND status = 'active'
-             LIMIT 1
-           )
-           AND code_hash = $3
-           AND used_at IS NULL
-           AND expires_at > NOW()
-         RETURNING user_id`,
-        [schoolId, username, codeHash],
+    let completed = false
+    try {
+      const result = await pool.query<{ reset: boolean }>(
+        'SELECT app.reset_student_password($1, $2, $3, $4) AS reset',
+        [schoolId, username, codeHash, passwordHash],
       )
-
-      if (claimed.rowCount !== 1) return null
-
-      const updated = await client.query(
-        `UPDATE users
-         SET password_hash = $1,
-             must_change_password = FALSE,
-             password_changed_at = NOW(),
-             updated_at = NOW()
-         WHERE school_id = $2 AND id = $3 AND role = 'student' AND status = 'active'
-         RETURNING id`,
-        [passwordHash, schoolId, claimed.rows[0].user_id],
-      )
-      if (updated.rowCount !== 1) throw new Error('Student password update failed.')
-
-      await client.query(
-        `UPDATE school_user_sessions
-         SET revoked_at = NOW()
-         WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
-        [schoolId, claimed.rows[0].user_id],
-      )
-      return claimed.rows[0].user_id as string
-    })
+      completed = result.rows[0]?.reset === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+      // Pre-v2 compatibility: claim the code and revoke legacy sessions using
+      // the existing school transaction until the canonical reset function exists.
+      const legacy = await withSchoolTransaction(schoolId, async (client) => {
+        const claimed = await client.query(
+          `UPDATE student_password_reset_codes
+           SET used_at = NOW()
+           WHERE school_id = $1
+             AND user_id = (
+               SELECT id FROM users
+               WHERE school_id = $1 AND username = LOWER($2)
+                 AND role = 'student' AND status = 'active'
+               LIMIT 1
+             )
+             AND code_hash = $3
+             AND used_at IS NULL
+             AND expires_at > NOW()
+           RETURNING user_id`,
+          [schoolId, username, codeHash],
+        )
+        if (claimed.rowCount !== 1) return false
+        const updated = await client.query(
+          `UPDATE users
+           SET password_hash = $1,
+               must_change_password = FALSE,
+               password_changed_at = NOW(),
+               updated_at = NOW()
+           WHERE school_id = $2 AND id = $3 AND role = 'student' AND status = 'active'`,
+          [passwordHash, schoolId, claimed.rows[0].user_id],
+        )
+        if (updated.rowCount !== 1) throw new Error('Student password update failed.')
+        await client.query(
+          `UPDATE school_user_sessions
+           SET revoked_at = NOW()
+           WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [schoolId, claimed.rows[0].user_id],
+        )
+        return true
+      })
+      completed = legacy
+    }
 
     if (!completed) {
       response.status(400).json({ message: 'The reset code or student details are invalid, expired, or already used.' })
       return
     }
-
-    await withSchoolMembershipTransaction(completed, schoolId, async (client) => {
-      await client.query(
-        'UPDATE public.auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
-        [completed],
-      )
-    })
 
     response.setHeader('Cache-Control', 'no-store')
     response.json({ message: 'Your password has been reset. You can now sign in with your new password.' })
