@@ -2,7 +2,7 @@ import { Router, type RequestHandler } from 'express'
 import { createHash, randomInt } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
-import { pool, withSchoolTransaction } from '../config/database.js'
+import { pool, withSchoolMembershipTransaction } from '../config/database.js'
 import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
 import { requireUserPermission } from '../middleware/user-permissions.js'
 
@@ -100,7 +100,7 @@ const issueStudentResetLimiter = rateLimit({
 router.get('/statistics', requireSchoolAdminPermission('viewDashboard'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `SELECT
            COUNT(*) FILTER (WHERE account.role = 'student')::int AS "totalStudents",
@@ -123,7 +123,7 @@ router.get('/statistics', requireSchoolAdminPermission('viewDashboard'), async (
 router.get('/students', requireSchoolAdminPermission('viewStudents'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `SELECT id, first_name AS "firstName", middle_name AS "middleName",
                 last_name AS "lastName", username, status,
@@ -151,7 +151,7 @@ router.get('/students/:studentId', requireSchoolAdminPermission('viewStudents'),
   }
 
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `SELECT id, first_name AS "firstName", middle_name AS "middleName",
                 last_name AS "lastName", username, status,
@@ -184,7 +184,7 @@ router.post('/students/:studentId/password-reset', issueStudentResetLimiter, req
   try {
     const code = String(randomInt(1_000_000_000, 10_000_000_000))
     const codeHash = createHash('sha256').update(code).digest('hex')
-    const result = await withSchoolTransaction(user.schoolId, async (client) => {
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
       const student = await client.query(
         `SELECT id FROM users
          WHERE id = $1 AND school_id = $2 AND role = 'student' AND status = 'active'
@@ -228,7 +228,7 @@ router.post('/students/:studentId/password-reset', issueStudentResetLimiter, req
 router.get('/teachers/pending', requireSchoolAdminPermission('viewTeachers'), async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `SELECT id, first_name AS "firstName", middle_name AS "middleName",
                 last_name AS "lastName", email, phone_number AS "phoneNumber",
@@ -255,7 +255,7 @@ router.post('/teachers/:teacherId/approve', requireSchoolAdminPermission('approv
     return
   }
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `UPDATE users
          SET status = 'active', approved_at = NOW(), approved_by = $3, rejection_reason = NULL
@@ -284,7 +284,7 @@ router.post('/teachers/:teacherId/reject', requireSchoolAdminPermission('rejectT
     return
   }
   try {
-    const result = await withSchoolTransaction(user.schoolId, (client) =>
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
       client.query(
         `UPDATE users
          SET status = 'rejected', approved_at = NULL, approved_by = $3,
