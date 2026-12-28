@@ -190,7 +190,12 @@ test('secure messaging enforces authenticated participants, school isolation, an
            (user_id, school_id, permission_id, effect, reason, created_by)
          SELECT $1, $2, permission.id, 'allow', 'messaging test fixture', $3
          FROM permissions AS permission
-         WHERE permission.key = ANY($4::text[])`,
+         WHERE permission.key = ANY($4::text[])
+         ON CONFLICT (user_id, school_id, permission_id)
+         DO UPDATE SET
+           effect = EXCLUDED.effect,
+           reason = EXCLUDED.reason,
+           created_by = EXCLUDED.created_by`,
         [userId, tenantId, platformAdminId, Object.keys(messagingPermissions)],
       )
       assert.equal(grants.rowCount, 3, 'canonical messaging permissions must exist for the test fixture')
