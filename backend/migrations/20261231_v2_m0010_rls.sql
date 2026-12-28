@@ -147,6 +147,36 @@ AS $function$
   ), FALSE)
 $function$;
 
+CREATE OR REPLACE FUNCTION app.is_registration_membership_valid(
+  p_user_id UUID,
+  p_school_id UUID,
+  p_role_id UUID,
+  p_membership_status TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, app
+SET row_security = off
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.users AS account
+      JOIN public.roles AS account_role
+        ON account_role.id = p_role_id
+       AND account_role.key = account.role
+       AND account_role.school_id IS NULL
+     WHERE account.id = p_user_id
+       AND account.school_id = p_school_id
+       AND account.role IN ('student', 'teacher')
+       AND (
+         (account.status = 'active' AND p_membership_status = 'active')
+         OR (account.status = 'pending_approval' AND p_membership_status = 'suspended')
+       )
+  )
+$function$;
+
 CREATE OR REPLACE FUNCTION app.current_email()
 RETURNS TEXT
 LANGUAGE SQL STABLE SECURITY DEFINER
@@ -1215,6 +1245,7 @@ ALTER FUNCTION app.current_user_id() OWNER TO app_internal;
 ALTER FUNCTION app.current_school_id() OWNER TO app_internal;
 ALTER FUNCTION app.current_role_key() OWNER TO app_internal;
 ALTER FUNCTION app.has_current_permission(TEXT) OWNER TO app_internal;
+ALTER FUNCTION app.is_registration_membership_valid(UUID, UUID, UUID, TEXT) OWNER TO app_internal;
 ALTER FUNCTION app.current_email() OWNER TO app_internal;
 ALTER FUNCTION app.is_member_of(UUID) OWNER TO app_internal;
 ALTER FUNCTION app.is_enrolled(UUID) OWNER TO app_internal;
@@ -1310,6 +1341,7 @@ REVOKE ALL ON FUNCTION app.current_user_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_school_id() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_role_key() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.has_current_permission(TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app.is_registration_membership_valid(UUID, UUID, UUID, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.current_email() FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_member_of(UUID) FROM PUBLIC;
 REVOKE ALL ON FUNCTION app.is_enrolled(UUID) FROM PUBLIC;
@@ -1333,6 +1365,7 @@ GRANT EXECUTE ON FUNCTION app.current_user_id() TO kidstech_app, app_api, kidste
 GRANT EXECUTE ON FUNCTION app.current_school_id() TO kidstech_app, app_api, kidstech_platform;
 GRANT EXECUTE ON FUNCTION app.current_role_key() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.has_current_permission(TEXT) TO kidstech_app, app_api;
+GRANT EXECUTE ON FUNCTION app.is_registration_membership_valid(UUID, UUID, UUID, TEXT) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.current_email() TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_member_of(UUID) TO kidstech_app, app_api;
 GRANT EXECUTE ON FUNCTION app.is_enrolled(UUID) TO kidstech_app, app_api;
@@ -1517,26 +1550,15 @@ BEGIN
         'CREATE POLICY p_registration ON public.%I FOR INSERT TO kidstech_app, app_api
          WITH CHECK (
            school_memberships.school_id = app.current_school_id()
-           AND EXISTS (
-             SELECT 1
-               FROM public.users AS account
-               JOIN public.roles AS account_role
-                 ON account_role.id = school_memberships.role_id
-                AND account_role.key = account.role
-                AND account_role.school_id IS NULL
-              WHERE account.id = school_memberships.user_id
-                AND account.school_id = school_memberships.school_id
-                AND account.role IN (%L, %L)
-                AND (
-                  (account.status = %L AND school_memberships.status = %L)
-                  OR (account.status = %L AND school_memberships.status = %L)
-                )
+           AND app.current_user_id() IS NULL
+           AND app.is_registration_membership_valid(
+             school_memberships.user_id,
+             school_memberships.school_id,
+             school_memberships.role_id,
+             school_memberships.status
            )
          )',
-        table_name,
-        'student', 'teacher',
-        'active', 'active',
-        'pending_approval', 'suspended'
+        table_name
       );
     ELSIF table_name = 'school_invitations' THEN
       EXECUTE format(
