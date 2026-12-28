@@ -265,11 +265,18 @@ router.get('/schools/:schoolId/classes', requirePlatformAdmin, async (request, r
   const schoolId = z.string().uuid().safeParse(request.params.schoolId)
   if (!schoolId.success) return response.status(400).json({ message: 'Invalid school.' })
   try {
-    const result = await platformPool.query(
-      `SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name ASC`, [schoolId.data],
-    )
-    response.json({ classes: result.rows })
-  } catch (error) { next(error) }
+    const classes = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query('SELECT app.get_platform_school_classes($1) AS data', [schoolId.data])
+      return result.rows[0].data
+    })
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ classes })
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school.' })
+    }
+    next(error)
+  }
 })
 
 router.post('/schools/:schoolId/classes', requirePlatformAdmin, async (request, response, next) => {
@@ -278,15 +285,24 @@ router.post('/schools/:schoolId/classes', requirePlatformAdmin, async (request, 
   const body = z.object({ name: z.string().trim().min(1).max(100) }).strict().safeParse(request.body)
   if (!schoolId.success || !body.success) return response.status(400).json({ message: 'Provide a valid school and class name.' })
   try {
-    const school = await platformPool.query("SELECT id FROM schools WHERE id = $1 AND status = 'active'", [schoolId.data])
-    if (!school.rowCount) return response.status(400).json({ message: 'Classes can only be created for active schools.' })
-    const result = await platformPool.query(
-      'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id, name',
-      [schoolId.data, body.data.name],
-    )
-    return response.status(201).json({ class: result.rows[0], message: 'Class created.' })
+    const createdClass = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query(
+        'SELECT app.create_platform_school_class($1, $2) AS data',
+        [schoolId.data, body.data.name],
+      )
+      return result.rows[0].data
+    })
+    return response.status(201).json({ class: createdClass, message: 'Class created.' })
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === '23505') return response.status(409).json({ message: 'That class already exists in this school.' })
+    if (error instanceof Error && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to manage academic records in this school.' })
+    }
+    if (error instanceof Error && 'code' in error && error.code === '23514') {
+      return response.status(400).json({ message: error.message })
+    }
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
+      return response.status(409).json({ message: 'That class already exists in this school.' })
+    }
     return next(error)
   }
 })
