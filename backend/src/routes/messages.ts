@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from 'express'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { platformPool, pool, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
@@ -486,14 +486,16 @@ router.post('/conversations', requireMessagingPermission('messages.send'), async
         return null
       }
 
-      const created = await client.query<{ id: string }>(
+      // Generate the ID before INSERT. PostgreSQL applies the SELECT policy
+      // to INSERT ... RETURNING, but a STABLE creator-check function cannot
+      // see the row being inserted in that same statement snapshot.
+      const conversationId = randomUUID()
+      await client.query(
         `INSERT INTO public.conversations
-           (school_id, conversation_type, title, created_by_type, created_by_id)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING id`,
-        [schoolId, parsed.data.conversationType, parsed.data.title ?? null, actor.type, actor.id],
+           (id, school_id, conversation_type, title, created_by_type, created_by_id)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [conversationId, schoolId, parsed.data.conversationType, parsed.data.title ?? null, actor.type, actor.id],
       )
-      const conversationId = created.rows[0].id
 
       const participants: Array<{ id: string; type: ParticipantType }> = [
         { id: actor.id, type: actor.type },
