@@ -262,6 +262,31 @@ BEGIN
          USING (user_id = app.current_user_id())',
         table_name
       );
+      EXECUTE format(
+        'CREATE POLICY p_registration ON public.%I FOR INSERT TO kidstech_app, app_api
+         WITH CHECK (
+           school_id = app.current_school_id()
+           AND EXISTS (
+             SELECT 1
+               FROM public.users AS account
+               JOIN public.roles AS account_role
+                 ON account_role.id = role_id
+                AND account_role.key = account.role
+                AND account_role.school_id IS NULL
+              WHERE account.id = user_id
+                AND account.school_id = school_id
+                AND account.role IN (%L, %L)
+                AND (
+                  (account.status = %L AND status = %L)
+                  OR (account.status = %L AND status = %L)
+                )
+           )
+         )',
+        table_name,
+        'student', 'teacher',
+        'active', 'active',
+        'pending_approval', 'suspended'
+      );
     ELSIF table_name = 'school_invitations' THEN
       EXECUTE format(
         'CREATE POLICY p_tenant ON public.%I FOR ALL TO kidstech_app, app_api
