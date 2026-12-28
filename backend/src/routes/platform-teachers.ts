@@ -399,6 +399,7 @@ router.get('/me', async (request, response, next) => {
       profile = legacy.rows[0]
       await platformPool.query('UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1', [legacy.rows[0].session_id])
     }
+    if (!profile) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
     if (!await userHasPermission(profile.teacher_id, 'teacher', 'profile.view')) return response.status(403).json({ message: 'This action is not permitted.' })
     response.setHeader('Cache-Control', 'no-store')
     response.json({ user: { id: profile.teacher_id, role: 'teacher', firstName: profile.first_name, lastName: profile.last_name, email: profile.email, schoolId: profile.school_id, isClassTeacher: profile.is_class_teacher, classId: profile.class_id } })
