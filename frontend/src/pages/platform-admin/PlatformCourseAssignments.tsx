@@ -134,7 +134,7 @@ const PlatformCourseAssignments = () => {
       setCourses((existing) => [...existing, created].sort((a, b) => a.name.localeCompare(b.name)))
       setNewCourseName('')
       setNewCourseDescription('')
-      setNotice(`${created.name} has been added to the school's catalogue.`)
+      setNotice(`${created.name} has been added to the global catalogue.`)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The course could not be added to this school.')
     } finally {
@@ -207,7 +207,7 @@ const PlatformCourseAssignments = () => {
       <header className="platform-course-assignments__page-heading">
         <p className="platform-admin__eyebrow">ACADEMIC MANAGEMENT</p>
         <h1 id="platform-course-assignments-title">Course assignments</h1>
-        <p>Build each school's course catalogue, then connect courses to classes. Students inherit the courses assigned to their class.</p>
+        <p>Maintain the global course catalogue, then connect courses to classes across schools. Students inherit the courses assigned to their class.</p>
       </header>
 
       {error && <p className="platform-course-assignments__message is-error" role="alert">{error}</p>}
@@ -219,8 +219,8 @@ const PlatformCourseAssignments = () => {
             <span className="platform-course-assignments__step">01</span>
             <div>
               <p className="platform-course-assignments__eyebrow">SCHOOL SETUP</p>
-              <h2 id="school-course-catalogue-title">School course catalogue</h2>
-              <p>Select a school and build the courses available to it.</p>
+              <h2 id="school-course-catalogue-title">Global course catalogue</h2>
+              <p>Courses are shared across all schools; select a school below only to manage its class assignments.</p>
             </div>
             <span className="platform-course-assignments__count">{courses.length} {courses.length === 1 ? 'course' : 'courses'}</span>
           </div>
@@ -245,14 +245,14 @@ const PlatformCourseAssignments = () => {
           <div className="platform-course-assignments__course-form">
             <div className="platform-course-assignments__section-intro">
               <h3>Add a course</h3>
-              <p>Enter the course details to add it to this school's catalogue.</p>
+              <p>Enter a course once in the shared platform catalogue.</p>
             </div>
             <label htmlFor="new-course-name">Course name</label>
             <input id="new-course-name" value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} maxLength={120} placeholder="e.g. Mathematics" disabled={!schoolId} />
             <label htmlFor="new-course-description">Course description <span>Optional</span></label>
             <textarea id="new-course-description" value={newCourseDescription} onChange={(event) => setNewCourseDescription(event.target.value)} maxLength={500} rows={3} placeholder="What will students learn in this course?" disabled={!schoolId} />
             <button className="platform-course-assignments__primary-button" type="button" onClick={() => void addCourseToSchool()} disabled={addingCourse || !schoolId || !newCourseName.trim()}>
-              {addingCourse ? 'Adding course…' : 'Add course to school'}
+              {addingCourse ? 'Adding course…' : 'Add to global catalogue'}
               <span aria-hidden="true">＋</span>
             </button>
           </div>
@@ -260,7 +260,7 @@ const PlatformCourseAssignments = () => {
           <div className="platform-course-assignments__catalogue-list">
             <div className="platform-course-assignments__section-intro">
               <h3>Available courses</h3>
-              <p>{courses.length ? 'Courses currently included in this school catalogue.' : 'Your school catalogue will appear here.'}</p>
+              <p>{courses.length ? 'Shared courses available to every school.' : 'The global course catalogue will appear here.'}</p>
             </div>
             {loadingRecords ? <p className="platform-course-assignments__empty">Loading school courses…</p> : courses.length ? (
               <div className="platform-course-assignments__course-grid">
@@ -279,8 +279,8 @@ const PlatformCourseAssignments = () => {
             ) : (
               <div className="platform-course-assignments__empty">
                 <span aria-hidden="true">▤</span>
-                <strong>{schoolId ? 'No courses in this catalogue yet' : 'Choose a school to begin'}</strong>
-                <p>{schoolId ? 'Add the first course using the form above.' : 'Select an active school to view or create its courses.'}</p>
+                <strong>{schoolId ? 'No global courses yet' : 'Choose a school to begin'}</strong>
+                <p>{schoolId ? 'Add the first global course using the form above.' : 'Select an active school to manage its class assignments.'}</p>
               </div>
             )}
           </div>
