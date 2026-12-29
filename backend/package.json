@@ -17,7 +17,8 @@
     "audit:production": "tsx src/scripts/audit-production.ts",
     "migrate:dry-run": "tsx src/scripts/migrate.ts",
     "migrate:apply": "tsx src/scripts/migrate.ts --apply",
-    "db:test:apply-m0016": "node scripts/apply-m0016-test.cjs"
+    "db:test:apply-m0016": "node scripts/apply-m0016-test.cjs",
+    "db:diagnose": "tsx src/scripts/diagnose-db.ts"
   },
   "dependencies": {
     "@sentry/node": "^11.29.0",
@@ -26,7 +27,7 @@
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
-    "helmet": "^8.1.0",
+    "helmet": "^8.0.0",
     "nodemailer": "^10.6.8",
     "pg": "^8.16.3",
     "zod": "^4.1.12"
