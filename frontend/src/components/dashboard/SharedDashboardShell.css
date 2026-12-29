@@ -2151,7 +2151,7 @@
 /* Platform Admin navigation labels use yellow instead of muted grey. */
 .ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button,
 .ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-mobile-nav button {
-  color: #805500;
+  color: #8A5A00;
 }
 .ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button:hover,
 .ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button.is-active,
