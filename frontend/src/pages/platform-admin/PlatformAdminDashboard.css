@@ -1202,3 +1202,25 @@
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-total strong {
   color: #ffe08a;
 }
+
+
+/* Foreground contrast only: retain every existing background and surface. */
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading h1,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading .platform-admin__eyebrow,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar h2 {
+  color: #ffe08a;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 22%);
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading > div:first-child > p:last-child,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar p {
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 24%);
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-total,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-total span,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-total strong {
+  color: #ffe08a;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 20%);
+}
