@@ -2,9 +2,10 @@ import { useEffect,useState } from 'react'
 import '../../components/dashboard/ExaminationWorkspace.css'
 type SchoolRow={schoolId:string;schoolName:string;examinationCount:number;activeExaminations:number;attemptCount:number;submittedAttempts:number}
 export default function PlatformExaminationMonitoring(){
- const [rows,setRows]=useState<SchoolRow[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
- useEffect(()=>{const controller=new AbortController(),token=sessionStorage.getItem('kidstech.platform.session')
- if(!token){setError('Your platform session has expired.');setLoading(false);return}
+ const token=sessionStorage.getItem('kidstech.platform.session')
+ const [rows,setRows]=useState<SchoolRow[]>([]),[loading,setLoading]=useState(Boolean(token)),[error,setError]=useState(token?'':'Your platform session has expired.')
+ useEffect(()=>{if(!token)return
+ const controller=new AbortController()
  void fetch('/api/platform/examinations/overview',{headers:{Accept:'application/json',Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})
  .then(async response=>{const data:unknown=await response.json();if(!response.ok)throw new Error(typeof data==='object'&&data!==null&&'message'in data&&typeof data.message==='string'?data.message:'Examination monitoring could not be loaded.')
  if(typeof data!=='object'||data===null||!('schools'in data)||!Array.isArray(data.schools))throw new Error('The monitoring response is invalid.')
