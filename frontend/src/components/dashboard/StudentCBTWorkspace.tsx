@@ -1,4 +1,5 @@
 import { useCallback,useEffect,useState } from 'react'
+import './ExaminationWorkspace.css'
 type Exam={id:string;title:string;instructions:string;durationMinutes:number;startsAt:string|null;endsAt:string|null;className:string;subjectName:string;questionCount:number}
 type Option={id:string;key:string;text:string}
 type Question={id:string;marks:number;sortOrder:number;questionType:string;prompt:string;options:Option[];selectedOptionIds:string[];answerText:string|null}
