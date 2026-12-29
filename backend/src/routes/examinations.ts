@@ -154,7 +154,10 @@ router.post('/staff/examinations',async(request,response,next)=>{
     const result=await inSchool(user,client=>client.query(
       `INSERT INTO examinations(school_id,class_id,subject_id,title,instructions,duration_minutes,starts_at,ends_at,created_by)
        SELECT $1,class.id,subject.id,$4,$5,$6,$7,$8,$9
-       FROM classes class JOIN subjects subject ON subject.id=$3 AND subject.school_id=$1 AND subject.status='active'
+       FROM classes class
+       JOIN subjects subject ON subject.id=$3 AND subject.school_id=$1 AND subject.status='active'
+       JOIN class_courses class_course ON class_course.class_id=class.id AND class_course.school_id=$1
+         AND class_course.course_id=subject.course_id AND class_course.status='active'
        WHERE class.id=$2 AND class.school_id=$1
          AND ($10 <> 'teacher' OR
            EXISTS (SELECT 1 FROM teacher_assignments assignment
