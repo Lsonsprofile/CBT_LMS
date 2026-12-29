@@ -9,6 +9,12 @@ const pool = connectionString
   ? new pg.Pool({ connectionString, max: 5 })
   : null
 
+async function assertStatus(response: Response, expected: number, action: string): Promise<void> {
+  if (response.status === expected) return
+  const body = await response.clone().text()
+  assert.fail(`${action}: expected HTTP ${expected}, received ${response.status}. Response: ${body}`)
+}
+
 type Fixture = {
   schoolId: string
   platformAdminId: string
@@ -142,6 +148,19 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
      RETURNING id`,
     [`sa-test-${fixture.emailPrefix.slice(-18)}-${index}`, email, googleSub],
   )
+  const membership = await pool.query<{ id: string }>(
+    `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+     SELECT $1, NULL, role.id, 'active'
+     FROM roles AS role
+     WHERE role.key = 'school_admin' AND role.school_id IS NULL
+     RETURNING id`,
+    [user.rows[0].id],
+  )
+  assert.equal(
+    membership.rowCount,
+    1,
+    'Unassigned School Admin fixture must have an active global School Admin membership.',
+  )
   return { applicationId: application.rows[0].id, userId: user.rows[0].id, email, googleSub }
 }
 
@@ -195,12 +214,18 @@ test('approved unassigned School Admin accounts can be found for Google sign-in'
   const fixture = await createFixture()
   try {
     const account = await addUnassignedSchoolAdmin(fixture, 1)
-    const lookup = await pool!.query<{ user_id: string; school_id: string }>(
-      'SELECT user_id, school_id FROM find_staff_login_account($1, $2)',
+    const lookup = await pool!.query<{ user_id: string; school_id: string | null; account_role: string }>(
+      'SELECT user_id, school_id, account_role FROM find_staff_login_account($1, $2)',
       [account.email, 'school_admin'],
+    )
+    assert.equal(
+      lookup.rowCount,
+      1,
+      `Login lookup should find the approved unassigned School Admin with an active global membership (email ${account.email}).`,
     )
     assert.equal(lookup.rows[0]?.user_id, account.userId)
     assert.equal(lookup.rows[0]?.school_id, null)
+    assert.equal(lookup.rows[0]?.account_role, 'school_admin')
   } finally {
     await cleanFixture(fixture)
   }
@@ -336,14 +361,25 @@ test('School Admin access is restricted to the assigned school and granted permi
       [secondFixture.schoolId, `sa_foreign_student_${randomUUID()}`, `sa-foreign-${randomUUID()}@example.test`],
     )
 
+    const membership = await pool!.query<{ id: string }>(
+      `SELECT membership.id
+       FROM school_memberships AS membership
+       JOIN roles AS role ON role.id = membership.role_id
+       WHERE membership.user_id = $1
+         AND membership.school_id = $2
+         AND membership.status = 'active'
+         AND role.key = 'school_admin'
+       LIMIT 1`,
+      [firstAdmin.userId, firstFixture.schoolId],
+    )
+    assert.equal(membership.rowCount, 1, 'Assigned School Admin must have an active canonical membership.')
     await pool!.query(
-      `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+      `INSERT INTO auth_sessions (user_id, membership_id, refresh_token_hash, expires_at)
        VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
-      [firstFixture.schoolId, firstAdmin.userId, tokenHash],
+      [firstAdmin.userId, membership.rows[0].id, tokenHash],
     )
 
     process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
-  process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
     process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
@@ -357,13 +393,13 @@ test('School Admin access is restricted to the assigned school and granted permi
       `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
       { headers },
     )
-    assert.equal(ownStudentResponse.status, 200)
+    await assertStatus(ownStudentResponse, 200, 'School Admin reads a student in the assigned school')
 
     const otherSchoolStudentResponse = await fetch(
       `${baseUrl}/api/school-admin/students/${secondStudent.rows[0].id}`,
       { headers },
     )
-    assert.equal(otherSchoolStudentResponse.status, 404)
+    await assertStatus(otherSchoolStudentResponse, 404, 'School Admin cannot read a student in another school')
 
     await pool!.query(
       `UPDATE user_access_permissions
@@ -375,13 +411,13 @@ test('School Admin access is restricted to the assigned school and granted permi
       `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
       { headers },
     )
-    assert.equal(deniedPermissionResponse.status, 403)
+    await assertStatus(deniedPermissionResponse, 403, 'School Admin is denied after students.view is revoked')
 
     const platformApiResponse = await fetch(
       `${baseUrl}/api/platform/academic/schools/${secondFixture.schoolId}/courses`,
       { headers },
     )
-    assert.equal(platformApiResponse.status, 401)
+    await assertStatus(platformApiResponse, 403, 'School Admin is denied Platform Admin API access')
   } finally {
     if (server) {
       await new Promise<void>((resolve, reject) => {
@@ -692,6 +728,19 @@ test('Keystech School Admin accounts authenticate with their registered username
 }, async () => {
   process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
   process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
+  const registryPrivilege = await pool!.query<{ can_select: boolean }>(
+    `SELECT has_table_privilege(
+       'kidstech_platform',
+       'public.school_admin_identity_registry',
+       'SELECT'
+     ) AS can_select`,
+  )
+  assert.equal(
+    registryPrivilege.rows[0]?.can_select,
+    true,
+    'kidstech_platform must have SELECT on public.school_admin_identity_registry for School Admin login.',
+  )
+
   let server: import('node:http').Server | undefined
   const username = `keystech-login-${randomUUID().slice(0, 12)}`
   const password = 'A-secure-login-password-123'
@@ -730,7 +779,7 @@ test('Keystech School Admin accounts authenticate with their registered username
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ role: 'school_admin', identity: username, password }),
     })
-    assert.equal(response.status, 200)
+    await assertStatus(response, 200, 'Keystech School Admin login')
     const result = await response.json() as { token?: string; user?: { id?: string; role?: string } }
     assert.equal(typeof result.token, 'string')
     assert.equal(result.user?.id, account.rows[0].id)

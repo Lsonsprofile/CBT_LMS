@@ -6,6 +6,12 @@ import pg from 'pg'
 const connectionString = process.env.TEST_DATABASE_URL
 const pool = connectionString ? new pg.Pool({ connectionString, max: 5 }) : null
 
+async function assertStatus(response: Response, expected: number, action: string): Promise<void> {
+  if (response.status === expected) return
+  const body = await response.clone().text()
+  assert.fail(`${action}: expected HTTP ${expected}, received ${response.status}. Response: ${body}`)
+}
+
 after(async () => { await pool?.end() })
 
 test('Platform Admin academic API uses global catalogue and school-scoped assignments', {
@@ -65,14 +71,14 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
       { key: 'platform.catalogue.manage', schoolId: null },
     ]
     for (const grant of grants) {
-      const granted = await pool!.query(
+      const granted: { rowCount: number | null } = await pool!.query(
         `INSERT INTO user_permission_overrides (user_id, school_id, permission_id, effect, reason, created_by)
          SELECT $1, $2, permission.id, 'allow', 'test fixture', $1
          FROM permissions AS permission WHERE permission.key = $3
          ON CONFLICT DO NOTHING`,
         [adminId, grant.schoolId, grant.key],
       )
-      const existingGrant = await pool!.query(
+      const existingGrant: { rows: { effect: string }[] } = await pool!.query<{ effect: string }>(
         `SELECT override.effect
            FROM user_permission_overrides AS override
            JOIN permissions AS permission ON permission.id = override.permission_id
@@ -101,6 +107,19 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
 
     process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
     process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL!
+    const { withPlatformAdminTransaction } = await import('../src/config/database.js')
+    const canManageCatalogue = await withPlatformAdminTransaction(adminId!, async (client) => {
+      const permission = await client.query<{ allowed: boolean }>(
+        "SELECT app.has_platform_permission('platform.catalogue.manage') AS allowed",
+      )
+      return permission.rows[0]?.allowed === true
+    })
+    assert.equal(
+      canManageCatalogue,
+      true,
+      'Platform API fixture must have effective platform.catalogue.manage permission on the runtime connection.',
+    )
+
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
@@ -110,10 +129,10 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
     const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' }
 
     const unauthorized = await fetch(`${baseUrl}/api/platform/academic/schools/${schoolIds[0]}/courses`)
-    assert.equal(unauthorized.status, 401)
+    await assertStatus(unauthorized, 401, 'unauthenticated Platform Admin course listing')
 
     const coursesResponse = await fetch(`${baseUrl}/api/platform/academic/schools/${schoolIds[0]}/courses`, { headers })
-    assert.equal(coursesResponse.status, 200)
+    await assertStatus(coursesResponse, 200, 'authorized Platform Admin course listing')
     const coursesBody = await coursesResponse.json() as { courses: { id: string; courseCode: string }[] }
     assert.ok(coursesBody.courses.some((item) => item.id === courseId && item.courseCode === course.rows[0].code))
 
@@ -121,7 +140,7 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
       method: 'POST', headers,
       body: JSON.stringify({ name: `Global Catalogue Course ${suffix}`, description: 'Shared catalogue entry.' }),
     })
-    assert.equal(catalogueResponse.status, 201)
+    await assertStatus(catalogueResponse, 201, 'Platform Admin creates a global catalogue course')
     const catalogueBody = await catalogueResponse.json() as { course: { id: string; courseCode: string; name: string } }
     assert.equal(catalogueBody.course.name, `Global Catalogue Course ${suffix}`)
     assert.match(catalogueBody.course.courseCode, /^COURSE-[A-F0-9]{32}$/)
@@ -131,19 +150,19 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
       method: 'POST', headers,
       body: JSON.stringify({ schoolId: schoolIds[0], courseId, classId: classes[0].rows[0].id }),
     })
-    assert.equal(assignmentResponse.status, 201)
+    await assertStatus(assignmentResponse, 201, 'Platform Admin assigns a course to a school class')
 
     const duplicateResponse = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
       body: JSON.stringify({ schoolId: schoolIds[0], courseId, classId: classes[0].rows[0].id }),
     })
-    assert.equal(duplicateResponse.status, 409)
+    await assertStatus(duplicateResponse, 409, 'duplicate Platform Admin course assignment')
 
     const schoolAccessWithoutAcademicPermission = await fetch(`${baseUrl}/api/platform/academic/assignments`, {
       method: 'POST', headers,
       body: JSON.stringify({ schoolId: schoolIds[1], courseId, classId: classes[1].rows[0].id }),
     })
-    assert.equal(schoolAccessWithoutAcademicPermission.status, 403)
+    await assertStatus(schoolAccessWithoutAcademicPermission, 403, 'Platform Admin assignment without school academic permission')
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
     if (adminId) {
