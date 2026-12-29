@@ -1,0 +1,85 @@
+# Backend Test Database: Local Setup Notes
+
+Last verified: 2026-12-29
+Branch: `development`
+
+This document records confirmed local database facts and the current test-blocking issue. Update it when a check changes the known state. Never put passwords, API keys, HMAC secrets, or full connection strings in this file.
+
+## Confirmed local environment
+
+- PostgreSQL Windows service: `postgresql-x64-18`.
+- Service status when checked: `Running`.
+- PostgreSQL 18 responds on `127.0.0.1:5432`.
+- `SHOW port;` on that instance returned `5432`.
+- The databases listed on that instance were:
+  - `kidstech_global_1`
+  - `kidstech_v2_test`
+  - `postgres`
+  - `template0`
+  - `template1`
+- A TCP check to `127.0.0.1:5433` returned `TcpTestSucceeded: False`.
+- Therefore, the local PostgreSQL instance currently verified is listening on port 5432, not 5433.
+
+## Test configuration and failure
+
+The backend test bootstrap is `tests/test-env.setup.ts`. It explicitly rejects test connection strings unless they target the isolated test database at:
+
+```text
+127.0.0.1:5433
+```
+
+The test command is:
+
+```powershell
+npm test
+```
+
+On 2026-12-29, all 11 test files failed during module setup with:
+
+```text
+TEST_DATABASE_URL must target the isolated test database at 127.0.0.1:5433.
+```
+
+No test cases ran (`pass 0`, `fail 11`). This output is a test-environment configuration failure, not evidence that all 11 application features are broken.
+
+The local `.env` test variables were set to port 5433:
+
+- `TEST_DATABASE_URL`
+- `TEST_APP_DATABASE_URL`
+- `TEST_PLATFORM_DATABASE_URL`
+
+The main application URLs use port 5432 and database `kidstech_global_1`. Keep the main application URLs separate from test URLs.
+
+## Important safety rule
+
+Do not simply change the test URLs to port 5432. Although `kidstech_v2_test` was found in the PostgreSQL instance on port 5432, the test bootstrap currently requires port 5433. Also, do not remove or weaken that safety check merely to make tests start.
+
+Do not point tests at `kidstech_global_1`, and do not run migrations, destructive scripts, or test suites against the main application database.
+
+## Next investigation
+
+Before changing configuration or starting another PostgreSQL instance:
+
+1. Inspect `tests/test-env.setup.ts` and the database audit script to understand the intended port and isolation checks.
+2. Verify whether a second PostgreSQL cluster/instance is intended to listen on 5433, and whether it is currently installed or configured.
+3. Verify the owner and CONNECT privileges for `kidstech_v2_test` and the `kidstech_app` / `kidstech_platform` roles on the correct isolated test instance.
+4. Only after confirming the intended isolated instance, align local configuration and rerun `npm test`.
+5. Record the final verified port, database identity, role permissions, and test result here.
+
+Useful read-only checks:
+
+```powershell
+Get-Service *postgres* | Format-Table Name, Status, DisplayName -AutoSize
+
+Get-NetTCPConnection -State Listen |
+  Where-Object { $_.LocalPort -in 5432,5433 } |
+  Select-Object LocalAddress, LocalPort, OwningProcess
+
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h 127.0.0.1 -p 5432 -U postgres -d postgres -c "SHOW port;"
+
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h 127.0.0.1 -p 5432 -U postgres -d postgres -c "SELECT datname, pg_get_userbyid(datdba) AS owner, datallowconn FROM pg_database WHERE datname IN ('kidstech_global_1', 'kidstech_v2_test') ORDER BY datname;"
+```
+
+## Credential hygiene
+
+Connection strings and secrets must stay in the local, ignored `.env` file. Do not commit `.env` or paste secret values into project documentation, issues, or chat. HMAC secrets exposed outside the local environment should be rotated and replaced in the relevant environment configuration.
