@@ -9,7 +9,7 @@
   --admin-green-100: #e5f2ec;
   --admin-amber-500: #f6b73c;
   --admin-ink: #1d2b27;
-  --admin-muted: #718078;
+  --admin-muted: #53645a;
   --admin-border: #e5eae6;
   --admin-canvas: #f5f7f4;
   min-height: 100vh;
@@ -292,7 +292,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #87938c;
+  color: #53645a;
   font-size: 11px;
 }
 
@@ -364,13 +364,13 @@
 }
 
 .school-admin__profile-copy small {
-  color: #829087;
+  color: #53645a;
   font-size: 10px;
 }
 
 .school-admin__profile-chevron {
   margin-left: 5px;
-  color: #829087;
+  color: #53645a;
 }
 
 .school-admin__menu-toggle {
@@ -503,7 +503,7 @@
 .school-admin__metric > small {
   display: block;
   margin-top: 3px;
-  color: #8b978f;
+  color: #53645a;
   font-size: 9px;
 }
 
@@ -541,7 +541,7 @@
 
 .school-admin__panel-heading p {
   margin: 5px 0 0;
-  color: #87938b;
+  color: #53645a;
   font-size: 10px;
   line-height: 1.5;
 }
@@ -589,7 +589,7 @@
 .school-admin__empty-state p {
   max-width: 290px;
   margin: 6px 0 12px;
-  color: #89958d;
+  color: #53645a;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -654,13 +654,13 @@
 }
 
 .school-admin__action-list small {
-  color: #89958d;
+  color: #53645a;
   font-size: 9px;
 }
 
 .school-admin__action-arrow {
   margin-left: auto;
-  color: #94a198;
+  color: #53645a;
   font-size: 14px;
 }
 
@@ -675,7 +675,7 @@
   margin-top: 15px;
   border: 1px dashed #dce5de;
   border-radius: 8px;
-  color: #89958d;
+  color: #53645a;
   background: #fbfcfb;
   font-size: 10px;
   text-align: center;
@@ -712,7 +712,7 @@
 
 .school-admin__placeholder-card p {
   margin: 0 0 17px;
-  color: #87938b;
+  color: #53645a;
   font-size: 11px;
   line-height: 1.6;
 }
@@ -723,7 +723,7 @@
   gap: 12px;
   padding: 13px 0 2px;
   border-top: 1px solid #e5eae6;
-  color: #98a29b;
+  color: #53645a;
   font-size: 9px;
 }
 
@@ -975,7 +975,7 @@
 
 .school-admin__auth-card p {
   margin: 0;
-  color: #718078;
+  color: #53645a;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -1102,7 +1102,7 @@
 }
 
 .school-admin__students-table th {
-  color: #748178;
+  color: #53645a;
   background: #f8faf8;
   font-size: 9px;
   font-weight: 800;
@@ -1189,7 +1189,7 @@
 }
 .student-detail-page__eyebrow {
   margin: 0 0 8px;
-  color: #718078;
+  color: #53645a;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .12em;
@@ -1203,7 +1203,7 @@
 }
 .student-detail-page__intro {
   margin: 8px 0 26px;
-  color: #718078;
+  color: #53645a;
   line-height: 1.6;
 }
 .student-detail-page__card {
@@ -1239,7 +1239,7 @@
 }
 .student-detail-page__card-heading p {
   margin: 0;
-  color: #718078;
+  color: #53645a;
   font-size: 13px;
 }
 .student-detail-page__fields {
@@ -1255,7 +1255,7 @@
 }
 .student-detail-page__field dt {
   margin-bottom: 7px;
-  color: #718078;
+  color: #53645a;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .06em;
