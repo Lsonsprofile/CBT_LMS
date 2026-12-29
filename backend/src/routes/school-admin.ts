@@ -341,4 +341,49 @@ router.post('/teachers/:teacherId/reject', requireSchoolAdminPermission('rejectT
   }
 })
 
+
+router.get('/reports', requireSchoolAdminPermission('viewResults'), async (_request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  try {
+    const data = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
+      const examinations = await client.query(
+        `SELECT examination.id, examination.title, examination.status,
+                examination.starts_at AS "startsAt", examination.ends_at AS "endsAt",
+                class.name AS "className", subject.name AS "subjectName",
+                COUNT(DISTINCT attempt.id)::int AS "attemptCount",
+                COUNT(DISTINCT attempt.id) FILTER (WHERE attempt.status IN ('submitted', 'auto_submitted', 'graded'))::int AS "submittedCount",
+                ROUND(AVG(attempt.score) FILTER (WHERE attempt.status = 'graded'), 2) AS "averageScore"
+         FROM examinations AS examination
+         JOIN classes AS class ON class.id = examination.class_id AND class.school_id = examination.school_id
+         JOIN subjects AS subject ON subject.id = examination.subject_id
+         LEFT JOIN exam_attempts AS attempt
+           ON attempt.examination_id = examination.id AND attempt.school_id = examination.school_id
+         WHERE examination.school_id = $1
+         GROUP BY examination.id, class.name, subject.name
+         ORDER BY examination.created_at DESC
+         LIMIT 50`,
+        [user.schoolId],
+      )
+      const reportCards = await client.query(
+        `SELECT card.id, card.term, card.status, card.total_score, card.average_score,
+                card.class_position AS "classPosition", card.created_at AS "createdAt",
+                account.first_name AS "firstName", account.last_name AS "lastName",
+                year.name AS "academicYear"
+         FROM report_cards AS card
+         JOIN users AS account ON account.id = card.student_id
+         JOIN academic_years AS year ON year.id = card.academic_year_id
+         WHERE card.school_id = $1
+         ORDER BY card.updated_at DESC
+         LIMIT 50`,
+        [user.schoolId],
+      )
+      return { examinations: examinations.rows, reportCards: reportCards.rows }
+    })
+    response.setHeader('Cache-Control', 'no-store')
+    response.json(data)
+  } catch (error) {
+    next(error)
+  }
+})
+
 export default router
