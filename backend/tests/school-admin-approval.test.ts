@@ -13,6 +13,7 @@ type Fixture = {
   schoolId: string
   platformAdminId: string
   emailPrefix: string
+  ownsPlatformAdmin: boolean
 }
 
 async function createFixture(status = 'active', isSuperAdmin = true): Promise<Fixture> {
@@ -25,29 +26,71 @@ async function createFixture(status = 'active', isSuperAdmin = true): Promise<Fi
      RETURNING id`,
     [`Approval Test ${suffix}`, `approval-test-${suffix}`, String(randomInt(100000, 1000000)), status],
   )
-  const admin = await pool.query<{ id: string }>(
-    `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
-     VALUES ($1, $2, 'test-only-hash', 'active', $3)
-     RETURNING id`,
-    [`approval-test-${suffix}`, `${emailPrefix}@example.test`, isSuperAdmin],
-  )
-  await pool.query(
-    `INSERT INTO users
-       (id, school_id, first_name, last_name, username, email, role, status, full_name, is_active)
-     VALUES ($1, NULL, 'Platform', 'Test', $2, $3, 'platform_admin', 'active', 'Platform Test', TRUE)`,
-    [admin.rows[0].id, `approval-test-${suffix}`, `${emailPrefix}@example.test`],
-  )
-  await pool.query(
-    `INSERT INTO school_memberships (user_id, school_id, role_id, status)
-     SELECT $1, NULL, role.id, 'active'
-     FROM roles AS role WHERE role.key = 'platform_admin' AND role.school_id IS NULL`,
-    [admin.rows[0].id],
-  )
-  return {
-    schoolId: school.rows[0].id,
-    platformAdminId: admin.rows[0].id,
-    emailPrefix,
+
+  let platformAdminId: string
+  let ownsPlatformAdmin = false
+  if (isSuperAdmin) {
+    const existing = await pool.query<{ id: string; has_membership: boolean }>(
+      `SELECT admin.id,
+              EXISTS (
+                SELECT 1
+                FROM school_memberships AS membership
+                JOIN roles AS role ON role.id = membership.role_id
+                JOIN users AS account ON account.id = membership.user_id
+                WHERE membership.user_id = admin.id
+                  AND membership.school_id IS NULL
+                  AND membership.status = 'active'
+                  AND role.key = 'platform_admin'
+                  AND account.role = 'platform_admin'
+                  AND account.status = 'active'
+              ) AS has_membership
+       FROM platform_admins AS admin
+       WHERE admin.is_super_admin = TRUE
+       ORDER BY admin.created_at
+       LIMIT 1`,
+    )
+    if (existing.rowCount) {
+      if (!existing.rows[0].has_membership) {
+        throw new Error('The existing Super Admin fixture lacks an active global Platform Admin membership.')
+      }
+      platformAdminId = existing.rows[0].id
+    } else {
+      const admin = await pool.query<{ id: string }>(
+        `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
+         VALUES ($1, $2, 'test-only-hash', 'active', TRUE)
+         RETURNING id`,
+        [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
+      )
+      platformAdminId = admin.rows[0].id
+      ownsPlatformAdmin = true
+    }
+  } else {
+    const admin = await pool.query<{ id: string }>(
+      `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
+       VALUES ($1, $2, 'test-only-hash', 'active', FALSE)
+       RETURNING id`,
+      [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
+    )
+    platformAdminId = admin.rows[0].id
+    ownsPlatformAdmin = true
   }
+
+  if (ownsPlatformAdmin) {
+    await pool.query(
+      `INSERT INTO users
+         (id, school_id, first_name, last_name, username, email, role, status, full_name, is_active)
+       VALUES ($1, NULL, 'Platform', 'Test', $2, $3, 'platform_admin', 'active', 'Platform Test', TRUE)`,
+      [platformAdminId, `approval-test-${suffix}`, `${emailPrefix}@example.test`],
+    )
+    await pool.query(
+      `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+       SELECT $1, NULL, role.id, 'active'
+       FROM roles AS role WHERE role.key = 'platform_admin' AND role.school_id IS NULL`,
+      [platformAdminId],
+    )
+  }
+
+  return { schoolId: school.rows[0].id, platformAdminId, emailPrefix, ownsPlatformAdmin }
 }
 
 async function assignSchoolAdmin(fixture: Fixture, applicationId: string, schoolId: string, permissions: Record<string, boolean>) {
@@ -109,15 +152,17 @@ async function cleanFixture(fixture: Fixture) {
     [`${fixture.emailPrefix}%`, fixture.platformAdminId],
   )
   await pool.query(
-    'DELETE FROM auth_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2)',
-    [`${fixture.emailPrefix}%`, fixture.platformAdminId],
+    'DELETE FROM auth_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
+    [`${fixture.emailPrefix}%`],
   )
   await pool.query(
-    'DELETE FROM user_permission_overrides WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2) OR created_by = $2',
-    [`${fixture.emailPrefix}%`, fixture.platformAdminId],
+    'DELETE FROM user_permission_overrides WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
+    [`${fixture.emailPrefix}%`],
   )
-  await pool.query('DELETE FROM user_access_permissions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1) OR granted_by = $2', [`${fixture.emailPrefix}%`, fixture.platformAdminId])
-  await pool.query('DELETE FROM audit_logs WHERE actor_user_id = $1', [fixture.platformAdminId])
+  await pool.query('DELETE FROM user_access_permissions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
+  if (fixture.ownsPlatformAdmin) {
+    await pool.query('DELETE FROM audit_logs WHERE actor_user_id = $1', [fixture.platformAdminId])
+  }
   await pool.query(
     `DELETE FROM school_admin_identity_phone_keys AS phone_key
      USING school_admin_identity_registry AS identity
@@ -128,12 +173,15 @@ async function cleanFixture(fixture: Fixture) {
   await pool.query('DELETE FROM school_admin_identity_registry WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM school_admin_applications WHERE google_email LIKE $1', [`${fixture.emailPrefix}%`])
   await pool.query(
-    'DELETE FROM school_memberships WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2)',
-    [`${fixture.emailPrefix}%`, fixture.platformAdminId],
+    'DELETE FROM school_memberships WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
+    [`${fixture.emailPrefix}%`],
   )
-  await pool.query('DELETE FROM platform_admin_sessions WHERE platform_admin_id = $1', [fixture.platformAdminId])
-  await pool.query('DELETE FROM platform_admins WHERE id = $1', [fixture.platformAdminId])
-  await pool.query('DELETE FROM users WHERE school_id = $1 OR email LIKE $2 OR id = $3', [fixture.schoolId, `${fixture.emailPrefix}%`, fixture.platformAdminId])
+  if (fixture.ownsPlatformAdmin) {
+    await pool.query('DELETE FROM platform_admin_sessions WHERE platform_admin_id = $1', [fixture.platformAdminId])
+    await pool.query('DELETE FROM platform_admins WHERE id = $1', [fixture.platformAdminId])
+    await pool.query('DELETE FROM users WHERE id = $1', [fixture.platformAdminId])
+  }
+  await pool.query('DELETE FROM users WHERE school_id = $1 OR email LIKE $2', [fixture.schoolId, `${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM schools WHERE id = $1', [fixture.schoolId])
 }
 
