@@ -125,7 +125,6 @@ const PlatformAdminDashboard = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [redirect, setRedirect] = useState(false)
-  const [activeSection, setActiveSection] = useState<Section>('Dashboard')
   const [signingOut, setSigningOut] = useState(false)
   const [statistics, setStatistics] = useState<PlatformStatistics | null>(null)
   const [statisticsLoading, setStatisticsLoading] = useState(false)
@@ -136,6 +135,22 @@ const PlatformAdminDashboard = () => {
   const [schoolsLoading, setSchoolsLoading] = useState(false)
   const [schoolsError, setSchoolsError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
+  const requestedSection = searchParams.get('section')
+  const validSections: Section[] = [
+    'Dashboard', 'Schools', 'Users', 'School Admin Applications',
+    'Teachers', 'Courses', 'Audit Logs', 'Access Control', 'Messages', 'My Profile',
+  ]
+  const activeSection: Section = validSections.includes(requestedSection as Section)
+    ? requestedSection as Section
+    : 'Dashboard'
+  const setActiveSection = (section: Section) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (section === 'Dashboard') next.delete('section')
+      else next.set('section', section)
+      return next
+    })
+  }
   const [schoolsReload, setSchoolsReload] = useState(0)
   const [schoolActionError, setSchoolActionError] = useState('')
   const [schoolAdminApplications, setSchoolAdminApplications] = useState<SchoolAdminApplication[]>([])
