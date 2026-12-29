@@ -1166,80 +1166,39 @@
 
 
 
-
-/* Platform Admin dashboard background and contrast.
-   The shared shell header remains white; content cards retain dark text. */
+/* Minimal Platform Admin canvas treatment; preserve the original component styling. */
 .ktg-dashboard-shell:has(.platform-admin) {
-  background: linear-gradient(135deg, #087348 0%, #075536 48%, #032f24 100%);
+  background: linear-gradient(135deg, #087348 0%, #075536 52%, #032f24 100%);
 }
 
 .ktg-dashboard-shell:has(.platform-admin) > .platform-admin {
-  --pa-canvas: transparent;
-  --pa-text: #ffffff;
   color: #ffffff;
   background: transparent;
 }
 
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__main {
-  color: #ffffff;
   background: transparent;
 }
 
-/* Headings and supporting copy that sit directly on the green canvas. */
+/* Warm yellow is reserved for text and labels directly on the green canvas. */
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading h1,
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading .platform-admin__eyebrow,
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar h2 {
-  color: #ffffff;
+  color: #ffe08a;
 }
 
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading > div:first-child > p:last-child,
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar p {
-  color: rgb(255 255 255 / 88%);
+  color: #ffffff;
 }
 
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-total {
-  border-color: rgb(255 255 255 / 25%);
-  color: #ffffff;
-  background: rgb(255 255 255 / 12%);
+  border-color: rgb(255 224 138 / 45%);
+  color: #ffe08a;
+  background: rgb(255 255 255 / 10%);
 }
 
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-total span,
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-total strong {
-  color: #ffffff;
-}
-
-/* The welcome panel and all data/action cards stay light, with dark text. */
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__welcome {
-  color: #20372c;
-  background: #ffffff;
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__welcome h1 {
-  color: #173b2d;
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__welcome p:not(.platform-admin__eyebrow) {
-  color: #52665a;
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__welcome .platform-admin__eyebrow {
-  color: #8a6b2d;
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__welcome time {
-  border-color: #e5eae6;
-  color: #52665a;
-  background: #f7faf7;
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__panel,
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__quick-actions,
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__metric,
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__section-placeholder {
-  color: #20372c;
-  background-color: #ffffff;
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-admin__section-placeholder h1 {
-  color: #173b2d;
+  color: #ffe08a;
 }
