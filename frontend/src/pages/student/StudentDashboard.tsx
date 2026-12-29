@@ -8,6 +8,7 @@ import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import StudentCBTWorkspace from '../../components/dashboard/StudentCBTWorkspace'
+import StudentResultsWorkspace from '../../components/dashboard/StudentResultsWorkspace'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 import './StudentDashboard.css'
 
@@ -334,6 +335,8 @@ const StudentDashboard = () => {
                   </div>
                 )}
               </section>
+            ) : view === 'results' ? (
+              <StudentResultsWorkspace token={session.token} />
             ) : view === 'cbt' ? (
               <StudentCBTWorkspace token={session.token} />
             ) : view === 'messages' ? (
