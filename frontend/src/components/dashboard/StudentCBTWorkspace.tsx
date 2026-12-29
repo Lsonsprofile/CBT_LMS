@@ -14,17 +14,20 @@ export default function StudentCBTWorkspace({token}:{token:string}){
  const [exams,setExams]=useState<Exam[]>([]),[attempt,setAttempt]=useState<Attempt|null>(null),[questions,setQuestions]=useState<Question[]>([])
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[remaining,setRemaining]=useState<number|null>(null),[expiryHandled,setExpiryHandled]=useState(false)
  const load=useCallback(async()=>{setLoading(true);try{const data=await call(token,'/api/examinations/student/available');setExams(data.examinations as Exam[])}catch(e){setError(e instanceof Error?e.message:'Examinations could not be loaded.')}finally{setLoading(false)}},[token])
- useEffect(()=>{void load()},[load])
+ useEffect(()=>{let active=true
+  const initialLoad=async()=>{setLoading(true);try{const data=await call(token,'/api/examinations/student/available');if(active)setExams(data.examinations as Exam[])}catch(e){if(active)setError(e instanceof Error?e.message:'Examinations could not be loaded.')}finally{if(active)setLoading(false)}}
+  void initialLoad();return()=>{active=false}
+ },[token])
  const start=async(id:string)=>{setBusy(true);setError('');try{const data=await call(token,`/api/examinations/student/examinations/${id}/start`,'POST',{});const a=data.attempt as {id:string};const detail=await call(token,`/api/examinations/student/attempts/${a.id}`);setExpiryHandled(false);setAttempt(detail.attempt as Attempt);setQuestions(detail.questions as Question[])}catch(e){setError(e instanceof Error?e.message:'The examination could not be started.')}finally{setBusy(false)}}
  const save=async(q:Question,selectedOptionIds:string[],answerText:string|null)=>{if(!attempt)return;setBusy(true);try{await call(token,`/api/examinations/student/attempts/${attempt.id}/questions/${q.id}/answer`,'PUT',{selectedOptionIds,answerText});setQuestions(old=>old.map(item=>item.id===q.id?{...item,selectedOptionIds,answerText}:item));setNotice('Answer saved.')}catch(e){setError(e instanceof Error?e.message:'Answer could not be saved.')}finally{setBusy(false)}}
  const submit=async()=>{if(!attempt)return;if(!window.confirm('Submit this examination now? You cannot change answers after submission.'))return;setBusy(true);try{const data=await call(token,`/api/examinations/student/attempts/${attempt.id}/submit`,'POST',{});setNotice(data.manualGradingRequired?'Submitted. Written answers await teacher grading.':'Submitted and automatically graded.');setAttempt({...attempt,status:String(data.status)})}catch(e){setError(e instanceof Error?e.message:'Submission failed.')}finally{setBusy(false)}}
- useEffect(()=>{if(!attempt||attempt.status!=='in_progress'){setRemaining(null);return}
+ useEffect(()=>{if(!attempt||attempt.status!=='in_progress')return
   const deadline=new Date(attempt.startedAt).getTime()+attempt.durationMinutes*60000
   let handled=expiryHandled
   const tick=()=>{const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));setRemaining(seconds)
    if(seconds===0&&!handled){handled=true;setExpiryHandled(true);void call(token,`/api/examinations/student/attempts/${attempt.id}/submit`,'POST',{}).then(data=>{setAttempt({...attempt,status:String(data.status)});setNotice('Time expired. Your examination was submitted automatically.')}).catch(error=>setError(error instanceof Error?error.message:'Automatic submission failed.'))}
   }
-  tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer)
+  const initialTimer=setTimeout(tick,0);const timer=setInterval(tick,1000);return()=>{clearTimeout(initialTimer);clearInterval(timer)}
  },[attempt,token,expiryHandled])
  if(loading)return <section><p>Loading available examinations…</p></section>
  return <section className="ktg-exam-workspace ktg-student-cbt" style={{padding:20,maxWidth:1000}}><header><p>STUDENT ASSESSMENT</p><h1>CBT &amp; examinations</h1><p>Only examinations published for your enrolled class appear here.</p></header>
