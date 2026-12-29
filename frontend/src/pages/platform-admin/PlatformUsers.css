@@ -140,13 +140,17 @@
 
 
 
-/* Replace muted grey text with readable yellow on light surfaces. */
+/* Keep supporting directory descriptions white for clear contrast. */
 .platform-users__header p:last-child,
+.platform-users__footnote {
+  color: #ffffff !important;
+}
+
+/* Preserve the existing muted-text treatment for the other directory details. */
 .platform-users__count span,
 .platform-users td small,
 .platform-users td code,
-.platform-users__empty,
-.platform-users__footnote {
+.platform-users__empty {
   color: #8A5A00 !important;
 }
 /* Empty role-filter result message only. */
