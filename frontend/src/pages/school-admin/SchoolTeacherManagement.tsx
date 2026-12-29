@@ -43,7 +43,7 @@ const SchoolTeacherManagement = ({ permissions }: { permissions: Record<string, 
 
   useEffect(() => {
     const controller = new AbortController()
-    void load(controller.signal).catch((cause: unknown) => {
+    void Promise.resolve().then(() => load(controller.signal)).catch((cause: unknown) => {
       if (!(cause instanceof Error && cause.name === 'AbortError') && !controller.signal.aborted) {
         setError(cause instanceof Error ? cause.message : 'Teacher applications could not be loaded.')
       }
