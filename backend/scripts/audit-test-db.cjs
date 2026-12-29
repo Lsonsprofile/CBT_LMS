@@ -11,7 +11,7 @@ const migrationsPath = path.join(backendRoot, 'migrations');
 const testEnvSetupPath = path.join(backendRoot, 'tests', 'test-env.setup.ts');
 const expectedTarget = {
   host: '127.0.0.1',
-  port: '5433',
+  port: '5432',
   database: 'kidstech_v2_test',
 };
 const connections = [
