@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import './Footer.css'
 
 const Footer = () => {
@@ -89,19 +90,19 @@ const Footer = () => {
           <nav className="kt-footer__column" aria-label="Programs">
             <h3>Programs</h3>
             <ul>
-              <li><a href="/about-kidstech#programmes">Mobile ICT Program</a></li>
-              <li><a href="/about-kidstech#programmes">Coding &amp; Graphics Design</a></li>
-              <li><a href="/about-kidstech#programmes">Scratch Programming</a></li>
-              <li><a href="/about-kidstech#programmes">AI &amp; Automation</a></li>
+              <li><Link to="/about-kidstech#programmes">Mobile ICT Program</Link></li>
+              <li><Link to="/about-kidstech#programmes">Coding &amp; Graphics Design</Link></li>
+              <li><Link to="/about-kidstech#programmes">Scratch Programming</Link></li>
+              <li><Link to="/about-kidstech#programmes">AI &amp; Automation</Link></li>
             </ul>
           </nav>
 
           <nav className="kt-footer__column" aria-label="Explore Kids Tech Global">
             <h3>Explore</h3>
             <ul>
-              <li><a href="/about-kidstech#programmes">What We Do</a></li>
+              <li><Link to="/about-kidstech#programmes">What We Do</Link></li>
               <li>
-                <a href="/about-kidstech#contact-kidstech">Contact the team</a>
+                <Link to="/about-kidstech#contact-kidstech">Contact the team</Link>
               </li>
             </ul>
           </nav>
