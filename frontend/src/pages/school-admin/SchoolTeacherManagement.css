@@ -25,3 +25,16 @@
 .school-teachers__message--error { border-color:#f0d0cb; color:#963b31; background:#fff7f5; }
 .school-teachers__message--success { border-color:#d7e7dc; color:#175c45; background:#f2f8f4; }
 @media(max-width:700px) { .school-teachers__header { align-items:flex-start; flex-direction:column; } .school-teachers__panel-heading { padding:16px; } .school-teachers th,.school-teachers td { padding:11px 12px; } }
+
+
+/* Keep teacher records readable; the table scrolls inside its own panel on phones. */
+.school-teachers__table-wrap { max-width: 100%; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+.school-teachers table { min-width: 680px; }
+.school-teachers__panel-heading { min-width: 0; }
+.school-teachers__panel-heading > div { min-width: 0; }
+.school-teachers__panel-heading h2,
+.school-teachers__panel-heading p { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .school-teachers__header > button { width: 100%; }
+  .school-teachers__panel-heading { align-items: flex-start; }
+}
