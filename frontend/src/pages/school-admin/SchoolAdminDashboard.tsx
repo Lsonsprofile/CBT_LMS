@@ -12,6 +12,7 @@ import TimetableManagement from './TimetableManagement'
 import SchoolTeacherManagement from './SchoolTeacherManagement'
 import SchoolReports from './SchoolReports'
 import SchoolSettings from './SchoolSettings'
+import SchoolExaminations from './SchoolExaminations'
 
 type DashboardSection =
   | 'Dashboard'
@@ -613,6 +614,8 @@ const SchoolAdminDashboard = () => {
               <TimetableManagement permissions={permissions} />
             ) : activeSection === 'Teachers' ? (
               <SchoolTeacherManagement permissions={permissions} />
+            ) : activeSection === 'CBT & Exams' ? (
+              <SchoolExaminations />
             ) : activeSection === 'Reports' ? (
               <SchoolReports />
             ) : activeSection === 'School Settings' ? (
