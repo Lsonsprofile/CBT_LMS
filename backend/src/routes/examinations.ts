@@ -79,8 +79,13 @@ router.post('/staff/question-banks', async (request,response,next) => {
       `INSERT INTO question_banks(school_id,subject_id,name,description,created_by)
        SELECT $1,subject.id,$3,$4,$5 FROM subjects subject
        WHERE subject.id=$2 AND subject.school_id=$1 AND subject.status='active'
+         AND ($6 <> 'teacher' OR EXISTS (
+           SELECT 1 FROM teacher_assignments assignment
+           WHERE assignment.school_id=$1 AND assignment.teacher_id=$5
+             AND assignment.subject_id=subject.id AND assignment.role_type='subject_teacher'
+         ))
        RETURNING id,subject_id AS "subjectId",name,description`,
-      [user.schoolId,parsed.data.subjectId,parsed.data.name,parsed.data.description??'',user.id]))
+      [user.schoolId,parsed.data.subjectId,parsed.data.name,parsed.data.description??'',user.id,user.role]))
     if(!result.rowCount) return fail(response,404,'The subject does not belong to this school.')
     response.status(201).json({questionBank:result.rows[0]})
   } catch(error){next(error)}
@@ -130,8 +135,16 @@ router.post('/staff/examinations',async(request,response,next)=>{
        SELECT $1,class.id,subject.id,$4,$5,$6,$7,$8,$9
        FROM classes class JOIN subjects subject ON subject.id=$3 AND subject.school_id=$1 AND subject.status='active'
        WHERE class.id=$2 AND class.school_id=$1
+         AND ($10 <> 'teacher' OR
+           EXISTS (SELECT 1 FROM teacher_assignments assignment
+             WHERE assignment.school_id=$1 AND assignment.teacher_id=$9
+               AND assignment.role_type='subject_teacher' AND assignment.subject_id=subject.id
+               AND (assignment.class_id IS NULL OR assignment.class_id=class.id))
+           OR EXISTS (SELECT 1 FROM teacher_assignments assignment
+             WHERE assignment.school_id=$1 AND assignment.teacher_id=$9
+               AND assignment.role_type='class_teacher' AND assignment.class_id=class.id))
        RETURNING id,title,status`,
-      [user.schoolId,exam.classId,exam.subjectId,exam.title,exam.instructions??'',exam.durationMinutes,exam.startsAt??null,exam.endsAt??null,user.id]))
+      [user.schoolId,exam.classId,exam.subjectId,exam.title,exam.instructions??'',exam.durationMinutes,exam.startsAt??null,exam.endsAt??null,user.id,user.role]))
     if(!result.rowCount) return fail(response,404,'The selected class or subject does not belong to this school.')
     response.status(201).json({examination:result.rows[0]})
   }catch(error){next(error)}
