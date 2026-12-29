@@ -956,7 +956,7 @@ const PlatformAdminDashboard = () => {
               ]}
             />
           ) : (
-            <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>The {activeSection.toLowerCase()} workspace is not available yet. Its information and actions will be enabled when the secured platform service is ready.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
+            null
           )}
         </main>
       </div>
