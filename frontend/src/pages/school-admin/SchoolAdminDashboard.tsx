@@ -10,6 +10,8 @@ import './SchoolAdminDashboard.css'
 import AcademicManagement from './AcademicManagement'
 import TimetableManagement from './TimetableManagement'
 import SchoolTeacherManagement from './SchoolTeacherManagement'
+import SchoolReports from './SchoolReports'
+import SchoolSettings from './SchoolSettings'
 
 type DashboardSection =
   | 'Dashboard'
@@ -594,6 +596,10 @@ const SchoolAdminDashboard = () => {
               <TimetableManagement permissions={permissions} />
             ) : activeSection === 'Teachers' ? (
               <SchoolTeacherManagement permissions={permissions} />
+            ) : activeSection === 'Reports' ? (
+              <SchoolReports />
+            ) : activeSection === 'School Settings' ? (
+              <SchoolSettings />
             ) : activeSection === 'Students' ? (
               <section className="school-admin__students-management" aria-labelledby="students-management-title">
                 <DashboardWelcome
