@@ -265,24 +265,32 @@ router.post('/assignments', requireAssignmentPermission, async (request, respons
         )
       }
       if (assignment.type === 'class-student') {
-        await client.query(
-          `UPDATE student_enrolments
-           SET status = 'completed'
-           WHERE school_id = $1 AND student_id = $3
-             AND status = 'active' AND class_id <> $2`,
-          [user.schoolId, assignment.classId, assignment.studentId],
-        )
+        // Validate both tenant-owned records before closing any previous
+        // enrolment. An invalid cross-school request must have no side effects.
         return client.query(
-          `INSERT INTO student_enrolments (school_id, class_id, student_id, status)
-           SELECT $1, class.id, student.id, 'active'
-           FROM classes AS class
-           JOIN school_memberships AS membership
-             ON membership.school_id = $1 AND membership.user_id = $3
-            AND membership.status = 'active'
-           JOIN roles AS role ON role.id = membership.role_id AND role.key = 'student'
-           JOIN users AS student ON student.id = membership.user_id
-           WHERE class.id = $2 AND class.school_id = $1
-             AND student.status = 'active'
+          `WITH valid_target AS MATERIALIZED (
+             SELECT class.id AS class_id, student.id AS student_id
+             FROM classes AS class
+             JOIN school_memberships AS membership
+               ON membership.school_id = $1 AND membership.user_id = $3
+              AND membership.status = 'active'
+             JOIN roles AS role ON role.id = membership.role_id AND role.key = 'student'
+             JOIN users AS student ON student.id = membership.user_id
+             WHERE class.id = $2 AND class.school_id = $1
+               AND student.status = 'active'
+           ),
+           closed_previous AS (
+             UPDATE student_enrolments
+             SET status = 'completed'
+             WHERE school_id = $1 AND student_id = $3
+               AND status = 'active' AND class_id <> $2
+               AND EXISTS (SELECT 1 FROM valid_target)
+             RETURNING 1
+           )
+           INSERT INTO student_enrolments (school_id, class_id, student_id, status)
+           SELECT $1, valid_target.class_id, valid_target.student_id, 'active'
+           FROM valid_target
+           CROSS JOIN (SELECT COUNT(*) FROM closed_previous) AS previous_rows
            ON CONFLICT (school_id, class_id, student_id) DO UPDATE
              SET status = 'active', enrolled_at = NOW()`,
           [user.schoolId, assignment.classId, assignment.studentId],
