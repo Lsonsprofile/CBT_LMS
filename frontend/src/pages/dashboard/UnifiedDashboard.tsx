@@ -61,7 +61,15 @@ const UnifiedDashboard = () => {
             headers: { Accept: 'application/json', Authorization: `Bearer ${candidate.token}` },
             cache: 'no-store',
           })
-          if (response.status === 401 || response.status === 403) continue
+          if (response.status === 401) {
+            sessionStorage.removeItem(candidate.keys.token)
+            sessionStorage.removeItem(candidate.keys.expiry)
+            continue
+          }
+          if (response.status === 403) {
+            if (!cancelled) setStatus('denied')
+            return
+          }
           if (!response.ok) throw new Error('Dashboard identity could not be verified.')
           const data: unknown = await response.json()
           if (typeof data !== 'object' || data === null || !('identity' in data)
