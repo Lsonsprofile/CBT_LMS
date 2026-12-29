@@ -10,6 +10,7 @@ import TeacherManagement from './TeacherManagement'
 import PlatformCourseAssignments from './PlatformCourseAssignments'
 import PlatformAccessControl from './PlatformAccessControl'
 import PlatformAuditLogs from './PlatformAuditLogs'
+import PlatformUsers from './PlatformUsers'
 
 type AdminProfile = { id: string; username: string; email: string | null; isSuperAdmin: boolean }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
@@ -150,7 +151,7 @@ const PlatformAdminDashboard = () => {
   const [applicationsReload, setApplicationsReload] = useState(0)
   const [applicationsNotice, setApplicationsNotice] = useState('')
   const [reviewingApplicationId, setReviewingApplicationId] = useState<string | null>(null)
-  const visiblePlatformAdminNavItems = platformAdminNavItems.filter((item) => item.id !== 'Access Control' || admin?.isSuperAdmin === true)
+  const visiblePlatformAdminNavItems = platformAdminNavItems.filter((item) => !['Access Control', 'Users'].includes(item.id) || admin?.isSuperAdmin === true)
   const schoolSearch = searchParams.get('q') ?? ''
   const requestedStatus = searchParams.get('status')
   const schoolStatus: 'all' | SchoolStatus = SCHOOL_STATUSES.includes(requestedStatus as SchoolStatus)
@@ -936,6 +937,8 @@ const PlatformAdminDashboard = () => {
             </section>
             ) : activeSection === 'Audit Logs' ? (
             <PlatformAuditLogs />
+          ) : activeSection === 'Users' ? (
+            <PlatformUsers />
           ) : activeSection === 'Access Control' ? (
             <PlatformAccessControl />
           ) : activeSection === 'Teachers' ? (
