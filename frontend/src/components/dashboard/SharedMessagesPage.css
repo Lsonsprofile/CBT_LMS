@@ -142,3 +142,9 @@
 .ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading h1 {
   color: #ffffff;
 }
+
+
+/* Platform Admin messaging description only. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading p:not(.ktg-messages__eyebrow) {
+  color: #8A5A00;
+}
