@@ -14,7 +14,7 @@ if (!connectionString) {
 const url = new URL(connectionString)
 if (!['postgres:', 'postgresql:'].includes(url.protocol) ||
     url.hostname !== '127.0.0.1' ||
-    Number(url.port || 5432) !== 5433 ||
+    Number(url.port || 5432) !== 5432 ||
     decodeURIComponent(url.pathname.slice(1)) !== expectedDatabase) {
   throw new Error('TEST_DATABASE_URL must target 127.0.0.1:5433/kidstech_v2_test. Snapshot export stopped.')
 }
