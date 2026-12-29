@@ -2025,3 +2025,18 @@
 @media (prefers-reduced-motion: reduce) {
   .ktg-dashboard-mobile-menu-toggle { transition: none; }
 }
+
+
+/* Keep the close glyph optically centered inside the compact mobile control. */
+.ktg-dashboard-mobile-menu-toggle {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 0;
+}
+.ktg-dashboard-mobile-menu-toggle > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  transform: translate(.5px, .5px);
+}
