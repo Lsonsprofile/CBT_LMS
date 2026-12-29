@@ -251,8 +251,13 @@ CREATE POLICY p_dashboard_layout_read ON public.dashboard_layouts
     OR
     (school_id IS NULL
       AND is_template = TRUE
-      AND app.current_role_key() = 'platform_admin'
-      AND app.has_current_permission('platform.dashboard.configure'))
+      AND (
+        (app.current_role_key() = 'school_admin'
+          AND app.has_current_permission('dashboard.configure'))
+        OR
+        (app.current_role_key() = 'platform_admin'
+          AND app.has_current_permission('platform.dashboard.configure'))
+      ))
     OR
     (role_key = 'platform_admin'
       AND school_id IS NULL
@@ -336,8 +341,13 @@ CREATE POLICY p_dashboard_navigation_read ON public.dashboard_navigation_items
            AND app.has_current_permission('dashboard.configure'))
          OR
          (layout.school_id IS NULL AND layout.is_template = TRUE
-           AND app.current_role_key() = 'platform_admin'
-           AND app.has_current_permission('platform.dashboard.configure'))
+           AND (
+             (app.current_role_key() = 'school_admin'
+               AND app.has_current_permission('dashboard.configure'))
+             OR
+             (app.current_role_key() = 'platform_admin'
+               AND app.has_current_permission('platform.dashboard.configure'))
+           ))
        )
   ));
 
@@ -387,8 +397,13 @@ CREATE POLICY p_dashboard_sections_read ON public.dashboard_sections
            AND app.has_current_permission('dashboard.configure'))
          OR
          (layout.school_id IS NULL AND layout.is_template = TRUE
-           AND app.current_role_key() = 'platform_admin'
-           AND app.has_current_permission('platform.dashboard.configure'))
+           AND (
+             (app.current_role_key() = 'school_admin'
+               AND app.has_current_permission('dashboard.configure'))
+             OR
+             (app.current_role_key() = 'platform_admin'
+               AND app.has_current_permission('platform.dashboard.configure'))
+           ))
        )
   ));
 
@@ -438,8 +453,13 @@ CREATE POLICY p_dashboard_widgets_read ON public.dashboard_widgets
            AND app.has_current_permission('dashboard.configure'))
          OR
          (layout.school_id IS NULL AND layout.is_template = TRUE
-           AND app.current_role_key() = 'platform_admin'
-           AND app.has_current_permission('platform.dashboard.configure'))
+           AND (
+             (app.current_role_key() = 'school_admin'
+               AND app.has_current_permission('dashboard.configure'))
+             OR
+             (app.current_role_key() = 'platform_admin'
+               AND app.has_current_permission('platform.dashboard.configure'))
+           ))
        )
   ));
 
