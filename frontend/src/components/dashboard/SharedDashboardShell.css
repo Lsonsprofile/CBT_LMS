@@ -2130,3 +2130,83 @@
 .ktg-dashboard-shell:has(.school-admin) .ktg-dashboard-brand-copy small {
   color: #FFFFFF;
 }
+
+
+/* Unified multi-membership control inside the existing dashboard header. */
+.ktg-dashboard-workspace-switcher {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .4rem;
+  padding: .25rem .35rem .25rem .65rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  background: var(--ktg-surface, #fff);
+}
+.ktg-dashboard-workspace-switcher label {
+  color: var(--ktg-muted);
+  font-size: .68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ktg-dashboard-workspace-switcher select {
+  width: min(15rem, 22vw);
+  min-width: 7rem;
+  min-height: 32px;
+  padding: .25rem .5rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  color: var(--ktg-ink);
+  background: #fff;
+  font: inherit;
+  font-size: .7rem;
+  font-weight: 700;
+}
+.ktg-dashboard-workspace-switcher button {
+  min-height: 32px;
+  padding: .25rem .7rem;
+  border: 0;
+  border-radius: var(--ktg-radius-pill);
+  color: #fff;
+  background: var(--ktg-brand-green, #176b55);
+  font: inherit;
+  font-size: .7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ktg-dashboard-workspace-switcher button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.ktg-dashboard-workspace-switcher [role='alert'] {
+  max-width: 12rem;
+  color: #b42318;
+  font-size: .68rem;
+}
+@media (max-width: 1180px) {
+  .ktg-dashboard-workspace-switcher label { display: none; }
+  .ktg-dashboard-workspace-switcher select { width: min(12rem, 20vw); }
+}
+@media (max-width: 900px) {
+  .ktg-dashboard-workspace-switcher select { width: min(13rem, 32vw); }
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-workspace-switcher {
+    max-width: 42vw;
+    gap: .25rem;
+    padding: .2rem;
+  }
+  .ktg-dashboard-workspace-switcher select {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    max-width: 30vw;
+    font-size: .62rem;
+  }
+  .ktg-dashboard-workspace-switcher button {
+    min-height: 34px;
+    padding: .2rem .45rem;
+    font-size: .62rem;
+  }
+  .ktg-dashboard-workspace-switcher [role='alert'] { display: none; }
+}
