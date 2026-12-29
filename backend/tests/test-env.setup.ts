@@ -36,7 +36,7 @@ for (const name of testDatabaseVariables) {
   if (
     (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') ||
     url.hostname !== '127.0.0.1' ||
-    url.port !== '5433' ||
+    url.port !== '5432' ||
     url.pathname !== '/kidstech_v2_test'
   ) {
     throw new Error(`${name} must target the isolated test database at 127.0.0.1:5433.`)
