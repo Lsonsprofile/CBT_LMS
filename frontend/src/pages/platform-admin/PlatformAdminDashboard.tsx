@@ -9,6 +9,7 @@ import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
 import PlatformCourseAssignments from './PlatformCourseAssignments'
 import PlatformAccessControl from './PlatformAccessControl'
+import PlatformAuditLogs from './PlatformAuditLogs'
 
 type AdminProfile = { id: string; username: string; email: string | null; isSuperAdmin: boolean }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
@@ -933,7 +934,9 @@ const PlatformAdminDashboard = () => {
                 </div>
               </section>
             </section>
-           ) : activeSection === 'Access Control' ? (
+            ) : activeSection === 'Audit Logs' ? (
+            <PlatformAuditLogs />
+          ) : activeSection === 'Access Control' ? (
             <PlatformAccessControl />
           ) : activeSection === 'Teachers' ? (
             <TeacherManagement />
