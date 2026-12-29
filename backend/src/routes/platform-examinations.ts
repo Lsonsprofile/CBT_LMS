@@ -9,25 +9,8 @@ router.get('/overview',async(_request,response,next)=>{
   if(!platformPool)return response.status(503).json({message:'Platform administration is not configured.'})
   try{
     const data=await withPlatformAdminTransaction(response.locals.platformAdmin.id,async client=>{
-      const permission=await client.query("SELECT app.has_platform_permission('platform.school_oversight.view') AS allowed")
-      if(permission.rows[0]?.allowed!==true){
-        const error=new Error('Platform examination oversight permission required.') as Error&{code:string}
-        error.code='42501';throw error
-      }
-      const summary=await client.query(`
-        SELECT school.id AS "schoolId",school.name AS "schoolName",
-          COUNT(DISTINCT exam.id)::int AS "examinationCount",
-          COUNT(DISTINCT exam.id) FILTER(WHERE exam.status IN ('published','in_progress'))::int AS "activeExaminations",
-          COUNT(DISTINCT attempt.id)::int AS "attemptCount",
-          COUNT(DISTINCT attempt.id) FILTER(WHERE attempt.status IN ('submitted','auto_submitted','graded'))::int AS "submittedAttempts"
-        FROM public.schools school
-        LEFT JOIN public.examinations exam ON exam.school_id=school.id
-        LEFT JOIN public.exam_attempts attempt ON attempt.examination_id=exam.id AND attempt.school_id=school.id
-        WHERE school.status='active'
-        GROUP BY school.id,school.name
-        ORDER BY school.name
-      `)
-      return summary.rows
+      const summary=await client.query('SELECT * FROM app.get_platform_examination_overview()')
+      return summary.rows.map(row=>({schoolId:row.school_id,schoolName:row.school_name,examinationCount:Number(row.examination_count),activeExaminations:Number(row.active_examinations),attemptCount:Number(row.attempt_count),submittedAttempts:Number(row.submitted_attempts)}))
     })
     response.setHeader('Cache-Control','no-store')
     response.json({schools:data})
