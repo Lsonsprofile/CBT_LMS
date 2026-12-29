@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import './SharedDashboardShell.css'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 
@@ -25,6 +25,8 @@ export type DashboardNavIcon =
   | 'life-buoy'
   | 'shield-check'
 export type DashboardNavItem = { id: string; label: string; icon: DashboardNavIcon; group?: string }
+
+export const DashboardWorkspaceContext = createContext<ReactNode>(null)
 
 type SharedDashboardShellProps = {
   roleLabel: string
@@ -82,6 +84,7 @@ const SharedDashboardShell = ({
   roleLabel, navItems, activeItem, onNavigate, initials, userName, children, onSignOut, showProfile = true,
 }: SharedDashboardShellProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const workspaceSwitcher = useContext(DashboardWorkspaceContext)
   const displayUserName = formatDisplayName(userName)
   const handleNavigate = (itemId: string) => {
     onNavigate(itemId)
@@ -124,6 +127,7 @@ const SharedDashboardShell = ({
           </div>
 
           <div className="ktg-dashboard-topbar-actions">
+            {workspaceSwitcher && <div className="ktg-dashboard-workspace-switcher">{workspaceSwitcher}</div>}
             <span className="ktg-dashboard-user-name">{displayUserName}</span>
             {showProfile && (
               <button className="ktg-dashboard-topbar-avatar" type="button" onClick={() => handleNavigate('profile')} aria-label="Open profile">

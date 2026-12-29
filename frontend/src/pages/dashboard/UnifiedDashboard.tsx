@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import LoadingScreen from '../../components/common/LoadingScreen'
+import { DashboardWorkspaceContext } from '../../components/dashboard/SharedDashboardShell'
 import './UnifiedDashboard.css'
 
 const StudentDashboard = lazy(() => import('../student/StudentDashboard'))
@@ -16,10 +17,10 @@ type IdentityResponse = {
   capabilities: string[]
 }
 
-const SESSION_KEYS: Record<string, string> = {
-  school: 'kidstech.school.session',
-  teacher: 'kidstech.teacher.session',
-  platform: 'kidstech.platform.session',
+const SESSION_KEYS: Record<string, { token: string; expiry: string }> = {
+  school: { token: 'kidstech.school.session', expiry: 'kidstech.school.session.expiresAt' },
+  teacher: { token: 'kidstech.teacher.session', expiry: 'kidstech.teacher.session.expiresAt' },
+  platform: { token: 'kidstech.platform.session', expiry: 'kidstech.platform.session.expiresAt' },
 }
 
 const UnifiedDashboard = () => {
@@ -36,11 +37,21 @@ const UnifiedDashboard = () => {
     const activeSession = sessionStorage.getItem('kidstech.active.session') ?? ''
     const orderedKeys = [
       ...(SESSION_KEYS[activeSession] ? [SESSION_KEYS[activeSession]] : []),
-      ...Object.values(SESSION_KEYS).filter((key) => key !== SESSION_KEYS[activeSession]),
+      ...Object.entries(SESSION_KEYS).filter(([name]) => name !== activeSession).map(([, keys]) => keys),
     ]
     const candidates = orderedKeys
-      .map((key) => ({ key, token: sessionStorage.getItem(key) }))
-      .filter((candidate): candidate is { key: string; token: string } => Boolean(candidate.token))
+      .map((keys) => {
+        const token = sessionStorage.getItem(keys.token)
+        const expiry = sessionStorage.getItem(keys.expiry)
+        const expiryTime = expiry ? Date.parse(expiry) : null
+        if (token && expiry && (expiryTime === null || !Number.isFinite(expiryTime) || expiryTime <= Date.now())) {
+          sessionStorage.removeItem(keys.token)
+          sessionStorage.removeItem(keys.expiry)
+          return null
+        }
+        return token ? { keys, token } : null
+      })
+      .filter((candidate): candidate is { keys: { token: string; expiry: string }; token: string } => candidate !== null)
     let cancelled = false
 
     const resolveIdentity = async () => {
@@ -50,7 +61,11 @@ const UnifiedDashboard = () => {
             headers: { Accept: 'application/json', Authorization: `Bearer ${candidate.token}` },
             cache: 'no-store',
           })
-          if (response.status === 401) continue
+          if (response.status === 401) {
+            sessionStorage.removeItem(candidate.keys.token)
+            sessionStorage.removeItem(candidate.keys.expiry)
+            continue
+          }
           if (response.status === 403) {
             if (!cancelled) setStatus('denied')
             return
@@ -59,6 +74,7 @@ const UnifiedDashboard = () => {
           const data: unknown = await response.json()
           if (typeof data !== 'object' || data === null || !('identity' in data)
             || typeof data.identity !== 'object' || data.identity === null
+            || !('id' in data.identity) || typeof data.identity.id !== 'string'
             || !('role' in data.identity)
             || !['student', 'teacher', 'school_admin', 'platform_admin'].includes(String(data.identity.role))
             || !('permissions' in data) || typeof data.permissions !== 'object' || data.permissions === null
@@ -68,7 +84,8 @@ const UnifiedDashboard = () => {
           }
           const resolved = data as IdentityResponse
           if (!cancelled) {
-            sessionStorage.setItem('kidstech.active.session', candidate.key === SESSION_KEYS.platform ? 'platform' : candidate.key === SESSION_KEYS.teacher ? 'teacher' : 'school')
+            const activeKey = candidate.keys.token
+            sessionStorage.setItem('kidstech.active.session', activeKey === SESSION_KEYS.platform.token ? 'platform' : activeKey === SESSION_KEYS.teacher.token ? 'teacher' : 'school')
             setSessionToken(candidate.token)
             setIdentity(resolved)
           }
@@ -143,14 +160,20 @@ const UnifiedDashboard = () => {
           ? String(data.message) : 'Membership switch failed.')
       }
       const role = String(data.membership.role) as DashboardRole
-      const nextKey = role === 'platform_admin' ? SESSION_KEYS.platform
-        : role === 'teacher' ? SESSION_KEYS.teacher : SESSION_KEYS.school
-      for (const key of Object.values(SESSION_KEYS)) {
-        if (sessionStorage.getItem(key) === sessionToken && key !== nextKey) sessionStorage.removeItem(key)
+      if (!['student', 'teacher', 'school_admin', 'platform_admin'].includes(role)) {
+        throw new Error('The selected workspace returned an unsupported account role.')
       }
-      sessionStorage.setItem(nextKey, sessionToken)
+      const nextKeys = role === 'platform_admin' ? SESSION_KEYS.platform
+        : role === 'teacher' ? SESSION_KEYS.teacher : SESSION_KEYS.school
+      for (const keys of Object.values(SESSION_KEYS)) {
+        if (sessionStorage.getItem(keys.token) === sessionToken && keys.token !== nextKeys.token) {
+          sessionStorage.removeItem(keys.token)
+          sessionStorage.removeItem(keys.expiry)
+        }
+      }
+      sessionStorage.setItem(nextKeys.token, sessionToken)
       sessionStorage.setItem('kidstech.active.session',
-        nextKey === SESSION_KEYS.platform ? 'platform' : nextKey === SESSION_KEYS.teacher ? 'teacher' : 'school')
+        nextKeys.token === SESSION_KEYS.platform.token ? 'platform' : nextKeys.token === SESSION_KEYS.teacher.token ? 'teacher' : 'school')
       window.location.reload()
     } catch (error) {
       setSwitchError(error instanceof Error ? error.message : 'Membership switch failed.')
@@ -172,9 +195,9 @@ const UnifiedDashboard = () => {
 
   return (
     <div className='unified-dashboard-root'>
-      {memberships.length > 1 && (
-        <div className='unified-membership-bar'>
-          <label htmlFor='unified-membership-select'>Active workspace</label>
+      <DashboardWorkspaceContext.Provider value={memberships.length > 1 ? (
+        <>
+          <label htmlFor='unified-membership-select'>Workspace</label>
           <select
             id='unified-membership-select'
             value={selectedMembership}
@@ -192,12 +215,13 @@ const UnifiedDashboard = () => {
             onClick={() => void switchMembership()}
             disabled={switchingMembership || !selectedMembership || memberships.some((item) => item.membershipId === selectedMembership && item.isCurrent)}
           >
-            {switchingMembership ? 'Switching…' : 'Switch workspace'}
+            {switchingMembership ? 'Switching…' : 'Switch'}
           </button>
           {switchError && <span role='alert'>{switchError}</span>}
-        </div>
-      )}
-      <Suspense fallback={<LoadingScreen message='Opening your workspace...' />}>{workspace}</Suspense>
+        </>
+      ) : null}>
+        <Suspense fallback={<LoadingScreen message='Opening your workspace...' />}>{workspace}</Suspense>
+      </DashboardWorkspaceContext.Provider>
     </div>
   )
 }
