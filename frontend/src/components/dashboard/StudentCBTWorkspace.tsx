@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useState } from 'react'
+import { useEffect,useState } from 'react'
 import './ExaminationWorkspace.css'
 type Exam={id:string;title:string;instructions:string;durationMinutes:number;startsAt:string|null;endsAt:string|null;className:string;subjectName:string;questionCount:number}
 type Option={id:string;key:string;text:string}
@@ -13,7 +13,6 @@ const call=async(token:string,path:string,method='GET',body?:unknown)=>{
 export default function StudentCBTWorkspace({token}:{token:string}){
  const [exams,setExams]=useState<Exam[]>([]),[attempt,setAttempt]=useState<Attempt|null>(null),[questions,setQuestions]=useState<Question[]>([])
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[remaining,setRemaining]=useState<number|null>(null),[expiryHandled,setExpiryHandled]=useState(false)
- const load=useCallback(async()=>{setLoading(true);try{const data=await call(token,'/api/examinations/student/available');setExams(data.examinations as Exam[])}catch(e){setError(e instanceof Error?e.message:'Examinations could not be loaded.')}finally{setLoading(false)}},[token])
  useEffect(()=>{let active=true
   const initialLoad=async()=>{setLoading(true);try{const data=await call(token,'/api/examinations/student/available');if(active)setExams(data.examinations as Exam[])}catch(e){if(active)setError(e instanceof Error?e.message:'Examinations could not be loaded.')}finally{if(active)setLoading(false)}}
   void initialLoad();return()=>{active=false}
