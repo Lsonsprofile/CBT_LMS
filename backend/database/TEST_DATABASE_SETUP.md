@@ -83,3 +83,12 @@ Get-NetTCPConnection -State Listen |
 ## Credential hygiene
 
 Connection strings and secrets must stay in the local, ignored `.env` file. Do not commit `.env` or paste secret values into project documentation, issues, or chat. HMAC secrets exposed outside the local environment should be rotated and replaced in the relevant environment configuration.
+
+
+## Source-code verification (2026-12-29)
+
+- `tests/test-env.setup.ts` explicitly enforces PostgreSQL URL protocol, host `127.0.0.1`, port `5433`, and database path `/kidstech_v2_test` for each configured test URL.
+- `scripts/audit-test-db.cjs` uses the same exact endpoint and checks three distinct database identities: `postgres` for setup, `kidstech_app` for application runtime tests, and `kidstech_platform` for platform runtime tests.
+- The audit wraps its checks in read-only transactions and checks migration records, required schema objects, and selected privileges. It does not modify database data.
+- The port 5433 requirement is deliberate and consistent across the test bootstrap, audit script, and database snapshot workflow. Do not change only one of these safeguards to bypass the mismatch.
+- Still unknown: whether a second PostgreSQL cluster is installed/configured for port 5433, or whether the intended isolated cluster was never started. This must be established before changing ports or service configuration.
