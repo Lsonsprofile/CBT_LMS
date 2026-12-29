@@ -19,7 +19,7 @@ if (!['postgres:', 'postgresql:'].includes(url.protocol) ||
   throw new Error('TEST_DATABASE_URL must target 127.0.0.1:5433/kidstech_v2_test. Snapshot export stopped.')
 }
 
-const backendRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const backendRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const outputPath = resolve(backendRoot, 'database/current_schema.sql')
 const temporaryPath = outputPath + '.tmp'
 
@@ -59,3 +59,4 @@ try {
   await rm(temporaryPath, { force: true })
   throw error
 }
+
