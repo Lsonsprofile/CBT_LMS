@@ -9,6 +9,12 @@ const connectionString = process.env.MIGRATION_DATABASE_URL
 const expectedDatabase = process.env.MIGRATION_TARGET_DATABASE
 const dryRun = !process.argv.includes('--apply')
 const approval = process.env.MIGRATION_APPROVAL
+const onlyIndex = process.argv.indexOf('--only')
+const onlyMigration = onlyIndex >= 0 ? process.argv[onlyIndex + 1] : undefined
+
+if (onlyIndex >= 0 && (!onlyMigration || onlyMigration.startsWith('--') || !/^[a-zA-Z0-9_-]+\.sql$/.test(onlyMigration))) {
+  throw new Error('Use --only <exact-migration-filename.sql> to select one migration.')
+}
 
 if (!connectionString) {
   throw new Error('MIGRATION_DATABASE_URL is required. DATABASE_URL is never accepted for migrations.')
@@ -74,14 +80,24 @@ async function migrate() {
     .filter((file) => file.endsWith('.sql'))
     .sort()
   const pending = files.filter((filename) => !applied.has(filename))
+  if (onlyMigration && !files.includes(onlyMigration)) {
+    throw new Error(`Selected migration does not exist: ${onlyMigration}`)
+  }
+  const selected = onlyMigration ? pending.filter((filename) => filename === onlyMigration) : pending
 
   console.log(`Migration files: ${files.length}; recorded: ${applied.size}; pending: ${pending.length}`)
-  if (pending.length === 0) {
-    console.log('No pending migrations.')
+  if (onlyMigration) {
+    console.log(`Single-migration mode: ${onlyMigration}`)
+    console.log(`Other pending migrations will be skipped: ${pending.length - selected.length}`)
+  }
+  if (selected.length === 0) {
+    console.log(onlyMigration && applied.has(onlyMigration)
+      ? `Selected migration is already recorded: ${onlyMigration}`
+      : 'No pending migrations.')
     return
   }
 
-  for (const filename of pending) {
+  for (const filename of selected) {
     if (dryRun) {
       console.log(`PENDING (not applied): ${filename}`)
       continue
