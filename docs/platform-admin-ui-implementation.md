@@ -43,5 +43,6 @@ Do not fabricate records, status values, or write actions for these screens. Bef
 ## Validation status
 
 - Frontend source changes committed to `development`.
-- A frontend TypeScript/build run has not yet been performed in the user's local environment.
+- The user pulled the latest `development) changes and confirmed that `npm run build` completed successfully in `frontend`.
+- The sitemap-generation notice remains expected until the production domain is configured.
 - No test database or production test execution was used.
