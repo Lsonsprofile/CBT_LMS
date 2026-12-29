@@ -2148,13 +2148,7 @@
 }
 
 
-/* Platform Admin navigation labels use yellow instead of muted grey. */
-.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button,
-.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-mobile-nav button {
+/* Gold-yellow applies to mobile navigation text only; icons retain their existing colour. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-mobile-nav button > span:last-child {
   color: #8A5A00;
-}
-.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button:hover,
-.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button.is-active,
-.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-mobile-nav button.is-active {
-  color: #ffffff;
 }
