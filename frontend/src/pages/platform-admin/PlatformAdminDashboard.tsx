@@ -4,6 +4,7 @@ import SharedDashboardShell, { type DashboardNavIcon, type DashboardNavItem } fr
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
+import { formatDisplayName } from '../../utils/formatDisplayName'
 import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
 import PlatformCourseAssignments from './PlatformCourseAssignments'
@@ -571,7 +572,7 @@ const PlatformAdminDashboard = () => {
     )
   }
 
-  const displayName = admin?.username.replace(/[._-]+/g, ' ') || 'Platform Administrator'
+  const displayName = formatDisplayName(admin?.username.replace(/[._-]+/g, ' ')) || 'Platform Administrator'
   const handleShellNavigation = (itemId: string) => {
     if (itemId === 'profile') {
       setActiveSection('My Profile')
@@ -834,9 +835,9 @@ const PlatformAdminDashboard = () => {
                         <tr><td colSpan={6} className="platform-admin__schools-empty">There are no School Admin applications awaiting review.</td></tr>
                       ) : schoolAdminApplications.map((application) => {
                         const isReviewing = reviewingApplicationId === application.user_id
-                        const applicantName = [application.first_name, application.middle_name, application.last_name]
+                        const applicantName = formatDisplayName([application.first_name, application.middle_name, application.last_name]
                           .filter(Boolean)
-                          .join(' ')
+                          .join(' '))
                         return (
                           <tr key={application.user_id}>
                             <td>
