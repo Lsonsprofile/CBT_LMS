@@ -445,10 +445,21 @@ test('School Admin access is restricted to the assigned school and granted permi
     await assertStatus(otherSchoolStudentResponse, 404, 'School Admin cannot read a student in another school')
 
     await pool!.query(
-      `UPDATE user_access_permissions
-       SET permissions = jsonb_set(permissions, '{students.view}', 'false'::jsonb)
-       WHERE user_id = $1 AND role = 'school_admin'`,
-      [firstAdmin.userId],
+      `DELETE FROM user_permission_overrides AS override
+       USING permissions AS permission
+       WHERE override.permission_id = permission.id
+         AND override.user_id = $1
+         AND override.school_id = $2
+         AND permission.key = 'students.view'`,
+      [firstAdmin.userId, firstFixture.schoolId],
+    )
+    await pool!.query(
+      `INSERT INTO user_permission_overrides
+         (user_id, school_id, permission_id, effect, reason, created_by)
+       SELECT $1, $2, permission.id, 'deny', 'school-admin permission revocation test', $1
+       FROM permissions AS permission
+       WHERE permission.key = 'students.view'`,
+      [firstAdmin.userId, firstFixture.schoolId],
     )
     const deniedPermissionResponse = await fetch(
       `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
