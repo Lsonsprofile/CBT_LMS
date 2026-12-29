@@ -120,7 +120,7 @@ const PlatformUsers = () => {
             ) : error ? (
               <tr><td colSpan={5} className="platform-users__empty">The user directory is unavailable.</td></tr>
             ) : visibleUsers.length === 0 ? (
-              <tr><td colSpan={5} className="platform-users__empty">No matching {roles.find((item) => item.value === role)?.label.toLowerCase()} found.</td></tr>
+              <tr><td colSpan={5} className="platform-users__empty platform-users__empty--no-users">No matching {roles.find((item) => item.value === role)?.label.toLowerCase()} found.</td></tr>
             ) : visibleUsers.map((user) => (
               <tr key={user.id}>
                 <td><strong>{user.firstName} {user.lastName}</strong><small>{roles.find((item) => item.value === user.role)?.label.slice(0, -1) ?? user.role}</small></td>
