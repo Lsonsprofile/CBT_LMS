@@ -4,6 +4,7 @@ import SharedDashboardShell from '../../components/dashboard/SharedDashboardShel
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
+import { formatDisplayName } from '../../utils/formatDisplayName'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import './SchoolAdminDashboard.css'
 import AcademicManagement from './AcademicManagement'
@@ -336,7 +337,7 @@ const SchoolAdminDashboard = () => {
   }
 
   const administratorName = administrator
-    ? [administrator.firstName, administrator.middleName, administrator.lastName].filter(Boolean).join(' ')
+    ? formatDisplayName([administrator.firstName, administrator.middleName, administrator.lastName].filter(Boolean).join(' '))
     : 'School Administrator'
   const administratorInitials = administrator
     ? `${administrator.firstName.charAt(0)}${administrator.lastName.charAt(0)}`.toUpperCase()
