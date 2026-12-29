@@ -2029,3 +2029,66 @@
   .ktg-dashboard-brand-copy strong { font-size: .82rem; }
   .ktg-dashboard-mobile-nav.is-open { grid-template-columns: 1fr; }
 }
+
+
+/* Examination and CBT workspaces: responsive forms, question cards and data tables */
+.ktg-exam-workspace {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px !important;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(12px, 2vw, 24px) !important;
+  color: #17251e;
+}
+.ktg-exam-workspace *,
+.ktg-exam-workspace *::before,
+.ktg-exam-workspace *::after { box-sizing: border-box; }
+.ktg-exam-workspace > header { min-width: 0; margin-bottom: 18px; }
+.ktg-exam-workspace > header h1 { font-size: clamp(1.45rem, 4vw, 2rem); line-height: 1.15; overflow-wrap: anywhere; }
+.ktg-exam-workspace > header p { line-height: 1.6; }
+.ktg-exam-workspace form { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.ktg-exam-workspace form h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.ktg-exam-workspace form label,
+.ktg-exam-workspace section label { display: grid; gap: 6px; min-width: 0; color: #34483d; font-size: .88rem; font-weight: 600; }
+.ktg-exam-workspace input:not([type="radio"]):not([type="checkbox"]),
+.ktg-exam-workspace select,
+.ktg-exam-workspace textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cfd9d2;
+  border-radius: 8px;
+  background: #fff;
+  color: #17251e;
+  font: inherit;
+}
+.ktg-exam-workspace textarea { min-height: 100px; resize: vertical; }
+.ktg-exam-workspace button { min-height: 44px; max-width: 100%; padding: 9px 14px; border-radius: 8px; }
+.ktg-exam-workspace table { min-width: 700px; border-collapse: collapse; }
+.ktg-exam-workspace [style*="overflowX"] { max-width: 100%; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+.ktg-exam-workspace th,
+.ktg-exam-workspace td { padding: 10px; vertical-align: top; overflow-wrap: anywhere; }
+.ktg-exam-workspace article { min-width: 0; overflow-wrap: anywhere; }
+.ktg-student-cbt article { scroll-margin-top: 1rem; }
+.ktg-student-cbt article h3 { font-size: clamp(1rem, 3.5vw, 1.15rem); line-height: 1.45; }
+.ktg-student-cbt article label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 6px !important; font-weight: 500; }
+.ktg-student-cbt article input[type="radio"],
+.ktg-student-cbt article input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; margin-top: 1px; }
+@media (max-width: 600px) {
+  .ktg-exam-workspace { padding: 12px !important; }
+  .ktg-exam-workspace form { padding: 13px !important; }
+  .ktg-exam-workspace > div[style*="gridTemplateColumns"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .ktg-exam-workspace > header { margin-bottom: 14px; }
+  .ktg-exam-workspace h2 { font-size: 1rem; }
+  .ktg-exam-workspace table { min-width: 650px; }
+  .ktg-exam-workspace button { width: 100%; }
+  .ktg-student-cbt article { padding: 13px !important; }
+  .ktg-student-cbt article label { line-height: 1.45; }
+  .ktg-student-results table { min-width: 600px; }
+}
+@media (max-width: 360px) {
+  .ktg-exam-workspace { padding: 9px !important; }
+  .ktg-exam-workspace form { padding: 11px !important; }
+}
