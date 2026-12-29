@@ -2032,7 +2032,6 @@
 
 
 /* Platform Admin green canvas: improve shared header, identity and footer contrast only. */
-.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-copy small,
 .ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-user-name,
 .ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-footer {
   color: #ffffff;
