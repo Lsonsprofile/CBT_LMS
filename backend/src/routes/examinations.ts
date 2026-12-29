@@ -51,17 +51,38 @@ router.get('/staff/overview', async (_request, response, next) => {
           COUNT(question.id)::int AS "questionCount"
           FROM question_banks bank LEFT JOIN questions question
             ON question.question_bank_id=bank.id AND question.school_id=bank.school_id
-          WHERE bank.school_id=$1 GROUP BY bank.id ORDER BY bank.name`,[user.schoolId])
+          WHERE bank.school_id=$1 AND ($2 <> 'teacher' OR EXISTS (
+            SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1
+              AND assignment.teacher_id=$3 AND assignment.subject_id=bank.subject_id
+              AND assignment.role_type='subject_teacher'
+          )) GROUP BY bank.id ORDER BY bank.name`,[user.schoolId,user.role,user.id])
       const exams = await client.query(`SELECT exam.id, exam.title, exam.status, exam.duration_minutes AS "durationMinutes",
           exam.starts_at AS "startsAt", exam.ends_at AS "endsAt", class.name AS "className",
           subject.name AS "subjectName", COUNT(DISTINCT attempt.id)::int AS "attemptCount"
           FROM examinations exam JOIN classes class ON class.id=exam.class_id AND class.school_id=exam.school_id
           JOIN subjects subject ON subject.id=exam.subject_id AND subject.school_id=exam.school_id
           LEFT JOIN exam_attempts attempt ON attempt.examination_id=exam.id AND attempt.school_id=exam.school_id
-          WHERE exam.school_id=$1 GROUP BY exam.id,class.name,subject.name ORDER BY exam.created_at DESC`,[user.schoolId])
-      const classes = await client.query('SELECT id,name FROM classes WHERE school_id=$1 ORDER BY name',[user.schoolId])
-      const subjects = await client.query('SELECT id,name,course_id AS "courseId" FROM subjects WHERE school_id=$1 AND status=$2 ORDER BY name',[user.schoolId,'active'])
-      const questions = await client.query('SELECT id,question_bank_id AS "questionBankId",prompt,question_type AS "questionType" FROM questions WHERE school_id=$1 AND is_active=true ORDER BY created_at DESC',[user.schoolId])
+          WHERE exam.school_id=$1 AND ($2 <> 'teacher' OR
+            EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1
+              AND assignment.teacher_id=$3 AND assignment.subject_id=exam.subject_id
+              AND assignment.role_type='subject_teacher' AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+            OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1
+              AND assignment.teacher_id=$3 AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher')
+          ) GROUP BY exam.id,class.name,subject.name ORDER BY exam.created_at DESC`,[user.schoolId,user.role,user.id])
+      const classes = await client.query(`SELECT id,name FROM classes WHERE school_id=$1 AND ($2 <> 'teacher' OR EXISTS (
+          SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
+            AND assignment.class_id=classes.id
+        )) ORDER BY name`,[user.schoolId,user.role,user.id])
+      const subjects = await client.query(`SELECT id,name,course_id AS "courseId" FROM subjects WHERE school_id=$1 AND status=$2 AND ($3 <> 'teacher' OR EXISTS (
+          SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$4
+            AND assignment.subject_id=subjects.id AND assignment.role_type='subject_teacher'
+        )) ORDER BY name`,[user.schoolId,'active',user.role,user.id])
+      const questions = await client.query(`SELECT question.id,question.question_bank_id AS "questionBankId",question.prompt,question.question_type AS "questionType"
+        FROM questions question JOIN question_banks bank ON bank.id=question.question_bank_id AND bank.school_id=question.school_id
+        WHERE question.school_id=$1 AND question.is_active=true AND ($2 <> 'teacher' OR EXISTS (
+          SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
+            AND assignment.subject_id=bank.subject_id AND assignment.role_type='subject_teacher'
+        )) ORDER BY question.created_at DESC`,[user.schoolId,user.role,user.id])
       return { questionBanks:banks.rows, examinations:exams.rows, classes:classes.rows, subjects:subjects.rows, questions:questions.rows }
     })
     response.setHeader('Cache-Control','no-store')
