@@ -136,7 +136,7 @@ async function main() {
     }
 
     const directWrite = await client.query(
-      'SELECT has_table_privilege($1, \'public.courses\', \'INSERT\') AS platform_direct_insert, ' +
+      'SELECT has_any_column_privilege($1, \'public.courses\', \'INSERT\') AS platform_direct_insert, ' +
       'has_column_privilege($2, \'public.courses\', \'name\', \'INSERT\') AS internal_name_insert, ' +
       'has_column_privilege($2, \'public.courses\', \'description\', \'INSERT\') AS internal_description_insert',
       ['kidstech_platform', 'app_internal']
