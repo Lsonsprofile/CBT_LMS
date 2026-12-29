@@ -118,3 +118,20 @@
 .ktg-messages__directory > p,
 .ktg-messages__person small,
 .ktg-messages__composer-actions { color: #53645a; }
+
+
+/* Yellow text replaces muted grey throughout the messaging workspace. */
+.ktg-messages__heading p:not(.ktg-messages__eyebrow),
+.ktg-messages__folder,
+.ktg-messages__conversation-copy small,
+.ktg-messages__thread-heading p,
+.ktg-messages__panel-heading p,
+.ktg-messages__thread-body > p,
+.ktg-messages__bubble time,
+.ktg-messages__thread-empty p,
+.ktg-messages__list-state,
+.ktg-messages__directory > p,
+.ktg-messages__person small,
+.ktg-messages__composer-actions {
+  color: #805500;
+}
