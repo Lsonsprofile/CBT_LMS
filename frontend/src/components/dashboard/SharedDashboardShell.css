@@ -2128,7 +2128,7 @@
 
 /* School Admin header label: improve text contrast without changing the header background or logo. */
 .ktg-dashboard-shell:has(.school-admin) .ktg-dashboard-brand-copy small {
-  color: #FFFFFF;
+  color: #FFFFFF !important;
 }
 
 
