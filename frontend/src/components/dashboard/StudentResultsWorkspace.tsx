@@ -1,4 +1,5 @@
 import { useEffect,useState } from 'react'
+import './ExaminationWorkspace.css'
 type Result={examinationId:string;title:string;subjectName:string;attemptId:string;attemptNumber:number;status:string;score:string|null;submittedAt:string|null;maximumScore:string}
 export default function StudentResultsWorkspace({token}:{token:string}){
  const [results,setResults]=useState<Result[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
