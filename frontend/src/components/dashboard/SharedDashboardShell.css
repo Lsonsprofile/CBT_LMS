@@ -2029,3 +2029,24 @@
   .ktg-dashboard-brand-copy strong { font-size: .82rem; }
   .ktg-dashboard-mobile-nav.is-open { grid-template-columns: 1fr; }
 }
+
+
+/* Platform Admin green canvas: improve shared header, identity and footer contrast only. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-copy small,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-user-name,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-footer {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 32%);
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-logo svg {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 30%));
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-logo svg text:first-of-type tspan:last-child {
+  fill: #ffffff;
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-logo svg text:last-of-type {
+  fill: #ffe08a;
+}
