@@ -92,3 +92,11 @@ Connection strings and secrets must stay in the local, ignored `.env` file. Do n
 - The audit wraps its checks in read-only transactions and checks migration records, required schema objects, and selected privileges. It does not modify database data.
 - The port 5433 requirement is deliberate and consistent across the test bootstrap, audit script, and database snapshot workflow. Do not change only one of these safeguards to bypass the mismatch.
 - Still unknown: whether a second PostgreSQL cluster is installed/configured for port 5433, or whether the intended isolated cluster was never started. This must be established before changing ports or service configuration.
+
+
+## PostgreSQL service and port check (2026-12-29)
+
+- Windows reports only one registered PostgreSQL service: `postgresql-x64-18`, running.
+- The service's active PostgreSQL instance reports data directory `C:/Program Files/PostgreSQL/18/data`, config file `C:/Program Files/PostgreSQL/18/data/postgresql.conf`, and port `5432`.
+- A listener check for TCP port `5433` returned no rows; no process is currently listening there.
+- Therefore, the expected isolated test endpoint is currently unavailable. No database or service configuration has been changed.
