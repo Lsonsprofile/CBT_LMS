@@ -13,7 +13,8 @@ if (!appUrl) {
 }
 
 try {
-  const configuredDatabase = new URL(appUrl).pathname.replace(/^\\//, '')
+  const configuredPath = new URL(appUrl).pathname
+  const configuredDatabase = configuredPath.startsWith('/') ? configuredPath.slice(1) : configuredPath
   if (configuredDatabase !== expectedDatabase) {
     console.error(`SAFETY STOP: TEST_APP_DATABASE_URL must target ${expectedDatabase}; configured target is ${configuredDatabase || '(unknown)'}. No connection was opened.`)
     process.exit(1)
