@@ -587,7 +587,24 @@ const SchoolAdminDashboard = () => {
                     </div>
                     <button type="button" className="school-admin__text-action" onClick={() => handleNavigation('Students')}>View students <span aria-hidden="true">→</span></button>
                   </div>
-                  <div className="school-admin__table-empty">Student records will appear here when connected to your school database.</div>
+                  {studentsLoading ? (
+                    <p className="school-admin__table-empty" role="status">Loading student records…</p>
+                  ) : students.length === 0 ? (
+                    <p className="school-admin__table-empty">No student accounts are currently registered at this school.</p>
+                  ) : (
+                    <div className="school-admin__students-table-wrap">
+                      <table className="school-admin__students-table">
+                        <thead><tr><th scope="col">Student</th><th scope="col">Username</th><th scope="col">Status</th></tr></thead>
+                        <tbody>{students.slice(0, 8).map((student) => (
+                          <tr key={student.id}>
+                            <td><Link className="school-admin__student-detail-link" to={`/students/${student.id}`}>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}</Link></td>
+                            <td>{student.username}</td>
+                            <td><span className={'school-admin__student-status school-admin__student-status--' + student.status}>{student.status.replaceAll('_', ' ')}</span></td>
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                  )}
                 </section>}
               </>
             ) : activeSection === 'Academic Management' ? (
