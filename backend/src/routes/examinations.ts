@@ -504,4 +504,39 @@ router.get('/student/results',async(_request,response,next)=>{
   }catch(error){next(error)}
 })
 
+
+router.get('/staff/attempts/:id',async(request,response,next)=>{
+  const user=identity(response),attemptId=uuid.safeParse(request.params.id)
+  if(!canManage(user.role)||!await allowed(user,response,'results.view'))return fail(response,403,'Results access is not permitted.')
+  if(!attemptId.success)return fail(response,400,'Invalid attempt identifier.')
+  try{
+    const data=await inSchool(user,async client=>{
+      const attempt=await client.query(
+        `SELECT attempt.id,attempt.status,attempt.score,exam.title,exam.subject_id AS "subjectId",exam.class_id AS "classId"
+         FROM exam_attempts attempt JOIN examinations exam
+          ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+         WHERE attempt.id=$1 AND attempt.school_id=$2
+           AND ($3 <> 'teacher' OR
+             EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2
+               AND assignment.teacher_id=$4 AND assignment.subject_id=exam.subject_id
+               AND assignment.role_type='subject_teacher' AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+             OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2
+               AND assignment.teacher_id=$4 AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))`,
+        [attemptId.data,user.schoolId,user.role,user.id])
+      if(!attempt.rowCount)return null
+      const answers=await client.query(
+        `SELECT answer.id AS "answerId",answer.answer_text AS "answerText",
+          answer.selected_option_ids AS "selectedOptionIds",answer.awarded_marks AS "awardedMarks",
+          answer.feedback,eq.id AS "examQuestionId",eq.marks,eq.snapshot
+         FROM student_answers answer JOIN exam_questions eq
+          ON eq.id=answer.exam_question_id AND eq.school_id=answer.school_id
+         WHERE answer.attempt_id=$1 AND answer.school_id=$2 ORDER BY eq.sort_order`,
+        [attemptId.data,user.schoolId])
+      return {attempt:attempt.rows[0],answers:answers.rows}
+    })
+    if(!data)return fail(response,404,'Attempt not found in your authorized teaching scope.')
+    response.setHeader('Cache-Control','no-store');response.json(data)
+  }catch(error){next(error)}
+})
+
 export default router
