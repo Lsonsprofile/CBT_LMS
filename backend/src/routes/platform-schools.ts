@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { QueryResult } from 'pg'
 import { platformPool } from '../config/database.js'
-import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { requirePlatformAdmin, requirePlatformPermission } from '../middleware/platform-auth.js'
 
 const router = Router()
 const schoolStatusSchema = z.enum(['suspended', 'active', 'deactivated'])
@@ -26,7 +26,7 @@ function createSchoolSlug(name: string): string {
   return `${base}-${randomUUID().slice(0, 8)}`
 }
 
-router.get('/', requirePlatformAdmin, async (request, response, next) => {
+router.get('/', requirePlatformAdmin, requirePlatformPermission('platform.schools.view'), async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
@@ -65,7 +65,7 @@ router.get('/', requirePlatformAdmin, async (request, response, next) => {
   }
 })
 
-router.post('/', requirePlatformAdmin, async (request, response, next) => {
+router.post('/', requirePlatformAdmin, requirePlatformPermission('platform.schools.manage'), async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
@@ -132,7 +132,7 @@ router.post('/', requirePlatformAdmin, async (request, response, next) => {
   }
 })
 
-router.patch('/:schoolId/status', requirePlatformAdmin, async (request, response, next) => {
+router.patch('/:schoolId/status', requirePlatformAdmin, requirePlatformPermission('platform.schools.manage'), async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
