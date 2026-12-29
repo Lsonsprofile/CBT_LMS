@@ -53,3 +53,38 @@
   .ktg-exam-workspace { padding: 9px !important; }
   .ktg-exam-workspace form { padding: 11px !important; }
 }
+
+/* Platform-wide examination oversight table */
+.ktg-platform-exam-monitoring > header p:last-child {
+  max-width: 62rem;
+  color: #5e6a78;
+}
+.ktg-platform-exam-monitoring > div {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e5ebf2;
+  border-radius: 12px;
+  background: #fff;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.ktg-platform-exam-monitoring table {
+  width: 100%;
+  min-width: 650px;
+}
+.ktg-platform-exam-monitoring th {
+  color: #34483d;
+  background: #f1f5f9;
+  font-size: .78rem;
+  white-space: nowrap;
+}
+.ktg-platform-exam-monitoring td {
+  color: #34483d;
+  font-size: .84rem;
+}
+.ktg-platform-exam-monitoring tbody tr:nth-child(even) { background: #f8fafc; }
+.ktg-platform-exam-monitoring tbody tr:last-child td { border-bottom: 0; }
+@media (max-width: 600px) {
+  .ktg-platform-exam-monitoring th,
+  .ktg-platform-exam-monitoring td { padding: 10px 9px; }
+}
