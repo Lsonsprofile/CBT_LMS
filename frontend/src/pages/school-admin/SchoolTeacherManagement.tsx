@@ -63,7 +63,7 @@ const SchoolTeacherManagement = ({ permissions }: { permissions: Record<string, 
       const response = await fetch(`/api/school-admin/teachers/${teacher.id}/${action}`, {
         method: 'POST',
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: action === 'reject' ? JSON.stringify({ reason: reason.trim() }) : undefined,
+        body: action === 'reject' ? JSON.stringify({ reason: reason?.trim() ?? '' }) : undefined,
       })
       const result: unknown = await response.json()
       if (!response.ok) {
