@@ -27,18 +27,33 @@ The current Platform Admin dashboard already has working frontend/API integratio
 - Access Control
 - Messages and profile
 
-## Blocked modules — do not fake functionality
+## Database-to-UI alignment audit
 
-The following dashboard sections do not currently have a verified dedicated Platform Admin API contract in the inspected backend routes:
-- Subscriptions
-- Payments
-- Question Bank
-- CBT and Examinations
-- Notifications
-- Support
-- Platform Settings
+The checked-in production schema snapshot at `backend/database/current_schema.sql` contains 57 public tables. Relevant domain tables include:
+- School and identity: `schools`, `users`, `roles`, `school_memberships`, `school_admin_applications`, `platform_admins`, `platform_admin_sessions`.
+- Academics: `academic_years`, `classes`, `courses`, `subjects`, `class_courses`, `student_class_assignments`, `student_course_assignments`, `teacher_assignments`, `teacher_subject_assignments`, `class_teacher_assignments`.
+- Assessment: `question_banks`, `questions`, `question_options`, `examinations`, `exam_questions`, `exam_attempts`, `student_answers`.
+- Communication and configuration: `conversations`, `conversation_participants`, `messages`, `notifications`, `platform_settings`, `school_settings`.
+- Reporting and traceability: `assignment_submissions`, `assignment_grades`, `result_records`, `report_cards`, `report_card_subjects`, `audit_logs`.
 
-Do not fabricate records, status values, or write actions for these screens. Before implementing them as operational modules, inspect the live production schema and define the required authorization, validation, audit, and API contracts. Any schema change requires explicit approval. Until then, keep these sections clearly marked as unavailable rather than presenting mock data as live data.
+Having a table in the schema does not by itself make a screen operational. The backend must expose an authenticated, authorized API for the intended role and action.
+
+The Platform Admin navigation was reduced to modules with verified backend integrations:
+- Dashboard statistics — `GET /api/platform/statistics`
+- Schools — `/api/platform/schools`
+- School Admin applications — `/api/platform/school-admin-applications`
+- Teachers — `/api/platform/teachers`
+- Users and Access Control — `/api/platform/access-control` (Super Admin only)
+- Courses and school/class assignments — `/api/platform/academic`
+- Audit logs — `/api/platform/audit-logs`
+- Messages — `/api/messages`
+- My Profile — authenticated platform identity
+
+Removed from Platform Admin navigation because there is no verified Platform Admin API contract: Subscriptions, Payments, Question Bank, CBT & Examinations, Notifications, Support, and Platform Settings. Subscription, payment, and support domain tables were not found in the checked-in schema snapshot. Question banks, examinations, notifications, and platform settings do exist as tables, but no corresponding Platform Admin route is mounted in `backend/src/app.ts`; these are not exposed as working Platform Admin screens.
+
+The School Admin CBT & Exams page is currently a read-only examination monitoring view backed by `GET /api/school-admin/reports`. It must not imply that it can create exams, build question banks, or publish assessments. Its note explicitly states that those write operations are not implemented. School Admin reports also read report-card data from the same API.
+
+No database schema, migrations, or production data were changed.
 
 ## Validation status
 
