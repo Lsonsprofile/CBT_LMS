@@ -9,7 +9,7 @@ const backendRoot = path.resolve(__dirname, '..');
 const envPath = path.join(backendRoot, '.env');
 const migrationName = '20261231_v2_m0016_platform_school_admin_identity_lookup.sql';
 const prerequisite = '20261231_v2_m0015_platform_catalogue_and_unassigned_admin_login.sql';
-const expected = { host: '127.0.0.1', port: 5433, database: 'kidstech_v2_test' };
+const expected = { host: '127.0.0.1', port: 5432, database: 'kidstech_v2_test' };
 
 function stop(message) { throw new Error(message); }
 
