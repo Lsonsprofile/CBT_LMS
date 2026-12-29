@@ -3,7 +3,6 @@
 -- Dashboard configuration is metadata only: widgets resolve through a backend
 -- registry; no SQL or executable frontend code is stored in these records.
 
-BEGIN;
 
 CREATE UNIQUE INDEX roles_id_key_dashboard_unique
   ON public.roles (id, key);
@@ -537,4 +536,3 @@ COMMENT ON TABLE public.dashboard_widgets IS
 COMMENT ON TABLE public.dashboard_user_preferences IS
   'Per-user display preferences. Preferences cannot grant permissions or expand data visibility.';
 
-COMMIT;
