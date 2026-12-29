@@ -149,3 +149,7 @@
 .platform-users__footnote {
   color: #8A5A00 !important;
 }
+/* Empty role-filter result message only. */
+.platform-users__empty--no-users {
+  color: #ffffff !important;
+}
