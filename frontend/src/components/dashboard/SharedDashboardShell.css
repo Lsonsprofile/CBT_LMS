@@ -2052,42 +2052,6 @@
 }
 
 
-/* Platform Admin green-canvas contrast audit: page-level text only.
-   White cards, form controls, tables and their dark foreground colours are preserved. */
-.ktg-dashboard-shell:has(.platform-admin) .platform-users__header h1,
-.ktg-dashboard-shell:has(.platform-admin) .platform-course-assignments__page-heading h1,
-.ktg-dashboard-shell:has(.platform-admin) .platform-access__header h1,
-.ktg-dashboard-shell:has(.platform-admin) .platform-audit__heading h1,
-.ktg-dashboard-shell:has(.platform-admin) .ktg-platform-exam-monitoring > header h1 {
-  color: #ffe08a;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-users__eyebrow,
-.ktg-dashboard-shell:has(.platform-admin) .platform-course-assignments__eyebrow,
-.ktg-dashboard-shell:has(.platform-admin) .platform-access__eyebrow,
-.ktg-dashboard-shell:has(.platform-admin) .platform-audit__heading .platform-admin__eyebrow,
-.ktg-dashboard-shell:has(.platform-admin) .ktg-platform-exam-monitoring > header > p:first-child {
-  color: #ffe08a;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 24%);
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-users__header p:last-child,
-.ktg-dashboard-shell:has(.platform-admin) .platform-course-assignments__page-heading > p:last-child,
-.ktg-dashboard-shell:has(.platform-admin) .platform-access__header p:last-child,
-.ktg-dashboard-shell:has(.platform-admin) .platform-audit__heading p:not(.platform-admin__eyebrow),
-.ktg-dashboard-shell:has(.platform-admin) .ktg-platform-exam-monitoring > header p:not(:first-child) {
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-}
-
-.ktg-dashboard-shell:has(.platform-admin) .platform-users__footnote,
-.ktg-dashboard-shell:has(.platform-admin) .platform-audit__pagination {
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 28%);
-}
-
-
 /* Complete Platform Admin green-canvas text pass.
    These selectors are limited to page-level text outside the light cards,
    tables and form surfaces, whose existing dark text remains unchanged. */
@@ -2125,7 +2089,8 @@
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading > div:first-child > p:last-child,
 .ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar p,
 .ktg-dashboard-shell:has(.platform-admin) .platform-users__footnote,
-.ktg-dashboard-shell:has(.platform-admin) .platform-audit__pagination {
+.ktg-dashboard-shell:has(.platform-admin) .platform-audit__pagination,
+.ktg-dashboard-shell:has(.platform-admin) .platform-access__status--empty {
   color: #ffffff;
   text-shadow: 0 1px 2px rgb(0 0 0 / 30%);
 }
