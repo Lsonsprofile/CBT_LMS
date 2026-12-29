@@ -23,7 +23,10 @@ export default function ExaminationWorkspace({token,role}:Props){
  const [examTitle,setExamTitle]=useState(''),[examClass,setExamClass]=useState(''),[examSubject,setExamSubject]=useState(''),[duration,setDuration]=useState('60'),[examInstructions,setExamInstructions]=useState(''),[examStart,setExamStart]=useState(''),[examEnd,setExamEnd]=useState('')
  const [selectedExam,setSelectedExam]=useState(''),[selectedQuestion,setSelectedQuestion]=useState(''),[marks,setMarks]=useState('1')
  const reload=useCallback(async()=>{setLoading(true);setError('');try{const result=await request(token,'/api/examinations/staff/overview');setData({questionBanks:result.questionBanks as Bank[],examinations:result.examinations as Exam[],classes:result.classes as ClassItem[],subjects:result.subjects as Subject[],questions:result.questions as Question[]});try{const outcome=await request(token,'/api/examinations/staff/results');setResults(outcome.results as Result[])}catch{setResults([])}}catch(e){setError(e instanceof Error?e.message:'Examination workspace could not be loaded.')}finally{setLoading(false)}},[token])
- useEffect(()=>{void reload()},[reload])
+ useEffect(()=>{let active=true
+  const initialLoad=async()=>{setLoading(true);setError('');try{const result=await request(token,'/api/examinations/staff/overview');if(!active)return;setData({questionBanks:result.questionBanks as Bank[],examinations:result.examinations as Exam[],classes:result.classes as ClassItem[],subjects:result.subjects as Subject[],questions:result.questions as Question[]});try{const outcome=await request(token,'/api/examinations/staff/results');if(active)setResults(outcome.results as Result[])}catch{if(active)setResults([])}}catch(e){if(active)setError(e instanceof Error?e.message:'Examination workspace could not be loaded.')}finally{if(active)setLoading(false)}}
+  void initialLoad();return()=>{active=false}
+ },[token])
  const run=async(path:string,body:unknown,success:string)=>{setError('');setNotice('');try{await request(token,path,'POST',body);setNotice(success);await reload()}catch(e){setError(e instanceof Error?e.message:'The operation failed.')}}
  const createBank=()=>void run('/api/examinations/staff/question-banks',{subjectId:bankSubject,name:bankName},'Question bank created.')
  const createQuestion=async()=>{
