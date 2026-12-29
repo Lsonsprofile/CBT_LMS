@@ -1169,3 +1169,52 @@
   }
 }
 
+
+
+/* Platform Admin: deep-green dashboard canvas.
+   The sticky topbar is intentionally excluded and remains white. */
+.platform-admin {
+  --pa-canvas: #073f2e;
+  --pa-text: #ffffff;
+}
+
+.platform-admin__workspace {
+  background: linear-gradient(135deg, #075b3d 0%, #06452f 48%, #032f25 100%);
+}
+
+.platform-admin__main {
+  color: #ffffff;
+  background: transparent;
+}
+
+.platform-admin__welcome h1,
+.platform-admin__section-placeholder h1,
+.platform-admin__schools-heading h1,
+.platform-admin__eyebrow {
+  color: #ffffff;
+}
+
+.platform-admin__welcome p:not(.platform-admin__eyebrow),
+.platform-admin__schools-heading > div:first-child > p:last-child {
+  color: rgb(255 255 255 / 82%);
+}
+
+.platform-admin__welcome time,
+.platform-admin__schools-total {
+  border-color: rgb(255 255 255 / 20%);
+  color: #ffffff;
+  background: rgb(255 255 255 / 10%);
+}
+
+.platform-admin__schools-total span,
+.platform-admin__schools-total strong {
+  color: #ffffff;
+}
+
+/* Keep white content panels and their dark, readable text unchanged. */
+.platform-admin__panel,
+.platform-admin__quick-actions,
+.platform-admin__metric,
+.platform-admin__section-placeholder {
+  color: var(--pa-text);
+}
