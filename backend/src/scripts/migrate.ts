@@ -111,8 +111,10 @@ async function migrate() {
   }
 }
 
+let migrationSucceeded = false
 try {
   await migrate()
+  migrationSucceeded = true
 } catch (error) {
   console.error('Database migration stopped:', error instanceof Error ? error.message : 'Unknown error')
   process.exitCode = 1
@@ -120,7 +122,7 @@ try {
   await migrationPool.end()
 }
 
-if (!dryRun && expectedDatabase === 'kidstech_v2_test') {
+if (migrationSucceeded && !dryRun && expectedDatabase === 'kidstech_v2_test') {
   const exporter = fileURLToPath(new URL('../../scripts/export-test-schema.ts', import.meta.url))
   const result = spawnSync(process.execPath, ['--import', 'tsx', exporter], { stdio: 'inherit' })
   if (result.error || result.status !== 0) {
