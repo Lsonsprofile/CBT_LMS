@@ -58,7 +58,7 @@
 .platform-access__status {
   color: #65736b;
 }
-.platform-access__status--empty {
+.platform-access .platform-access__status--empty {
   color: #fff;
 }
 .platform-access__groups {
