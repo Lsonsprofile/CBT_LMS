@@ -100,3 +100,10 @@ Connection strings and secrets must stay in the local, ignored `.env` file. Do n
 - The service's active PostgreSQL instance reports data directory `C:/Program Files/PostgreSQL/18/data`, config file `C:/Program Files/PostgreSQL/18/data/postgresql.conf`, and port `5432`.
 - A listener check for TCP port `5433` returned no rows; no process is currently listening there.
 - Therefore, the expected isolated test endpoint is currently unavailable. No database or service configuration has been changed.
+
+
+## PostgreSQL service startup parameters (2026-12-29)
+
+- The registered service command is `pg_ctl.exe runservice -N "postgresql-x64-18" -D "C:\\Program Files\\PostgreSQL\\18\\data" -w`.
+- This confirms the service's cluster data directory. It does not establish whether a separate test cluster has been initialized elsewhere.
+- Preserve the existing service and data directory. Do not run `initdb` against this directory or alter its service parameters.
