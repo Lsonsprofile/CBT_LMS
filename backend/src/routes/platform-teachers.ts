@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { pool, platformPool, createAuthSession, withMembershipTransaction, withPlatformAdminTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
-import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { requirePlatformAdmin, requireSuperAdmin, requirePlatformPermission } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
@@ -55,7 +55,7 @@ function getMailer() {
 }
 
 // Platform Admin: invite a teacher without selecting a school.
-router.post('/invitations', requirePlatformAdmin, async (request, response, next) => {
+router.post('/invitations', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   const parsed = inviteSchema.safeParse(request.body)
   if (!parsed.success) return response.status(400).json({ message: 'Enter the teacher name and a valid email address.' })
@@ -123,7 +123,7 @@ router.post('/invitations', requirePlatformAdmin, async (request, response, next
   }
 })
 
-router.get('/invitations', requirePlatformAdmin, async (_request, response, next) => {
+router.get('/invitations', requirePlatformAdmin, requireSuperAdmin, async (_request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   try {
     const result = await platformPool.query(
@@ -135,7 +135,7 @@ router.get('/invitations', requirePlatformAdmin, async (_request, response, next
   } catch (error) { next(error) }
 })
 
-router.post('/invitations/:id/revoke', requirePlatformAdmin, async (request, response, next) => {
+router.post('/invitations/:id/revoke', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   const id = z.string().uuid().safeParse(request.params.id)
   if (!id.success) return response.status(400).json({ message: 'Invalid invitation.' })
@@ -258,7 +258,7 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
 })
 
 // Platform Admin teacher directory and school/class assignment.
-router.get('/', requirePlatformAdmin, async (_request, response, next) => {
+router.get('/', requirePlatformAdmin, requirePlatformPermission('platform.school_oversight.view'), async (_request, response, next) => {
   if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
   try {
     const result = await platformPool.query('SELECT * FROM platform_list_teachers()')
