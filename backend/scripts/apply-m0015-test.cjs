@@ -81,7 +81,9 @@ async function main() {
     if (recorded.has(migrationName)) stop('M0015 is already recorded. Refusing to run it again.');
     console.log('PASS M0011-M0014 recorded; M0015 pending.');
 
-    for (const signature of [catalogueSignature, staffLookupSignature, adminLookupSignature]) {
+    // M0015 creates the catalogue helper; only the two login lookup functions
+    // must already exist before the migration can safely replace them.
+    for (const signature of [staffLookupSignature, adminLookupSignature]) {
       const before = await client.query(
         'SELECT 1 FROM pg_proc WHERE oid = to_regprocedure($1)',
         [signature]
