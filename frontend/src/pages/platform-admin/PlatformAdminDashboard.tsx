@@ -84,38 +84,30 @@ const DEFAULT_SCHOOLS_PAGE_SIZE = 25
 const SCHOOL_PAGE_SIZES = [25, 50, 100] as const
 const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
-  | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
-  | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
-  | 'Audit Logs' | 'Access Control'
-  | 'Notifications' | 'Messages' | 'Support' | 'Platform Settings' | 'My Profile'
+  | 'Dashboard' | 'Schools' | 'Users'
+  | 'School Admin Applications' | 'Teachers' | 'Courses'
+  | 'Audit Logs' | 'Access Control' | 'Messages' | 'My Profile'
 
-const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
+const navigation: { group: string; items: { label: Section; icon: string }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
-  { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }, { label: 'Subscriptions', icon: '◇', available: false }, { label: 'Payments', icon: '＄', available: false }] },
+  { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }] },
   { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
-  { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Question Bank', icon: '▧' }, { label: 'CBT & Examinations', icon: '▣' }] },
+  { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Audit Logs', icon: '≡' }] },
-  { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Messages', icon: '✉' }, { label: 'Support', icon: '?' }] },
-  { group: 'SYSTEM', items: [{ label: 'Access Control', icon: '⌘' }, { label: 'Platform Settings', icon: '⚙' }] },
+  { group: 'COMMUNICATION', items: [{ label: 'Messages', icon: '✉' }] },
+  { group: 'SYSTEM ACCESS', items: [{ label: 'Access Control', icon: '⌘' }] },
 ]
 
 const platformNavigationIcons: Record<Section, DashboardNavIcon> = {
   Dashboard: 'grid',
   Schools: 'building',
-  Subscriptions: 'layers',
-  Payments: 'credit-card',
   Users: 'users-round',
   'School Admin Applications': 'user-check',
   Teachers: 'users-round',
   Courses: 'book-open',
-  'Question Bank': 'file-text',
-  'CBT & Examinations': 'monitor-check',
   'Audit Logs': 'list-checks',
-  Notifications: 'bell',
   Messages: 'message-circle',
-  Support: 'life-buoy',
   'Access Control': 'shield-check',
-  'Platform Settings': 'settings',
   'My Profile': 'user-round',
 }
 
