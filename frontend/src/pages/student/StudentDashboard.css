@@ -724,3 +724,38 @@
   .student-pastel-card, .student-exam-copy button { transition: none; }
   .student-skeleton { animation: none; }
 }
+
+
+
+/* Mobile layout pass: student dashboard and learning workspaces */
+@media (max-width: 600px) {
+  .student-dashboard,
+  .student-dashboard main,
+  .student-secondary-view { min-width: 0; max-width: 100%; }
+  .student-secondary-view { min-height: 0; }
+  .student-greeting,
+  .student-exam-panel,
+  .student-pastel-card { min-width: 0; }
+  .student-greeting h1,
+  .student-secondary-view h1,
+  .student-secondary-view h2 { overflow-wrap: anywhere; line-height: 1.2; }
+  .student-timetable-card { min-width: 0; }
+  .student-dashboard table { min-width: 560px; }
+  .student-dashboard [class*="table-wrap"],
+  .student-secondary-view [class*="table-wrap"] {
+    max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch;
+  }
+  .student-dashboard button,
+  .student-secondary-view button { min-height: 42px; }
+  .student-dashboard input,
+  .student-dashboard select,
+  .student-dashboard textarea,
+  .student-secondary-view input,
+  .student-secondary-view select,
+  .student-secondary-view textarea { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 380px) {
+  .student-greeting { padding: 1rem; }
+  .student-kpi-grid { gap: .7rem; }
+  .student-pastel-card { padding: 1rem; }
+}
