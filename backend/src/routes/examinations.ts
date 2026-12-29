@@ -151,11 +151,14 @@ router.post('/staff/examinations/:id/questions',async(request,response,next)=>{
           question.default_marks AS "defaultMarks",
           COALESCE(jsonb_agg(jsonb_build_object('id',q_option.id,'key',q_option.option_key,'text',q_option.option_text,'isCorrect',q_option.is_correct,'sortOrder',q_option.sort_order) ORDER BY q_option.sort_order)
             FILTER(WHERE q_option.id IS NOT NULL),'[]'::jsonb) AS options
-         FROM questions question LEFT JOIN question_options option
-           ON option.question_id=question.id AND option.school_id=question.school_id
+         FROM questions question
+         JOIN question_banks bank ON bank.id=question.question_bank_id AND bank.school_id=question.school_id
+         JOIN examinations exam ON exam.id=$3 AND exam.school_id=question.school_id AND exam.subject_id=bank.subject_id
+         LEFT JOIN question_options q_option
+           ON q_option.question_id=question.id AND q_option.school_id=question.school_id
          WHERE question.id=$1 AND question.school_id=$2 AND question.is_active=true
          GROUP BY question.id`,
-        [parsed.data.questionId,user.schoolId])
+        [parsed.data.questionId,user.schoolId,examId.data])
       if(!question.rowCount) return 'question'
       const q=question.rows[0]
       await client.query(
