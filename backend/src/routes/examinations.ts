@@ -202,10 +202,13 @@ router.post('/staff/examinations/:id/questions',async(request,response,next)=>{
         [parsed.data.questionId,user.schoolId,examId.data])
       if(!question.rowCount) return 'question'
       const q=question.rows[0]
+      const order=await client.query(
+        'SELECT COALESCE(MAX(sort_order),-1)+1 AS next_order FROM exam_questions WHERE examination_id=$1 AND school_id=$2',
+        [examId.data,user.schoolId])
       await client.query(
         `INSERT INTO exam_questions(school_id,examination_id,question_id,sort_order,marks,snapshot)
          VALUES($1,$2,$3,$4,$5,$6::jsonb)`,
-        [user.schoolId,examId.data,q.id,parsed.data.sortOrder,parsed.data.marks,JSON.stringify({
+        [user.schoolId,examId.data,q.id,order.rows[0].next_order,parsed.data.marks,JSON.stringify({
           questionType:q.questionType,prompt:q.prompt,explanation:q.explanation,options:q.options
         })])
       return 'ok'
