@@ -437,7 +437,7 @@ router.get('/staff/results',async(_request,response,next)=>{
 })
 
 
-const gradingSchema=z.object({answers:z.array(z.object({answerId:uuid,awardedMarks:z.number().min(0).max(10000),feedback:z.string().max(5000).optional()}).strict()).min(1).max(300)}).strict()
+const gradingSchema=z.object({answers:z.array(z.object({answerId:uuid,awardedMarks:z.number().min(0).max(10000),feedback:z.string().max(5000).optional()}).strict()).min(1).max(300)}).strict().refine(value=>new Set(value.answers.map(answer=>answer.answerId)).size===value.answers.length,'Answer IDs must be unique.')
 
 // Staff: manually grade written responses and finalize the attempt score.
 router.post('/staff/attempts/:id/grade',async(request,response,next)=>{
@@ -459,6 +459,10 @@ router.post('/staff/attempts/:id/grade',async(request,response,next)=>{
          FOR UPDATE OF attempt`,
         [attemptId.data,user.schoolId,user.role,user.id])
       if(!attempt.rowCount)return 'missing'
+      const validAnswers=await client.query(
+        'SELECT COUNT(DISTINCT id)::int AS count FROM student_answers WHERE attempt_id=$1 AND school_id=$2 AND id=ANY($3::uuid[])',
+        [attemptId.data,user.schoolId,parsed.data.answers.map(answer=>answer.answerId)])
+      if(validAnswers.rows[0].count!==parsed.data.answers.length)return 'answer'
       for(const answer of parsed.data.answers){
         const updated=await client.query(
           `UPDATE student_answers answer SET awarded_marks=$1,feedback=$2
