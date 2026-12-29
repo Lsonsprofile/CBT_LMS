@@ -129,3 +129,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Keep permission actions usable on narrow screens. */
+@media (max-width: 440px) {
+  .platform-access__footer { flex-direction: column-reverse; }
+  .platform-access__footer button { width: 100%; min-height: 44px; }
+  .platform-access__group { padding: .85rem; }
+  .platform-access__check { align-items: flex-start; line-height: 1.45; }
+}
