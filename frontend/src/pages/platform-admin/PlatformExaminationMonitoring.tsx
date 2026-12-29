@@ -12,7 +12,7 @@ export default function PlatformExaminationMonitoring(){
  setRows(data.schools as SchoolRow[])})
  .catch(reason=>{if(!(reason instanceof Error&&reason.name==='AbortError'))setError(reason instanceof Error?reason.message:'Examination monitoring could not be loaded.')})
  .finally(()=>{if(!controller.signal.aborted)setLoading(false)})
- return()=>controller.abort()},[])
+ return()=>controller.abort()},[token])
  return <section className="ktg-exam-workspace ktg-platform-exam-monitoring" style={{padding:'24px',maxWidth:1200}}><header><p>PLATFORM OVERSIGHT</p><h1>Examinations &amp; CBT monitoring</h1><p>Read-only activity summaries across active schools. School examination content remains private to each school.</p></header>
  {error&&<p role="alert">{error}</p>}{loading?<p role="status">Loading school examination activity…</p>:!rows.length?<p>No examination activity is available.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr>{['School','Examinations','Active','Attempts','Submitted'].map(label=><th key={label} style={{textAlign:'left',padding:12,borderBottom:'1px solid #ddd'}}>{label}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row.schoolId}>{[row.schoolName,row.examinationCount,row.activeExaminations,row.attemptCount,row.submittedAttempts].map((value,index)=><td key={index} style={{padding:12,borderBottom:'1px solid #eee'}}>{value}</td>)}</tr>)}</tbody></table></div>}</section>
 }
