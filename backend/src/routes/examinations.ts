@@ -71,7 +71,14 @@ router.get('/staff/overview', async (_request, response, next) => {
           ) GROUP BY exam.id,class.name,subject.name ORDER BY exam.created_at DESC`,[user.schoolId,user.role,user.id])
       const classes = await client.query(`SELECT id,name FROM classes WHERE school_id=$1 AND ($2 <> 'teacher' OR EXISTS (
           SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
-            AND assignment.class_id=classes.id
+            AND (
+              assignment.class_id=classes.id
+              OR (assignment.class_id IS NULL AND assignment.role_type='subject_teacher'
+                AND EXISTS (SELECT 1 FROM subjects assigned_subject
+                  JOIN class_courses class_course ON class_course.course_id=assigned_subject.course_id
+                    AND class_course.class_id=classes.id AND class_course.school_id=$1 AND class_course.status='active'
+                  WHERE assigned_subject.id=assignment.subject_id AND assigned_subject.school_id=$1))
+            )
         )) ORDER BY name`,[user.schoolId,user.role,user.id])
       const subjects = await client.query(`SELECT id,name,course_id AS "courseId" FROM subjects WHERE school_id=$1 AND status=$2 AND ($3 <> 'teacher' OR EXISTS (
           SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$4
