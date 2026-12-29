@@ -957,3 +957,215 @@
   .platform-admin select,
   .platform-admin textarea { max-width: 100%; min-width: 0; }
 }
+
+/* Focused phone layouts: Schools and School Admin Applications */
+@media (max-width: 600px) {
+  .platform-admin__schools,
+  .platform-admin__applications {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .platform-admin__schools-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .platform-admin__schools-heading > div:first-child {
+    min-width: 0;
+  }
+
+  .platform-admin__schools-heading > div:first-child > p:last-child {
+    max-width: 42rem;
+    font-size: 12px;
+  }
+
+  .platform-admin__schools-total {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+
+  .platform-admin__schools-heading > button {
+    width: 100%;
+    min-height: 44px;
+    border: 0;
+    border-radius: 9px;
+    color: #fff;
+    background: var(--pa-action);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .platform-admin__schools .platform-admin__panel,
+  .platform-admin__applications .platform-admin__panel {
+    min-width: 0;
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .platform-admin__schools-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    margin-bottom: 13px;
+  }
+
+  .platform-admin__school-search,
+  .platform-admin__school-filter {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .platform-admin__school-search input,
+  .platform-admin__school-filter select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .platform-admin__schools-table {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid #edf0ed;
+    border-radius: 9px;
+  }
+
+  .platform-admin__schools-table table {
+    width: 100%;
+    min-width: 760px;
+  }
+
+  .platform-admin__schools-table th,
+  .platform-admin__schools-table td {
+    padding: 12px 10px;
+  }
+
+  .platform-admin__school-code {
+    gap: 6px;
+  }
+
+  .platform-admin__school-code-toggle {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .platform-admin__schools-pagination {
+    align-items: stretch;
+    gap: 10px;
+    padding-top: 13px;
+  }
+
+  .platform-admin__schools-pagination > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .platform-admin__schools-pagination button {
+    min-height: 40px;
+  }
+
+  .platform-admin__schools-pagination > div > span {
+    align-self: center;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .platform-admin__applications-toolbar {
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .platform-admin__applications-toolbar > button {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .platform-admin__applications-table {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid #edf0ed;
+    border-radius: 9px;
+  }
+
+  .platform-admin__applications-table table {
+    width: 100%;
+    min-width: 1050px;
+  }
+
+  .platform-admin__applications-table th,
+  .platform-admin__applications-table td {
+    padding: 12px 10px;
+    vertical-align: top;
+  }
+
+  .platform-admin__application-assignment {
+    width: 100%;
+    min-width: 280px;
+    padding: 11px;
+  }
+
+  .platform-admin__application-assignment select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .platform-admin__permission-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .platform-admin__permission-grid label {
+    min-height: 30px;
+    align-items: center;
+    font-size: 11px;
+  }
+
+  .platform-admin__permission-grid input {
+    width: 18px;
+    height: 18px;
+  }
+
+  .platform-admin__application-actions {
+    min-width: 140px;
+    flex-direction: column;
+  }
+
+  .platform-admin__application-actions button {
+    width: 100%;
+    min-height: 42px;
+    font-size: 11px;
+  }
+
+  .platform-admin__schools-message {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .platform-admin__schools-message button {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 380px) {
+  .platform-admin__schools .platform-admin__panel,
+  .platform-admin__applications .platform-admin__panel {
+    padding: 9px;
+  }
+
+  .platform-admin__schools-pagination > div {
+    grid-template-columns: 1fr;
+  }
+
+  .platform-admin__schools-pagination > div > span {
+    order: -1;
+  }
+}
+
