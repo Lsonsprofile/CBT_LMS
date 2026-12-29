@@ -1,4 +1,5 @@
 import { useEffect,useState } from 'react'
+import '../../components/dashboard/ExaminationWorkspace.css'
 type SchoolRow={schoolId:string;schoolName:string;examinationCount:number;activeExaminations:number;attemptCount:number;submittedAttempts:number}
 export default function PlatformExaminationMonitoring(){
  const [rows,setRows]=useState<SchoolRow[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
