@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import CookieConsent from './components/common/CookieConsent'
 import LoadingScreen from './components/common/LoadingScreen'
 import SeoManager from './components/common/SeoManager'
+import ProtectedDashboardRoute from './components/dashboard/ProtectedDashboardRoute'
 
 const HomePage = lazy(() => import('./pages/public/HomePage'))
 const ExploreResourcesPage = lazy(() => import('./pages/public/ExploreResourcesPage'))
