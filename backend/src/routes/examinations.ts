@@ -47,23 +47,22 @@ router.get('/staff/overview', async (_request, response, next) => {
   if (!canManage(user.role) || !await allowed(user, response, 'exams.view')) return fail(response,403,'Examination access is not permitted.')
   try {
     const data = await inSchool(user, async client => {
-      const [banks, exams, classes, subjects] = await Promise.all([
-        client.query(`SELECT bank.id, bank.subject_id AS "subjectId", bank.name, bank.description,
+      const banks = await client.query(`SELECT bank.id, bank.subject_id AS "subjectId", bank.name, bank.description,
           COUNT(question.id)::int AS "questionCount"
           FROM question_banks bank LEFT JOIN questions question
             ON question.question_bank_id=bank.id AND question.school_id=bank.school_id
-          WHERE bank.school_id=$1 GROUP BY bank.id ORDER BY bank.name`,[user.schoolId]),
-        client.query(`SELECT exam.id, exam.title, exam.status, exam.duration_minutes AS "durationMinutes",
+          WHERE bank.school_id=$1 GROUP BY bank.id ORDER BY bank.name`,[user.schoolId])
+      const exams = await client.query(`SELECT exam.id, exam.title, exam.status, exam.duration_minutes AS "durationMinutes",
           exam.starts_at AS "startsAt", exam.ends_at AS "endsAt", class.name AS "className",
           subject.name AS "subjectName", COUNT(DISTINCT attempt.id)::int AS "attemptCount"
           FROM examinations exam JOIN classes class ON class.id=exam.class_id AND class.school_id=exam.school_id
           JOIN subjects subject ON subject.id=exam.subject_id AND subject.school_id=exam.school_id
           LEFT JOIN exam_attempts attempt ON attempt.examination_id=exam.id AND attempt.school_id=exam.school_id
-          WHERE exam.school_id=$1 GROUP BY exam.id,class.name,subject.name ORDER BY exam.created_at DESC`,[user.schoolId]),
-        client.query('SELECT id,name FROM classes WHERE school_id=$1 ORDER BY name',[user.schoolId]),
-        client.query('SELECT id,name,course_id AS "courseId" FROM subjects WHERE school_id=$1 AND status=$2 ORDER BY name',[user.schoolId,'active']),
-      ])
-      return { questionBanks:banks.rows, examinations:exams.rows, classes:classes.rows, subjects:subjects.rows }
+          WHERE exam.school_id=$1 GROUP BY exam.id,class.name,subject.name ORDER BY exam.created_at DESC`,[user.schoolId])
+      const classes = await client.query('SELECT id,name FROM classes WHERE school_id=$1 ORDER BY name',[user.schoolId])
+      const subjects = await client.query('SELECT id,name,course_id AS "courseId" FROM subjects WHERE school_id=$1 AND status=$2 ORDER BY name',[user.schoolId,'active'])
+      const questions = await client.query('SELECT id,question_bank_id AS "questionBankId",prompt,question_type AS "questionType" FROM questions WHERE school_id=$1 AND is_active=true ORDER BY created_at DESC',[user.schoolId])
+      return { questionBanks:banks.rows, examinations:exams.rows, classes:classes.rows, subjects:subjects.rows, questions:questions.rows }
     })
     response.setHeader('Cache-Control','no-store')
     response.json(data)
