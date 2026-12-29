@@ -1942,3 +1942,47 @@
   -webkit-text-fill-color: transparent;
   background: rgb(8 132 95 / 18%);
 }
+
+
+
+/* Responsive hardening: authentication and multi-step registration */
+@media (max-width: 620px) {
+  .student-auth,
+  .student-auth__main,
+  .student-auth__content,
+  .student-auth__form-container { min-width: 0; }
+  .student-auth { min-height: 100svh; }
+  .student-auth--login .student-auth__form-container,
+  .student-auth--register .student-auth__form-container {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  .student-auth--register .student-register-form--paged,
+  .student-auth--register .school-admin-registration-form {
+    min-height: 0;
+    overflow: visible;
+  }
+  .student-auth--register .registration-step-panel {
+    min-height: 0;
+    max-height: min(58svh, 34rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .student-auth .verification-code,
+  .student-auth .verification-code__cells { min-width: 0; }
+  .student-auth .verification-code--10 .verification-code__cell input {
+    font-size: clamp(.72rem, 3.2vw, .9rem);
+  }
+}
+@media (max-width: 380px) {
+  .student-auth--register .student-auth__form-container { padding: 1rem .8rem; }
+  .student-auth .verification-code { gap: .3rem; }
+  .student-auth .verification-code__visibility {
+    flex-basis: 2.1rem;
+    width: 2.1rem;
+    min-width: 2.1rem;
+  }
+}
