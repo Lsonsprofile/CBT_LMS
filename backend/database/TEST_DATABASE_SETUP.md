@@ -22,11 +22,13 @@ This document records confirmed local database facts and the current test-blocki
 
 ## Test configuration and failure
 
-The backend test bootstrap is `tests/test-env.setup.ts`. It explicitly rejects test connection strings unless they target the isolated test database at:
+The backend test bootstrap is `tests/test-env.setup.ts`. The approved local arrangement uses the existing PostgreSQL 18 instance on port `5432`, but restricts all test connections to the separate database `kidstech_v2_test` at:
 
 ```text
-127.0.0.1:5433
+127.0.0.1:5432/kidstech_v2_test
 ```
+
+This is database-level isolation within the existing PostgreSQL cluster, not a second PostgreSQL server. The main application database `kidstech_global_1` remains a different database and is not an allowed test target.
 
 The test command is:
 
@@ -34,11 +36,7 @@ The test command is:
 npm test
 ```
 
-On 2026-12-29, all 11 test files failed during module setup with:
-
-```text
-TEST_DATABASE_URL must target the isolated test database at 127.0.0.1:5433.
-```
+On 2026-12-29, all 11 test files failed during module setup because the test bootstrap required port `5433`, where no PostgreSQL listener existed.
 
 No test cases ran (`pass 0`, `fail 11`). This output is a test-environment configuration failure, not evidence that all 11 application features are broken.
 
@@ -50,11 +48,13 @@ The local `.env` test variables were set to port 5433:
 
 The main application URLs use port 5432 and database `kidstech_global_1`. Keep the main application URLs separate from test URLs.
 
-## Important safety rule
+## Approved configuration decision (2026-12-29)
 
-Do not simply change the test URLs to port 5432. Although `kidstech_v2_test` was found in the PostgreSQL instance on port 5432, the test bootstrap currently requires port 5433. Also, do not remove or weaken that safety check merely to make tests start.
+Use the existing PostgreSQL 18 instance on port `5432`; do not create a second cluster solely for tests. Keep the test database name fixed as `kidstech_v2_test` and keep the main application database `kidstech_global_1` out of all test URLs.
 
-Do not point tests at `kidstech_global_1`, and do not run migrations, destructive scripts, or test suites against the main application database.
+The test bootstrap, read-only audit, schema snapshot exporter, and guarded M0016 test migration utility have been aligned to require the exact test target `127.0.0.1:5432/kidstech_v2_test`. The guards remain in place; only the expected port changed. The audit still requires the `postgres` setup identity and the non-superuser `kidstech_app` and `kidstech_platform` runtime identities.
+
+This provides database-level separation, not a separate PostgreSQL cluster. Before running tests, confirm that `kidstech_v2_test` contains no data that must be preserved. Never point test URLs at `kidstech_global_1`, and do not run tests or test migrations against the main application database.
 
 ## Next investigation
 
@@ -87,11 +87,10 @@ Connection strings and secrets must stay in the local, ignored `.env` file. Do n
 
 ## Source-code verification (2026-12-29)
 
-- `tests/test-env.setup.ts` explicitly enforces PostgreSQL URL protocol, host `127.0.0.1`, port `5433`, and database path `/kidstech_v2_test` for each configured test URL.
+- `tests/test-env.setup.ts` explicitly enforces PostgreSQL URL protocol, host `127.0.0.1`, port `5432`, and database path `/kidstech_v2_test` for each configured test URL.
 - `scripts/audit-test-db.cjs` uses the same exact endpoint and checks three distinct database identities: `postgres` for setup, `kidstech_app` for application runtime tests, and `kidstech_platform` for platform runtime tests.
 - The audit wraps its checks in read-only transactions and checks migration records, required schema objects, and selected privileges. It does not modify database data.
-- The port 5433 requirement is deliberate and consistent across the test bootstrap, audit script, and database snapshot workflow. Do not change only one of these safeguards to bypass the mismatch.
-- Still unknown: whether a second PostgreSQL cluster is installed/configured for port 5433, or whether the intended isolated cluster was never started. This must be established before changing ports or service configuration.
+- The approved port `5432` requirement is consistent across the test bootstrap, audit script, schema snapshot exporter, and guarded M0016 test migration utility. All continue to enforce the exact database name `kidstech_v2_test`.
 
 
 ## PostgreSQL service and port check (2026-12-29)
@@ -130,3 +129,14 @@ This is a proposal only. No directory has been created, no cluster has been init
 Before initialization, verify the intended service-management approach and ensure the PostgreSQL service account (`NT AUTHORITY\\NetworkService`) has the required access to the new data directory. Do not assume the proposed directory's permissions will be correct by default.
 
 The user's explicit approval is required before creating or initializing the separate cluster. Keep the existing cluster at `C:\\Program Files\\PostgreSQL\\18\\data` and the main database `kidstech_global_1` untouched.
+
+
+## Reconfiguration implementation (2026-12-29)
+
+- Updated `tests/test-env.setup.ts` to require `127.0.0.1:5432/kidstech_v2_test`.
+- Updated `scripts/audit-test-db.cjs` to audit that same exact endpoint.
+- Updated `scripts/export-test-schema.ts` to allow schema snapshots only from that exact endpoint.
+- Updated `scripts/apply-m0016-test.cjs` to allow its guarded test-only migration only against that exact endpoint.
+- The local `.env` file is not tracked and has not been changed by these repository updates. Its three `TEST_*_DATABASE_URL` values still need their port changed from `5433` to `5432` locally.
+- No database, role, privilege, or PostgreSQL server configuration was changed by these code/documentation updates.
+- The code changes have not yet been validated by running the local read-only audit or test suite.
