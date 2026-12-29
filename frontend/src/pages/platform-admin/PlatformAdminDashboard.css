@@ -1224,3 +1224,11 @@
   color: #ffe08a;
   text-shadow: 0 1px 1px rgb(0 0 0 / 20%);
 }
+
+
+/* School Admin applications review heading and description: dark green text. */
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar h2,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar p {
+  color: #145344 !important;
+  text-shadow: none;
+}
