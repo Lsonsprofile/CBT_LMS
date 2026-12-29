@@ -71,7 +71,7 @@ const reviewSchema = z.object({
   }
 })
 
-router.get('/', requirePlatformAdmin, async (_request, response, next) => {
+router.get('/', requirePlatformAdmin, requireSuperAdmin, async (_request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
@@ -124,7 +124,7 @@ router.get('/', requirePlatformAdmin, async (_request, response, next) => {
   }
 })
 
-router.post('/:userId/review', requirePlatformAdmin, async (request, response, next) => {
+router.post('/:userId/review', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
