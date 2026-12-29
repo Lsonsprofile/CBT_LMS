@@ -298,7 +298,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     }
 
     if (role === 'school_admin') {
-      const canonicalIdentity = await platformPool!.query<{ auth_method: string }>(
+      const canonicalIdentity = await pool.query<{ auth_method: string }>(
         `SELECT auth_method
          FROM school_admin_identity_registry
          WHERE user_id = $1
