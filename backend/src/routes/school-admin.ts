@@ -355,7 +355,7 @@ router.get('/reports', requireSchoolAdminPermission('viewResults'), async (_requ
                 ROUND(AVG(attempt.score) FILTER (WHERE attempt.status = 'graded'), 2) AS "averageScore"
          FROM examinations AS examination
          JOIN classes AS class ON class.id = examination.class_id AND class.school_id = examination.school_id
-         JOIN subjects AS subject ON subject.id = examination.subject_id
+         JOIN subjects AS subject ON subject.id = examination.subject_id AND subject.school_id = examination.school_id
          LEFT JOIN exam_attempts AS attempt
            ON attempt.examination_id = examination.id AND attempt.school_id = examination.school_id
          WHERE examination.school_id = $1
@@ -371,7 +371,7 @@ router.get('/reports', requireSchoolAdminPermission('viewResults'), async (_requ
                 year.name AS "academicYear"
          FROM report_cards AS card
          JOIN users AS account ON account.id = card.student_id
-         JOIN academic_years AS year ON year.id = card.academic_year_id
+         JOIN academic_years AS year ON year.id = card.academic_year_id AND year.school_id = card.school_id
          WHERE card.school_id = $1
          ORDER BY card.updated_at DESC
          LIMIT 50`,
