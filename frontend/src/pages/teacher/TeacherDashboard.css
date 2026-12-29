@@ -359,3 +359,26 @@
   .teacher-dashboard__profile-grid { grid-template-columns: 1fr; gap: 15px; }
   .teacher-dashboard__section-heading { align-items: flex-start; }
 }
+
+
+
+/* Mobile layout pass: teacher dashboard */
+@media (max-width: 760px) {
+  .teacher-dashboard,
+  .teacher-dashboard main,
+  .teacher-dashboard__panel { min-width: 0; max-width: 100%; }
+  .teacher-dashboard { overflow-x: clip; }
+  .teacher-dashboard__section-heading { min-width: 0; flex-wrap: wrap; gap: 10px; }
+  .teacher-dashboard__section-heading h1,
+  .teacher-dashboard__welcome h1 { overflow-wrap: anywhere; line-height: 1.2; }
+  .teacher-dashboard [class*="table-wrap"] { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+  .teacher-dashboard table { min-width: 560px; }
+  .teacher-dashboard input,
+  .teacher-dashboard select,
+  .teacher-dashboard textarea { min-width: 0; max-width: 100%; }
+  .teacher-dashboard button { min-height: 42px; }
+}
+@media (max-width: 380px) {
+  .teacher-dashboard__welcome { padding: 18px 14px; }
+  .teacher-dashboard__panel { padding: 14px 12px; }
+}
