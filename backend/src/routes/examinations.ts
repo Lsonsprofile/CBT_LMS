@@ -436,4 +436,72 @@ router.get('/staff/results',async(_request,response,next)=>{
   }catch(error){next(error)}
 })
 
+
+const gradingSchema=z.object({answers:z.array(z.object({answerId:uuid,awardedMarks:z.number().min(0).max(10000),feedback:z.string().max(5000).optional()}).strict()).min(1).max(300)}).strict()
+
+// Staff: manually grade written responses and finalize the attempt score.
+router.post('/staff/attempts/:id/grade',async(request,response,next)=>{
+  const user=identity(response),attemptId=uuid.safeParse(request.params.id),parsed=gradingSchema.safeParse(request.body)
+  if(!canManage(user.role)||!await allowed(user,response,'results.manage'))return fail(response,403,'Manual grading is not permitted.')
+  if(!attemptId.success||!parsed.success)return fail(response,400,'Provide valid answer grades.')
+  try{
+    const result=await inSchool(user,async client=>{
+      const attempt=await client.query(
+        `SELECT attempt.id,exam.id AS "examId" FROM exam_attempts attempt
+         JOIN examinations exam ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+         WHERE attempt.id=$1 AND attempt.school_id=$2 AND attempt.status IN ('submitted','auto_submitted')
+           AND ($3 <> 'teacher' OR
+             EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2
+               AND assignment.teacher_id=$4 AND assignment.subject_id=exam.subject_id
+               AND assignment.role_type='subject_teacher' AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+             OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2
+               AND assignment.teacher_id=$4 AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))
+         FOR UPDATE OF attempt`,
+        [attemptId.data,user.schoolId,user.role,user.id])
+      if(!attempt.rowCount)return 'missing'
+      for(const answer of parsed.data.answers){
+        const updated=await client.query(
+          `UPDATE student_answers answer SET awarded_marks=$1,feedback=$2
+           FROM exam_questions eq
+           WHERE answer.id=$3 AND answer.attempt_id=$4 AND answer.school_id=$5
+             AND eq.id=answer.exam_question_id AND eq.school_id=answer.school_id
+           RETURNING answer.id`,
+          [answer.awardedMarks,answer.feedback??'',answer.answerId,attemptId.data,user.schoolId])
+        if(!updated.rowCount)return 'answer'
+      }
+      const score=await client.query(
+        'SELECT COALESCE(SUM(awarded_marks),0)::numeric AS score FROM student_answers WHERE attempt_id=$1 AND school_id=$2',
+        [attemptId.data,user.schoolId])
+      await client.query(
+        "UPDATE exam_attempts SET status='graded',score=$1,submitted_at=COALESCE(submitted_at,NOW()) WHERE id=$2 AND school_id=$3",
+        [score.rows[0].score,attemptId.data,user.schoolId])
+      return {score:score.rows[0].score}
+    })
+    if(result==='missing')return fail(response,404,'Submitted attempt not found or outside your teaching scope.')
+    if(result==='answer')return fail(response,404,'One of the answers does not belong to this attempt.')
+    response.json({message:'Attempt graded.',score:result.score})
+  }catch(error){next(error)}
+})
+
+// Student: view only finalized examination attempts and scores.
+router.get('/student/results',async(_request,response,next)=>{
+  const user=identity(response)
+  if(user.role!=='student'||!await allowed(user,response,'student.results.view'))return fail(response,403,'Results access is not permitted.')
+  try{
+    const result=await inSchool(user,client=>client.query(
+      `SELECT exam.id AS "examinationId",exam.title,subject.name AS "subjectName",
+        attempt.id AS "attemptId",attempt.attempt_number AS "attemptNumber",attempt.status,
+        attempt.score,attempt.submitted_at AS "submittedAt",
+        COALESCE((SELECT SUM(eq.marks) FROM exam_questions eq WHERE eq.examination_id=exam.id AND eq.school_id=exam.school_id),0) AS "maximumScore"
+       FROM exam_attempts attempt JOIN examinations exam
+        ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+       JOIN subjects subject ON subject.id=exam.subject_id AND subject.school_id=exam.school_id
+       WHERE attempt.school_id=$1 AND attempt.student_id=$2
+         AND attempt.status IN ('graded','submitted','auto_submitted')
+       ORDER BY attempt.submitted_at DESC NULLS LAST`,
+      [user.schoolId,user.id]))
+    response.setHeader('Cache-Control','no-store');response.json({results:result.rows})
+  }catch(error){next(error)}
+})
+
 export default router
