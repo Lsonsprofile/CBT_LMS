@@ -18,7 +18,8 @@
     "migrate:dry-run": "tsx src/scripts/migrate.ts",
     "migrate:apply": "tsx src/scripts/migrate.ts --apply",
     "db:test:apply-m0016": "node scripts/apply-m0016-test.cjs",
-    "db:diagnose": "tsx src/scripts/diagnose-db.ts"
+    "db:diagnose": "tsx src/scripts/diagnose-db.ts",
+    "db:snapshot": "tsx scripts/export-test-schema.ts"
   },
   "dependencies": {
     "@sentry/node": "^11.29.0",
