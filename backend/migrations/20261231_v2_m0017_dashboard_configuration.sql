@@ -3,11 +3,14 @@
 -- Dashboard configuration is metadata only: widgets resolve through a backend
 -- registry; no SQL or executable frontend code is stored in these records.
 
-BEGIN;
+
+CREATE UNIQUE INDEX roles_id_key_dashboard_unique
+  ON public.roles (id, key);
 
 CREATE TABLE public.dashboard_layouts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID REFERENCES public.schools(id) ON DELETE CASCADE,
+  role_id UUID NOT NULL,
   role_key TEXT NOT NULL
     CHECK (role_key IN ('platform_admin', 'school_admin', 'teacher', 'student')),
   layout_key TEXT NOT NULL
@@ -24,6 +27,9 @@ CREATE TABLE public.dashboard_layouts (
   updated_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT dashboard_layout_role_fk
+    FOREIGN KEY (role_id, role_key)
+    REFERENCES public.roles(id, key) ON DELETE RESTRICT,
   CONSTRAINT dashboard_layout_scope_check CHECK (
     (role_key = 'platform_admin' AND school_id IS NULL AND is_template = FALSE)
     OR
@@ -146,8 +152,12 @@ CREATE INDEX dashboard_widgets_source_idx
 CREATE TABLE public.dashboard_user_preferences (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  membership_id UUID NOT NULL,
   school_id UUID REFERENCES public.schools(id) ON DELETE CASCADE,
   layout_id UUID NOT NULL REFERENCES public.dashboard_layouts(id) ON DELETE CASCADE,
+  CONSTRAINT dashboard_preferences_membership_user_fk
+    FOREIGN KEY (membership_id, user_id)
+    REFERENCES public.school_memberships(id, user_id) ON DELETE CASCADE,
   preferences JSONB NOT NULL DEFAULT '{}'::jsonb
     CHECK (jsonb_typeof(preferences) = 'object'),
   hidden_widget_keys JSONB NOT NULL DEFAULT '[]'::jsonb
@@ -192,16 +202,22 @@ ON CONFLICT (role_id, permission_id) DO NOTHING;
 -- by the dashboard configuration/API rollout after route and data-source
 -- registries are implemented.
 INSERT INTO public.dashboard_layouts
-  (school_id, role_key, layout_key, name, description, is_template, is_default)
-VALUES
-  (NULL, 'platform_admin', 'platform-default', 'Platform Admin Dashboard',
-   'Global platform administration workspace', FALSE, TRUE),
-  (NULL, 'school_admin', 'school-admin-default', 'School Admin Dashboard',
-   'Default school administration workspace template', TRUE, FALSE),
-  (NULL, 'teacher', 'teacher-default', 'Teacher Dashboard',
-   'Default teacher workspace template', TRUE, FALSE),
-  (NULL, 'student', 'student-default', 'Student Dashboard',
-   'Default student workspace template', TRUE, FALSE)
+  (role_id, school_id, role_key, layout_key, name, description, is_template, is_default)
+SELECT role.id, seed.school_id, seed.role_key, seed.layout_key, seed.name,
+       seed.description, seed.is_template, seed.is_default
+  FROM (VALUES
+    (NULL::UUID, 'platform_admin', 'platform-default', 'Platform Admin Dashboard',
+     'Global platform administration workspace', FALSE, TRUE),
+    (NULL::UUID, 'school_admin', 'school-admin-default', 'School Admin Dashboard',
+     'Default school administration workspace template', TRUE, FALSE),
+    (NULL::UUID, 'teacher', 'teacher-default', 'Teacher Dashboard',
+     'Default teacher workspace template', TRUE, FALSE),
+    (NULL::UUID, 'student', 'student-default', 'Student Dashboard',
+     'Default student workspace template', TRUE, FALSE)
+  ) AS seed(school_id, role_key, layout_key, name, description, is_template, is_default)
+  JOIN public.roles AS role
+    ON role.key = seed.role_key
+   AND role.school_id IS NULL
 ON CONFLICT DO NOTHING;
 
 -- All configuration tables use forced RLS. The app role has SQL privileges,
@@ -234,8 +250,13 @@ CREATE POLICY p_dashboard_layout_read ON public.dashboard_layouts
     OR
     (school_id IS NULL
       AND is_template = TRUE
-      AND app.current_role_key() = 'platform_admin'
-      AND app.has_current_permission('platform.dashboard.configure'))
+      AND (
+        (app.current_role_key() = 'school_admin'
+          AND app.has_current_permission('dashboard.configure'))
+        OR
+        (app.current_role_key() = 'platform_admin'
+          AND app.has_current_permission('platform.dashboard.configure'))
+      ))
     OR
     (role_key = 'platform_admin'
       AND school_id IS NULL
@@ -319,8 +340,13 @@ CREATE POLICY p_dashboard_navigation_read ON public.dashboard_navigation_items
            AND app.has_current_permission('dashboard.configure'))
          OR
          (layout.school_id IS NULL AND layout.is_template = TRUE
-           AND app.current_role_key() = 'platform_admin'
-           AND app.has_current_permission('platform.dashboard.configure'))
+           AND (
+             (app.current_role_key() = 'school_admin'
+               AND app.has_current_permission('dashboard.configure'))
+             OR
+             (app.current_role_key() = 'platform_admin'
+               AND app.has_current_permission('platform.dashboard.configure'))
+           ))
        )
   ));
 
@@ -370,8 +396,13 @@ CREATE POLICY p_dashboard_sections_read ON public.dashboard_sections
            AND app.has_current_permission('dashboard.configure'))
          OR
          (layout.school_id IS NULL AND layout.is_template = TRUE
-           AND app.current_role_key() = 'platform_admin'
-           AND app.has_current_permission('platform.dashboard.configure'))
+           AND (
+             (app.current_role_key() = 'school_admin'
+               AND app.has_current_permission('dashboard.configure'))
+             OR
+             (app.current_role_key() = 'platform_admin'
+               AND app.has_current_permission('platform.dashboard.configure'))
+           ))
        )
   ));
 
@@ -421,8 +452,13 @@ CREATE POLICY p_dashboard_widgets_read ON public.dashboard_widgets
            AND app.has_current_permission('dashboard.configure'))
          OR
          (layout.school_id IS NULL AND layout.is_template = TRUE
-           AND app.current_role_key() = 'platform_admin'
-           AND app.has_current_permission('platform.dashboard.configure'))
+           AND (
+             (app.current_role_key() = 'school_admin'
+               AND app.has_current_permission('dashboard.configure'))
+             OR
+             (app.current_role_key() = 'platform_admin'
+               AND app.has_current_permission('platform.dashboard.configure'))
+           ))
        )
   ));
 
@@ -458,20 +494,26 @@ CREATE POLICY p_dashboard_widgets_manage ON public.dashboard_widgets
 CREATE POLICY p_dashboard_preferences_self ON public.dashboard_user_preferences
   FOR ALL TO kidstech_app, app_api
   USING (
-    user_id = app.current_user_id()
-    AND school_id IS NOT DISTINCT FROM app.current_school_id()
-    AND (school_id IS NULL OR app.is_member_of(school_id))
+    dashboard_user_preferences.user_id = app.current_user_id()
+    AND dashboard_user_preferences.membership_id =
+        NULLIF(current_setting('app.current_membership_id', TRUE), '')::UUID
+    AND dashboard_user_preferences.school_id IS NOT DISTINCT FROM app.current_school_id()
+    AND (dashboard_user_preferences.school_id IS NULL
+      OR app.is_member_of(dashboard_user_preferences.school_id))
   )
   WITH CHECK (
-    user_id = app.current_user_id()
-    AND school_id IS NOT DISTINCT FROM app.current_school_id()
-    AND (school_id IS NULL OR app.is_member_of(school_id))
+    dashboard_user_preferences.user_id = app.current_user_id()
+    AND dashboard_user_preferences.membership_id =
+        NULLIF(current_setting('app.current_membership_id', TRUE), '')::UUID
+    AND dashboard_user_preferences.school_id IS NOT DISTINCT FROM app.current_school_id()
+    AND (dashboard_user_preferences.school_id IS NULL
+      OR app.is_member_of(dashboard_user_preferences.school_id))
     AND EXISTS (
       SELECT 1 FROM public.dashboard_layouts AS layout
-       WHERE layout.id = layout_id
+       WHERE layout.id = dashboard_user_preferences.layout_id
          AND layout.role_key = app.current_role_key()
          AND (layout.is_template = TRUE
-           OR layout.school_id IS NOT DISTINCT FROM school_id)
+           OR layout.school_id IS NOT DISTINCT FROM dashboard_user_preferences.school_id)
     )
   );
 
@@ -494,4 +536,3 @@ COMMENT ON TABLE public.dashboard_widgets IS
 COMMENT ON TABLE public.dashboard_user_preferences IS
   'Per-user display preferences. Preferences cannot grant permissions or expand data visibility.';
 
-COMMIT;
