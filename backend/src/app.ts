@@ -15,6 +15,7 @@ import platformStatsRoutes from './routes/platform-stats.js'
 import platformTeacherRoutes from './routes/platform-teachers.js'
 import platformAccessControlRoutes from './routes/platform-access-control.js'
 import platformAcademicRoutes from './routes/platform-academic.js'
+import platformAuditLogRoutes from './routes/platform-audit-logs.js'
 import schoolAdminAcademicRoutes from './routes/school-admin-academic.js'
 import schoolAdminTimetableRoutes from './routes/school-admin-timetable.js'
 import studentRoutes from './routes/student.js'
@@ -56,6 +57,7 @@ app.use('/api/platform/statistics', platformStatsRoutes)
 app.use('/api/platform/teachers', platformTeacherRoutes)
 app.use('/api/platform/access-control', platformAccessControlRoutes)
 app.use('/api/platform/academic', platformAcademicRoutes)
+app.use('/api/platform/audit-logs', platformAuditLogRoutes)
 app.use('/api/platform/school-admin-applications', platformSchoolAdminRoutes)
 app.use('/api/school-admin', schoolAdminRoutes)
 app.use('/api/school-admin/academic', schoolAdminAcademicRoutes)
