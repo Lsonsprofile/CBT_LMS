@@ -149,8 +149,8 @@ router.post('/staff/examinations/:id/questions',async(request,response,next)=>{
       const question=await client.query(
         `SELECT question.id,question.question_type AS "questionType",question.prompt,question.explanation,
           question.default_marks AS "defaultMarks",
-          COALESCE(jsonb_agg(jsonb_build_object('id',option.id,'key',option.option_key,'text',option.option_text,'isCorrect',option.is_correct,'sortOrder',option.sort_order) ORDER BY option.sort_order)
-            FILTER(WHERE option.id IS NOT NULL),'[]'::jsonb) AS options
+          COALESCE(jsonb_agg(jsonb_build_object('id',q_option.id,'key',q_option.option_key,'text',q_option.option_text,'isCorrect',q_option.is_correct,'sortOrder',q_option.sort_order) ORDER BY q_option.sort_order)
+            FILTER(WHERE q_option.id IS NOT NULL),'[]'::jsonb) AS options
          FROM questions question LEFT JOIN question_options option
            ON option.question_id=question.id AND option.school_id=question.school_id
          WHERE question.id=$1 AND question.school_id=$2 AND question.is_active=true
