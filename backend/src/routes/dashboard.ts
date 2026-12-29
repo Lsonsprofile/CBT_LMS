@@ -73,6 +73,13 @@ router.get('/identity', async (request, response, next) => {
       hasCanonicalSession = canonicalExists.rows[0]?.exists === true
     } catch (error) {
       if (!isV2DatabaseNotReady(error)) throw error
+
+      // The legacy school-session resolver also lives in the app schema.
+      // Do not fall through to it when the v2 database objects are missing.
+      response.status(503).json({
+        message: 'The service is temporarily unavailable because the database is not ready.',
+      })
+      return
     }
 
     if (hasCanonicalSession) {
