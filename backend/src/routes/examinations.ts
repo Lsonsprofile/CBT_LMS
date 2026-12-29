@@ -223,7 +223,14 @@ router.post('/staff/examinations/:id/publish',async(request,response,next)=>{
   if(!examId.success) return fail(response,400,'Invalid examination identifier.')
   try{
     const result=await inSchool(user,async client=>{
-      const exam=await client.query("SELECT id FROM examinations WHERE id=$1 AND school_id=$2 AND status='draft' FOR UPDATE",[examId.data,user.schoolId])
+      const exam=await client.query(`SELECT exam.id FROM examinations exam WHERE exam.id=$1 AND exam.school_id=$2 AND exam.status='draft'
+        AND ($3 <> 'teacher' OR
+          EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+            AND assignment.subject_id=exam.subject_id AND assignment.role_type='subject_teacher'
+            AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+          OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+            AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))
+        FOR UPDATE OF exam`,[examId.data,user.schoolId,user.role,user.id])
       if(!exam.rowCount) return 'missing'
       const count=await client.query('SELECT COUNT(*)::int AS count FROM exam_questions WHERE examination_id=$1 AND school_id=$2',[examId.data,user.schoolId])
       if(count.rows[0].count<1) return 'empty'
