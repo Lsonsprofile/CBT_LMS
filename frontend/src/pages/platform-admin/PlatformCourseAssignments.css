@@ -709,3 +709,45 @@
   }
 }
 
+
+
+/* Keep catalogue course details readable on narrow screens. */
+@media (max-width: 600px) {
+  .platform-course-assignments__course-card {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 10px;
+    padding: 16px;
+  }
+
+  .platform-course-assignments__course-icon {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .platform-course-assignments__course-copy,
+  .platform-course-assignments__course-subjects,
+  .platform-course-assignments__course-code {
+    grid-column: 2;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .platform-course-assignments__course-copy h4 {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .platform-course-assignments__course-subjects p,
+  .platform-course-assignments__course-subjects li {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  .platform-course-assignments__course-code {
+    justify-self: start;
+    margin: 0;
+  }
+}
