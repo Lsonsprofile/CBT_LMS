@@ -910,9 +910,12 @@ test('Keystech School Admin applications can be assigned to an active school', {
       await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [userId])
       await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = $1', [userId])
       await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [userId])
-      await pool!.query('DELETE FROM school_admin_identity_phone_keys AS phone_key
-        USING school_admin_identity_registry AS identity
-        WHERE phone_key.identity_id = identity.id AND identity.user_id = $1', [userId])
+      await pool!.query(
+        `DELETE FROM school_admin_identity_phone_keys AS phone_key
+         USING school_admin_identity_registry AS identity
+         WHERE phone_key.identity_id = identity.id AND identity.user_id = $1`,
+        [userId],
+      )
       await pool!.query('DELETE FROM school_admin_identity_registry WHERE user_id = $1', [userId])
       await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [userId])
       await pool!.query('DELETE FROM users WHERE id = $1', [userId])
