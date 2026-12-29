@@ -58,6 +58,9 @@
 .platform-access__status {
   color: #65736b;
 }
+.platform-access__status--empty {
+  color: #fff;
+}
 .platform-access__groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
