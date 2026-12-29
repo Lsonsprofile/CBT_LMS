@@ -121,8 +121,8 @@ try {
 }
 
 if (!dryRun && expectedDatabase === 'kidstech_v2_test') {
-  const exporter = fileURLToPath(new URL('../../../scripts/export-test-schema.ts', import.meta.url))
-  const result = spawnSync('npx', ['tsx', exporter], { stdio: 'inherit', shell: process.platform === 'win32' })
+  const exporter = fileURLToPath(new URL('../../scripts/export-test-schema.ts', import.meta.url))
+  const result = spawnSync(process.execPath, ['--import', 'tsx', exporter], { stdio: 'inherit' })
   if (result.error || result.status !== 0) {
     console.error('Migrations completed, but the schema snapshot could not be refreshed. Run npm run db:snapshot after fixing the export issue.')
     process.exitCode = 1
