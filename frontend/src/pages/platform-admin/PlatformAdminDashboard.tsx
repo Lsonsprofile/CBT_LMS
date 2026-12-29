@@ -112,9 +112,12 @@ const platformNavigationIcons: Record<Section, DashboardNavIcon> = {
 }
 
 const platformAdminNavItems: DashboardNavItem[] = navigation.flatMap((group) =>
-  group.items
-    .filter((item) => item.available !== false)
-    .map((item) => ({ id: item.label, label: item.label, icon: platformNavigationIcons[item.label], group: group.group })),
+  group.items.map((item) => ({
+    id: item.label,
+    label: item.label,
+    icon: platformNavigationIcons[item.label],
+    group: group.group,
+  })),
 )
 
 const PlatformAdminDashboard = () => {
