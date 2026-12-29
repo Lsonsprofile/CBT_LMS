@@ -6923,6 +6923,107 @@ CREATE POLICY "users_unassigned_teacher_access" ON "public"."users" USING ((("sc
 
 
 --
+
+--
+-- Name: list_platform_catalogue_subjects(); Type: FUNCTION; Schema: app; Owner: app_internal
+--
+
+CREATE FUNCTION "app"."list_platform_catalogue_subjects"() RETURNS TABLE("id" "uuid", "course_id" "uuid", "name" "text", "subject_code" "text", "course_name" "text")
+    LANGUAGE "plpgsql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public', 'app'
+    SET "row_security" TO 'off'
+    AS $function$
+BEGIN
+  IF NOT app.has_platform_permission('platform.catalogue.view') THEN
+    RAISE EXCEPTION 'Platform catalogue view permission required.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT subject.id,
+         subject.course_id,
+         subject.name::TEXT,
+         subject.code::TEXT,
+         course.name::TEXT
+  FROM public.subjects AS subject
+  JOIN public.courses AS course ON course.id = subject.course_id
+  WHERE subject.status = 'active'
+    AND course.status = 'active'
+  ORDER BY course.name, subject.name;
+END;
+$function$;
+
+
+ALTER FUNCTION "app"."list_platform_catalogue_subjects"() OWNER TO "app_internal";
+
+
+--
+-- Name: create_platform_catalogue_subject(uuid, text); Type: FUNCTION; Schema: app; Owner: app_internal
+--
+
+CREATE FUNCTION "app"."create_platform_catalogue_subject"("p_course_id" "uuid", "p_name" "text") RETURNS TABLE("id" "uuid", "course_id" "uuid", "name" "text", "subject_code" "text")
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'pg_catalog', 'public', 'app'
+    SET "row_security" TO 'off'
+    AS $function$
+BEGIN
+  IF NOT app.has_platform_permission('platform.catalogue.manage') THEN
+    RAISE EXCEPTION 'Platform catalogue manage permission required.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  INSERT INTO public.subjects AS created_subject (course_id, name)
+  SELECT course.id, p_name
+  FROM public.courses AS course
+  WHERE course.id = p_course_id
+    AND course.status = 'active'
+  RETURNING created_subject.id,
+            created_subject.course_id,
+            created_subject.name::TEXT,
+            created_subject.code::TEXT;
+END;
+$function$;
+
+
+ALTER FUNCTION "app"."create_platform_catalogue_subject"("p_course_id" "uuid", "p_name" "text") OWNER TO "app_internal";
+
+
+--
+-- Name: FUNCTION list_platform_catalogue_subjects(); Type: ACL; Schema: app; Owner: app_internal
+--
+
+REVOKE ALL ON FUNCTION "app"."list_platform_catalogue_subjects"() FROM PUBLIC;
+REVOKE ALL ON FUNCTION "app"."list_platform_catalogue_subjects"() FROM "kidstech_app";
+REVOKE ALL ON FUNCTION "app"."list_platform_catalogue_subjects"() FROM "app_api";
+GRANT EXECUTE ON FUNCTION "app"."list_platform_catalogue_subjects"() TO "kidstech_platform";
+
+
+--
+-- Name: FUNCTION create_platform_catalogue_subject(uuid, text); Type: ACL; Schema: app; Owner: app_internal
+--
+
+REVOKE ALL ON FUNCTION "app"."create_platform_catalogue_subject"("p_course_id" "uuid", "p_name" "text") FROM PUBLIC;
+REVOKE ALL ON FUNCTION "app"."create_platform_catalogue_subject"("p_course_id" "uuid", "p_name" "text") FROM "kidstech_app";
+REVOKE ALL ON FUNCTION "app"."create_platform_catalogue_subject"("p_course_id" "uuid", "p_name" "text") FROM "app_api";
+GRANT EXECUTE ON FUNCTION "app"."create_platform_catalogue_subject"("p_course_id" "uuid", "p_name" "text") TO "kidstech_platform";
+
+
+--
+-- Name: TABLE subjects; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ("id", "course_id", "name", "code", "status") ON TABLE "public"."subjects" TO "app_internal";
+GRANT INSERT ("course_id", "name") ON TABLE "public"."subjects" TO "app_internal";
+
+
+--
+-- Name: TABLE courses; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ("status") ON TABLE "public"."courses" TO "app_internal";
+
+
 -- PostgreSQL database dump complete
 --
 

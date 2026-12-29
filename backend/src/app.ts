@@ -21,6 +21,8 @@ import schoolAdminTimetableRoutes from './routes/school-admin-timetable.js'
 import studentRoutes from './routes/student.js'
 import teacherRoutes from './routes/teacher.js'
 import messagingRoutes from './routes/messages.js'
+import examinationRoutes from './routes/examinations.js'
+import platformExaminationRoutes from './routes/platform-examinations.js'
 import { errorHandler } from './middleware/error-handler.js'
 
 const app = express()
@@ -57,12 +59,14 @@ app.use('/api/platform/statistics', platformStatsRoutes)
 app.use('/api/platform/teachers', platformTeacherRoutes)
 app.use('/api/platform/access-control', platformAccessControlRoutes)
 app.use('/api/platform/academic', platformAcademicRoutes)
+app.use('/api/platform/examinations', platformExaminationRoutes)
 app.use('/api/platform/audit-logs', platformAuditLogRoutes)
 app.use('/api/platform/school-admin-applications', platformSchoolAdminRoutes)
 app.use('/api/school-admin', schoolAdminRoutes)
 app.use('/api/school-admin/academic', schoolAdminAcademicRoutes)
 app.use('/api/school-admin/timetable', schoolAdminTimetableRoutes)
 app.use('/api/student', studentRoutes)
+app.use('/api/examinations', examinationRoutes)
 app.use('/api/teacher', teacherRoutes)
 app.use('/api/messages', messagingRoutes)
 

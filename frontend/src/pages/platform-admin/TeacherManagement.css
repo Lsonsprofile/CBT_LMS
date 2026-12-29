@@ -1,8 +1,10 @@
 .teacher-management { display: grid; gap: 20px; }
 .teacher-management__heading, .teacher-management__section-title { display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .teacher-management__heading { margin-bottom:2px; }
-.teacher-management__heading h1 { margin:0; color:#173b2d; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:clamp(22px,2.2vw,29px); font-weight:800; letter-spacing:-.055em; }
-.teacher-management__heading p:last-child, .teacher-management__section-title p, .teacher-management__invite p { color:var(--pa-muted); font-size:11px; line-height:1.6; }
+.teacher-management__heading h1 { margin:0; color:#ffe08a; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:clamp(22px,2.2vw,29px); font-weight:800; letter-spacing:-.055em; text-shadow:0 1px 2px rgb(0 0 0 / 30%); }
+.teacher-management__heading > div:first-child > .platform-admin__eyebrow { color:#ffe08a; text-shadow:0 1px 2px rgb(0 0 0 / 28%); }
+.teacher-management__heading p:last-child { color:#ffffff; text-shadow:0 1px 2px rgb(0 0 0 / 30%); }
+.teacher-management__section-title p, .teacher-management__invite p { color:var(--pa-muted); font-size:11px; line-height:1.6; }
 .teacher-management__heading button, .teacher-management__invite button, .teacher-management td button { min-height:35px; padding:0 12px; border:0; border-radius:7px; color:#fff; background:var(--pa-action); cursor:pointer; font-size:10px; font-weight:700; }
 .teacher-management__invite { display:grid; gap:14px; }
 .teacher-management h2 { margin:0; color:#244735; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:14px; font-weight:800; }

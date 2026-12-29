@@ -29,7 +29,7 @@
 .school-timetable__form-heading p,
 .school-timetable__list-heading p {
   margin: 7px 0 0;
-  color: #718078;
+  color: #53645a;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -109,7 +109,7 @@
   opacity: .55;
 }
 .school-timetable__form-actions small {
-  color: #718078;
+  color: #53645a;
   font-size: 10px;
 }
 .school-timetable__cancel {
@@ -135,7 +135,7 @@
 .school-timetable__table-wrap th {
   padding: 11px 10px;
   border-bottom: 1px solid #e5eae6;
-  color: #718078;
+  color: #53645a;
   font-size: 10px;
   font-weight: 800;
 }
@@ -174,7 +174,7 @@
 .school-timetable__loading {
   margin: 0;
   padding: 25px 12px;
-  color: #718078;
+  color: #53645a;
   font-size: 12px;
   text-align: center;
 }

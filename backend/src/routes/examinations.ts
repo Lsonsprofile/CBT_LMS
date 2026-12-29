@@ -51,17 +51,46 @@ router.get('/staff/overview', async (_request, response, next) => {
           COUNT(question.id)::int AS "questionCount"
           FROM question_banks bank LEFT JOIN questions question
             ON question.question_bank_id=bank.id AND question.school_id=bank.school_id
-          WHERE bank.school_id=$1 GROUP BY bank.id ORDER BY bank.name`,[user.schoolId])
+          WHERE bank.school_id=$1 AND ($2 <> 'teacher' OR EXISTS (
+            SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1
+              AND assignment.teacher_id=$3 AND assignment.subject_id=bank.subject_id
+              AND assignment.role_type='subject_teacher'
+          )) GROUP BY bank.id ORDER BY bank.name`,[user.schoolId,user.role,user.id])
       const exams = await client.query(`SELECT exam.id, exam.title, exam.status, exam.duration_minutes AS "durationMinutes",
           exam.starts_at AS "startsAt", exam.ends_at AS "endsAt", class.name AS "className",
           subject.name AS "subjectName", COUNT(DISTINCT attempt.id)::int AS "attemptCount"
           FROM examinations exam JOIN classes class ON class.id=exam.class_id AND class.school_id=exam.school_id
           JOIN subjects subject ON subject.id=exam.subject_id AND subject.school_id=exam.school_id
           LEFT JOIN exam_attempts attempt ON attempt.examination_id=exam.id AND attempt.school_id=exam.school_id
-          WHERE exam.school_id=$1 GROUP BY exam.id,class.name,subject.name ORDER BY exam.created_at DESC`,[user.schoolId])
-      const classes = await client.query('SELECT id,name FROM classes WHERE school_id=$1 ORDER BY name',[user.schoolId])
-      const subjects = await client.query('SELECT id,name,course_id AS "courseId" FROM subjects WHERE school_id=$1 AND status=$2 ORDER BY name',[user.schoolId,'active'])
-      return { questionBanks:banks.rows, examinations:exams.rows, classes:classes.rows, subjects:subjects.rows }
+          WHERE exam.school_id=$1 AND ($2 <> 'teacher' OR
+            EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1
+              AND assignment.teacher_id=$3 AND assignment.subject_id=exam.subject_id
+              AND assignment.role_type='subject_teacher' AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+            OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1
+              AND assignment.teacher_id=$3 AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher')
+          ) GROUP BY exam.id,class.name,subject.name ORDER BY exam.created_at DESC`,[user.schoolId,user.role,user.id])
+      const classes = await client.query(`SELECT id,name FROM classes WHERE school_id=$1 AND ($2 <> 'teacher' OR EXISTS (
+          SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
+            AND (
+              assignment.class_id=classes.id
+              OR (assignment.class_id IS NULL AND assignment.role_type='subject_teacher'
+                AND EXISTS (SELECT 1 FROM subjects assigned_subject
+                  JOIN class_courses class_course ON class_course.course_id=assigned_subject.course_id
+                    AND class_course.class_id=classes.id AND class_course.school_id=$1 AND class_course.status='active'
+                  WHERE assigned_subject.id=assignment.subject_id AND assigned_subject.school_id=$1))
+            )
+        )) ORDER BY name`,[user.schoolId,user.role,user.id])
+      const subjects = await client.query(`SELECT id,name,course_id AS "courseId" FROM subjects WHERE school_id=$1 AND status=$2 AND ($3 <> 'teacher' OR EXISTS (
+          SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$4
+            AND assignment.subject_id=subjects.id AND assignment.role_type='subject_teacher'
+        )) ORDER BY name`,[user.schoolId,'active',user.role,user.id])
+      const questions = await client.query(`SELECT question.id,question.question_bank_id AS "questionBankId",question.prompt,question.question_type AS "questionType"
+        FROM questions question JOIN question_banks bank ON bank.id=question.question_bank_id AND bank.school_id=question.school_id
+        WHERE question.school_id=$1 AND question.is_active=true AND ($2 <> 'teacher' OR EXISTS (
+          SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
+            AND assignment.subject_id=bank.subject_id AND assignment.role_type='subject_teacher'
+        )) ORDER BY question.created_at DESC`,[user.schoolId,user.role,user.id])
+      return { questionBanks:banks.rows, examinations:exams.rows, classes:classes.rows, subjects:subjects.rows, questions:questions.rows }
     })
     response.setHeader('Cache-Control','no-store')
     response.json(data)
@@ -78,8 +107,13 @@ router.post('/staff/question-banks', async (request,response,next) => {
       `INSERT INTO question_banks(school_id,subject_id,name,description,created_by)
        SELECT $1,subject.id,$3,$4,$5 FROM subjects subject
        WHERE subject.id=$2 AND subject.school_id=$1 AND subject.status='active'
+         AND ($6 <> 'teacher' OR EXISTS (
+           SELECT 1 FROM teacher_assignments assignment
+           WHERE assignment.school_id=$1 AND assignment.teacher_id=$5
+             AND assignment.subject_id=subject.id AND assignment.role_type='subject_teacher'
+         ))
        RETURNING id,subject_id AS "subjectId",name,description`,
-      [user.schoolId,parsed.data.subjectId,parsed.data.name,parsed.data.description??'',user.id]))
+      [user.schoolId,parsed.data.subjectId,parsed.data.name,parsed.data.description??'',user.id,user.role]))
     if(!result.rowCount) return fail(response,404,'The subject does not belong to this school.')
     response.status(201).json({questionBank:result.rows[0]})
   } catch(error){next(error)}
@@ -127,10 +161,21 @@ router.post('/staff/examinations',async(request,response,next)=>{
     const result=await inSchool(user,client=>client.query(
       `INSERT INTO examinations(school_id,class_id,subject_id,title,instructions,duration_minutes,starts_at,ends_at,created_by)
        SELECT $1,class.id,subject.id,$4,$5,$6,$7,$8,$9
-       FROM classes class JOIN subjects subject ON subject.id=$3 AND subject.school_id=$1 AND subject.status='active'
+       FROM classes class
+       JOIN subjects subject ON subject.id=$3 AND subject.school_id=$1 AND subject.status='active'
+       JOIN class_courses class_course ON class_course.class_id=class.id AND class_course.school_id=$1
+         AND class_course.course_id=subject.course_id AND class_course.status='active'
        WHERE class.id=$2 AND class.school_id=$1
+         AND ($10 <> 'teacher' OR
+           EXISTS (SELECT 1 FROM teacher_assignments assignment
+             WHERE assignment.school_id=$1 AND assignment.teacher_id=$9
+               AND assignment.role_type='subject_teacher' AND assignment.subject_id=subject.id
+               AND (assignment.class_id IS NULL OR assignment.class_id=class.id))
+           OR EXISTS (SELECT 1 FROM teacher_assignments assignment
+             WHERE assignment.school_id=$1 AND assignment.teacher_id=$9
+               AND assignment.role_type='class_teacher' AND assignment.class_id=class.id))
        RETURNING id,title,status`,
-      [user.schoolId,exam.classId,exam.subjectId,exam.title,exam.instructions??'',exam.durationMinutes,exam.startsAt??null,exam.endsAt??null,user.id]))
+      [user.schoolId,exam.classId,exam.subjectId,exam.title,exam.instructions??'',exam.durationMinutes,exam.startsAt??null,exam.endsAt??null,user.id,user.role]))
     if(!result.rowCount) return fail(response,404,'The selected class or subject does not belong to this school.')
     response.status(201).json({examination:result.rows[0]})
   }catch(error){next(error)}
@@ -143,24 +188,37 @@ router.post('/staff/examinations/:id/questions',async(request,response,next)=>{
   if(!examId.success||!parsed.success) return fail(response,400,'Provide a valid examination and question selection.')
   try{
     const result=await inSchool(user,async client=>{
-      const exam=await client.query("SELECT id FROM examinations WHERE id=$1 AND school_id=$2 AND status='draft' FOR UPDATE",[examId.data,user.schoolId])
+      const exam=await client.query(`SELECT exam.id FROM examinations exam WHERE exam.id=$1 AND exam.school_id=$2 AND exam.status='draft'
+        AND ($3 <> 'teacher' OR
+          EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+            AND assignment.subject_id=exam.subject_id AND assignment.role_type='subject_teacher'
+            AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+          OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+            AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))
+        FOR UPDATE OF exam`,[examId.data,user.schoolId,user.role,user.id])
       if(!exam.rowCount) return 'missing'
       const question=await client.query(
         `SELECT question.id,question.question_type AS "questionType",question.prompt,question.explanation,
           question.default_marks AS "defaultMarks",
-          COALESCE(jsonb_agg(jsonb_build_object('id',option.id,'key',option.option_key,'text',option.option_text,'isCorrect',option.is_correct,'sortOrder',option.sort_order) ORDER BY option.sort_order)
-            FILTER(WHERE option.id IS NOT NULL),'[]'::jsonb) AS options
-         FROM questions question LEFT JOIN question_options option
-           ON option.question_id=question.id AND option.school_id=question.school_id
+          COALESCE(jsonb_agg(jsonb_build_object('id',q_option.id,'key',q_option.option_key,'text',q_option.option_text,'isCorrect',q_option.is_correct,'sortOrder',q_option.sort_order) ORDER BY q_option.sort_order)
+            FILTER(WHERE q_option.id IS NOT NULL),'[]'::jsonb) AS options
+         FROM questions question
+         JOIN question_banks bank ON bank.id=question.question_bank_id AND bank.school_id=question.school_id
+         JOIN examinations exam ON exam.id=$3 AND exam.school_id=question.school_id AND exam.subject_id=bank.subject_id
+         LEFT JOIN question_options q_option
+           ON q_option.question_id=question.id AND q_option.school_id=question.school_id
          WHERE question.id=$1 AND question.school_id=$2 AND question.is_active=true
          GROUP BY question.id`,
-        [parsed.data.questionId,user.schoolId])
+        [parsed.data.questionId,user.schoolId,examId.data])
       if(!question.rowCount) return 'question'
       const q=question.rows[0]
+      const order=await client.query(
+        'SELECT COALESCE(MAX(sort_order),-1)+1 AS next_order FROM exam_questions WHERE examination_id=$1 AND school_id=$2',
+        [examId.data,user.schoolId])
       await client.query(
         `INSERT INTO exam_questions(school_id,examination_id,question_id,sort_order,marks,snapshot)
          VALUES($1,$2,$3,$4,$5,$6::jsonb)`,
-        [user.schoolId,examId.data,q.id,parsed.data.sortOrder,parsed.data.marks,JSON.stringify({
+        [user.schoolId,examId.data,q.id,order.rows[0].next_order,parsed.data.marks,JSON.stringify({
           questionType:q.questionType,prompt:q.prompt,explanation:q.explanation,options:q.options
         })])
       return 'ok'
@@ -178,7 +236,14 @@ router.post('/staff/examinations/:id/publish',async(request,response,next)=>{
   if(!examId.success) return fail(response,400,'Invalid examination identifier.')
   try{
     const result=await inSchool(user,async client=>{
-      const exam=await client.query("SELECT id FROM examinations WHERE id=$1 AND school_id=$2 AND status='draft' FOR UPDATE",[examId.data,user.schoolId])
+      const exam=await client.query(`SELECT exam.id FROM examinations exam WHERE exam.id=$1 AND exam.school_id=$2 AND exam.status='draft'
+        AND ($3 <> 'teacher' OR
+          EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+            AND assignment.subject_id=exam.subject_id AND assignment.role_type='subject_teacher'
+            AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+          OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+            AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))
+        FOR UPDATE OF exam`,[examId.data,user.schoolId,user.role,user.id])
       if(!exam.rowCount) return 'missing'
       const count=await client.query('SELECT COUNT(*)::int AS count FROM exam_questions WHERE examination_id=$1 AND school_id=$2',[examId.data,user.schoolId])
       if(count.rows[0].count<1) return 'empty'
@@ -372,9 +437,122 @@ router.get('/staff/results',async(_request,response,next)=>{
        FROM examinations exam JOIN exam_attempts attempt
         ON attempt.examination_id=exam.id AND attempt.school_id=exam.school_id
        JOIN users student ON student.id=attempt.student_id
-       WHERE exam.school_id=$1 ORDER BY attempt.submitted_at DESC NULLS LAST,student.last_name,student.first_name
-       LIMIT 500`,[user.schoolId]))
+       WHERE exam.school_id=$1 AND ($2 <> 'teacher' OR
+         EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
+           AND assignment.subject_id=exam.subject_id AND assignment.role_type='subject_teacher'
+           AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+         OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
+           AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))
+       ORDER BY attempt.submitted_at DESC NULLS LAST,student.last_name,student.first_name
+       LIMIT 500`,[user.schoolId,user.role,user.id]))
     response.setHeader('Cache-Control','no-store');response.json({results:result.rows})
+  }catch(error){next(error)}
+})
+
+
+const gradingSchema=z.object({answers:z.array(z.object({answerId:uuid,awardedMarks:z.number().min(0).max(10000),feedback:z.string().max(5000).optional()}).strict()).min(1).max(300)}).strict().refine(value=>new Set(value.answers.map(answer=>answer.answerId)).size===value.answers.length,'Answer IDs must be unique.')
+
+// Staff: manually grade written responses and finalize the attempt score.
+router.post('/staff/attempts/:id/grade',async(request,response,next)=>{
+  const user=identity(response),attemptId=uuid.safeParse(request.params.id),parsed=gradingSchema.safeParse(request.body)
+  if(!canManage(user.role)||!await allowed(user,response,'results.manage'))return fail(response,403,'Manual grading is not permitted.')
+  if(!attemptId.success||!parsed.success)return fail(response,400,'Provide valid answer grades.')
+  try{
+    const result=await inSchool(user,async client=>{
+      const attempt=await client.query(
+        `SELECT attempt.id,exam.id AS "examId" FROM exam_attempts attempt
+         JOIN examinations exam ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+         WHERE attempt.id=$1 AND attempt.school_id=$2 AND attempt.status IN ('submitted','auto_submitted')
+           AND ($3 <> 'teacher' OR
+             EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2
+               AND assignment.teacher_id=$4 AND assignment.subject_id=exam.subject_id
+               AND assignment.role_type='subject_teacher' AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+             OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2
+               AND assignment.teacher_id=$4 AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))
+         FOR UPDATE OF attempt`,
+        [attemptId.data,user.schoolId,user.role,user.id])
+      if(!attempt.rowCount)return 'missing'
+      const validAnswers=await client.query(
+        'SELECT COUNT(DISTINCT id)::int AS count FROM student_answers WHERE attempt_id=$1 AND school_id=$2 AND id=ANY($3::uuid[])',
+        [attemptId.data,user.schoolId,parsed.data.answers.map(answer=>answer.answerId)])
+      if(validAnswers.rows[0].count!==parsed.data.answers.length)return 'answer'
+      for(const answer of parsed.data.answers){
+        const updated=await client.query(
+          `UPDATE student_answers answer SET awarded_marks=$1,feedback=$2
+           FROM exam_questions eq
+           WHERE answer.id=$3 AND answer.attempt_id=$4 AND answer.school_id=$5
+             AND eq.id=answer.exam_question_id AND eq.school_id=answer.school_id
+           RETURNING answer.id`,
+          [answer.awardedMarks,answer.feedback??'',answer.answerId,attemptId.data,user.schoolId])
+        if(!updated.rowCount)return 'answer'
+      }
+      const score=await client.query(
+        'SELECT COALESCE(SUM(awarded_marks),0)::numeric AS score FROM student_answers WHERE attempt_id=$1 AND school_id=$2',
+        [attemptId.data,user.schoolId])
+      await client.query(
+        "UPDATE exam_attempts SET status='graded',score=$1,submitted_at=COALESCE(submitted_at,NOW()) WHERE id=$2 AND school_id=$3",
+        [score.rows[0].score,attemptId.data,user.schoolId])
+      return {score:score.rows[0].score}
+    })
+    if(result==='missing')return fail(response,404,'Submitted attempt not found or outside your teaching scope.')
+    if(result==='answer')return fail(response,404,'One of the answers does not belong to this attempt.')
+    response.json({message:'Attempt graded.',score:result.score})
+  }catch(error){next(error)}
+})
+
+// Student: view only finalized examination attempts and scores.
+router.get('/student/results',async(_request,response,next)=>{
+  const user=identity(response)
+  if(user.role!=='student'||!await allowed(user,response,'student.results.view'))return fail(response,403,'Results access is not permitted.')
+  try{
+    const result=await inSchool(user,client=>client.query(
+      `SELECT exam.id AS "examinationId",exam.title,subject.name AS "subjectName",
+        attempt.id AS "attemptId",attempt.attempt_number AS "attemptNumber",attempt.status,
+        attempt.score,attempt.submitted_at AS "submittedAt",
+        COALESCE((SELECT SUM(eq.marks) FROM exam_questions eq WHERE eq.examination_id=exam.id AND eq.school_id=exam.school_id),0) AS "maximumScore"
+       FROM exam_attempts attempt JOIN examinations exam
+        ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+       JOIN subjects subject ON subject.id=exam.subject_id AND subject.school_id=exam.school_id
+       WHERE attempt.school_id=$1 AND attempt.student_id=$2
+         AND attempt.status IN ('graded','submitted','auto_submitted')
+       ORDER BY attempt.submitted_at DESC NULLS LAST`,
+      [user.schoolId,user.id]))
+    response.setHeader('Cache-Control','no-store');response.json({results:result.rows})
+  }catch(error){next(error)}
+})
+
+
+router.get('/staff/attempts/:id',async(request,response,next)=>{
+  const user=identity(response),attemptId=uuid.safeParse(request.params.id)
+  if(!canManage(user.role)||!await allowed(user,response,'results.view'))return fail(response,403,'Results access is not permitted.')
+  if(!attemptId.success)return fail(response,400,'Invalid attempt identifier.')
+  try{
+    const data=await inSchool(user,async client=>{
+      const attempt=await client.query(
+        `SELECT attempt.id,attempt.status,attempt.score,exam.title,exam.subject_id AS "subjectId",exam.class_id AS "classId"
+         FROM exam_attempts attempt JOIN examinations exam
+          ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+         WHERE attempt.id=$1 AND attempt.school_id=$2
+           AND ($3 <> 'teacher' OR
+             EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2
+               AND assignment.teacher_id=$4 AND assignment.subject_id=exam.subject_id
+               AND assignment.role_type='subject_teacher' AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+             OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2
+               AND assignment.teacher_id=$4 AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))`,
+        [attemptId.data,user.schoolId,user.role,user.id])
+      if(!attempt.rowCount)return null
+      const answers=await client.query(
+        `SELECT answer.id AS "answerId",answer.answer_text AS "answerText",
+          answer.selected_option_ids AS "selectedOptionIds",answer.awarded_marks AS "awardedMarks",
+          answer.feedback,eq.id AS "examQuestionId",eq.marks,eq.snapshot
+         FROM student_answers answer JOIN exam_questions eq
+          ON eq.id=answer.exam_question_id AND eq.school_id=answer.school_id
+         WHERE answer.attempt_id=$1 AND answer.school_id=$2 ORDER BY eq.sort_order`,
+        [attemptId.data,user.schoolId])
+      return {attempt:attempt.rows[0],answers:answers.rows}
+    })
+    if(!data)return fail(response,404,'Attempt not found in your authorized teaching scope.')
+    response.setHeader('Cache-Control','no-store');response.json(data)
   }catch(error){next(error)}
 })
 

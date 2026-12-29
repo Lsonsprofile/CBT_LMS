@@ -1991,6 +1991,227 @@
 }
 
 
+
+/* Final responsive guardrails shared by school, teacher and student dashboards */
+.ktg-dashboard-page,
+.ktg-dashboard-shell,
+.ktg-dashboard-main,
+.ktg-dashboard-content { min-width: 0; max-width: 100%; }
+.ktg-dashboard-page { overflow-x: clip; }
+.ktg-dashboard-shell > *,
+.ktg-dashboard-main > *,
+.ktg-dashboard-content > * { min-width: 0; }
+.ktg-dashboard-page img,
+.ktg-dashboard-page svg,
+.ktg-dashboard-page canvas { max-width: 100%; }
+.ktg-dashboard-page input,
+.ktg-dashboard-page select,
+.ktg-dashboard-page textarea { min-width: 0; max-width: 100%; }
+.ktg-dashboard-page [class*="table-wrap"],
+.ktg-dashboard-page .table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.ktg-dashboard-page table { max-width: 100%; }
+@media (max-width: 600px) {
+  .ktg-dashboard-page { padding: max(.35rem, env(safe-area-inset-top)) .35rem max(.35rem, env(safe-area-inset-bottom)); }
+  .ktg-dashboard-shell { width: 100%; padding: .85rem; border-radius: 18px; }
+  .ktg-dashboard-topbar { flex-wrap: wrap; }
+  .ktg-dashboard-main,
+  .ktg-dashboard-content { width: 100%; }
+  .ktg-dashboard-mobile-nav.is-open { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ktg-dashboard-mobile-nav button { min-width: 0; min-height: 44px; overflow-wrap: anywhere; }
+}
+@media (max-width: 360px) {
+  .ktg-dashboard-shell { padding: .7rem; border-radius: 15px; }
+  .ktg-dashboard-brand-copy strong { font-size: .82rem; }
+  .ktg-dashboard-mobile-nav.is-open { grid-template-columns: 1fr; }
+}
+
+
+/* Platform Admin green canvas: improve shared header, identity and footer contrast only. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-copy small,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-user-name,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-footer {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 32%);
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-logo svg {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 30%));
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-logo svg text:first-of-type tspan:last-child {
+  fill: #ffffff;
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-logo svg text:last-of-type {
+  fill: #ffe08a;
+}
+
+
+/* Complete Platform Admin green-canvas text pass.
+   These selectors are limited to page-level text outside the light cards,
+   tables and form surfaces, whose existing dark text remains unchanged. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-brand-copy strong {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 32%);
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .platform-users__header h1,
+.ktg-dashboard-shell:has(.platform-admin) .platform-course-assignments__page-heading h1,
+.ktg-dashboard-shell:has(.platform-admin) .platform-access__header h1,
+.ktg-dashboard-shell:has(.platform-admin) .platform-audit__heading h1,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-platform-exam-monitoring > header h1,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar h2,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading h1 {
+  color: #ffe08a;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .platform-users__eyebrow,
+.ktg-dashboard-shell:has(.platform-admin) .platform-course-assignments__eyebrow,
+.ktg-dashboard-shell:has(.platform-admin) .platform-access__eyebrow,
+.ktg-dashboard-shell:has(.platform-admin) .platform-audit__heading .platform-admin__eyebrow,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-platform-exam-monitoring > header > p:first-child,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading .platform-admin__eyebrow {
+  color: #ffe08a;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 28%);
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .platform-users__header p:last-child,
+.ktg-dashboard-shell:has(.platform-admin) .platform-course-assignments__page-heading > p:last-child,
+.ktg-dashboard-shell:has(.platform-admin) .platform-access__header p:last-child,
+.ktg-dashboard-shell:has(.platform-admin) .platform-audit__heading p:not(.platform-admin__eyebrow),
+.ktg-dashboard-shell:has(.platform-admin) .ktg-platform-exam-monitoring > header p:not(:first-child),
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__schools-heading > div:first-child > p:last-child,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__applications-toolbar p,
+.ktg-dashboard-shell:has(.platform-admin) .platform-users__footnote,
+.ktg-dashboard-shell:has(.platform-admin) .platform-audit__pagination,
+.ktg-dashboard-shell:has(.platform-admin) .platform-access__status--empty {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+}
+
+/* Breadcrumb and any shell-level metadata that sits directly on the green canvas. */
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__breadcrumb,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__breadcrumb strong,
+.ktg-dashboard-shell:has(.platform-admin) .platform-admin__topbar-profile strong {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 28%);
+}
+
+
+/* Platform Admin navigation labels: strengthen text contrast on the light dock. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button {
+  color: #425466;
+}
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button:hover {
+  color: #14171a;
+}
+
+
+/* Gold-yellow applies to mobile navigation text only; icons retain their existing colour. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-mobile-nav button > span:last-child {
+  color: #8A5A00;
+}
+
+
+/* Gold-yellow applies to Platform Admin navigation icons only. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button .ktg-dashboard-nav-icon,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-mobile-nav button .ktg-dashboard-nav-icon {
+  color: #8A5A00;
+  stroke: currentColor;
+}
+
+/* School Admin header label: improve text contrast without changing the header background or logo. */
+.ktg-dashboard-shell:has(.school-admin) .ktg-dashboard-brand-copy small {
+  color: #FFFFFF;
+}
+
+
+/* Unified multi-membership control inside the existing dashboard header. */
+.ktg-dashboard-workspace-switcher {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .4rem;
+  padding: .25rem .35rem .25rem .65rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  background: var(--ktg-surface, #fff);
+}
+.ktg-dashboard-workspace-switcher label {
+  color: var(--ktg-muted);
+  font-size: .68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ktg-dashboard-workspace-switcher select {
+  width: min(15rem, 22vw);
+  min-width: 7rem;
+  min-height: 32px;
+  padding: .25rem .5rem;
+  border: 1px solid var(--ktg-border);
+  border-radius: var(--ktg-radius-pill);
+  color: var(--ktg-ink);
+  background: #fff;
+  font: inherit;
+  font-size: .7rem;
+  font-weight: 700;
+}
+.ktg-dashboard-workspace-switcher button {
+  min-height: 32px;
+  padding: .25rem .7rem;
+  border: 0;
+  border-radius: var(--ktg-radius-pill);
+  color: #fff;
+  background: var(--ktg-brand-green, #176b55);
+  font: inherit;
+  font-size: .7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ktg-dashboard-workspace-switcher button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.ktg-dashboard-workspace-switcher [role='alert'] {
+  max-width: 12rem;
+  color: #b42318;
+  font-size: .68rem;
+}
+@media (max-width: 1180px) {
+  .ktg-dashboard-workspace-switcher label { display: none; }
+  .ktg-dashboard-workspace-switcher select { width: min(12rem, 20vw); }
+}
+@media (max-width: 900px) {
+  .ktg-dashboard-workspace-switcher select { width: min(13rem, 32vw); }
+}
+@media (max-width: 600px) {
+  .ktg-dashboard-workspace-switcher {
+    max-width: 42vw;
+    gap: .25rem;
+    padding: .2rem;
+  }
+  .ktg-dashboard-workspace-switcher select {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    max-width: 30vw;
+    font-size: .62rem;
+  }
+  .ktg-dashboard-workspace-switcher button {
+    min-height: 34px;
+    padding: .2rem .45rem;
+    font-size: .62rem;
+  }
+  .ktg-dashboard-workspace-switcher [role='alert'] { display: none; }
+}
+
+
 /* Refined mobile menu toggle, including a crisp close icon. */
 .ktg-dashboard-mobile-menu-toggle {
   gap: 0;

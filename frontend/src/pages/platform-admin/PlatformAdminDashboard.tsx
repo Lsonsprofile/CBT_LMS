@@ -11,6 +11,7 @@ import PlatformCourseAssignments from './PlatformCourseAssignments'
 import PlatformAccessControl from './PlatformAccessControl'
 import PlatformAuditLogs from './PlatformAuditLogs'
 import PlatformUsers from './PlatformUsers'
+import PlatformExaminationMonitoring from './PlatformExaminationMonitoring'
 
 type AdminProfile = { id: string; username: string; email: string | null; isSuperAdmin: boolean }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
@@ -86,13 +87,13 @@ const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Users'
   | 'School Admin Applications' | 'Teachers' | 'Courses'
-  | 'Audit Logs' | 'Access Control' | 'Messages' | 'My Profile'
+  | 'Audit Logs' | 'Examinations & CBT' | 'Access Control' | 'Messages' | 'My Profile'
 
 const navigation: { group: string; items: { label: Section; icon: string }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
   { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }] },
   { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
-  { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }] },
+  { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Examinations & CBT', icon: '▣' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Audit Logs', icon: '≡' }] },
   { group: 'COMMUNICATION', items: [{ label: 'Messages', icon: '✉' }] },
   { group: 'SYSTEM ACCESS', items: [{ label: 'Access Control', icon: '⌘' }] },
@@ -106,6 +107,7 @@ const platformNavigationIcons: Record<Section, DashboardNavIcon> = {
   Teachers: 'users-round',
   Courses: 'book-open',
   'Audit Logs': 'list-checks',
+  'Examinations & CBT': 'monitor-check',
   Messages: 'message-circle',
   'Access Control': 'shield-check',
   'My Profile': 'user-round',
@@ -138,7 +140,7 @@ const PlatformAdminDashboard = () => {
   const requestedSection = searchParams.get('section')
   const validSections: Section[] = [
     'Dashboard', 'Schools', 'Users', 'School Admin Applications',
-    'Teachers', 'Courses', 'Audit Logs', 'Access Control', 'Messages', 'My Profile',
+    'Teachers', 'Courses', 'Audit Logs', 'Examinations & CBT', 'Access Control', 'Messages', 'My Profile',
   ]
   const activeSection: Section = validSections.includes(requestedSection as Section)
     ? requestedSection as Section
@@ -955,6 +957,8 @@ const PlatformAdminDashboard = () => {
             <TeacherManagement />
           ) : activeSection === 'Courses' ? (
             <PlatformCourseAssignments />
+          ) : activeSection === 'Examinations & CBT' ? (
+            <PlatformExaminationMonitoring />
           ) : activeSection === 'Messages' ? (
             <SharedMessagesPage role="Platform Admin" token={sessionStorage.getItem("kidstech.platform.session") ?? ""} platformAdmin currentUserId={admin?.id ?? ""} />
           ) : activeSection === 'My Profile' ? (

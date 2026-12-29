@@ -563,3 +563,191 @@
     animation-duration: 0.01ms;
   }
 }
+
+/* Phone layout */
+@media (max-width: 600px) {
+  .platform-course-assignments {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .platform-course-assignments__page-heading {
+    margin-bottom: 17px;
+  }
+
+  .platform-course-assignments__page-heading h1 {
+    font-size: clamp(1.45rem, 7vw, 1.85rem);
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+  }
+
+  .platform-course-assignments__page-heading > p:last-child {
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .platform-course-assignments__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .platform-course-assignments__card {
+    width: 100%;
+    min-width: 0;
+    padding: 15px;
+    border-radius: 16px;
+  }
+
+  .platform-course-assignments__card-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .platform-course-assignments__card-heading > div {
+    min-width: 0;
+  }
+
+  .platform-course-assignments__card-heading h2 {
+    font-size: 1.12rem;
+    overflow-wrap: anywhere;
+  }
+
+  .platform-course-assignments__count {
+    max-width: 100%;
+    margin-left: 0;
+    white-space: normal;
+  }
+
+  .platform-course-assignments__school-picker,
+  .platform-course-assignments__course-form,
+  .platform-course-assignments__assignment-form {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .platform-course-assignments__school-picker select,
+  .platform-course-assignments__course-form input,
+  .platform-course-assignments__course-form textarea,
+  .platform-course-assignments__assignment-form select {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .platform-course-assignments__course-form,
+  .platform-course-assignments__assignment-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px;
+  }
+
+  .platform-course-assignments__course-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .platform-course-assignments__course-card {
+    width: 100%;
+    min-width: 0;
+    padding: 13px;
+  }
+
+  .platform-course-assignments__course-code {
+    max-width: 84px;
+  }
+
+  .platform-course-assignments__primary-button,
+  .platform-course-assignments__assignment-form .platform-course-assignments__primary-button {
+    width: 100%;
+    min-height: 46px;
+    grid-column: auto;
+    justify-self: stretch;
+  }
+
+  .platform-course-assignments__assignment-item {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .platform-course-assignments__assignment-copy {
+    overflow-wrap: anywhere;
+  }
+
+  .platform-course-assignments__remove-button {
+    min-height: 42px;
+    margin-left: 48px;
+  }
+
+  .platform-course-assignments__message,
+  .platform-course-assignments__hint {
+    overflow-wrap: anywhere;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .platform-course-assignments__card {
+    padding: 12px;
+  }
+
+  .platform-course-assignments__card-heading {
+    flex-wrap: wrap;
+  }
+
+  .platform-course-assignments__count {
+    margin-left: 0;
+  }
+
+  .platform-course-assignments__course-card {
+    flex-wrap: wrap;
+  }
+
+  .platform-course-assignments__course-code {
+    margin-left: 50px;
+  }
+}
+
+
+
+/* Keep catalogue course details readable on narrow screens. */
+@media (max-width: 600px) {
+  .platform-course-assignments__course-card {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 10px;
+    padding: 16px;
+  }
+
+  .platform-course-assignments__course-icon {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .platform-course-assignments__course-copy,
+  .platform-course-assignments__course-subjects,
+  .platform-course-assignments__course-code {
+    grid-column: 2;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .platform-course-assignments__course-copy h4 {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .platform-course-assignments__course-subjects p,
+  .platform-course-assignments__course-subjects li {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  .platform-course-assignments__course-code {
+    justify-self: start;
+    margin: 0;
+  }
+}

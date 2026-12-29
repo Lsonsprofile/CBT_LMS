@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
+import { DashboardWorkspaceContext } from './DashboardWorkspaceContext'
 import './SharedDashboardShell.css'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 
@@ -25,6 +26,7 @@ export type DashboardNavIcon =
   | 'life-buoy'
   | 'shield-check'
 export type DashboardNavItem = { id: string; label: string; icon: DashboardNavIcon; group?: string }
+
 
 type SharedDashboardShellProps = {
   roleLabel: string
@@ -82,6 +84,7 @@ const SharedDashboardShell = ({
   roleLabel, navItems, activeItem, onNavigate, initials, userName, children, onSignOut, showProfile = true,
 }: SharedDashboardShellProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const workspaceSwitcher = useContext(DashboardWorkspaceContext)
   const displayUserName = formatDisplayName(userName)
   const handleNavigate = (itemId: string) => {
     onNavigate(itemId)
@@ -96,9 +99,9 @@ const SharedDashboardShell = ({
             <span className="ktg-dashboard-brand-logo" aria-hidden="true">
               <svg viewBox="0 0 170 56" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <text x="0" y="27" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="22" letterSpacing="0.5">
-                  <tspan fill="#EF4444">K</tspan><tspan fill="#FACC15">I</tspan><tspan fill="#22C55E">D</tspan><tspan fill="#38BDF8">S</tspan><tspan fill="#64748B" dx="4">TECH</tspan>
+                  <tspan fill="#EF4444">K</tspan><tspan fill="#FACC15">I</tspan><tspan fill="#22C55E">D</tspan><tspan fill="#38BDF8">S</tspan><tspan fill="#334155" dx="4">TECH</tspan>
                 </text>
-                <text x="16" y="48" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#1E3A5F">GLOBAL</text>
+                <text x="16" y="48" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#17324F">GLOBAL</text>
               </svg>
             </span>
             <span className="ktg-dashboard-brand-copy"><small>{roleLabel}</small></span>
@@ -124,6 +127,7 @@ const SharedDashboardShell = ({
           </div>
 
           <div className="ktg-dashboard-topbar-actions">
+            {workspaceSwitcher && <div className="ktg-dashboard-workspace-switcher">{workspaceSwitcher}</div>}
             <span className="ktg-dashboard-user-name">{displayUserName}</span>
             {showProfile && (
               <button className="ktg-dashboard-topbar-avatar" type="button" onClick={() => handleNavigate('profile')} aria-label="Open profile">
