@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
+import { DashboardWorkspaceContext } from './DashboardWorkspaceContext'
 import './SharedDashboardShell.css'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 
@@ -26,7 +27,6 @@ export type DashboardNavIcon =
   | 'shield-check'
 export type DashboardNavItem = { id: string; label: string; icon: DashboardNavIcon; group?: string }
 
-export const DashboardWorkspaceContext = createContext<ReactNode>(null)
 
 type SharedDashboardShellProps = {
   roleLabel: string
