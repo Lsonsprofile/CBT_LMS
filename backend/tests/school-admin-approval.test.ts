@@ -391,6 +391,19 @@ test('School Admin access is restricted to the assigned school and granted permi
       [secondFixture.schoolId, `sa_foreign_student_${randomUUID()}`, `sa-foreign-${randomUUID()}@example.test`],
     )
 
+    for (const [studentId, schoolId] of [
+      [firstStudent.rows[0].id, firstFixture.schoolId],
+      [secondStudent.rows[0].id, secondFixture.schoolId],
+    ]) {
+      await pool!.query(
+        `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+         SELECT $1, $2, role.id, 'active'
+         FROM roles AS role
+         WHERE role.key = 'student' AND role.school_id IS NULL`,
+        [studentId, schoolId],
+      )
+    }
+
     const membership = await pool!.query<{ id: string }>(
       `SELECT membership.id
        FROM school_memberships AS membership
