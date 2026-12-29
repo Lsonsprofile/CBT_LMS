@@ -140,3 +140,17 @@ The user's explicit approval is required before creating or initializing the sep
 - The local `.env` file is not tracked and has not been changed by these repository updates. Its three `TEST_*_DATABASE_URL` values still need their port changed from `5433` to `5432` locally.
 - No database, role, privilege, or PostgreSQL server configuration was changed by these code/documentation updates.
 - The code changes have not yet been validated by running the local read-only audit or test suite.
+
+
+## Production database policy (2026-12-29) — supersedes the proposed 5432 test reconfiguration
+
+The user has explicitly directed that the application use the production database directly and that no test database be used going forward.
+
+- The production application database is `kidstech_global_1` on the existing PostgreSQL 18 instance at port `5432`.
+- Production application connections belong in the normal runtime variables (`DATABASE_URL` and `PLATFORM_DATABASE_URL`), using their intended restricted runtime roles.
+- Automated tests, test migrations, schema snapshot exports, reset/cleanup utilities, and test audit scripts must NOT be redirected to `kidstech_global_1`. They can write or delete data and are not safe to run against production.
+- The previous repository change that relaxed test tooling to port 5432 was reverted. Test-only safeguards again require the separate test database endpoint on port 5433. This prevents accidental use of production.
+- No local `.env` values, production database records, PostgreSQL roles, privileges, or server settings were changed as part of this policy update.
+- Do not create, connect to, or run test-database workflows unless the user explicitly changes this policy.
+- Keep the test-related source and guards for now: they are protective and their deletion is not required to run the application against production. Remove obsolete test tooling only after confirming it has no active references and that removal does not weaken production safeguards.
+- Automated test execution is intentionally not part of the production workflow under this policy. Validate production changes using non-destructive review and explicitly approved, production-safe checks only.
