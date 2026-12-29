@@ -361,7 +361,6 @@ const StudentDashboard = () => {
                 <span className="student-empty-state-icon">{navigation.find((item) => item.id === view)?.icon}</span>
                 <h2>{emptyTitle(view)}</h2>
                 <p>{emptyDescription(view)}</p>
-                {view === 'cbt' && <p className="student-access-note">Exam access is controlled by your School Admin. This dashboard does not allow students to enable their own examination access.</p>}
               </div>
             )}
             {notice && <p className="student-dashboard-notice" role="status">{notice}</p>}
