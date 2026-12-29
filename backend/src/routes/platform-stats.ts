@@ -1,10 +1,10 @@
 import { Router } from 'express'
 import { platformPool } from '../config/database.js'
-import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { requirePlatformAdmin, requirePlatformPermission } from '../middleware/platform-auth.js'
 
 const router = Router()
 
-router.get('/', requirePlatformAdmin, async (_request, response, next) => {
+router.get('/', requirePlatformAdmin, requirePlatformPermission('platform.school_oversight.view'), async (_request, response, next) => {
   if (!platformPool) {
     response.status(503).json({ message: 'Platform administration is not configured.' })
     return
