@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, randomBytes, randomInt, randomUUID, sign as signJwt } from 'node:crypto'
-import { after, test } from 'node:test'
+import { after, afterEach, test } from 'node:test'
 import pg from 'pg'
 import bcrypt from 'bcrypt'
 
@@ -8,6 +8,17 @@ const connectionString = process.env.TEST_DATABASE_URL
 const pool = connectionString
   ? new pg.Pool({ connectionString, max: 5 })
   : null
+
+const environmentKeys = ['DATABASE_URL', 'PLATFORM_DATABASE_URL', 'GOOGLE_CLIENT_ID'] as const
+const originalEnvironment = new Map(environmentKeys.map((key) => [key, process.env[key]]))
+
+afterEach(() => {
+  for (const key of environmentKeys) {
+    const value = originalEnvironment.get(key)
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  }
+})
 
 async function assertStatus(response: Response, expected: number, action: string): Promise<void> {
   if (response.status === expected) return
@@ -186,8 +197,8 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
 async function cleanFixture(fixture: Fixture) {
   if (!pool) return
   await pool.query(
-    'DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1 OR id = $2)',
-    [`${fixture.emailPrefix}%`, fixture.platformAdminId],
+    'DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
+    [`${fixture.emailPrefix}%`],
   )
   await pool.query(
     'DELETE FROM auth_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
@@ -747,17 +758,38 @@ test('Keystech School Admin accounts authenticate with their registered username
 }, async () => {
   process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
   process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
-  const registryPrivilege = await pool!.query<{ can_select: boolean }>(
-    `SELECT has_table_privilege(
-       'kidstech_platform',
-       'public.school_admin_identity_registry',
-       'SELECT'
-     ) AS can_select`,
+  const registryPrivilege = await pool!.query<{
+    can_select_identity_columns: boolean
+    has_broad_table_select: boolean
+  }>(
+    `SELECT
+       has_column_privilege(
+         'kidstech_platform',
+         'public.school_admin_identity_registry',
+         'application_id',
+         'SELECT'
+       )
+       AND has_column_privilege(
+         'kidstech_platform',
+         'public.school_admin_identity_registry',
+         'user_id',
+         'SELECT'
+       ) AS can_select_identity_columns,
+       has_table_privilege(
+         'kidstech_platform',
+         'public.school_admin_identity_registry',
+         'SELECT'
+       ) AS has_broad_table_select`,
   )
   assert.equal(
-    registryPrivilege.rows[0]?.can_select,
+    registryPrivilege.rows[0]?.can_select_identity_columns,
     true,
-    'kidstech_platform must have SELECT on public.school_admin_identity_registry for School Admin login.',
+    'kidstech_platform must have the narrow application_id and user_id SELECT grants for School Admin login.',
+  )
+  assert.equal(
+    registryPrivilege.rows[0]?.has_broad_table_select,
+    false,
+    'kidstech_platform must not have broad SELECT on school_admin_identity_registry.',
   )
 
   let server: import('node:http').Server | undefined
@@ -875,6 +907,14 @@ test('Keystech School Admin applications can be assigned to an active school', {
   } finally {
     if (userId) {
       await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM school_admin_identity_phone_keys AS phone_key
+        USING school_admin_identity_registry AS identity
+        WHERE phone_key.identity_id = identity.id AND identity.user_id = $1', [userId])
+      await pool!.query('DELETE FROM school_admin_identity_registry WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [userId])
       await pool!.query('DELETE FROM users WHERE id = $1', [userId])
     }
     if (applicationId) {
