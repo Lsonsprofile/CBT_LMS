@@ -22,7 +22,7 @@ test('teacher dashboard returns only the authenticated teacher school assignment
   let otherStudentId: string | undefined
   let permissionAdminId: string | undefined
   let membershipId: string | undefined
-  let server: import('node:http').Server | undefined
+  let closeServer: (() => Promise<void>) | undefined
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
   const userIds: string[] = []
@@ -142,8 +142,14 @@ test('teacher dashboard returns only the authenticated teacher school assignment
     process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
     process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? ''
     const { default: app } = await import('../src/app.js')
-    server = app.listen(0)
-    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const server = app.listen(0)
+    closeServer = () => new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve())
+    })
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.once('listening', resolve)
+    })
     const address = server.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
@@ -177,7 +183,7 @@ test('teacher dashboard returns only the authenticated teacher school assignment
     assert.notEqual(body.students[0].id, otherStudentId)
     assert.notEqual(body.class.id, otherClass.rows[0].id)
   } finally {
-    if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
+    if (closeServer) await closeServer()
     if (teacherId) {
       await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [teacherId])
       await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [teacherId])
