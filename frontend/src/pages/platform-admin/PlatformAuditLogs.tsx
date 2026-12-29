@@ -52,9 +52,12 @@ export default function PlatformAuditLogs() {
     } finally {
       setLoading(false)
     }
-  }, [actorType, offset, query, reload])
+  }, [actorType, offset, query])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    // Defer the async loader so its state updates happen outside the effect's synchronous phase.
+    void Promise.resolve().then(load)
+  }, [load, reload])
 
   const formatData = (value: unknown) => {
     if (value === null || value === undefined) return '—'
