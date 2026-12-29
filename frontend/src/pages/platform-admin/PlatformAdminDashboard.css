@@ -918,3 +918,42 @@
   margin: 0;
   padding: 0 0 1rem;
 }
+
+
+
+/* Mobile layout pass: platform administration */
+@media (max-width: 760px) {
+  .platform-admin { min-width: 0; }
+  .platform-admin__workspace { min-width: 0; width: 100%; }
+  .platform-admin__topbar { min-width: 0; }
+  .platform-admin__breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .platform-admin__main { min-width: 0; width: 100%; }
+  .platform-admin__panel,
+  .platform-admin__quick-actions,
+  .platform-admin__section { min-width: 0; max-width: 100%; }
+  .platform-admin__table-wrap,
+  .platform-admin__schools-table-wrap,
+  .platform-admin__applications-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+  .platform-admin__table-wrap table,
+  .platform-admin__schools-table-wrap table,
+  .platform-admin__applications-table-wrap table { min-width: 680px; }
+  .platform-admin__sidebar { z-index: 50; }
+  .platform-admin__backdrop { z-index: 45; }
+}
+@media (max-width: 520px) {
+  .platform-admin__topbar { min-height: 56px; padding-inline: 12px; }
+  .platform-admin__main { padding: 18px 12px 26px; }
+  .platform-admin__welcome h1,
+  .platform-admin__schools-heading h1 { font-size: clamp(1.35rem, 6vw, 1.65rem); line-height: 1.2; overflow-wrap: anywhere; }
+  .platform-admin__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .platform-admin__metric { min-width: 0; overflow-wrap: anywhere; }
+  .platform-admin__metric > strong { font-size: clamp(1.25rem, 6vw, 1.65rem); }
+  .platform-admin__panel,
+  .platform-admin__quick-actions { padding: 13px; }
+  .platform-admin__schools-toolbar,
+  .platform-admin__applications-toolbar,
+  .platform-admin__application-actions { min-width: 0; flex-wrap: wrap; }
+  .platform-admin input,
+  .platform-admin select,
+  .platform-admin textarea { max-width: 100%; min-width: 0; }
+}
