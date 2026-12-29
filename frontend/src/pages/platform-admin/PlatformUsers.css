@@ -138,3 +138,14 @@
   }
 }
 
+
+
+/* Replace muted grey text with readable yellow on light surfaces. */
+.platform-users__header p:last-child,
+.platform-users__count span,
+.platform-users td small,
+.platform-users td code,
+.platform-users__empty,
+.platform-users__footnote {
+  color: #805500 !important;
+}
