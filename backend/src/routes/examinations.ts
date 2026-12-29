@@ -1,0 +1,383 @@
+import { Router, type RequestHandler } from 'express'
+import { z } from 'zod'
+import { withSchoolMembershipTransaction } from '../config/database.js'
+import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
+import { userHasPermission } from '../middleware/user-permissions.js'
+
+const router = Router()
+const uuid = z.string().uuid()
+const bankSchema = z.object({ subjectId: uuid, name: z.string().trim().min(1).max(160), description: z.string().max(5000).optional() }).strict()
+const optionSchema = z.object({ optionKey: z.string().trim().min(1).max(12), optionText: z.string().trim().min(1).max(4000), isCorrect: z.boolean(), sortOrder: z.number().int().min(0).max(100).optional() }).strict()
+const questionSchema = z.object({
+  questionBankId: uuid, questionType: z.enum(['multiple_choice','multiple_select','true_false','short_answer','essay']),
+  prompt: z.string().trim().min(1).max(12000), explanation: z.string().max(5000).optional(),
+  defaultMarks: z.number().positive().max(10000), difficulty: z.enum(['easy','medium','hard']).default('medium'),
+  options: z.array(optionSchema).max(20).optional(),
+}).strict()
+const examSchema = z.object({
+  classId: uuid, subjectId: uuid, title: z.string().trim().min(1).max(200),
+  instructions: z.string().max(10000).optional(), durationMinutes: z.number().int().positive().max(600),
+  startsAt: z.string().datetime({ offset: true }).nullable().optional(),
+  endsAt: z.string().datetime({ offset: true }).nullable().optional(),
+}).strict()
+const attachSchema = z.object({ questionId: uuid, marks: z.number().positive().max(10000), sortOrder: z.number().int().min(0).max(1000) }).strict()
+const answerSchema = z.object({ selectedOptionIds: z.array(uuid).max(20).default([]), answerText: z.string().max(20000).nullable().optional() }).strict()
+
+const identity = (response: Parameters<Parameters<typeof router.get>[1]>[1]) =>
+  response.locals.schoolUser as SchoolUserIdentity
+const membership = (response: Parameters<Parameters<typeof router.get>[1]>[1]) =>
+  (response.locals.schoolSession as { membershipId?: string } | undefined)?.membershipId
+
+async function allowed(user: SchoolUserIdentity, response: Parameters<Parameters<typeof router.get>[1]>[1], permission: string) {
+  return userHasPermission(user.id, user.role, permission, membership(response))
+}
+function fail(response: Parameters<Parameters<typeof router.get>[1]>[1], status: number, message: string) {
+  response.status(status).json({ message })
+}
+async function inSchool<T>(user: SchoolUserIdentity, work: (client: import('pg').PoolClient) => Promise<T>) {
+  return withSchoolMembershipTransaction(user.id, user.schoolId, work)
+}
+function canManage(role: SchoolUserIdentity['role']) { return role === 'school_admin' || role === 'teacher' }
+
+router.use(requireSchoolUser, requireSchoolRole('school_admin','teacher','student'))
+
+// Staff: list school-owned banks, examinations and classes/subjects available to this school.
+router.get('/staff/overview', async (_request, response, next) => {
+  const user = identity(response)
+  if (!canManage(user.role) || !await allowed(user, response, 'exams.view')) return fail(response,403,'Examination access is not permitted.')
+  try {
+    const data = await inSchool(user, async client => {
+      const [banks, exams, classes, subjects] = await Promise.all([
+        client.query(`SELECT bank.id, bank.subject_id AS "subjectId", bank.name, bank.description,
+          COUNT(question.id)::int AS "questionCount"
+          FROM question_banks bank LEFT JOIN questions question
+            ON question.question_bank_id=bank.id AND question.school_id=bank.school_id
+          WHERE bank.school_id=$1 GROUP BY bank.id ORDER BY bank.name`,[user.schoolId]),
+        client.query(`SELECT exam.id, exam.title, exam.status, exam.duration_minutes AS "durationMinutes",
+          exam.starts_at AS "startsAt", exam.ends_at AS "endsAt", class.name AS "className",
+          subject.name AS "subjectName", COUNT(DISTINCT attempt.id)::int AS "attemptCount"
+          FROM examinations exam JOIN classes class ON class.id=exam.class_id AND class.school_id=exam.school_id
+          JOIN subjects subject ON subject.id=exam.subject_id AND subject.school_id=exam.school_id
+          LEFT JOIN exam_attempts attempt ON attempt.examination_id=exam.id AND attempt.school_id=exam.school_id
+          WHERE exam.school_id=$1 GROUP BY exam.id,class.name,subject.name ORDER BY exam.created_at DESC`,[user.schoolId]),
+        client.query('SELECT id,name FROM classes WHERE school_id=$1 ORDER BY name',[user.schoolId]),
+        client.query('SELECT id,name,course_id AS "courseId" FROM subjects WHERE school_id=$1 AND status=$2 ORDER BY name',[user.schoolId,'active']),
+      ])
+      return { questionBanks:banks.rows, examinations:exams.rows, classes:classes.rows, subjects:subjects.rows }
+    })
+    response.setHeader('Cache-Control','no-store')
+    response.json(data)
+  } catch(error) { next(error) }
+})
+
+// Staff: create question banks.
+router.post('/staff/question-banks', async (request,response,next) => {
+  const user=identity(response), parsed=bankSchema.safeParse(request.body)
+  if(!canManage(user.role) || !await allowed(user,response,'exams.manage')) return fail(response,403,'Question-bank management is not permitted.')
+  if(!parsed.success) return fail(response,400,'Provide a valid subject, bank name and description.')
+  try {
+    const result=await inSchool(user,client=>client.query(
+      `INSERT INTO question_banks(school_id,subject_id,name,description,created_by)
+       SELECT $1,subject.id,$3,$4,$5 FROM subjects subject
+       WHERE subject.id=$2 AND subject.school_id=$1 AND subject.status='active'
+       RETURNING id,subject_id AS "subjectId",name,description`,
+      [user.schoolId,parsed.data.subjectId,parsed.data.name,parsed.data.description??'',user.id]))
+    if(!result.rowCount) return fail(response,404,'The subject does not belong to this school.')
+    response.status(201).json({questionBank:result.rows[0]})
+  } catch(error){next(error)}
+})
+
+// Staff: add a question and its options atomically.
+router.post('/staff/questions', async(request,response,next)=>{
+  const user=identity(response),parsed=questionSchema.safeParse(request.body)
+  if(!canManage(user.role)||!await allowed(user,response,'exams.manage')) return fail(response,403,'Question management is not permitted.')
+  if(!parsed.success) return fail(response,400,'The question payload is invalid.')
+  const q=parsed.data
+  if(['multiple_choice','multiple_select','true_false'].includes(q.questionType)){
+    if(!q.options||q.options.length<2||!q.options.some(o=>o.isCorrect)) return fail(response,400,'Objective questions require at least two options and a correct answer.')
+    if(q.questionType==='multiple_choice'&&q.options.filter(o=>o.isCorrect).length!==1) return fail(response,400,'A multiple-choice question must have exactly one correct option.')
+    if(q.questionType==='true_false'&&(q.options.length!==2||q.options.some(o=>!['true','false'].includes(o.optionText.toLowerCase())))) return fail(response,400,'True/false questions require True and False options.')
+  } else if(q.options?.length) return fail(response,400,'Written questions cannot contain answer options.')
+  try{
+    const result=await inSchool(user,async client=>{
+      const bank=await client.query('SELECT id FROM question_banks WHERE id=$1 AND school_id=$2',[q.questionBankId,user.schoolId])
+      if(!bank.rowCount) return null
+      const inserted=await client.query(
+        `INSERT INTO questions(school_id,question_bank_id,question_type,prompt,explanation,default_marks,difficulty,created_by)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        [user.schoolId,q.questionBankId,q.questionType,q.prompt,q.explanation??'',q.defaultMarks,q.difficulty,user.id])
+      const questionId=inserted.rows[0].id
+      for(const [index,option] of (q.options??[]).entries()) await client.query(
+        `INSERT INTO question_options(school_id,question_id,option_key,option_text,is_correct,sort_order)
+         VALUES($1,$2,$3,$4,$5,$6)`,
+        [user.schoolId,questionId,option.optionKey,option.optionText,option.isCorrect,option.sortOrder??index])
+      return {id:questionId}
+    })
+    if(!result) return fail(response,404,'Question bank not found in this school.')
+    response.status(201).json({question:result})
+  }catch(error){next(error)}
+})
+
+// Staff: create a draft examination.
+router.post('/staff/examinations',async(request,response,next)=>{
+  const user=identity(response),parsed=examSchema.safeParse(request.body)
+  if(!canManage(user.role)||!await allowed(user,response,'exams.manage')) return fail(response,403,'Examination management is not permitted.')
+  if(!parsed.success) return fail(response,400,'The examination details are invalid.')
+  const exam=parsed.data
+  if(exam.startsAt&&exam.endsAt&&new Date(exam.endsAt)<=new Date(exam.startsAt)) return fail(response,400,'The examination end must be after its start.')
+  try{
+    const result=await inSchool(user,client=>client.query(
+      `INSERT INTO examinations(school_id,class_id,subject_id,title,instructions,duration_minutes,starts_at,ends_at,created_by)
+       SELECT $1,class.id,subject.id,$4,$5,$6,$7,$8,$9
+       FROM classes class JOIN subjects subject ON subject.id=$3 AND subject.school_id=$1 AND subject.status='active'
+       WHERE class.id=$2 AND class.school_id=$1
+       RETURNING id,title,status`,
+      [user.schoolId,exam.classId,exam.subjectId,exam.title,exam.instructions??'',exam.durationMinutes,exam.startsAt??null,exam.endsAt??null,user.id]))
+    if(!result.rowCount) return fail(response,404,'The selected class or subject does not belong to this school.')
+    response.status(201).json({examination:result.rows[0]})
+  }catch(error){next(error)}
+})
+
+// Staff: attach an immutable content snapshot while the exam is still a draft.
+router.post('/staff/examinations/:id/questions',async(request,response,next)=>{
+  const user=identity(response),examId=uuid.safeParse(request.params.id),parsed=attachSchema.safeParse(request.body)
+  if(!canManage(user.role)||!await allowed(user,response,'exams.manage')) return fail(response,403,'Examination management is not permitted.')
+  if(!examId.success||!parsed.success) return fail(response,400,'Provide a valid examination and question selection.')
+  try{
+    const result=await inSchool(user,async client=>{
+      const exam=await client.query("SELECT id FROM examinations WHERE id=$1 AND school_id=$2 AND status='draft' FOR UPDATE",[examId.data,user.schoolId])
+      if(!exam.rowCount) return 'missing'
+      const question=await client.query(
+        `SELECT question.id,question.question_type AS "questionType",question.prompt,question.explanation,
+          question.default_marks AS "defaultMarks",
+          COALESCE(jsonb_agg(jsonb_build_object('id',option.id,'key',option.option_key,'text',option.option_text,'isCorrect',option.is_correct,'sortOrder',option.sort_order) ORDER BY option.sort_order)
+            FILTER(WHERE option.id IS NOT NULL),'[]'::jsonb) AS options
+         FROM questions question LEFT JOIN question_options option
+           ON option.question_id=question.id AND option.school_id=question.school_id
+         WHERE question.id=$1 AND question.school_id=$2 AND question.is_active=true
+         GROUP BY question.id`,
+        [parsed.data.questionId,user.schoolId])
+      if(!question.rowCount) return 'question'
+      const q=question.rows[0]
+      await client.query(
+        `INSERT INTO exam_questions(school_id,examination_id,question_id,sort_order,marks,snapshot)
+         VALUES($1,$2,$3,$4,$5,$6::jsonb)`,
+        [user.schoolId,examId.data,q.id,parsed.data.sortOrder,parsed.data.marks,JSON.stringify({
+          questionType:q.questionType,prompt:q.prompt,explanation:q.explanation,options:q.options
+        })])
+      return 'ok'
+    })
+    if(result==='missing') return fail(response,404,'Draft examination not found.')
+    if(result==='question') return fail(response,404,'Question not found in this school.')
+    response.status(201).json({message:'Question added to examination.'})
+  }catch(error){next(error)}
+})
+
+// Staff: publish only when at least one question is attached.
+router.post('/staff/examinations/:id/publish',async(request,response,next)=>{
+  const user=identity(response),examId=uuid.safeParse(request.params.id)
+  if(!canManage(user.role)||!await allowed(user,response,'exams.manage')) return fail(response,403,'Examination management is not permitted.')
+  if(!examId.success) return fail(response,400,'Invalid examination identifier.')
+  try{
+    const result=await inSchool(user,async client=>{
+      const exam=await client.query("SELECT id FROM examinations WHERE id=$1 AND school_id=$2 AND status='draft' FOR UPDATE",[examId.data,user.schoolId])
+      if(!exam.rowCount) return 'missing'
+      const count=await client.query('SELECT COUNT(*)::int AS count FROM exam_questions WHERE examination_id=$1 AND school_id=$2',[examId.data,user.schoolId])
+      if(count.rows[0].count<1) return 'empty'
+      await client.query("UPDATE examinations SET status='published',published_at=NOW(),updated_at=NOW() WHERE id=$1 AND school_id=$2",[examId.data,user.schoolId])
+      return 'ok'
+    })
+    if(result==='missing') return fail(response,404,'Draft examination not found.')
+    if(result==='empty') return fail(response,400,'Add at least one question before publishing.')
+    response.json({message:'Examination published.'})
+  }catch(error){next(error)}
+})
+
+// Student: list exams for the student's active class. Never return answer keys.
+router.get('/student/available',async(_request,response,next)=>{
+  const user=identity(response)
+  if(user.role!=='student'||!await allowed(user,response,'student.exams.view')) return fail(response,403,'Examination access is not permitted.')
+  try{
+    const result=await inSchool(user,client=>client.query(
+      `SELECT exam.id,exam.title,exam.instructions,exam.duration_minutes AS "durationMinutes",
+        exam.starts_at AS "startsAt",exam.ends_at AS "endsAt",class.name AS "className",subject.name AS "subjectName",
+        COUNT(eq.id)::int AS "questionCount"
+       FROM student_enrolments enrolment JOIN examinations exam
+         ON exam.class_id=enrolment.class_id AND exam.school_id=enrolment.school_id
+       JOIN classes class ON class.id=exam.class_id AND class.school_id=exam.school_id
+       JOIN subjects subject ON subject.id=exam.subject_id AND subject.school_id=exam.school_id
+       LEFT JOIN exam_questions eq ON eq.examination_id=exam.id AND eq.school_id=exam.school_id
+       WHERE enrolment.school_id=$1 AND enrolment.student_id=$2 AND enrolment.status='active'
+         AND exam.status IN ('published','in_progress')
+         AND (exam.starts_at IS NULL OR exam.starts_at<=NOW())
+         AND (exam.ends_at IS NULL OR exam.ends_at>NOW())
+       GROUP BY exam.id,class.name,subject.name ORDER BY exam.starts_at NULLS LAST,exam.created_at DESC`,
+      [user.schoolId,user.id]))
+    response.setHeader('Cache-Control','no-store');response.json({examinations:result.rows})
+  }catch(error){next(error)}
+})
+
+// Student: start or resume a timed attempt.
+router.post('/student/examinations/:id/start',async(request,response,next)=>{
+  const user=identity(response),examId=uuid.safeParse(request.params.id)
+  if(user.role!=='student'||!await allowed(user,response,'student.exams.view')) return fail(response,403,'Examination access is not permitted.')
+  if(!examId.success) return fail(response,400,'Invalid examination identifier.')
+  try{
+    const result=await inSchool(user,async client=>{
+      const exam=await client.query(
+        `SELECT exam.id,exam.duration_minutes FROM examinations exam
+         JOIN student_enrolments enrolment ON enrolment.school_id=exam.school_id AND enrolment.class_id=exam.class_id
+         WHERE exam.id=$1 AND exam.school_id=$2 AND enrolment.student_id=$3 AND enrolment.status='active'
+           AND exam.status IN ('published','in_progress')
+           AND (exam.starts_at IS NULL OR exam.starts_at<=NOW())
+           AND (exam.ends_at IS NULL OR exam.ends_at>NOW()) FOR SHARE OF exam`,
+        [examId.data,user.schoolId,user.id])
+      if(!exam.rowCount) return null
+      const prior=await client.query(
+        `SELECT id,status,started_at AS "startedAt",submitted_at AS "submittedAt"
+         FROM exam_attempts WHERE school_id=$1 AND examination_id=$2 AND student_id=$3
+         ORDER BY attempt_number DESC LIMIT 1`,
+        [user.schoolId,examId.data,user.id])
+      if(prior.rowCount&&prior.rows[0].status==='in_progress') return prior.rows[0]
+      const number=prior.rowCount?Number((await client.query(
+        'SELECT COALESCE(MAX(attempt_number),0)+1 AS next FROM exam_attempts WHERE school_id=$1 AND examination_id=$2 AND student_id=$3',
+        [user.schoolId,examId.data,user.id])).rows[0].next):1
+      const inserted=await client.query(
+        `INSERT INTO exam_attempts(school_id,examination_id,student_id,attempt_number,status)
+         VALUES($1,$2,$3,$4,'in_progress') RETURNING id,status,started_at AS "startedAt",submitted_at AS "submittedAt"`,
+        [user.schoolId,examId.data,user.id,number])
+      return inserted.rows[0]
+    })
+    if(!result) return fail(response,404,'This examination is not available to your class.')
+    response.status(201).json({attempt:result})
+  }catch(error){next(error)}
+})
+
+// Student: fetch a live attempt using the frozen exam snapshot, with answer keys stripped.
+router.get('/student/attempts/:id',async(request,response,next)=>{
+  const user=identity(response),attemptId=uuid.safeParse(request.params.id)
+  if(user.role!=='student'||!await allowed(user,response,'student.exams.view')) return fail(response,403,'Examination access is not permitted.')
+  if(!attemptId.success) return fail(response,400,'Invalid attempt identifier.')
+  try{
+    const data=await inSchool(user,async client=>{
+      const attempt=await client.query(
+        `SELECT attempt.id,attempt.status,attempt.started_at AS "startedAt",exam.duration_minutes AS "durationMinutes",
+          exam.title,exam.instructions
+         FROM exam_attempts attempt JOIN examinations exam
+          ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+         WHERE attempt.id=$1 AND attempt.school_id=$2 AND attempt.student_id=$3`,
+        [attemptId.data,user.schoolId,user.id])
+      if(!attempt.rowCount)return null
+      const questions=await client.query(
+        `SELECT eq.id,eq.marks,eq.sort_order AS "sortOrder",
+          eq.snapshot->>'questionType' AS "questionType",eq.snapshot->>'prompt' AS prompt,
+          eq.snapshot->>'explanation' AS explanation,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('id',opt->>'id','key',opt->>'key','text',opt->>'text','sortOrder',opt->>'sortOrder') ORDER BY (opt->>'sortOrder')::int)
+            FROM jsonb_array_elements(eq.snapshot->'options') opt),'[]'::jsonb) AS options,
+          answer.selected_option_ids AS "selectedOptionIds",answer.answer_text AS "answerText"
+         FROM exam_questions eq LEFT JOIN student_answers answer
+           ON answer.exam_question_id=eq.id AND answer.attempt_id=$1 AND answer.school_id=eq.school_id
+         WHERE eq.examination_id=(SELECT examination_id FROM exam_attempts WHERE id=$1 AND school_id=$2)
+           AND eq.school_id=$2 ORDER BY eq.sort_order`,
+        [attemptId.data,user.schoolId])
+      return {attempt:attempt.rows[0],questions:questions.rows}
+    })
+    if(!data)return fail(response,404,'Attempt not found.')
+    response.setHeader('Cache-Control','no-store');response.json(data)
+  }catch(error){next(error)}
+})
+
+// Student: save an answer only while the attempt is active and within its time limit.
+router.put('/student/attempts/:attemptId/questions/:questionId/answer',async(request,response,next)=>{
+  const user=identity(response),attemptId=uuid.safeParse(request.params.attemptId),questionId=uuid.safeParse(request.params.questionId),parsed=answerSchema.safeParse(request.body)
+  if(user.role!=='student'||!await allowed(user,response,'student.exams.view'))return fail(response,403,'Examination access is not permitted.')
+  if(!attemptId.success||!questionId.success||!parsed.success)return fail(response,400,'The answer payload is invalid.')
+  try{
+    const result=await inSchool(user,async client=>{
+      const valid=await client.query(
+        `SELECT attempt.id FROM exam_attempts attempt
+         JOIN examinations exam ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+         JOIN exam_questions eq ON eq.examination_id=exam.id AND eq.school_id=exam.school_id
+         WHERE attempt.id=$1 AND eq.id=$2 AND attempt.school_id=$3 AND attempt.student_id=$4
+           AND attempt.status='in_progress'
+           AND NOW()<=attempt.started_at+(exam.duration_minutes*INTERVAL '1 minute')
+         FOR UPDATE OF attempt`,
+        [attemptId.data,questionId.data,user.schoolId,user.id])
+      if(!valid.rowCount)return false
+      await client.query(
+        `INSERT INTO student_answers(school_id,attempt_id,exam_question_id,selected_option_ids,answer_text)
+         VALUES($1,$2,$3,$4,$5)
+         ON CONFLICT(attempt_id,exam_question_id) DO UPDATE SET
+          selected_option_ids=EXCLUDED.selected_option_ids,answer_text=EXCLUDED.answer_text,answered_at=NOW()`,
+        [user.schoolId,attemptId.data,questionId.data,parsed.data.selectedOptionIds,parsed.data.answerText??null])
+      return true
+    })
+    if(!result)return fail(response,409,'The attempt is no longer active or the time limit has expired.')
+    response.json({message:'Answer saved.'})
+  }catch(error){next(error)}
+})
+
+// Student: submit; objective questions are auto-marked from the immutable snapshot.
+router.post('/student/attempts/:id/submit',async(request,response,next)=>{
+  const user=identity(response),attemptId=uuid.safeParse(request.params.id)
+  if(user.role!=='student'||!await allowed(user,response,'student.exams.view'))return fail(response,403,'Examination access is not permitted.')
+  if(!attemptId.success)return fail(response,400,'Invalid attempt identifier.')
+  try{
+    const result=await inSchool(user,async client=>{
+      const attempt=await client.query(
+        `SELECT attempt.id,exam.duration_minutes FROM exam_attempts attempt
+         JOIN examinations exam ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+         WHERE attempt.id=$1 AND attempt.school_id=$2 AND attempt.student_id=$3 AND attempt.status='in_progress'
+         FOR UPDATE OF attempt`,
+        [attemptId.data,user.schoolId,user.id])
+      if(!attempt.rowCount)return null
+      const questions=await client.query(
+        `SELECT eq.id,eq.marks,eq.snapshot FROM exam_questions eq
+         JOIN exam_attempts attempt ON attempt.examination_id=eq.examination_id AND attempt.school_id=eq.school_id
+         WHERE attempt.id=$1 AND attempt.school_id=$2`,
+        [attemptId.data,user.schoolId])
+      let total=0,allObjective=true
+      for(const q of questions.rows){
+        const type=q.snapshot.questionType
+        if(!['multiple_choice','multiple_select','true_false'].includes(type)){allObjective=false;continue}
+        const answer=await client.query('SELECT selected_option_ids FROM student_answers WHERE attempt_id=$1 AND exam_question_id=$2 AND school_id=$3',[attemptId.data,q.id,user.schoolId])
+        const chosen=(answer.rows[0]?.selected_option_ids??[]).map((id:string)=>String(id)).sort()
+        const correct=(q.snapshot.options??[]).filter((o:{isCorrect:boolean})=>o.isCorrect).map((o:{id:string})=>String(o.id)).sort()
+        const correctAnswer=chosen.length===correct.length&&chosen.every((id:string,index:number)=>id===correct[index])
+        const marks=correctAnswer?Number(q.marks):0;total+=marks
+        await client.query(
+          'UPDATE student_answers SET awarded_marks=$1 WHERE attempt_id=$2 AND exam_question_id=$3 AND school_id=$4',
+          [marks,attemptId.data,q.id,user.schoolId])
+      }
+      if(allObjective) await client.query(
+        `UPDATE exam_attempts SET status='graded',submitted_at=NOW(),score=$1 WHERE id=$2 AND school_id=$3`,
+        [total,attemptId.data,user.schoolId])
+      else await client.query(
+        `UPDATE exam_attempts SET status='submitted',submitted_at=NOW(),score=$1 WHERE id=$2 AND school_id=$3`,
+        [total,attemptId.data,user.schoolId])
+      return {status:allObjective?'graded':'submitted',objectiveScore:total,manualGradingRequired:!allObjective}
+    })
+    if(!result)return fail(response,404,'Active attempt not found.')
+    response.json({message:'Examination submitted.',...result})
+  }catch(error){next(error)}
+})
+
+// School staff: view school examination outcomes. Results permission is separate from authoring.
+router.get('/staff/results',async(_request,response,next)=>{
+  const user=identity(response)
+  if(!canManage(user.role)||!await allowed(user,response,'results.view'))return fail(response,403,'Results access is not permitted.')
+  try{
+    const result=await inSchool(user,client=>client.query(
+      `SELECT exam.id AS "examinationId",exam.title,attempt.id AS "attemptId",
+        student.id AS "studentId",student.first_name AS "firstName",student.last_name AS "lastName",
+        attempt.status,attempt.started_at AS "startedAt",attempt.submitted_at AS "submittedAt",attempt.score
+       FROM examinations exam JOIN exam_attempts attempt
+        ON attempt.examination_id=exam.id AND attempt.school_id=exam.school_id
+       JOIN users student ON student.id=attempt.student_id
+       WHERE exam.school_id=$1 ORDER BY attempt.submitted_at DESC NULLS LAST,student.last_name,student.first_name
+       LIMIT 500`,[user.schoolId]))
+    response.setHeader('Cache-Control','no-store');response.json({results:result.rows})
+  }catch(error){next(error)}
+})
+
+export default router
