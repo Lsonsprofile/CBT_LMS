@@ -124,12 +124,9 @@ router.get('/subjects', async (_request, response, next) => {
     const subjects = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
       await requireCataloguePermission(client, 'platform.catalogue.view')
       const result = await client.query(
-        `SELECT subject.id, subject.course_id AS "courseId", subject.name,
-                subject.code AS "subjectCode", course.name AS "courseName"
-         FROM subjects AS subject
-         JOIN courses AS course ON course.id = subject.course_id
-         WHERE subject.status = 'active' AND course.status = 'active'
-         ORDER BY course.name, subject.name`,
+        `SELECT id, course_id AS "courseId", name,
+                subject_code AS "subjectCode", course_name AS "courseName"
+         FROM app.list_platform_catalogue_subjects()`,
       )
       return result.rows
     })
@@ -151,10 +148,9 @@ router.post('/subjects', async (request, response, next) => {
     const subject = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
       await requireCataloguePermission(client, 'platform.catalogue.manage')
       const result = await client.query(
-        `INSERT INTO subjects (course_id, name)
-         SELECT course.id, $2 FROM courses AS course
-          WHERE course.id = $1 AND course.status = 'active'
-         RETURNING id, course_id AS "courseId", name, code AS "subjectCode"`,
+        `SELECT id, course_id AS "courseId", name,
+                subject_code AS "subjectCode"
+         FROM app.create_platform_catalogue_subject($1, $2)`,
         [parsed.data.courseId, parsed.data.name],
       )
       return result.rows[0] ?? null
