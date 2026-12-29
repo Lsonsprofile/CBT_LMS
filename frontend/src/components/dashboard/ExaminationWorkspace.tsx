@@ -24,10 +24,14 @@ export default function ExaminationWorkspace({token,role}:Props){
  const run=async(path:string,body:unknown,success:string)=>{setError('');setNotice('');try{await request(token,path,'POST',body);setNotice(success);await reload()}catch(e){setError(e instanceof Error?e.message:'The operation failed.')}}
  const createBank=()=>void run('/api/examinations/staff/question-banks',{subjectId:bankSubject,name:bankName},'Question bank created.')
  const createQuestion=async()=>{
-  const options=questionType==='essay'||questionType==='short_answer'?[]:[
+  const options=questionType==='essay'||questionType==='short_answer'?[]:questionType==='true_false'?[
+   {optionKey:'A',optionText:'True',isCorrect:correct==='A',sortOrder:0},
+   {optionKey:'B',optionText:'False',isCorrect:correct==='B',sortOrder:1}
+  ]:[
    {optionKey:'A',optionText:optionA,isCorrect:correct==='A',sortOrder:0},
    {optionKey:'B',optionText:optionB,isCorrect:correct==='B',sortOrder:1},
-   ...(questionType==='true_false'?[]:[{optionKey:'C',optionText:optionC,isCorrect:correct==='C',sortOrder:2},{optionKey:'D',optionText:optionD,isCorrect:correct==='D',sortOrder:3}])
+   {optionKey:'C',optionText:optionC,isCorrect:correct==='C',sortOrder:2},
+   {optionKey:'D',optionText:optionD,isCorrect:correct==='D',sortOrder:3}
   ]
   await run('/api/examinations/staff/questions',{questionBankId:questionBank,questionType,prompt,defaultMarks:1,difficulty:'medium',options},'Question saved.')
  }
