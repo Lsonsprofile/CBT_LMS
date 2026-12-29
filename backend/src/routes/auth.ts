@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, platformPool, withSchoolTransaction } from '../config/database.js'
+import { pool, platformPool, withSchoolTransaction, createAuthSession, withMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { requireSchoolUser } from '../middleware/school-auth.js'
 import { getUserPermissions } from '../middleware/user-permissions.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
@@ -139,21 +139,31 @@ router.post('/login', loginLimiter, async (request, response, next) => {
         return
       }
 
-      const result = await withSchoolTransaction(
-        selectedSchoolId!,
-        async (client) => client.query(
-          `SELECT id, first_name, middle_name, last_name,
-                  username, email, password_hash, google_sub, auth_method, role, status
-           FROM users
-           WHERE school_id = $1
-             AND role = 'student'
-             AND username = LOWER($2)
-           LIMIT 1`,
+      try {
+        const result = await pool.query(
+          'SELECT * FROM app.find_student_login_account($1, $2)',
           [selectedSchoolId, loginIdentity],
-        ),
-      )
-
-      account = result.rows[0] ?? null
+        )
+        account = result.rows[0] ?? null
+      } catch (error) {
+        if (!isV2DatabaseNotReady(error)) throw error
+        // Pre-v2 compatibility: the old tenant-scoped lookup remains active
+        // only until the canonical login function is installed.
+        const legacy = await withSchoolTransaction(
+          selectedSchoolId!,
+          async (client) => client.query(
+            `SELECT id, first_name, middle_name, last_name,
+                    username, email, password_hash, google_sub, auth_method, role, status
+             FROM users
+             WHERE school_id = $1
+               AND role = 'student'
+               AND username = LOWER($2)
+             LIMIT 1`,
+            [selectedSchoolId, loginIdentity],
+          ),
+        )
+        account = legacy.rows[0] ?? null
+      }
 
     // STAFF LOGIN
     } else {
@@ -180,31 +190,52 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
       const staffAccount = lookup.rows[0]
 
-      // Step 2: Retrieve the complete account under the school's
-      // RLS context.
+      // Step 2: retrieve credentials for only the exact account returned
+      // by the restricted staff identity lookup.
       if (staffAccount) {
         schoolId = staffAccount.school_id ?? null
-        const result = schoolId
-          ? await withSchoolTransaction(
-            schoolId,
-            async (client) => client.query(
+        if (schoolId) {
+          try {
+            const result = await pool.query(
+              'SELECT * FROM app.get_staff_login_account($1, $2, $3)',
+              [staffAccount.user_id, schoolId, role],
+            )
+            account = result.rows[0] ?? null
+          } catch (error) {
+            if (!isV2DatabaseNotReady(error)) throw error
+            const legacy = await withSchoolTransaction(
+              schoolId,
+              (client) => client.query(
+                `SELECT id, first_name, middle_name, last_name,
+                        username, email, password_hash, google_sub, auth_method, role, status
+                 FROM users
+                 WHERE school_id = $1 AND id = $2 AND role = $3
+                 LIMIT 1`,
+                [schoolId, staffAccount.user_id, role],
+              ),
+            )
+            account = legacy.rows[0] ?? null
+          }
+        } else if (role === 'school_admin') {
+          try {
+            const result = await pool.query(
+              'SELECT * FROM app.get_unassigned_school_admin_login_account($1)',
+              [staffAccount.user_id],
+            )
+            account = result.rows[0] ?? null
+          } catch (error) {
+            if (!isV2DatabaseNotReady(error)) throw error
+            const legacy = await platformPool!.query(
               `SELECT id, first_name, middle_name, last_name,
                       username, email, password_hash, google_sub, auth_method, role, status
                FROM users
-               WHERE school_id = $1 AND id = $2 AND role = $3
+               WHERE school_id IS NULL AND id = $1 AND role = 'school_admin'
                LIMIT 1`,
-              [schoolId, staffAccount.user_id, role],
-            ),
-          )
-          : await platformPool!.query(
-            `SELECT id, first_name, middle_name, last_name,
-                    username, email, password_hash, google_sub, auth_method, role, status
-             FROM users
-             WHERE school_id IS NULL AND id = $1 AND role = $2
-             LIMIT 1`,
-            [staffAccount.user_id, role],
-          )
-        account = result.rows[0] ?? null
+              [staffAccount.user_id],
+            )
+            account = legacy.rows[0] ?? null
+          }
+        }
       }
     }
 
@@ -267,7 +298,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     }
 
     if (role === 'school_admin') {
-      const canonicalIdentity = await platformPool!.query<{ auth_method: string }>(
+      const canonicalIdentity = await pool.query<{ auth_method: string }>(
         `SELECT auth_method
          FROM school_admin_identity_registry
          WHERE user_id = $1
@@ -313,24 +344,12 @@ router.post('/login', loginLimiter, async (request, response, next) => {
       .update(token)
       .digest('hex')
 
-    const session = schoolId
-      ? await withSchoolTransaction(
-        schoolId,
-        async (client) => client.query(
-          `INSERT INTO school_user_sessions
-             (school_id, user_id, token_hash, expires_at)
-           VALUES ($1, $2, $3, NOW() + INTERVAL '8 hours')
-           RETURNING expires_at`,
-          [schoolId, account.id, tokenHash],
-        ),
-      )
-      : await platformPool!.query(
-        `INSERT INTO school_user_sessions
-           (school_id, user_id, token_hash, expires_at)
-         VALUES (NULL, $1, $2, NOW() + INTERVAL '8 hours')
-         RETURNING expires_at`,
-        [account.id, tokenHash],
-      )
+    const session = await createAuthSession(
+      account.id,
+      schoolId ?? null,
+      role,
+      tokenHash,
+    )
 
     response.setHeader('Cache-Control', 'no-store')
     if (role === 'student') {
@@ -340,7 +359,7 @@ router.post('/login', loginLimiter, async (request, response, next) => {
     response.json({
       token,
       tokenType: 'Bearer',
-      expiresAt: session.rows[0].expires_at,
+      expiresAt: session.expiresAt,
       user: {
         id: account.id,
         schoolId,
@@ -382,46 +401,55 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
     }
 
     const passwordHash = await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS ?? 12))
-    const completed = await withSchoolTransaction(schoolId, async (client) => {
-      const claimed = await client.query(
-        `UPDATE student_password_reset_codes
-         SET used_at = NOW()
-         WHERE school_id = $1
-           AND user_id = (
-             SELECT id FROM users
-             WHERE school_id = $1 AND username = LOWER($2)
-               AND role = 'student' AND status = 'active'
-             LIMIT 1
-           )
-           AND code_hash = $3
-           AND used_at IS NULL
-           AND expires_at > NOW()
-         RETURNING user_id`,
-        [schoolId, username, codeHash],
+    let completed = false
+    try {
+      const result = await pool.query<{ reset: boolean }>(
+        'SELECT app.reset_student_password($1, $2, $3, $4) AS reset',
+        [schoolId, username, codeHash, passwordHash],
       )
-
-      if (claimed.rowCount !== 1) return false
-
-      const updated = await client.query(
-        `UPDATE users
-         SET password_hash = $1,
-             must_change_password = FALSE,
-             password_changed_at = NOW(),
-             updated_at = NOW()
-         WHERE school_id = $2 AND id = $3 AND role = 'student' AND status = 'active'
-         RETURNING id`,
-        [passwordHash, schoolId, claimed.rows[0].user_id],
-      )
-      if (updated.rowCount !== 1) throw new Error('Student password update failed.')
-
-      await client.query(
-        `UPDATE school_user_sessions
-         SET revoked_at = NOW()
-         WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
-        [schoolId, claimed.rows[0].user_id],
-      )
-      return true
-    })
+      completed = result.rows[0]?.reset === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+      // Pre-v2 compatibility: claim the code and revoke legacy sessions using
+      // the existing school transaction until the canonical reset function exists.
+      const legacy = await withSchoolTransaction(schoolId, async (client) => {
+        const claimed = await client.query(
+          `UPDATE student_password_reset_codes
+           SET used_at = NOW()
+           WHERE school_id = $1
+             AND user_id = (
+               SELECT id FROM users
+               WHERE school_id = $1 AND username = LOWER($2)
+                 AND role = 'student' AND status = 'active'
+               LIMIT 1
+             )
+             AND code_hash = $3
+             AND used_at IS NULL
+             AND expires_at > NOW()
+           RETURNING user_id`,
+          [schoolId, username, codeHash],
+        )
+        if (claimed.rowCount !== 1) return false
+        const updated = await client.query(
+          `UPDATE users
+           SET password_hash = $1,
+               must_change_password = FALSE,
+               password_changed_at = NOW(),
+               updated_at = NOW()
+           WHERE school_id = $2 AND id = $3 AND role = 'student' AND status = 'active'`,
+          [passwordHash, schoolId, claimed.rows[0].user_id],
+        )
+        if (updated.rowCount !== 1) throw new Error('Student password update failed.')
+        await client.query(
+          `UPDATE school_user_sessions
+           SET revoked_at = NOW()
+           WHERE school_id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [schoolId, claimed.rows[0].user_id],
+        )
+        return true
+      })
+      completed = legacy
+    }
 
     if (!completed) {
       response.status(400).json({ message: 'The reset code or student details are invalid, expired, or already used.' })
@@ -436,10 +464,138 @@ router.post('/password-reset', passwordResetLimiter, async (request, response, n
 })
 
 // Return the current user's explicit grants. Missing records are deny-all.
+router.get('/memberships', async (request, response, next) => {
+  const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
+  if (!match) {
+    response.status(401).json({ message: 'Authentication required.' })
+    return
+  }
+  const tokenHash = createHash('sha256').update(match[1]).digest('hex')
+  try {
+    const resolved = await pool.query<{
+      session_id: string
+      user_id: string
+      membership_id: string
+    }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+    if (resolved.rowCount !== 1) {
+      response.status(401).json({ message: 'Invalid or expired session.' })
+      return
+    }
+
+    const memberships = await withMembershipTransaction(
+      resolved.rows[0].user_id,
+      resolved.rows[0].membership_id,
+      async (client) => {
+        const result = await client.query(
+          `SELECT membership.id AS "membershipId",
+                  membership.school_id AS "schoolId",
+                  role.key AS role,
+                  (membership.id = $2) AS "isCurrent",
+                  school.name AS "schoolName"
+           FROM public.school_memberships AS membership
+           JOIN public.roles AS role ON role.id = membership.role_id
+           LEFT JOIN public.schools AS school ON school.id = membership.school_id
+           WHERE membership.user_id = $1
+             AND membership.status = 'active'
+             AND (membership.school_id IS NULL OR school.status = 'active')
+           ORDER BY (membership.id = $2) DESC, role.key, school.name NULLS FIRST`,
+          [resolved.rows[0].user_id, resolved.rows[0].membership_id],
+        )
+        return result.rows
+      },
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ memberships })
+  } catch (error) {
+    if (isV2DatabaseNotReady(error)) {
+      response.status(409).json({ message: 'Membership switching becomes available after the v2 identity migration.' })
+      return
+    }
+    next(error)
+  }
+})
+
+router.post('/switch-membership', async (request, response, next) => {
+  const parsed = z.object({ membershipId: z.string().uuid() }).strict().safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Provide a valid membershipId.' })
+    return
+  }
+  const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
+  if (!match) {
+    response.status(401).json({ message: 'Authentication required.' })
+    return
+  }
+  const tokenHash = createHash('sha256').update(match[1]).digest('hex')
+  try {
+    const resolved = await pool.query<{
+      session_id: string
+      user_id: string
+      membership_id: string
+    }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+    if (resolved.rowCount !== 1) {
+      response.status(401).json({ message: 'Invalid or expired session.' })
+      return
+    }
+
+    const switched = await withMembershipTransaction(
+      resolved.rows[0].user_id,
+      resolved.rows[0].membership_id,
+      async (client) => {
+        const target = await client.query<{
+          membershipId: string
+          schoolId: string | null
+          role: string
+          schoolName: string | null
+        }>(
+          `SELECT membership.id AS "membershipId",
+                  membership.school_id AS "schoolId",
+                  role.key AS role,
+                  school.name AS "schoolName"
+           FROM public.school_memberships AS membership
+           JOIN public.roles AS role ON role.id = membership.role_id
+           LEFT JOIN public.schools AS school ON school.id = membership.school_id
+           WHERE membership.id = $1
+             AND membership.user_id = $2
+             AND membership.status = 'active'
+             AND (membership.school_id IS NULL OR school.status = 'active')
+           LIMIT 1`,
+          [parsed.data.membershipId, resolved.rows[0].user_id],
+        )
+        if (target.rowCount !== 1) return null
+
+        const updated = await client.query(
+          `UPDATE public.auth_sessions
+           SET membership_id = $1, last_used_at = NOW()
+           WHERE id = $2 AND user_id = $3
+             AND revoked_at IS NULL AND expires_at > NOW()
+           RETURNING id`,
+          [parsed.data.membershipId, resolved.rows[0].session_id, resolved.rows[0].user_id],
+        )
+        return updated.rowCount === 1 ? target.rows[0] : null
+      },
+    )
+
+    if (!switched) {
+      response.status(403).json({ message: 'That membership is not active or does not belong to this account.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ membership: switched })
+  } catch (error) {
+    if (isV2DatabaseNotReady(error)) {
+      response.status(409).json({ message: 'Membership switching becomes available after the v2 identity migration.' })
+      return
+    }
+    next(error)
+  }
+})
+
 router.get('/permissions', requireSchoolUser, async (_request, response, next) => {
   const user = response.locals.schoolUser as { id: string; role: 'school_admin' | 'teacher' | 'student' }
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
   try {
-    const permissions = await getUserPermissions(user.id, user.role)
+    const permissions = await getUserPermissions(user.id, user.role, session?.membershipId)
     response.setHeader('Cache-Control', 'no-store')
     response.json({ permissions })
   } catch (error) { next(error) }
@@ -453,8 +609,9 @@ router.get('/me', requireSchoolUser, async (_request, response, next) => {
     username: string
     email: string | null
   }
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
   try {
-    const permissions = await getUserPermissions(user.id, user.role)
+    const permissions = await getUserPermissions(user.id, user.role, session?.membershipId)
     response.setHeader('Cache-Control', 'no-store')
     response.json({
       user: {
@@ -476,29 +633,46 @@ router.post('/logout', requireSchoolUser, async (request, response, next) => {
     .digest('hex')
 
   const user = response.locals.schoolUser as {
+    id: string
     schoolId: string
+  }
+  const sessionInfo = response.locals.schoolSession as {
+    canonical: boolean
+    sessionId: string
+    membershipId?: string
   }
 
   try {
-    const revokeSession = async (client: import('pg').PoolClient) => client.query(
-      `UPDATE school_user_sessions
-       SET revoked_at = NOW()
-       WHERE token_hash = $1 AND revoked_at IS NULL`,
-      [tokenHash],
-    )
-    if (user.schoolId) {
-      await withSchoolTransaction(user.schoolId, revokeSession)
+    if (sessionInfo?.canonical && sessionInfo.membershipId) {
+      await withMembershipTransaction(user.id, sessionInfo.membershipId, async (client) => {
+        await client.query(
+          `UPDATE public.auth_sessions
+           SET revoked_at = NOW()
+           WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [sessionInfo.sessionId, user.id],
+        )
+      })
     } else {
-      const client = await pool.connect()
-      try {
-        await client.query('BEGIN')
-        await revokeSession(client)
-        await client.query('COMMIT')
-      } catch (error) {
-        await client.query('ROLLBACK')
-        throw error
-      } finally {
-        client.release()
+      const revokeSession = async (client: import('pg').PoolClient) => client.query(
+        `UPDATE school_user_sessions
+         SET revoked_at = NOW()
+         WHERE token_hash = $1 AND revoked_at IS NULL`,
+        [tokenHash],
+      )
+      if (user.schoolId) {
+        await withSchoolTransaction(user.schoolId, revokeSession)
+      } else {
+        const client = await pool.connect()
+        try {
+          await client.query('BEGIN')
+          await revokeSession(client)
+          await client.query('COMMIT')
+        } catch (error) {
+          await client.query('ROLLBACK')
+          throw error
+        } finally {
+          client.release()
+        }
       }
     }
 

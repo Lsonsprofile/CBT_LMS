@@ -4,10 +4,13 @@ import SharedDashboardShell, { type DashboardNavIcon, type DashboardNavItem } fr
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
+import { formatDisplayName } from '../../utils/formatDisplayName'
 import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
 import PlatformCourseAssignments from './PlatformCourseAssignments'
 import PlatformAccessControl from './PlatformAccessControl'
+import PlatformAuditLogs from './PlatformAuditLogs'
+import PlatformUsers from './PlatformUsers'
 
 type AdminProfile = { id: string; username: string; email: string | null; isSuperAdmin: boolean }
 type PlatformStatistics = { total_schools: number; active_schools: number; total_students: number; total_teachers: number; pending_school_admin_applications: number }
@@ -81,46 +84,40 @@ const DEFAULT_SCHOOLS_PAGE_SIZE = 25
 const SCHOOL_PAGE_SIZES = [25, 50, 100] as const
 const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
-  | 'Dashboard' | 'Schools' | 'Subscriptions' | 'Payments' | 'Users'
-  | 'Administrators' | 'School Admin Applications' | 'Teachers' | 'Courses' | 'Question Bank' | 'CBT & Examinations'
-  | 'Audit Logs' | 'Access Control'
-  | 'Notifications' | 'Messages' | 'Support' | 'Platform Settings' | 'My Profile'
+  | 'Dashboard' | 'Schools' | 'Users'
+  | 'School Admin Applications' | 'Teachers' | 'Courses'
+  | 'Audit Logs' | 'Access Control' | 'Messages' | 'My Profile'
 
-const navigation: { group: string; items: { label: Section; icon: string; available?: boolean }[] }[] = [
+const navigation: { group: string; items: { label: Section; icon: string }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
-  { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }, { label: 'Subscriptions', icon: '◇', available: false }, { label: 'Payments', icon: '＄', available: false }] },
-  { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'Administrators', icon: '♧' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
-  { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Question Bank', icon: '▧' }, { label: 'CBT & Examinations', icon: '▣' }] },
+  { group: 'PLATFORM MANAGEMENT', items: [{ label: 'Schools', icon: '▦' }] },
+  { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
+  { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Audit Logs', icon: '≡' }] },
-  { group: 'COMMUNICATION & SUPPORT', items: [{ label: 'Notifications', icon: '♢' }, { label: 'Messages', icon: '✉' }, { label: 'Support', icon: '?' }] },
-  { group: 'SYSTEM', items: [{ label: 'Access Control', icon: '⌘' }, { label: 'Platform Settings', icon: '⚙' }] },
+  { group: 'COMMUNICATION', items: [{ label: 'Messages', icon: '✉' }] },
+  { group: 'SYSTEM ACCESS', items: [{ label: 'Access Control', icon: '⌘' }] },
 ]
 
 const platformNavigationIcons: Record<Section, DashboardNavIcon> = {
   Dashboard: 'grid',
   Schools: 'building',
-  Subscriptions: 'layers',
-  Payments: 'credit-card',
   Users: 'users-round',
-  Administrators: 'users-round',
   'School Admin Applications': 'user-check',
   Teachers: 'users-round',
   Courses: 'book-open',
-  'Question Bank': 'file-text',
-  'CBT & Examinations': 'monitor-check',
   'Audit Logs': 'list-checks',
-  Notifications: 'bell',
   Messages: 'message-circle',
-  Support: 'life-buoy',
   'Access Control': 'shield-check',
-  'Platform Settings': 'settings',
   'My Profile': 'user-round',
 }
 
 const platformAdminNavItems: DashboardNavItem[] = navigation.flatMap((group) =>
-  group.items
-    .filter((item) => item.available !== false)
-    .map((item) => ({ id: item.label, label: item.label, icon: platformNavigationIcons[item.label], group: group.group })),
+  group.items.map((item) => ({
+    id: item.label,
+    label: item.label,
+    icon: platformNavigationIcons[item.label],
+    group: group.group,
+  })),
 )
 
 const PlatformAdminDashboard = () => {
@@ -128,7 +125,6 @@ const PlatformAdminDashboard = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [redirect, setRedirect] = useState(false)
-  const [activeSection, setActiveSection] = useState<Section>('Dashboard')
   const [signingOut, setSigningOut] = useState(false)
   const [statistics, setStatistics] = useState<PlatformStatistics | null>(null)
   const [statisticsLoading, setStatisticsLoading] = useState(false)
@@ -139,6 +135,22 @@ const PlatformAdminDashboard = () => {
   const [schoolsLoading, setSchoolsLoading] = useState(false)
   const [schoolsError, setSchoolsError] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
+  const requestedSection = searchParams.get('section')
+  const validSections: Section[] = [
+    'Dashboard', 'Schools', 'Users', 'School Admin Applications',
+    'Teachers', 'Courses', 'Audit Logs', 'Access Control', 'Messages', 'My Profile',
+  ]
+  const activeSection: Section = validSections.includes(requestedSection as Section)
+    ? requestedSection as Section
+    : 'Dashboard'
+  const setActiveSection = (section: Section) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (section === 'Dashboard') next.delete('section')
+      else next.set('section', section)
+      return next
+    })
+  }
   const [schoolsReload, setSchoolsReload] = useState(0)
   const [schoolActionError, setSchoolActionError] = useState('')
   const [schoolAdminApplications, setSchoolAdminApplications] = useState<SchoolAdminApplication[]>([])
@@ -149,7 +161,7 @@ const PlatformAdminDashboard = () => {
   const [applicationsReload, setApplicationsReload] = useState(0)
   const [applicationsNotice, setApplicationsNotice] = useState('')
   const [reviewingApplicationId, setReviewingApplicationId] = useState<string | null>(null)
-  const visiblePlatformAdminNavItems = platformAdminNavItems.filter((item) => item.id !== 'Access Control' || admin?.isSuperAdmin === true)
+  const visiblePlatformAdminNavItems = platformAdminNavItems.filter((item) => !['Access Control', 'Users'].includes(item.id) || admin?.isSuperAdmin === true)
   const schoolSearch = searchParams.get('q') ?? ''
   const requestedStatus = searchParams.get('status')
   const schoolStatus: 'all' | SchoolStatus = SCHOOL_STATUSES.includes(requestedStatus as SchoolStatus)
@@ -572,7 +584,7 @@ const PlatformAdminDashboard = () => {
     )
   }
 
-  const displayName = admin?.username.replace(/[._-]+/g, ' ') || 'Platform Administrator'
+  const displayName = formatDisplayName(admin?.username.replace(/[._-]+/g, ' ')) || 'Platform Administrator'
   const handleShellNavigation = (itemId: string) => {
     if (itemId === 'profile') {
       setActiveSection('My Profile')
@@ -835,9 +847,9 @@ const PlatformAdminDashboard = () => {
                         <tr><td colSpan={6} className="platform-admin__schools-empty">There are no School Admin applications awaiting review.</td></tr>
                       ) : schoolAdminApplications.map((application) => {
                         const isReviewing = reviewingApplicationId === application.user_id
-                        const applicantName = [application.first_name, application.middle_name, application.last_name]
+                        const applicantName = formatDisplayName([application.first_name, application.middle_name, application.last_name]
                           .filter(Boolean)
-                          .join(' ')
+                          .join(' '))
                         return (
                           <tr key={application.user_id}>
                             <td>
@@ -933,7 +945,11 @@ const PlatformAdminDashboard = () => {
                 </div>
               </section>
             </section>
-           ) : activeSection === 'Access Control' ? (
+            ) : activeSection === 'Audit Logs' ? (
+            <PlatformAuditLogs />
+          ) : activeSection === 'Users' ? (
+            <PlatformUsers />
+          ) : activeSection === 'Access Control' ? (
             <PlatformAccessControl />
           ) : activeSection === 'Teachers' ? (
             <TeacherManagement />
@@ -955,7 +971,7 @@ const PlatformAdminDashboard = () => {
               ]}
             />
           ) : (
-            <section className="platform-admin__section-placeholder"><p className="platform-admin__eyebrow">PLATFORM MANAGEMENT</p><h1>{activeSection}</h1><p>The {activeSection.toLowerCase()} workspace is not available yet. Its information and actions will be enabled when the secured platform service is ready.</p><button type="button" onClick={() => setActiveSection('Dashboard')}>Return to dashboard</button></section>
+            null
           )}
         </main>
       </div>

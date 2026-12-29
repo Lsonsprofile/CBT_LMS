@@ -17,6 +17,7 @@ const TeacherRegistrationPage = lazy(() => import('./pages/platform-admin/Teache
 const PlatformAdminLoginPage = lazy(() => import('./pages/platform-admin/PlatformAdminLoginPage'))
 const StudentDetailPage = lazy(() => import('./pages/school-admin/StudentDetailPage'))
 const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'))
+const UnifiedDashboard = lazy(() => import('./pages/dashboard/UnifiedDashboard'))
 const TeacherInvitationAcceptancePage = lazy(() => import('./pages/public/TeacherInvitationAcceptancePage'))
 const TeacherDashboard = lazy(() => import('./pages/teacher/TeacherDashboard'))
 const LegalPolicyPage = lazy(() => import('./pages/public/LegalPolicyPage'))
@@ -53,6 +54,7 @@ const App = () => (
         <Route path='/legal/:document' element={<LegalPolicyPage />} />
         <Route path='/login' element={<LoginPage />} />
         <Route path='/teacher-invitation/:token' element={<TeacherInvitationAcceptancePage />} />
+        <Route path='/dashboard' element={<UnifiedDashboard />} />
         <Route path='/teacher/dashboard' element={<ProtectedDashboardRoute role='teacher'><TeacherDashboard /></ProtectedDashboardRoute>} />
         <Route path='/forgot-password' element={<ForgotPasswordPage />} />
         <Route path='/register' element={<Navigate to='/register/student' replace />} />

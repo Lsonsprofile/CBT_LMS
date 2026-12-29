@@ -4,6 +4,7 @@ import SharedDashboardShell from '../../components/dashboard/SharedDashboardShel
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
+import { formatDisplayName } from '../../utils/formatDisplayName'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import { getTeacherDashboardData } from '../../services/authService'
 import type { TeacherDashboardData } from '../../services/authService'
@@ -96,7 +97,7 @@ const TeacherDashboard = () => {
   if (!token || authInvalid) return <Navigate to="/login" replace />
 
   const fullName = dashboard
-    ? [dashboard.user.firstName, dashboard.user.lastName].filter(Boolean).join(' ')
+    ? formatDisplayName([dashboard.user.firstName, dashboard.user.lastName].filter(Boolean).join(' '))
     : ''
   const initials = fullName
     .split(/\\s+/)
@@ -230,7 +231,7 @@ const TeacherDashboard = () => {
                         {students.map((student, index) => (
                           <article className="teacher-dashboard__student-row" key={student.id}>
                             <span className="teacher-dashboard__student-number">{String(index + 1).padStart(2, '0')}</span>
-                            <div><strong>{student.firstName} {student.lastName}</strong><span>{student.username}</span></div>
+                            <div><strong>{formatDisplayName(`${student.firstName} ${student.lastName}`)}</strong><span>{student.username}</span></div>
                           </article>
                         ))}
                       </div>

@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { platformPool } from '../config/database.js'
+import { pool, platformPool, createAuthSession, withMembershipTransaction, withPlatformAdminTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity } from '../services/google-identity.js'
@@ -164,13 +164,8 @@ router.get('/accept/:token', acceptLimiter, async (request, response, next) => {
            WHEN invitation.expires_at <= NOW() THEN 'expired'
            ELSE 'active'
          END AS status,
-         CASE
-           WHEN teacher.school_id IS NOT NULL THEN 'assigned'
-           ELSE 'unassigned'
-         END AS assignment_status
+         'unassigned' AS assignment_status
        FROM teacher_invitations invitation
-       LEFT JOIN users teacher
-         ON LOWER(teacher.email) = LOWER(invitation.email) AND teacher.role = 'teacher'
        WHERE invitation.token_hash = $1
        LIMIT 1`, [tokenHash(token.data)],
     )
@@ -210,32 +205,45 @@ router.post('/accept/:token', acceptLimiter, async (request, response, next) => 
         return response.status(400).json({ message: 'The Google account must match the email address invited.' })
       }
       const username = `teacher_${randomUUID().slice(0, 8)}`
-      const account = await client.query(
-        `INSERT INTO users
-           (school_id, first_name, last_name, username, email, password_hash, google_sub, role, status)
-         VALUES (NULL, $1, $2, $3, $4, $5, $6, 'teacher', 'active')
-         RETURNING id, first_name, last_name, email, username`,
-        [invite.first_name, invite.last_name, username, invite.email, passwordHash, identity?.subject ?? null],
-      )
-      const permissionGrant = await client.query(
-        `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
-         SELECT $1, 'teacher', jsonb_build_object('dashboard.view', TRUE), admin.id
-         FROM public.platform_admins AS admin
-         ORDER BY admin.is_super_admin DESC, admin.created_at ASC, admin.id ASC
-         LIMIT 1
-         ON CONFLICT (user_id) DO NOTHING`,
-        [account.rows[0].id],
-      )
-      if (!permissionGrant.rowCount) {
-        throw new Error('A Platform Admin is required to initialize teacher dashboard access.')
+      let account: { id: string; first_name: string; last_name: string; email: string; username: string }
+      try {
+        const created = await client.query(
+          'SELECT * FROM app.accept_teacher_invitation($1, $2, $3, $4, $5)',
+          [invite.id, tokenHash(token.data), username, passwordHash, identity?.subject ?? null],
+        )
+        account = created.rows[0]
+      } catch (error) {
+        if (!isV2DatabaseNotReady(error)) throw error
+        // Pre-v2 compatibility: legacy account creation remains available until
+        // the restricted invitation-acceptance function is installed.
+        const created = await client.query(
+          `INSERT INTO users
+             (school_id, first_name, last_name, username, email, password_hash, google_sub, role, status)
+           VALUES (NULL, $1, $2, $3, $4, $5, $6, 'teacher', 'active')
+           RETURNING id, first_name, last_name, email, username`,
+          [invite.first_name, invite.last_name, username, invite.email, passwordHash, identity?.subject ?? null],
+        )
+        account = created.rows[0]
+        const permissionGrant = await client.query(
+          `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
+           SELECT $1, 'teacher', jsonb_build_object('dashboard.view', TRUE), admin.id
+           FROM public.platform_admins AS admin
+           ORDER BY admin.is_super_admin DESC, admin.created_at ASC, admin.id ASC
+           LIMIT 1
+           ON CONFLICT (user_id) DO NOTHING`,
+          [account.id],
+        )
+        if (!permissionGrant.rowCount) {
+          throw new Error('A Platform Admin is required to initialize teacher dashboard access.', { cause: error })
+        }
+        await client.query('UPDATE teacher_invitations SET accepted_at = NOW() WHERE id = $1', [invite.id])
       }
-      await client.query('UPDATE teacher_invitations SET accepted_at = NOW() WHERE id = $1', [invite.id])
       await client.query('COMMIT')
       response.status(201).json({
         message: identity
           ? 'Teacher account created. You can now sign in with Google.'
           : 'Teacher account created. You can now sign in with your email and password.',
-        teacher: account.rows[0],
+        teacher: account,
         unassigned: true,
       })
     } catch (error) {
@@ -264,11 +272,18 @@ router.get('/schools/:schoolId/classes', requirePlatformAdmin, async (request, r
   const schoolId = z.string().uuid().safeParse(request.params.schoolId)
   if (!schoolId.success) return response.status(400).json({ message: 'Invalid school.' })
   try {
-    const result = await platformPool.query(
-      `SELECT id, name FROM classes WHERE school_id = $1 ORDER BY name ASC`, [schoolId.data],
-    )
-    response.json({ classes: result.rows })
-  } catch (error) { next(error) }
+    const classes = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query('SELECT app.get_platform_school_classes($1) AS data', [schoolId.data])
+      return result.rows[0].data
+    })
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ classes })
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school.' })
+    }
+    next(error)
+  }
 })
 
 router.post('/schools/:schoolId/classes', requirePlatformAdmin, async (request, response, next) => {
@@ -277,15 +292,24 @@ router.post('/schools/:schoolId/classes', requirePlatformAdmin, async (request, 
   const body = z.object({ name: z.string().trim().min(1).max(100) }).strict().safeParse(request.body)
   if (!schoolId.success || !body.success) return response.status(400).json({ message: 'Provide a valid school and class name.' })
   try {
-    const school = await platformPool.query("SELECT id FROM schools WHERE id = $1 AND status = 'active'", [schoolId.data])
-    if (!school.rowCount) return response.status(400).json({ message: 'Classes can only be created for active schools.' })
-    const result = await platformPool.query(
-      'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id, name',
-      [schoolId.data, body.data.name],
-    )
-    return response.status(201).json({ class: result.rows[0], message: 'Class created.' })
+    const createdClass = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const result = await client.query(
+        'SELECT app.create_platform_school_class($1, $2) AS data',
+        [schoolId.data, body.data.name],
+      )
+      return result.rows[0].data
+    })
+    return response.status(201).json({ class: createdClass, message: 'Class created.' })
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === '23505') return response.status(409).json({ message: 'That class already exists in this school.' })
+    if (error instanceof Error && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to manage academic records in this school.' })
+    }
+    if (error instanceof Error && 'code' in error && error.code === '23514') {
+      return response.status(400).json({ message: error.message })
+    }
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
+      return response.status(409).json({ message: 'That class already exists in this school.' })
+    }
     return next(error)
   }
 })
@@ -296,14 +320,18 @@ router.patch('/:teacherId/assignment', requirePlatformAdmin, async (request, res
   const parsed = assignmentSchema.safeParse(request.body)
   if (!teacherId.success || !parsed.success) return response.status(400).json({ message: 'Provide a valid school and class assignment.' })
   try {
-    await platformPool.query(
-      'SELECT platform_assign_teacher($1, $2, $3, $4, $5)',
-      [teacherId.data, parsed.data.schoolId, parsed.data.classId, parsed.data.isClassTeacher, response.locals.platformAdmin.id],
-    )
+    await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      await client.query(
+        'SELECT app.assign_teacher($1, $2, $3, $4)',
+        [teacherId.data, parsed.data.schoolId, parsed.data.classId, parsed.data.isClassTeacher],
+      )
+    })
     response.json({ message: parsed.data.schoolId ? 'Teacher assignment updated.' : 'Teacher is now unassigned.' })
   } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '42501') return response.status(403).json({ message: 'You are not authorized to manage academic assignments in this school.' })
     if (error instanceof Error && 'code' in error && error.code === 'P0002') return response.status(404).json({ message: 'Teacher account not found.' })
     if (error instanceof Error && 'code' in error && error.code === '23514') return response.status(400).json({ message: error.message })
+    if (error instanceof Error && 'code' in error && error.code === '22023') return response.status(409).json({ message: error.message })
     next(error)
   }
 })
@@ -348,42 +376,99 @@ router.post('/login', teacherLoginLimiter, async (request, response, next) => {
     }
 
     const token = randomBytes(32).toString('base64url')
-    const session = await platformPool.query(
-      `INSERT INTO teacher_sessions (teacher_id, token_hash, expires_at)
-       VALUES ($1, $2, NOW() + INTERVAL '8 hours') RETURNING expires_at`,
-      [teacher.id, tokenHash(token)],
+    const session = await createAuthSession(
+      teacher.id,
+      teacher.school_id,
+      'teacher',
+      tokenHash(token),
     )
     response.setHeader('Cache-Control', 'no-store')
     response.json({
-      token, tokenType: 'Bearer', expiresAt: session.rows[0].expires_at,
+      token, tokenType: 'Bearer', expiresAt: session.expiresAt,
       user: { id: teacher.id, role: 'teacher', firstName: teacher.first_name, lastName: teacher.last_name, email: teacher.email, schoolId: teacher.school_id },
     })
   } catch (error) { next(error) }
 })
 
 router.get('/me', async (request, response, next) => {
-  if (!platformPool) return response.status(503).json({ message: 'Teacher sessions are not configured.' })
   const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
   if (!match) return response.status(401).json({ message: 'Authentication required.' })
   try {
     const hash = tokenHash(match[1])
-    const result = await platformPool.query('SELECT * FROM find_teacher_session($1)', [hash])
-    if (!result.rowCount) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
-    if (!await userHasPermission(result.rows[0].teacher_id, 'teacher', 'profile.view')) {
-      return response.status(403).json({ message: 'This action is not permitted.' })
+    let canonicalExists = false
+    try {
+      const canonical = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [hash],
+      )
+      canonicalExists = canonical.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
     }
-    await platformPool.query('UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1', [result.rows[0].session_id])
+    let membershipId: string | undefined
+    let profile: {
+      teacher_id: string
+      first_name: string
+      last_name: string
+      email: string
+      school_id: string | null
+      is_class_teacher: boolean
+      class_id: string | null
+    } | null | undefined
+    if (canonicalExists) {
+      const resolved = await pool.query('SELECT * FROM app.resolve_auth_session($1)', [hash])
+      if (resolved.rowCount !== 1) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      membershipId = resolved.rows[0].membership_id
+      profile = await withMembershipTransaction(resolved.rows[0].user_id, resolved.rows[0].membership_id, async (client, context) => {
+        if (context.role !== 'teacher') return null
+        const account = await client.query('SELECT first_name, last_name, email FROM public.users WHERE id = $1 LIMIT 1', [resolved.rows[0].user_id])
+        if (account.rowCount !== 1) return null
+        const assignment = context.schoolId
+          ? await client.query('SELECT class_id FROM public.teacher_assignments WHERE teacher_id = $1 AND school_id = $2 AND role_type = $3 AND class_id IS NOT NULL ORDER BY class_id LIMIT 1', [resolved.rows[0].user_id, context.schoolId, 'class_teacher'])
+          : { rows: [], rowCount: 0 }
+        await client.query('UPDATE public.auth_sessions SET last_used_at = NOW() WHERE id = $1', [resolved.rows[0].session_id])
+        return { teacher_id: resolved.rows[0].user_id, first_name: account.rows[0].first_name, last_name: account.rows[0].last_name, email: account.rows[0].email, school_id: context.schoolId, is_class_teacher: assignment.rows.length > 0, class_id: assignment.rows[0]?.class_id ?? null }
+      })
+      if (!profile) return response.status(403).json({ message: 'This session is not a teacher session.' })
+    } else {
+      if (!platformPool) return response.status(503).json({ message: 'Legacy teacher sessions are not configured.' })
+      const legacy = await platformPool.query('SELECT * FROM find_teacher_session($1)', [hash])
+      if (!legacy.rowCount) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      profile = legacy.rows[0]
+      await platformPool.query('UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1', [legacy.rows[0].session_id])
+    }
+    if (!profile) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+    if (!await userHasPermission(profile.teacher_id, 'teacher', 'profile.view', membershipId)) return response.status(403).json({ message: 'This action is not permitted.' })
     response.setHeader('Cache-Control', 'no-store')
-    response.json({ user: { id: result.rows[0].teacher_id, role: 'teacher', firstName: result.rows[0].first_name, lastName: result.rows[0].last_name, email: result.rows[0].email, schoolId: result.rows[0].school_id, isClassTeacher: result.rows[0].is_class_teacher, classId: result.rows[0].class_id } })
+    response.json({ user: { id: profile.teacher_id, role: 'teacher', firstName: profile.first_name, lastName: profile.last_name, email: profile.email, schoolId: profile.school_id, isClassTeacher: profile.is_class_teacher, classId: profile.class_id } })
   } catch (error) { next(error) }
 })
 
 router.post('/logout', async (request, response, next) => {
-  if (!platformPool) return response.status(503).json({ message: 'Teacher sessions are not configured.' })
   const match = request.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)
   if (!match) return response.status(401).json({ message: 'Authentication required.' })
   try {
-    await platformPool.query('UPDATE teacher_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [tokenHash(match[1])])
+    const hash = tokenHash(match[1])
+    let canonicalExists = false
+    try {
+      const canonical = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [hash],
+      )
+      canonicalExists = canonical.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+    }
+    if (canonicalExists) {
+      const resolved = await pool.query('SELECT * FROM app.resolve_auth_session($1)', [hash])
+      if (resolved.rowCount !== 1) return response.status(401).json({ message: 'Invalid or expired teacher session.' })
+      await withMembershipTransaction(resolved.rows[0].user_id, resolved.rows[0].membership_id, async (client) => {
+        await client.query('UPDATE public.auth_sessions SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL', [resolved.rows[0].session_id, resolved.rows[0].user_id])
+      })
+    } else {
+      if (!platformPool) return response.status(503).json({ message: 'Legacy teacher sessions are not configured.' })
+      await platformPool.query('UPDATE teacher_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [hash])
+    }
     response.json({ message: 'You have been logged out.' })
   } catch (error) { next(error) }
 })

@@ -7,6 +7,7 @@ import type { DashboardNavIcon } from '../../components/dashboard/SharedDashboar
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
+import { formatDisplayName } from '../../utils/formatDisplayName'
 import './StudentDashboard.css'
 
 type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'messages' | 'profile' | 'settings'
@@ -106,7 +107,7 @@ const StudentDashboard = () => {
   if (!session) return <main className="student-dashboard-loading">Loading student dashboard…</main>
 
   const student = dashboard?.user ?? session.user
-  const fullName = [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')
+  const fullName = formatDisplayName([student.firstName, student.middleName, student.lastName].filter(Boolean).join(' '))
   const courses = dashboard?.courses ?? []
   const completedView = navigation.find((item) => item.id === view)?.label ?? 'Overview'
 
@@ -127,7 +128,7 @@ const StudentDashboard = () => {
             <div className="student-dashboard-column">
               <DashboardWelcome
                 className="student-greeting"
-                title={<>Welcome back!<br />{student.firstName}</>}
+                title={<>Welcome back!<br />{formatDisplayName(student.firstName)}</>}
                 eyebrow="STUDENT LEARNING PORTAL"
                 description={`Your learning space at ${dashboard?.user.schoolName || 'your school'} is ready. Continue with your assigned courses and activities.`}
               />

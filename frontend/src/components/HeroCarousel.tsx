@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import './HeroCarousel.css'
 
 const SLIDE_MS = 6500
@@ -137,9 +138,9 @@ const HeroCarousel = () => {
               <p className="hero-subtitle anim anim--text">{slide.text}</p>
 
               <div className="hero-actions anim anim--actions">
-                <a href="/about-kidstech" className="btn btn-primary">
+                <Link to="/about-kidstech" className="btn btn-primary">
                   About KidsTech
-                </a>
+                </Link>
 
                 <a href="#watch-video" className="btn btn-ghost hero-watch-video">
                   <svg

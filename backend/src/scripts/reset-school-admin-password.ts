@@ -2,7 +2,7 @@
 import 'dotenv/config'
 import bcrypt from 'bcrypt'
 import { stdin, stdout } from 'node:process'
-import { platformPool, withSchoolTransaction } from '../config/database.js'
+import { platformPool, withSchoolMembershipTransaction } from '../config/database.js'
 
 const email = process.argv[2]?.trim().toLowerCase()
 const schoolId = process.argv[3]?.trim()
@@ -90,18 +90,13 @@ try {
     throw new Error('The school is not active. No account was changed.')
   }
 
-  // Step 2: Find the administrator using the application connection.
-  // withSchoolTransaction establishes the RLS school context.
-  const lookup = await withSchoolTransaction(schoolId, (client) =>
-    client.query(
-      `SELECT id, school_id, email, role, status
-       FROM public.users
-       WHERE LOWER(email) = $1
-         AND school_id = $2::uuid
-         AND role = 'school_admin'
-       LIMIT 2`,
-      [email, schoolId],
-    ),
+  // Step 2: Resolve the account through the restricted login lookup, then
+  // read its profile under its own verified school membership.
+  const lookup = await platformPool.query<{ user_id: string; school_id: string; account_role: string }>(
+    `SELECT user_id, school_id, account_role
+     FROM find_staff_login_account($1, 'school_admin')
+     WHERE school_id = $2::uuid`,
+    [email, schoolId],
   )
 
   if (lookup.rows.length !== 1) {
@@ -112,7 +107,24 @@ try {
     )
   }
 
-  const account = lookup.rows[0]
+  const account = await withSchoolMembershipTransaction(
+    lookup.rows[0].user_id,
+    schoolId,
+    async (client) => {
+      const result = await client.query(
+        `SELECT id, school_id, email, role, status
+         FROM public.users
+         WHERE id = $1 AND school_id = $2::uuid AND role = 'school_admin'
+         LIMIT 1`,
+        [lookup.rows[0].user_id, schoolId],
+      )
+      return result.rows[0] ?? null
+    },
+  )
+
+  if (!account) {
+    throw new Error('The administrator account could not be verified in its active school membership.')
+  }
 
   if (account.status !== 'active') {
     throw new Error('The administrator account is not active. No account was changed.')
@@ -142,36 +154,17 @@ try {
   )
 
   // Step 5: Update the password and revoke sessions atomically.
-  await withSchoolTransaction(schoolId, async (client) => {
-    const updated = await client.query(
-      `UPDATE public.users
-       SET password_hash = $1,
-           password_changed_at = NOW(),
-           updated_at = NOW()
-       WHERE id = $2
-         AND school_id = $3::uuid
-         AND LOWER(email) = $4
-         AND role = 'school_admin'
-         AND status = 'active'
-       RETURNING id`,
-      [passwordHash, account.id, schoolId, email],
+  const reset = await withSchoolMembershipTransaction(account.id, schoolId, async (client) => {
+    const result = await client.query<{ reset: boolean }>(
+      'SELECT app.reset_school_admin_password($1, $2, $3, $4) AS reset',
+      [account.id, schoolId, email, passwordHash],
     )
-
-    if (updated.rowCount !== 1) {
-      throw new Error(
-        'The account changed during the reset. No password update was committed.',
-      )
-    }
-
-    await client.query(
-      `UPDATE public.school_user_sessions
-       SET revoked_at = NOW()
-       WHERE school_id = $1::uuid
-         AND user_id = $2
-         AND revoked_at IS NULL`,
-      [schoolId, account.id],
-    )
+    return result.rows[0]?.reset === true
   })
+
+  if (!reset) {
+    throw new Error('The account changed during the reset. No password update was committed.')
+  }
 
   console.log('School administrator password reset successfully.')
   console.log(`Account: ${account.email}`)

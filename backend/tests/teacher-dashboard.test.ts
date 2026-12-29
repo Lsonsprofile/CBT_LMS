@@ -9,7 +9,7 @@ const pool = connectionString ? new pg.Pool({ connectionString, max: 5 }) : null
 after(async () => { await pool?.end() })
 
 test('teacher dashboard returns only the authenticated teacher school assignments', {
-  skip: !connectionString,
+  skip: !connectionString || !process.env.TEST_APP_DATABASE_URL,
 }, async () => {
   const suffix = randomUUID()
   let schoolId: string | undefined
@@ -19,10 +19,14 @@ test('teacher dashboard returns only the authenticated teacher school assignment
   let courseId: string | undefined
   let subjectId: string | undefined
   let studentId: string | undefined
+  let otherStudentId: string | undefined
   let permissionAdminId: string | undefined
-  let server: import('node:http').Server | undefined
+  let membershipId: string | undefined
+  let closeServer: (() => Promise<void>) | undefined
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
+  const userIds: string[] = []
+  const classIds: string[] = []
 
   try {
     const school = await pool!.query<{ id: string }>(
@@ -32,38 +36,51 @@ test('teacher dashboard returns only the authenticated teacher school assignment
     )
     schoolId = school.rows[0].id
 
-    const teacher = await pool!.query<{ id: string }>(
-      `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
-       VALUES ($1, 'Grace', 'Teacher', $2, $3, 'teacher', 'active') RETURNING id`,
-      [schoolId, `teacher_dashboard_${suffix}`, `teacher_dashboard_${suffix}@example.test`],
-    )
-    teacherId = teacher.rows[0].id
+    const createSchoolUser = async (firstName: string, lastName: string, role: 'teacher' | 'student', label: string) => {
+      const result = await pool!.query<{ id: string }>(
+        `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 'active') RETURNING id`,
+        [schoolId, firstName, lastName, `td_${label}_${suffix.slice(0, 16)}`, `teacher_dashboard_${label}_${suffix}@example.test`, role],
+      )
+      const id = result.rows[0].id
+      userIds.push(id)
+      const membership = await pool!.query<{ id: string }>(
+        `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+         SELECT $1, $2, role.id, 'active'
+         FROM roles AS role WHERE role.key = $3 AND role.school_id IS NULL
+         RETURNING id`,
+        [id, schoolId, role],
+      )
+      return { id, membershipId: membership.rows[0].id }
+    }
+
+    const teacher = await createSchoolUser('Grace', 'Teacher', 'teacher', 'primary')
+    teacherId = teacher.id
+    membershipId = teacher.membershipId
 
     const classResult = await pool!.query<{ id: string }>(
       'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id',
       [schoolId, `Class A ${suffix}`],
     )
     classId = classResult.rows[0].id
-    const otherTeacher = await pool!.query<{ id: string }>(
-      `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
-       VALUES ($1, 'Alan', 'Other Teacher', $2, $3, 'teacher', 'active') RETURNING id`,
-      [schoolId, `teacher_dashboard_other_${suffix}`, `teacher_dashboard_other_${suffix}@example.test`],
-    )
-    secondTeacherId = otherTeacher.rows[0].id
+    classIds.push(classId)
+
+    const otherTeacher = await createSchoolUser('Alan', 'Other Teacher', 'teacher', 'secondary')
+    secondTeacherId = otherTeacher.id
     const otherClass = await pool!.query<{ id: string }>(
       'INSERT INTO classes (school_id, name) VALUES ($1, $2) RETURNING id',
       [schoolId, `Class B ${suffix}`],
     )
+    classIds.push(otherClass.rows[0].id)
 
     const course = await pool!.query<{ id: string }>(
-      'INSERT INTO courses (school_id, name) VALUES ($1, $2) RETURNING id',
-      [schoolId, `Mathematics ${suffix}`],
+      'INSERT INTO courses (name) VALUES ($1) RETURNING id',
+      [`Mathematics ${suffix}`],
     )
     courseId = course.rows[0].id
-
     const subject = await pool!.query<{ id: string }>(
-      'INSERT INTO subjects (school_id, course_id, name) VALUES ($1, $2, $3) RETURNING id',
-      [schoolId, courseId, `Algebra ${suffix}`],
+      'INSERT INTO subjects (course_id, name) VALUES ($1, $2) RETURNING id',
+      [courseId, `Algebra ${suffix}`],
     )
     subjectId = subject.rows[0].id
 
@@ -72,43 +89,28 @@ test('teacher dashboard returns only the authenticated teacher school assignment
       [schoolId, classId, courseId],
     )
 
-    const student = await pool!.query<{ id: string }>(
-      `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
-       VALUES ($1, 'Ada', 'Student', $2, $3, 'student', 'active') RETURNING id`,
-      [schoolId, `teacher_dashboard_student_${suffix}`, `teacher_dashboard_student_${suffix}@example.test`],
-    )
-    studentId = student.rows[0].id
-    const otherStudent = await pool!.query<{ id: string }>(
-      `INSERT INTO users (school_id, first_name, last_name, username, email, role, status)
-       VALUES ($1, 'Lin', 'Other Student', $2, $3, 'student', 'active') RETURNING id`,
-      [schoolId, `td_other_student_${suffix}`, `teacher_dashboard_other_student_${suffix}@example.test`],
-    )
+    const student = await createSchoolUser('Ada', 'Student', 'student', 'student')
+    studentId = student.id
+    const otherStudent = await createSchoolUser('Lin', 'Other Student', 'student', 'other-student')
+    otherStudentId = otherStudent.id
 
     await pool!.query(
-      `INSERT INTO teacher_assignments (teacher_id, school_id, is_class_teacher, class_id, assigned_by)
-       VALUES ($1, $2, TRUE, $3, $4)`,
-      [teacherId, schoolId, classId, randomUUID()],
+      `INSERT INTO student_enrolments (school_id, class_id, student_id, status)
+       VALUES ($1, $2, $3, 'active'), ($1, $4, $5, 'active')`,
+      [schoolId, classId, studentId, otherClass.rows[0].id, otherStudentId],
     )
     await pool!.query(
-      `INSERT INTO teacher_assignments (teacher_id, school_id, is_class_teacher, class_id, assigned_by)
-       VALUES ($1, $2, TRUE, $3, $4)`,
-      [secondTeacherId, schoolId, otherClass.rows[0].id, randomUUID()],
+      `INSERT INTO teacher_assignments
+         (school_id, teacher_id, role_type, class_id)
+       VALUES ($1, $2, 'class_teacher', $3),
+              ($1, $4, 'class_teacher', $5)`,
+      [schoolId, teacherId, classId, secondTeacherId, otherClass.rows[0].id],
     )
     await pool!.query(
-      'INSERT INTO teacher_subject_assignments (school_id, subject_id, teacher_id) VALUES ($1, $2, $3)',
-      [schoolId, subjectId, teacherId],
-    )
-    await pool!.query(
-      'INSERT INTO student_class_assignments (school_id, class_id, student_id) VALUES ($1, $2, $3)',
-      [schoolId, classId, studentId],
-    )
-    await pool!.query(
-      'INSERT INTO student_class_assignments (school_id, class_id, student_id) VALUES ($1, $2, $3)',
-      [schoolId, otherClass.rows[0].id, otherStudent.rows[0].id],
-    )
-    await pool!.query(
-      'INSERT INTO teacher_sessions (teacher_id, token_hash, expires_at) VALUES ($1, $2, NOW() + INTERVAL \'1 hour\')',
-      [teacherId, tokenHash],
+      `INSERT INTO teacher_assignments
+         (school_id, teacher_id, role_type, class_id, subject_id, course_id)
+       VALUES ($1, $2, 'subject_teacher', $3, $4, $5)`,
+      [schoolId, teacherId, classId, subjectId, courseId],
     )
 
     const permissionAdmin = await pool!.query<{ id: string }>(
@@ -131,12 +133,23 @@ test('teacher dashboard returns only the authenticated teacher school assignment
         permissionAdminId,
       ],
     )
+    await pool!.query(
+      `INSERT INTO auth_sessions (user_id, membership_id, refresh_token_hash, expires_at)
+       VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
+      [teacherId, membershipId, tokenHash],
+    )
 
-    process.env.DATABASE_URL = connectionString!
-    process.env.PLATFORM_DATABASE_URL = connectionString!
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? ''
     const { default: app } = await import('../src/app.js')
-    server = app.listen(0)
-    await new Promise<void>((resolve) => server!.once('listening', resolve))
+    const server = app.listen(0)
+    closeServer = () => new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve())
+    })
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.once('listening', resolve)
+    })
     const address = server.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
@@ -167,24 +180,28 @@ test('teacher dashboard returns only the authenticated teacher school assignment
     assert.equal(body.class.id, classId)
     assert.equal(body.students.length, 1)
     assert.equal(body.students[0].id, studentId)
-    assert.notEqual(body.students[0].id, otherStudent.rows[0].id)
+    assert.notEqual(body.students[0].id, otherStudentId)
     assert.notEqual(body.class.id, otherClass.rows[0].id)
   } finally {
-    if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
+    if (closeServer) await closeServer()
     if (teacherId) {
-      await pool!.query('DELETE FROM teacher_sessions WHERE teacher_id = $1', [teacherId])
-      await pool!.query('DELETE FROM teacher_subject_assignments WHERE school_id = $1', [schoolId])
-      await pool!.query('DELETE FROM teacher_assignments WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [teacherId])
+      await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [teacherId])
+      await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = $1', [teacherId])
+      await pool!.query('DELETE FROM teacher_assignments WHERE teacher_id = $1', [teacherId])
     }
     if (schoolId) {
-      await pool!.query('DELETE FROM student_class_assignments WHERE school_id = $1', [schoolId])
-      await pool!.query('DELETE FROM users WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM student_enrolments WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM teacher_assignments WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM class_courses WHERE school_id = $1', [schoolId])
-      await pool!.query('DELETE FROM subjects WHERE school_id = $1', [schoolId])
-      await pool!.query('DELETE FROM courses WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = ANY($1::uuid[])', [userIds])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = ANY($1::uuid[])', [userIds])
+      await pool!.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [userIds])
       await pool!.query('DELETE FROM classes WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM schools WHERE id = $1', [schoolId])
     }
+    if (subjectId) await pool!.query('DELETE FROM subjects WHERE id = $1', [subjectId])
+    if (courseId) await pool!.query('DELETE FROM courses WHERE id = $1', [courseId])
     if (permissionAdminId) await pool!.query('DELETE FROM platform_admins WHERE id = $1', [permissionAdminId])
   }
 })

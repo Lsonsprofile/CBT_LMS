@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { platformPool, pool, withSchoolTransaction } from '../config/database.js'
+import { platformPool, pool, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, withSchoolMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 
 const router = Router()
@@ -11,6 +11,8 @@ type MessagingActor = {
   id: string
   type: ParticipantType
   schoolId: string | null
+  membershipId?: string
+  canonical?: boolean
 }
 
 const tokenSchema = /^Bearer ([A-Za-z0-9_-]{43})$/
@@ -25,8 +27,62 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
   const tokenHash = createHash('sha256').update(match[1]).digest('hex')
 
   try {
+    // Canonical sessions are authoritative after the v2 identity migration.
+    let canonicalExists = false
+    try {
+      const canonical = await pool.query<{ exists: boolean }>(
+        'SELECT app.auth_session_exists($1) AS exists',
+        [tokenHash],
+      )
+      canonicalExists = canonical.rows[0]?.exists === true
+    } catch (error) {
+      if (!isV2DatabaseNotReady(error)) throw error
+    }
+
+    if (canonicalExists) {
+      const resolved = await pool.query<{
+        session_id: string
+        user_id: string
+        membership_id: string
+      }>('SELECT * FROM app.resolve_auth_session($1)', [tokenHash])
+      if (resolved.rowCount !== 1) {
+        response.status(401).json({ message: 'Invalid or expired session.' })
+        return
+      }
+
+      const actor = await withMembershipTransaction(
+        resolved.rows[0].user_id,
+        resolved.rows[0].membership_id,
+        async (client, context) => {
+          if (!['student', 'teacher', 'school_admin', 'platform_admin'].includes(context.role)) return null
+          await client.query(
+            'UPDATE public.auth_sessions SET last_used_at = NOW() WHERE id = $1 AND user_id = $2',
+            [resolved.rows[0].session_id, resolved.rows[0].user_id],
+          )
+          return {
+            id: resolved.rows[0].user_id,
+            type: context.role as ParticipantType,
+            schoolId: context.schoolId,
+            membershipId: resolved.rows[0].membership_id,
+            canonical: true,
+          } satisfies MessagingActor
+        },
+      )
+      if (!actor) {
+        response.status(403).json({ message: 'This account cannot use school messaging.' })
+        return
+      }
+      if (actor.type !== 'platform_admin' && !actor.schoolId) {
+        response.status(403).json({ message: 'An active school membership is required for messaging.' })
+        return
+      }
+      response.locals.messagingActor = actor
+      next()
+      return
+    }
+
     const schoolSession = await pool.query(
-      'SELECT * FROM find_school_user_session($1)',
+      'SELECT * FROM app.resolve_legacy_school_user_session($1)',
       [tokenHash],
     )
 
@@ -37,16 +93,27 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         user_id: string
         role: 'student' | 'teacher' | 'school_admin'
       }
-      await withSchoolTransaction(session.school_id, async (client) => {
-        await client.query(
-          'UPDATE school_user_sessions SET last_used_at = NOW() WHERE id = $1',
-          [session.session_id],
-        )
-      })
+      const membership = await withSchoolMembershipTransaction(
+        session.user_id,
+        session.school_id,
+        async (client, context) => {
+          if (context.role !== session.role) return null
+          await client.query(
+            'UPDATE school_user_sessions SET last_used_at = NOW() WHERE id = $1 AND user_id = $2',
+            [session.session_id, session.user_id],
+          )
+          return context.membershipId
+        },
+      )
+      if (!membership) {
+        response.status(403).json({ message: 'This account no longer has an active membership in the selected school.' })
+        return
+      }
       response.locals.messagingActor = {
         id: session.user_id,
         type: session.role,
         schoolId: session.school_id,
+        membershipId: membership,
       } satisfies MessagingActor
       next()
       return
@@ -72,16 +139,20 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         response.status(403).json({ message: 'A teacher must be assigned to an active school before using messages.' })
         return
       }
-      const activeSchool = await withSchoolTransaction(session.school_id, async (client) => (
-        client.query(
-          "SELECT id FROM public.schools WHERE id = $1 AND status = 'active'",
-          [session.school_id],
-        )
-      ))
-      if (!activeSchool.rowCount) {
-        response.status(403).json({ message: 'The teacher’s assigned school is not active.' })
+      const membership = await withSchoolMembershipTransaction(
+        session.teacher_id,
+        session.school_id,
+        async (_client, context) => {
+          if (context.role !== 'teacher') return null
+          return context.membershipId
+        },
+      )
+      if (!membership) {
+        response.status(403).json({ message: 'The teacher no longer has an active membership in this school.' })
         return
       }
+      // Legacy teacher sessions belong to platformPool, not the school-user
+      // transaction role. Keep the last-used write on the owning connection.
       await platformPool.query(
         'UPDATE teacher_sessions SET last_used_at = NOW() WHERE id = $1',
         [session.session_id],
@@ -90,6 +161,7 @@ const authenticateMessagingActor: RequestHandler = async (request, response, nex
         id: session.teacher_id,
         type: 'teacher',
         schoolId: session.school_id,
+        membershipId: membership,
       } satisfies MessagingActor
       next()
       return
@@ -165,14 +237,37 @@ function getActor(response: Parameters<RequestHandler>[1]): MessagingActor {
 }
 
 function requireMessagingPermission(permission: 'messages.view' | 'messages.send' | 'messages.manage'): RequestHandler {
-  return async (_request, response, next) => {
+  return async (request, response, next) => {
     const actor = getActor(response)
     if (actor.type === 'platform_admin') {
-      next()
-      return
+      // Legacy pre-v2 sessions keep their old behavior during the staged rollout.
+      // Canonical Platform Admin sessions require explicit access to this school.
+      const requestedSchoolId = request.query.schoolId ?? request.body?.schoolId
+      if (typeof requestedSchoolId !== 'string' || !isUuid(requestedSchoolId)) {
+        response.status(400).json({ message: 'A valid schoolId is required for Platform Admin messaging.' })
+        return
+      }
+      try {
+        const allowed = await withPlatformAdminTransaction(actor.id, async (client) => {
+          const result = await client.query<{ allowed: boolean }>(
+            "SELECT app.has_platform_school_permission($1, 'platform.school.access') AS allowed",
+            [requestedSchoolId],
+          )
+          return result.rows[0]?.allowed === true
+        })
+        if (!allowed) {
+          response.status(403).json({ message: 'This Platform Admin is not authorized to access the selected school.' })
+          return
+        }
+        next()
+        return
+      } catch (error) {
+        next(error)
+        return
+      }
     }
     try {
-      const allowed = await userHasPermission(actor.id, actor.type, permission)
+      const allowed = await userHasPermission(actor.id, actor.type, permission, actor.membershipId)
       if (!allowed) {
         response.status(403).json({ message: 'This action is not permitted.' })
         return
@@ -184,6 +279,30 @@ function requireMessagingPermission(permission: 'messages.view' | 'messages.send
 
 function isUuid(value: string): boolean {
   return z.string().uuid().safeParse(value).success
+}
+
+async function withMessagingSchoolTransaction<T>(
+  actor: MessagingActor,
+  schoolId: string,
+  work: (client: import('pg').PoolClient) => Promise<T>,
+): Promise<T> {
+  if (actor.type === 'platform_admin') {
+    return withPlatformAdminSchoolTransaction(actor.id, schoolId, work)
+  }
+  if (actor.membershipId) {
+    return withMembershipTransaction(actor.id, actor.membershipId, async (client, context) => {
+      if (context.schoolId !== schoolId) {
+        throw new Error('The active membership does not authorize the selected messaging school.')
+      }
+      return work(client)
+    })
+  }
+  return withSchoolMembershipTransaction(actor.id, schoolId, async (client, context) => {
+    if (context.schoolId !== schoolId) {
+      throw new Error('The active membership does not authorize the selected messaging school.')
+    }
+    return work(client)
+  })
 }
 
 function resolveSchoolId(actor: MessagingActor, requestedSchoolId: unknown): string | null {
@@ -211,7 +330,7 @@ router.get('/directory', requireMessagingPermission('messages.view'), async (req
     return
   }
   try {
-    const result = await withSchoolTransaction(schoolId, async (client) => client.query(
+    const result = await withMessagingSchoolTransaction(actor, schoolId, async (client) => client.query(
       `SELECT id, role,
               COALESCE(NULLIF(BTRIM(CONCAT_WS(' ', first_name, last_name)), ''), username) AS name
        FROM public.users
@@ -247,7 +366,7 @@ router.get('/conversations', requireMessagingPermission('messages.view'), async 
   }
 
   try {
-    const conversations = await withSchoolTransaction(schoolId, async (client) => {
+    const conversations = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const result = await client.query(
         `SELECT conversation.id, conversation.conversation_type AS "conversationType",
                 conversation.title, conversation.created_at AS "createdAt",
@@ -354,7 +473,7 @@ router.post('/conversations', requireMessagingPermission('messages.send'), async
   }
 
   try {
-    const conversation = await withSchoolTransaction(schoolId, async (client) => {
+    const conversation = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const recipientResult = await client.query<{ id: string; role: ParticipantType }>(
         `SELECT id, role
          FROM public.users
@@ -367,14 +486,29 @@ router.post('/conversations', requireMessagingPermission('messages.send'), async
         return null
       }
 
-      const created = await client.query<{ id: string }>(
+      // Let PostgreSQL apply the protected ID default, then identify this
+      // transaction's row by xmin in a fresh statement snapshot.
+      await client.query(
         `INSERT INTO public.conversations
            (school_id, conversation_type, title, created_by_type, created_by_id)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING id`,
+         VALUES ($1, $2, $3, $4, $5)`,
         [schoolId, parsed.data.conversationType, parsed.data.title ?? null, actor.type, actor.id],
       )
-      const conversationId = created.rows[0].id
+      const createdConversation = await client.query<{ id: string }>(
+        `SELECT id
+           FROM public.conversations
+          WHERE school_id = $1
+            AND created_by_type = $2
+            AND created_by_id = $3
+            AND xmin = pg_current_xact_id()::xid
+          ORDER BY id DESC
+          LIMIT 1`,
+        [schoolId, actor.type, actor.id],
+      )
+      if (createdConversation.rowCount !== 1) {
+        throw new Error('The newly created conversation could not be retrieved.')
+      }
+      const conversationId = createdConversation.rows[0].id
 
       const participants: Array<{ id: string; type: ParticipantType }> = [
         { id: actor.id, type: actor.type },
@@ -431,7 +565,7 @@ router.get('/conversations/:conversationId/messages', requireMessagingPermission
   }
 
   try {
-    const messages = await withSchoolTransaction(schoolId, async (client) => {
+    const messages = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const membership = await client.query(
         `SELECT 1 FROM public.conversation_participants
          WHERE conversation_id = $1 AND school_id = $2
@@ -489,7 +623,7 @@ router.post('/conversations/:conversationId/messages', requireMessagingPermissio
   }
 
   try {
-    const message = await withSchoolTransaction(schoolId, async (client) => {
+    const message = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const membership = await client.query(
         `SELECT 1 FROM public.conversation_participants
          WHERE conversation_id = $1 AND school_id = $2
@@ -542,7 +676,7 @@ router.patch('/conversations/:conversationId/state', requireMessagingPermission(
   }
 
   try {
-    const updated = await withSchoolTransaction(schoolId, async (client) => {
+    const updated = await withMessagingSchoolTransaction(actor, schoolId, async (client) => {
       const result = await client.query(
         `UPDATE public.conversation_participants
          SET archived_at = CASE WHEN $5::BOOLEAN IS NULL THEN archived_at

@@ -47,7 +47,10 @@ const LoginPage = () => {
       if (role === 'student') {
         const result = await loginStudent({ schoolId, username: identity, password })
         setNotice(result.message)
-        if (result.ok) navigate('/student/dashboard', { replace: true })
+        if (result.ok) {
+          sessionStorage.setItem('kidstech.active.session', 'school')
+          navigate('/dashboard', { replace: true })
+        }
         return
       }
 
@@ -72,12 +75,13 @@ const LoginPage = () => {
 
       const storageKey = role === 'teacher' ? 'kidstech.teacher.session' : 'kidstech.school.session'
       sessionStorage.setItem(storageKey, resultObject.token)
+      sessionStorage.setItem('kidstech.active.session', role === 'teacher' ? 'teacher' : 'school')
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
       setNotice('Signed in successfully.')
-      if (role === 'teacher') navigate('/teacher/dashboard', { replace: true })
-      if (role === 'school_admin') navigate('/school-admin', { replace: true })
+      if (role === 'teacher') navigate('/dashboard', { replace: true })
+      if (role === 'school_admin') navigate('/dashboard', { replace: true })
     } catch {
       setNotice('The sign-in service is unavailable. Please try again later.')
     } finally {
@@ -105,12 +109,13 @@ const LoginPage = () => {
       }
       const storageKey = role === 'teacher' ? 'kidstech.teacher.session' : 'kidstech.school.session'
       sessionStorage.setItem(storageKey, resultObject.token)
+      sessionStorage.setItem('kidstech.active.session', role === 'teacher' ? 'teacher' : 'school')
       if ('expiresAt' in resultObject && typeof resultObject.expiresAt === 'string') {
         sessionStorage.setItem(`${storageKey}.expiresAt`, resultObject.expiresAt)
       }
       setGoogleNotice('Signed in successfully.')
-      if (role === 'teacher') navigate('/teacher/dashboard', { replace: true })
-      if (role === 'school_admin') navigate('/school-admin', { replace: true })
+      if (role === 'teacher') navigate('/dashboard', { replace: true })
+      if (role === 'school_admin') navigate('/dashboard', { replace: true })
     } catch {
       setGoogleNotice('Google sign-in is unavailable. Please try again later.')
     } finally {

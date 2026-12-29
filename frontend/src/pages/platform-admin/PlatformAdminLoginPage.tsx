@@ -17,10 +17,11 @@ const PlatformAdminLoginPage = () => {
       throw new Error('The sign-in response was invalid.')
     }
     sessionStorage.setItem('kidstech.platform.session', result.token)
+    sessionStorage.setItem('kidstech.active.session', 'platform')
     if ('expiresAt' in result && typeof result.expiresAt === 'string') {
       sessionStorage.setItem('kidstech.platform.session.expiresAt', result.expiresAt)
     }
-    navigate('/ktg-control-room/dashboard', { replace: true })
+    navigate('/dashboard', { replace: true })
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

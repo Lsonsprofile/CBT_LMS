@@ -1,4 +1,5 @@
 import './SharedProfilePage.css'
+import { formatDisplayName } from '../../utils/formatDisplayName'
 
 export type SharedProfileField = {
   label: string
@@ -27,7 +28,7 @@ const SharedProfilePage = ({ role, name, initials, description, fields }: Shared
     <div className="ktg-profile__layout">
       <article className="ktg-profile__identity">
         <span className="ktg-profile__avatar" aria-hidden="true">{initials}</span>
-        <h2>{name || 'Account holder'}</h2>
+        <h2>{formatDisplayName(name) || 'Account holder'}</h2>
         <p>{role}</p>
         <span className="ktg-profile__read-only">Verified account details</span>
       </article>

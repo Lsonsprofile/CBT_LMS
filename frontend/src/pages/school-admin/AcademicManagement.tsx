@@ -8,7 +8,7 @@ type Person = { id: string; firstName: string; lastName: string }
 type Assignments = {
   classStudents: { classId: string; studentId: string }[]
   classCourses: { classId: string; courseId: string }[]
-  subjectTeachers: { subjectId: string; teacherId: string }[]
+  subjectTeachers: { classId: string; subjectId: string; teacherId: string }[]
 }
 type AcademicData = {
   classes: SchoolClass[]
@@ -21,7 +21,7 @@ type AcademicData = {
 type AssignmentInput =
   | { type: 'class-course'; classId: string; courseId: string }
   | { type: 'class-student'; classId: string; studentId: string }
-  | { type: 'subject-teacher'; subjectId: string; teacherId: string }
+  | { type: 'subject-teacher'; classId: string; subjectId: string; teacherId: string }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -52,7 +52,9 @@ const isAcademicData = (value: unknown): value is AcademicData => {
     && Array.isArray(value.teachers) && value.teachers.every(isPerson)
     && isPairList(value.assignments.classStudents, 'classId', 'studentId')
     && isPairList(value.assignments.classCourses, 'classId', 'courseId')
-    && isPairList(value.assignments.subjectTeachers, 'subjectId', 'teacherId')
+    && Array.isArray(value.assignments.subjectTeachers) && value.assignments.subjectTeachers.every((item) =>
+      isRecord(item) && typeof item.classId === 'string' && typeof item.subjectId === 'string' && typeof item.teacherId === 'string',
+    )
 }
 
 const AcademicManagement = ({ permissions }: { permissions: Record<string, boolean> }) => {
@@ -202,7 +204,7 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
     } else if (type === 'class-course') {
       body = { type, classId: String(formData.get('classId') ?? ''), courseId: String(formData.get('courseId') ?? '') }
     } else {
-      body = { type, subjectId: String(formData.get('subjectId') ?? ''), teacherId: String(formData.get('personId') ?? '') }
+      body = { type, classId: String(formData.get('classId') ?? ''), subjectId: String(formData.get('subjectId') ?? ''), teacherId: String(formData.get('personId') ?? '') }
     }
     const form = event.currentTarget
     void handleAction(async () => {
@@ -236,7 +238,7 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
         <div>
           <p className="school-academic__eyebrow">SCHOOL MANAGEMENT</p>
           <h1 id="academic-title">Academic management</h1>
-          <p>Organise classes, courses and subjects, then connect teachers and students to learning.</p>
+          <p>Manage school classes and enrolments, then assign global catalogue courses and subjects to learning groups.</p>
         </div>
       </header>
       {error && <p className="school-academic__message school-academic__message--error" role="alert">{error}</p>}
@@ -251,24 +253,10 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
               <label>Class name<input name="name" required maxLength={120} placeholder="e.g. JSS 1A" /></label>
               <button type="submit" disabled={busy}>Add class</button>
             </form>}
-            {permissions['academics.courses.create'] === true && <form className="school-academic__form" onSubmit={(event) => handleCreate(event, 'courses')}>
-              <h2>Create a course</h2>
-              <label>Course name<input name="name" required maxLength={120} placeholder="e.g. Junior Computing" /></label>
-              <label>Description<input name="description" maxLength={500} placeholder="Optional course overview" /></label>
-              <button type="submit" disabled={busy}>Add course</button>
-            </form>}
-            {permissions['academics.subjects.create'] === true && <form className="school-academic__form" onSubmit={(event) => handleCreate(event, 'subjects')}>
-              <h2>Create a subject</h2>
-              <label>Subject name<input name="name" required maxLength={120} placeholder="e.g. Programming" /></label>
-              <label>Course
-                <select name="courseId" required defaultValue="">
-                  <option value="" disabled>Select a course</option>
-                  {data.courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
-                </select>
-              </label>
-              <button type="submit" disabled={busy || data.courses.length === 0}>Add subject</button>
-              {data.courses.length === 0 && <small>Create a course before adding subjects.</small>}
-            </form>}
+            <aside className="school-academic__form">
+              <h2>Global course and subject catalogue</h2>
+              <p>Courses and subjects are shared catalogue records. The Platform Admin manages catalogue changes; school administrators assign them to classes.</p>
+            </aside>
           </div>
 
           <div className="school-academic__assignment-grid">
@@ -289,10 +277,11 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
             </form>}
 
             {permissions['academics.assign_teachers'] === true && <form className="school-academic__form school-academic__form--assignment" onSubmit={(event) => handleAssignment(event, 'subject-teacher')}>
-              <h2>Assign a teacher to a subject</h2>
+              <h2>Assign a teacher to a class subject</h2>
+              <label>Class<select name="classId" required defaultValue=""><option value="" disabled>Select a class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               <label>Subject<select name="subjectId" required defaultValue=""><option value="" disabled>Select a subject</option>{data.subjects.map((item) => <option key={item.id} value={item.id}>{item.name} · {data.courses.find((course) => course.id === item.courseId)?.name}</option>)}</select></label>
               <label>Teacher<select name="personId" required defaultValue=""><option value="" disabled>Select a teacher</option>{data.teachers.map((item) => <option key={item.id} value={item.id}>{personName(item.id, data.teachers)}</option>)}</select></label>
-              <button type="submit" disabled={busy || !data.subjects.length || !data.teachers.length}>Assign teacher</button>
+              <button type="submit" disabled={busy || !data.classes.length || !data.subjects.length || !data.teachers.length}>Assign teacher</button>
             </form>}
           </div>
 
@@ -338,14 +327,8 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
                           <span className="school-academic__course-label">COURSE</span>
                           {course.courseCode && <span className="school-academic__course-code">{course.courseCode}</span>}
                         </div>
-                        {permissions['academics.courses.edit'] === true
-                          ? <form className="school-academic__course-edit" onSubmit={(event) => handleEdit(event, 'courses', course.id)}>
-                              <input aria-label={`Course name: ${course.name}`} name="name" required maxLength={120} defaultValue={course.name} />
-                              <input aria-label={`Description for ${course.name}`} name="description" maxLength={500} defaultValue={course.description} />
-                              <button type="submit" disabled={busy}>Save changes</button>
-                            </form>
-                          : <><h3>{course.name}</h3><p className="school-academic__course-description">{course.description || 'No course description added.'}</p></>}
-                        {permissions['academics.courses.delete'] === true && <button className="school-academic__delete" type="button" disabled={busy} onClick={() => handleDelete('courses', course.id, course.name)}>Delete course</button>}
+                        <h3>{course.name}</h3>
+                        <p className="school-academic__course-description">{course.description || 'No course description added.'}</p>
                         <div className="school-academic__course-subjects">
                           <div className="school-academic__course-subjects-heading">
                             <strong>Subjects</strong><span>{courseSubjects.length}</span>
@@ -354,15 +337,9 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
                             ? <p>No subjects added to this course yet.</p>
                             : courseSubjects.map((subject) => (
                               <div className="school-academic__nested-record" key={subject.id}>
-                                {permissions['academics.subjects.edit'] === true && <form onSubmit={(event) => handleEdit(event, 'subjects', subject.id)}>
-                                  <input aria-label={`Subject name: ${subject.name}`} name="name" required maxLength={120} defaultValue={subject.name} />
-                                  <select aria-label={`Course for ${subject.name}`} name="courseId" defaultValue={course.id}>{data.courses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-                                  <button type="submit" disabled={busy}>Save</button>
-                                </form>}
-                                {permissions['academics.subjects.edit'] !== true && <h4>{subject.name}</h4>}
-                                {permissions['academics.subjects.delete'] === true && <button className="school-academic__delete" type="button" disabled={busy} onClick={() => handleDelete('subjects', subject.id, subject.name)}>Delete</button>}
+                                <h4>{subject.name}</h4>
                                 <ul>{data.assignments.subjectTeachers.filter((link) => link.subjectId === subject.id).map((link) => (
-                                  <li key={link.teacherId}>Teacher: {personName(link.teacherId, data.teachers)} {permissions['academics.assign_teachers'] === true && <button type="button" aria-label={`Remove ${personName(link.teacherId, data.teachers)} from ${subject.name}`} onClick={() => void handleUnassign({ type: 'subject-teacher', subjectId: subject.id, teacherId: link.teacherId })}>Remove</button>}</li>
+                                  <li key={`${link.classId}:${link.teacherId}`}>Teacher: {personName(link.teacherId, data.teachers)} · {data.classes.find((item) => item.id === link.classId)?.name ?? 'Class unavailable'} {permissions['academics.assign_teachers'] === true && <button type="button" aria-label={`Remove ${personName(link.teacherId, data.teachers)} from ${subject.name}`} onClick={() => void handleUnassign({ type: 'subject-teacher', classId: link.classId, subjectId: subject.id, teacherId: link.teacherId })}>Remove</button>}</li>
                                 ))}</ul>
                               </div>
                             ))}

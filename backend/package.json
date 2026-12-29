@@ -12,8 +12,15 @@
     "lint": "eslint .",
     "create-platform-admin": "tsx src/scripts/create-platform-admin.ts",
     "reset-school-admin-password": "tsx src/scripts/reset-school-admin-password.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
-    "reset-platform-admin-password": "tsx src/scripts/reset-platform-admin-password.ts"
+    "test": "node --import tsx --import ./tests/test-env.setup.ts --test tests/*.test.ts",
+    "reset-platform-admin-password": "tsx src/scripts/reset-platform-admin-password.ts",
+    "audit:production": "tsx src/scripts/audit-production.ts",
+    "migrate:dry-run": "tsx src/scripts/migrate.ts",
+    "migrate:apply": "tsx src/scripts/migrate.ts --apply",
+    "db:test:apply-m0016": "node scripts/apply-m0016-test.cjs",
+    "db:audit-test": "node scripts/audit-test-db.cjs",
+    "db:diagnose": "tsx src/scripts/diagnose-db.ts",
+    "db:snapshot": "tsx scripts/export-test-schema.ts"
   },
   "dependencies": {
     "@sentry/node": "^11.29.0",

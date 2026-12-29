@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, randomBytes, randomInt, randomUUID, sign as signJwt } from 'node:crypto'
-import { after, test } from 'node:test'
+import { after, afterEach, test } from 'node:test'
 import pg from 'pg'
 import bcrypt from 'bcrypt'
 
@@ -9,13 +9,31 @@ const pool = connectionString
   ? new pg.Pool({ connectionString, max: 5 })
   : null
 
+const environmentKeys = ['DATABASE_URL', 'PLATFORM_DATABASE_URL', 'GOOGLE_CLIENT_ID'] as const
+const originalEnvironment = new Map(environmentKeys.map((key) => [key, process.env[key]]))
+
+afterEach(() => {
+  for (const key of environmentKeys) {
+    const value = originalEnvironment.get(key)
+    if (value === undefined) delete process.env[key]
+    else process.env[key] = value
+  }
+})
+
+async function assertStatus(response: Response, expected: number, action: string): Promise<void> {
+  if (response.status === expected) return
+  const body = await response.clone().text()
+  assert.fail(`${action}: expected HTTP ${expected}, received ${response.status}. Response: ${body}`)
+}
+
 type Fixture = {
   schoolId: string
   platformAdminId: string
   emailPrefix: string
+  ownsPlatformAdmin: boolean
 }
 
-async function createFixture(status = 'active'): Promise<Fixture> {
+async function createFixture(status = 'active', isSuperAdmin = true): Promise<Fixture> {
   if (!pool) throw new Error('TEST_DATABASE_URL is required.')
   const suffix = randomUUID()
   const emailPrefix = `approval-test-${suffix}`
@@ -25,16 +43,114 @@ async function createFixture(status = 'active'): Promise<Fixture> {
      RETURNING id`,
     [`Approval Test ${suffix}`, `approval-test-${suffix}`, String(randomInt(100000, 1000000)), status],
   )
-  const admin = await pool.query<{ id: string }>(
-    `INSERT INTO platform_admins (username, email, password_hash, status)
-     VALUES ($1, $2, 'test-only-hash', 'active')
-     RETURNING id`,
-    [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
-  )
-  return {
-    schoolId: school.rows[0].id,
-    platformAdminId: admin.rows[0].id,
-    emailPrefix,
+
+  let platformAdminId: string
+  let ownsPlatformAdmin = false
+  if (isSuperAdmin) {
+    const existing = await pool.query<{ id: string; has_membership: boolean }>(
+      `SELECT admin.id,
+              EXISTS (
+                SELECT 1
+                FROM school_memberships AS membership
+                JOIN roles AS role ON role.id = membership.role_id
+                JOIN users AS account ON account.id = membership.user_id
+                WHERE membership.user_id = admin.id
+                  AND membership.school_id IS NULL
+                  AND membership.status = 'active'
+                  AND role.key = 'platform_admin'
+                  AND account.role = 'platform_admin'
+                  AND account.status = 'active'
+              ) AS has_membership
+       FROM platform_admins AS admin
+       WHERE admin.is_super_admin = TRUE
+       ORDER BY admin.created_at
+       LIMIT 1`,
+    )
+    if (existing.rowCount) {
+      if (!existing.rows[0].has_membership) {
+        throw new Error('The existing Super Admin fixture lacks an active global Platform Admin membership.')
+      }
+      platformAdminId = existing.rows[0].id
+    } else {
+      const admin = await pool.query<{ id: string }>(
+        `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
+         VALUES ($1, $2, 'test-only-hash', 'active', TRUE)
+         RETURNING id`,
+        [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
+      )
+      platformAdminId = admin.rows[0].id
+      ownsPlatformAdmin = true
+    }
+  } else {
+    const admin = await pool.query<{ id: string }>(
+      `INSERT INTO platform_admins (username, email, password_hash, status, is_super_admin)
+       VALUES ($1, $2, 'test-only-hash', 'active', FALSE)
+       RETURNING id`,
+      [`approval-test-${suffix}`, `${emailPrefix}@example.test`],
+    )
+    platformAdminId = admin.rows[0].id
+    ownsPlatformAdmin = true
+  }
+
+  if (ownsPlatformAdmin) {
+    await pool.query(
+      `INSERT INTO users
+         (id, school_id, first_name, last_name, username, email, role, status, full_name, is_active)
+       VALUES ($1, NULL, 'Platform', 'Test', $2, $3, 'platform_admin', 'active', 'Platform Test', TRUE)`,
+      [platformAdminId, `approval-test-${suffix}`, `${emailPrefix}@example.test`],
+    )
+    await pool.query(
+      `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+       SELECT $1, NULL, role.id, 'active'
+       FROM roles AS role WHERE role.key = 'platform_admin' AND role.school_id IS NULL`,
+      [platformAdminId],
+    )
+  }
+
+  return { schoolId: school.rows[0].id, platformAdminId, emailPrefix, ownsPlatformAdmin }
+}
+
+async function assignSchoolAdmin(fixture: Fixture, applicationId: string, schoolId: string, permissions: Record<string, boolean>) {
+  if (!pool) throw new Error('TEST_DATABASE_URL is required.')
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(
+      `SELECT set_config('app.current_user_id', $1, TRUE),
+              set_config('app.current_school_id', '', TRUE),
+              set_config('app.current_membership_id', '', TRUE)`,
+      [fixture.platformAdminId],
+    )
+    const result = await client.query<{ assigned: boolean }>(
+      'SELECT public.platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
+      [applicationId, schoolId, JSON.stringify(permissions)],
+    )
+    if (result.rows[0]?.assigned === true) {
+      const identity = await client.query<{ id: string }>(
+        `SELECT account.id
+           FROM public.users AS account
+           JOIN public.school_admin_applications AS application
+             ON application.assigned_school_id = account.school_id
+            AND application.id = $1
+          WHERE account.role = 'school_admin'
+            AND account.school_id = $2
+            AND (
+              (application.auth_method = 'google' AND account.google_sub = application.google_sub)
+              OR (application.auth_method = 'kids_tech' AND LOWER(account.username) = LOWER(application.username))
+            )
+          LIMIT 1`,
+        [applicationId, schoolId],
+      )
+      if (identity.rowCount !== 1) throw new Error('Assigned School Admin account could not be resolved.')
+      await client.query('SELECT app.sync_school_admin_membership($1, $2)', [identity.rows[0].id, schoolId])
+    }
+    await client.query('COMMIT')
+    return result.rows[0].assigned
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
   }
 }
 
@@ -62,17 +178,60 @@ async function addUnassignedSchoolAdmin(fixture: Fixture, index: number) {
      RETURNING id`,
     [`sa-test-${fixture.emailPrefix.slice(-18)}-${index}`, email, googleSub],
   )
+  const membership = await pool.query<{ id: string }>(
+    `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+     SELECT $1, NULL, role.id, 'active'
+     FROM roles AS role
+     WHERE role.key = 'school_admin' AND role.school_id IS NULL
+     RETURNING id`,
+    [user.rows[0].id],
+  )
+  assert.equal(
+    membership.rowCount,
+    1,
+    'Unassigned School Admin fixture must have an active global School Admin membership.',
+  )
   return { applicationId: application.rows[0].id, userId: user.rows[0].id, email, googleSub }
 }
 
 async function cleanFixture(fixture: Fixture) {
   if (!pool) return
-  await pool.query('DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
-  await pool.query('DELETE FROM users WHERE school_id = $1', [fixture.schoolId])
-  await pool.query('DELETE FROM users WHERE email LIKE $1', [`${fixture.emailPrefix}%`])
+  await pool.query(
+    'DELETE FROM school_user_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
+    [`${fixture.emailPrefix}%`],
+  )
+  await pool.query(
+    'DELETE FROM auth_sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
+    [`${fixture.emailPrefix}%`],
+  )
+  await pool.query(
+    'DELETE FROM user_permission_overrides WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
+    [`${fixture.emailPrefix}%`],
+  )
+  await pool.query('DELETE FROM user_access_permissions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
+  if (fixture.ownsPlatformAdmin) {
+    await pool.query('DELETE FROM audit_logs WHERE actor_user_id = $1', [fixture.platformAdminId])
+  }
+  await pool.query(
+    `DELETE FROM school_admin_identity_phone_keys AS phone_key
+     USING school_admin_identity_registry AS identity
+     WHERE phone_key.identity_id = identity.id
+       AND identity.user_id IN (SELECT id FROM users WHERE email LIKE $1)`,
+    [`${fixture.emailPrefix}%`],
+  )
+  await pool.query('DELETE FROM school_admin_identity_registry WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', [`${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM school_admin_applications WHERE google_email LIKE $1', [`${fixture.emailPrefix}%`])
+  await pool.query(
+    'DELETE FROM school_memberships WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)',
+    [`${fixture.emailPrefix}%`],
+  )
+  if (fixture.ownsPlatformAdmin) {
+    await pool.query('DELETE FROM platform_admin_sessions WHERE platform_admin_id = $1', [fixture.platformAdminId])
+    await pool.query('DELETE FROM platform_admins WHERE id = $1', [fixture.platformAdminId])
+    await pool.query('DELETE FROM users WHERE id = $1', [fixture.platformAdminId])
+  }
+  await pool.query('DELETE FROM users WHERE school_id = $1 OR email LIKE $2', [fixture.schoolId, `${fixture.emailPrefix}%`])
   await pool.query('DELETE FROM schools WHERE id = $1', [fixture.schoolId])
-  await pool.query('DELETE FROM platform_admins WHERE id = $1', [fixture.platformAdminId])
 }
 
 after(async () => {
@@ -85,12 +244,18 @@ test('approved unassigned School Admin accounts can be found for Google sign-in'
   const fixture = await createFixture()
   try {
     const account = await addUnassignedSchoolAdmin(fixture, 1)
-    const lookup = await pool!.query<{ user_id: string; school_id: string }>(
-      'SELECT user_id, school_id FROM find_staff_login_account($1, $2)',
+    const lookup = await pool!.query<{ user_id: string; school_id: string | null; account_role: string }>(
+      'SELECT user_id, school_id, account_role FROM find_staff_login_account($1, $2)',
       [account.email, 'school_admin'],
+    )
+    assert.equal(
+      lookup.rowCount,
+      1,
+      `Login lookup should find the approved unassigned School Admin with an active global membership (email ${account.email}).`,
     )
     assert.equal(lookup.rows[0]?.user_id, account.userId)
     assert.equal(lookup.rows[0]?.school_id, null)
+    assert.equal(lookup.rows[0]?.account_role, 'school_admin')
   } finally {
     await cleanFixture(fixture)
   }
@@ -115,11 +280,8 @@ test('Platform Admin assignment connects an approved account and revokes its old
       manageClasses: false, manageExaminations: false, viewResults: false,
       manageSchoolSettings: false,
     }
-    const assigned = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [account.applicationId, fixture.schoolId, JSON.stringify(permissions)],
-    )
-    assert.equal(assigned.rows[0].assigned, true)
+    const assigned = await assignSchoolAdmin(fixture, account.applicationId, fixture.schoolId, permissions)
+    assert.equal(assigned, true)
 
     const user = await pool!.query<{ school_id: string }>(
       'SELECT school_id FROM users WHERE id = $1',
@@ -151,11 +313,8 @@ test('an approved School Admin cannot be assigned to an inactive school', {
   try {
     const account = await addUnassignedSchoolAdmin(fixture, 3)
     const permissions = { viewDashboard: true }
-    const assigned = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [account.applicationId, fixture.schoolId, JSON.stringify(permissions)],
-    )
-    assert.equal(assigned.rows[0].assigned, false)
+    const assigned = await assignSchoolAdmin(fixture, account.applicationId, fixture.schoolId, permissions)
+    assert.equal(assigned, false)
     const application = await pool!.query<{ assigned_school_id: string | null }>(
       'SELECT assigned_school_id FROM school_admin_applications WHERE id = $1',
       [account.applicationId],
@@ -170,8 +329,8 @@ test('School Admin access is restricted to the assigned school and granted permi
   skip: !connectionString,
 }, async () => {
   const firstFixture = await createFixture()
-  const secondFixture = await createFixture()
-  let server: import('node:http').Server | undefined
+  const secondFixture = await createFixture('active', false)
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
 
@@ -185,16 +344,10 @@ test('School Admin access is restricted to the assigned school and granted permi
       manageClasses: false, manageExaminations: false, viewResults: false,
       manageSchoolSettings: false,
     }
-    const firstAssignment = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [firstAdmin.applicationId, firstFixture.schoolId, JSON.stringify(permissions)],
-    )
-    const secondAssignment = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [secondAdmin.applicationId, secondFixture.schoolId, JSON.stringify(permissions)],
-    )
-    assert.equal(firstAssignment.rows[0].assigned, true)
-    assert.equal(secondAssignment.rows[0].assigned, true)
+    const firstAssignment = await assignSchoolAdmin(firstFixture, firstAdmin.applicationId, firstFixture.schoolId, permissions)
+    const secondAssignment = await assignSchoolAdmin(firstFixture, secondAdmin.applicationId, secondFixture.schoolId, permissions)
+    assert.equal(firstAssignment, true)
+    assert.equal(secondAssignment, true)
 
     const accessPermissions = {
       'dashboard.view': true,
@@ -238,18 +391,43 @@ test('School Admin access is restricted to the assigned school and granted permi
       [secondFixture.schoolId, `sa_foreign_student_${randomUUID()}`, `sa-foreign-${randomUUID()}@example.test`],
     )
 
+    for (const [studentId, schoolId] of [
+      [firstStudent.rows[0].id, firstFixture.schoolId],
+      [secondStudent.rows[0].id, secondFixture.schoolId],
+    ]) {
+      await pool!.query(
+        `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+         SELECT $1, $2, role.id, 'active'
+         FROM roles AS role
+         WHERE role.key = 'student' AND role.school_id IS NULL`,
+        [studentId, schoolId],
+      )
+    }
+
+    const membership = await pool!.query<{ id: string }>(
+      `SELECT membership.id
+       FROM school_memberships AS membership
+       JOIN roles AS role ON role.id = membership.role_id
+       WHERE membership.user_id = $1
+         AND membership.school_id = $2
+         AND membership.status = 'active'
+         AND role.key = 'school_admin'
+       LIMIT 1`,
+      [firstAdmin.userId, firstFixture.schoolId],
+    )
+    assert.equal(membership.rowCount, 1, 'Assigned School Admin must have an active canonical membership.')
     await pool!.query(
-      `INSERT INTO school_user_sessions (school_id, user_id, token_hash, expires_at)
+      `INSERT INTO auth_sessions (user_id, membership_id, refresh_token_hash, expires_at)
        VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour')`,
-      [firstFixture.schoolId, firstAdmin.userId, tokenHash],
+      [firstAdmin.userId, membership.rows[0].id, tokenHash],
     )
 
-    process.env.DATABASE_URL = connectionString!
-    process.env.PLATFORM_DATABASE_URL = connectionString!
+    process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+    process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
     const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' }
@@ -258,31 +436,42 @@ test('School Admin access is restricted to the assigned school and granted permi
       `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
       { headers },
     )
-    assert.equal(ownStudentResponse.status, 200)
+    await assertStatus(ownStudentResponse, 200, 'School Admin reads a student in the assigned school')
 
     const otherSchoolStudentResponse = await fetch(
       `${baseUrl}/api/school-admin/students/${secondStudent.rows[0].id}`,
       { headers },
     )
-    assert.equal(otherSchoolStudentResponse.status, 404)
+    await assertStatus(otherSchoolStudentResponse, 404, 'School Admin cannot read a student in another school')
 
     await pool!.query(
-      `UPDATE user_access_permissions
-       SET permissions = jsonb_set(permissions, '{students.view}', 'false'::jsonb)
-       WHERE user_id = $1 AND role = 'school_admin'`,
-      [firstAdmin.userId],
+      `DELETE FROM user_permission_overrides AS override
+       USING permissions AS permission
+       WHERE override.permission_id = permission.id
+         AND override.user_id = $1
+         AND override.school_id = $2
+         AND permission.key = 'students.view'`,
+      [firstAdmin.userId, firstFixture.schoolId],
+    )
+    await pool!.query(
+      `INSERT INTO user_permission_overrides
+         (user_id, school_id, permission_id, effect, reason, created_by)
+       SELECT $1, $2, permission.id, 'deny', 'school-admin permission revocation test', $1
+       FROM permissions AS permission
+       WHERE permission.key = 'students.view'`,
+      [firstAdmin.userId, firstFixture.schoolId],
     )
     const deniedPermissionResponse = await fetch(
       `${baseUrl}/api/school-admin/students/${firstStudent.rows[0].id}`,
       { headers },
     )
-    assert.equal(deniedPermissionResponse.status, 403)
+    await assertStatus(deniedPermissionResponse, 403, 'School Admin is denied after students.view is revoked')
 
     const platformApiResponse = await fetch(
       `${baseUrl}/api/platform/academic/schools/${secondFixture.schoolId}/courses`,
       { headers },
     )
-    assert.equal(platformApiResponse.status, 401)
+    await assertStatus(platformApiResponse, 403, 'School Admin is denied Platform Admin API access')
   } finally {
     if (server) {
       await new Promise<void>((resolve, reject) => {
@@ -298,8 +487,8 @@ test('School Admin registration stores a pending application in PostgreSQL', {
   skip: !connectionString,
 }, async () => {
   process.env.GOOGLE_CLIENT_ID = 'kidstech-test-client'
-  process.env.DATABASE_URL = connectionString!
-  let server: import('node:http').Server | undefined
+  process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const originalFetch = globalThis.fetch
   const googleSubject = randomUUID()
   const registeredEmail = `database-admin-${googleSubject}@example.test`
@@ -311,7 +500,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
@@ -515,8 +704,8 @@ test('School Admin registration stores a pending application in PostgreSQL', {
 test('School Admin Keystech registration stores only a password hash and the selected method', {
   skip: !connectionString,
 }, async () => {
-  process.env.DATABASE_URL = connectionString!
-  let server: import('node:http').Server | undefined
+  process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const username = `keystech-admin-${randomUUID().slice(0, 12)}`
   const password = 'A-secure-test-password-123'
 
@@ -524,7 +713,7 @@ test('School Admin Keystech registration stores only a password hash and the sel
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
@@ -591,9 +780,43 @@ test('School Admin Keystech registration stores only a password hash and the sel
 test('Keystech School Admin accounts authenticate with their registered username and password', {
   skip: !connectionString,
 }, async () => {
-  process.env.DATABASE_URL = connectionString!
-  process.env.PLATFORM_DATABASE_URL = connectionString!
-  let server: import('node:http').Server | undefined
+  process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+  process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
+  const registryPrivilege = await pool!.query<{
+    can_select_identity_columns: boolean
+    has_broad_table_select: boolean
+  }>(
+    `SELECT
+       has_column_privilege(
+         'kidstech_platform',
+         'public.school_admin_identity_registry',
+         'application_id',
+         'SELECT'
+       )
+       AND has_column_privilege(
+         'kidstech_platform',
+         'public.school_admin_identity_registry',
+         'user_id',
+         'SELECT'
+       ) AS can_select_identity_columns,
+       has_table_privilege(
+         'kidstech_platform',
+         'public.school_admin_identity_registry',
+         'SELECT'
+       ) AS has_broad_table_select`,
+  )
+  assert.equal(
+    registryPrivilege.rows[0]?.can_select_identity_columns,
+    true,
+    'kidstech_platform must have the narrow application_id and user_id SELECT grants for School Admin login.',
+  )
+  assert.equal(
+    registryPrivilege.rows[0]?.has_broad_table_select,
+    false,
+    'kidstech_platform must not have broad SELECT on school_admin_identity_registry.',
+  )
+
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const username = `keystech-login-${randomUUID().slice(0, 12)}`
   const password = 'A-secure-login-password-123'
   const passwordHash = await bcrypt.hash(password, 4)
@@ -611,12 +834,18 @@ test('Keystech School Admin accounts authenticate with their registered username
      VALUES ($1, 'kids_tech', public.normalize_school_admin_identity($2))`,
     [account.rows[0].id, username],
   )
+  await pool!.query(
+    `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+     SELECT $1, NULL, role.id, 'active'
+     FROM roles AS role WHERE role.key = 'school_admin' AND role.school_id IS NULL`,
+    [account.rows[0].id],
+  )
 
   try {
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
@@ -625,13 +854,16 @@ test('Keystech School Admin accounts authenticate with their registered username
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ role: 'school_admin', identity: username, password }),
     })
-    assert.equal(response.status, 200)
+    await assertStatus(response, 200, 'Keystech School Admin login')
     const result = await response.json() as { token?: string; user?: { id?: string; role?: string } }
     assert.equal(typeof result.token, 'string')
     assert.equal(result.user?.id, account.rows[0].id)
     assert.equal(result.user?.role, 'school_admin')
   } finally {
     await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM school_admin_identity_registry WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [account.rows[0].id])
     await pool!.query('DELETE FROM users WHERE id = $1', [account.rows[0].id])
     if (server) {
       await new Promise<void>((resolve, reject) => {
@@ -683,11 +915,13 @@ test('Keystech School Admin applications can be assigned to an active school', {
       assignStudentsToClasses: false, manageTeacherSubjects: false,
       manageExaminations: false, viewResults: false, manageSchoolSettings: false,
     }
-    const assigned = await pool!.query<{ assigned: boolean }>(
-      'SELECT platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
-      [applicationId, fixture.schoolId, JSON.stringify(permissions)],
+    const assigned = await assignSchoolAdmin(
+      { ...fixture, platformAdminId: fixture.platformAdminId },
+      applicationId,
+      fixture.schoolId,
+      permissions,
     )
-    assert.equal(assigned.rows[0].assigned, true)
+    assert.equal(assigned, true)
 
     const savedUser = await pool!.query<{ school_id: string }>(
       'SELECT school_id FROM users WHERE id = $1',
@@ -697,6 +931,17 @@ test('Keystech School Admin applications can be assigned to an active school', {
   } finally {
     if (userId) {
       await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM user_permission_overrides WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM user_access_permissions WHERE user_id = $1', [userId])
+      await pool!.query(
+        `DELETE FROM school_admin_identity_phone_keys AS phone_key
+         USING school_admin_identity_registry AS identity
+         WHERE phone_key.identity_id = identity.id AND identity.user_id = $1`,
+        [userId],
+      )
+      await pool!.query('DELETE FROM school_admin_identity_registry WHERE user_id = $1', [userId])
+      await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [userId])
       await pool!.query('DELETE FROM users WHERE id = $1', [userId])
     }
     if (applicationId) {
@@ -710,9 +955,9 @@ test('Keystech School Admin applications can be assigned to an active school', {
 test('Google School Admin accounts cannot authenticate with Keystech credentials', {
   skip: !connectionString,
 }, async () => {
-  process.env.DATABASE_URL = connectionString!
-  process.env.PLATFORM_DATABASE_URL = connectionString!
-  let server: import('node:http').Server | undefined
+  process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
+  process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const email = `google-method-${randomUUID()}@example.test`
   const account = await pool!.query<{ id: string }>(
     `INSERT INTO users
@@ -731,12 +976,18 @@ test('Google School Admin accounts cannot authenticate with Keystech credentials
      FROM users WHERE id = $1`,
     [account.rows[0].id, email],
   )
+  await pool!.query(
+    `INSERT INTO school_memberships (user_id, school_id, role_id, status)
+     SELECT $1, NULL, role.id, 'active'
+     FROM roles AS role WHERE role.key = 'school_admin' AND role.school_id IS NULL`,
+    [account.rows[0].id],
+  )
 
   try {
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
@@ -750,6 +1001,9 @@ test('Google School Admin accounts cannot authenticate with Keystech credentials
     assert.match(result.message ?? '', /registered with Google/i)
   } finally {
     await pool!.query('DELETE FROM school_user_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM auth_sessions WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM school_admin_identity_registry WHERE user_id = $1', [account.rows[0].id])
+    await pool!.query('DELETE FROM school_memberships WHERE user_id = $1', [account.rows[0].id])
     await pool!.query('DELETE FROM users WHERE id = $1', [account.rows[0].id])
     if (server) {
       await new Promise<void>((resolve, reject) => {

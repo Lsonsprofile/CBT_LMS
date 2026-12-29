@@ -148,6 +148,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
     }
     const permissionAdmin = await platformPool.query<{ id: string }>(
       `SELECT id FROM public.platform_admins
+       WHERE status = 'active'
        ORDER BY is_super_admin DESC, created_at ASC, id ASC
        LIMIT 1`,
     )
@@ -184,6 +185,15 @@ router.post('/students/register', registrationLimiter, async (request, response,
               alternateMobileNumber: parsed.data.alternateMobileNumber,
             }),
           ],
+        )
+        await client.query("SELECT set_config('app.registration_user_id', $1, TRUE)", [student.rows[0].id])
+        await client.query(
+          `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+           SELECT $1, $2, role.id, 'active'
+             FROM public.roles AS role
+            WHERE role.key = 'student' AND role.school_id IS NULL
+           ON CONFLICT (school_id, user_id) DO NOTHING`,
+          [student.rows[0].id, schoolId],
         )
         await client.query(
           `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)

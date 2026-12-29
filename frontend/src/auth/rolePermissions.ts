@@ -1,10 +1,10 @@
 export type DashboardRole = 'student' | 'teacher' | 'school_admin' | 'platform_admin'
 
 export const ROLE_HOME_PATH: Record<DashboardRole, string> = {
-  student: '/student/dashboard',
-  teacher: '/teacher/dashboard',
-  school_admin: '/school-admin',
-  platform_admin: '/ktg-control-room/dashboard',
+  student: '/dashboard',
+  teacher: '/dashboard',
+  school_admin: '/dashboard',
+  platform_admin: '/dashboard',
 }
 
 export const ROLE_LOGIN_PATH: Record<DashboardRole, string> = {

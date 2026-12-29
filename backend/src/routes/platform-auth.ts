@@ -4,8 +4,8 @@ import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import type { QueryResult } from 'pg'
 import { rateLimit } from 'express-rate-limit'
-import { platformPool } from '../config/database.js'
-import { requirePlatformAdmin } from '../middleware/platform-auth.js'
+import { platformPool, createAuthSession, withMembershipTransaction } from '../config/database.js'
+import { requirePlatformAdmin, type PlatformAdminIdentity } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity, type VerifiedGoogleIdentity } from '../services/google-identity.js'
 
 const router = Router()
@@ -116,19 +116,18 @@ router.post('/login', loginLimiter, async (request, response, next) => {
 
     const token = randomBytes(32).toString('base64url')
     const tokenHash = createHash('sha256').update(token).digest('hex')
-    const session = await platformPool.query(
-      `INSERT INTO platform_admin_sessions
-         (platform_admin_id, token_hash, expires_at)
-       VALUES ($1, $2, NOW() + INTERVAL '8 hours')
-       RETURNING expires_at`,
-      [admin.id, tokenHash],
+    const session = await createAuthSession(
+      admin.id,
+      null,
+      'platform_admin',
+      tokenHash,
     )
 
     response.setHeader('Cache-Control', 'no-store')
     response.json({
       token,
       tokenType: 'Bearer',
-      expiresAt: session.rows[0].expires_at,
+      expiresAt: session.expiresAt,
       admin: { id: admin.id, username: admin.username, email: admin.email },
     })
   } catch (error) {
@@ -147,15 +146,32 @@ router.post('/logout', requirePlatformAdmin, async (request, response, next) => 
     return
   }
 
-  const authorization = request.get('authorization')!
-  const token = authorization.slice('Bearer '.length)
-  const tokenHash = createHash('sha256').update(token).digest('hex')
+  const admin = response.locals.platformAdmin as PlatformAdminIdentity
+  const sessionInfo = response.locals.platformSession as {
+    canonical: boolean
+    sessionId?: string
+    membershipId?: string
+  }
 
   try {
-    await platformPool.query(
-      'UPDATE platform_admin_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL',
-      [tokenHash],
-    )
+    if (sessionInfo?.canonical && sessionInfo.membershipId && sessionInfo.sessionId) {
+      await withMembershipTransaction(admin.id, sessionInfo.membershipId, async (client) => {
+        await client.query(
+          `UPDATE public.auth_sessions
+           SET revoked_at = NOW()
+           WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+          [sessionInfo.sessionId, admin.id],
+        )
+      })
+    } else {
+      const authorization = request.get('authorization')!
+      const token = authorization.slice('Bearer '.length)
+      const tokenHash = createHash('sha256').update(token).digest('hex')
+      await platformPool.query(
+        'UPDATE platform_admin_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL',
+        [tokenHash],
+      )
+    }
     response.status(200).json({ message: 'You have been logged out.' })
   } catch (error) {
     next(error)
