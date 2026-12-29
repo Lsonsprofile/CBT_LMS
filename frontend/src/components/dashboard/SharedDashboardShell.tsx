@@ -139,7 +139,13 @@ const SharedDashboardShell = ({
               aria-controls="ktg-dashboard-mobile-nav"
               onClick={() => setMobileMenuOpen((open) => !open)}
             >
-              <span aria-hidden="true">{mobileMenuOpen ? '×' : '☰'}</span>
+              {mobileMenuOpen ? (
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              ) : (
+                <span aria-hidden="true">☰</span>
+              )}
             </button>
           </div>
         </header>
