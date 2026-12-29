@@ -3,6 +3,7 @@ import pg from 'pg'
 import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
 
 const connectionString = process.env.MIGRATION_DATABASE_URL
 const expectedDatabase = process.env.MIGRATION_TARGET_DATABASE
@@ -117,4 +118,13 @@ try {
   process.exitCode = 1
 } finally {
   await migrationPool.end()
+}
+
+if (!dryRun && expectedDatabase === 'kidstech_v2_test') {
+  const exporter = fileURLToPath(new URL('../../../scripts/export-test-schema.ts', import.meta.url))
+  const result = spawnSync('npx', ['tsx', exporter], { stdio: 'inherit', shell: process.platform === 'win32' })
+  if (result.error || result.status !== 0) {
+    console.error('Migrations completed, but the schema snapshot could not be refreshed. Run npm run db:snapshot after fixing the export issue.')
+    process.exitCode = 1
+  }
 }
