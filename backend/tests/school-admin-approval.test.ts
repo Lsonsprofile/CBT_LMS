@@ -114,6 +114,25 @@ async function assignSchoolAdmin(fixture: Fixture, applicationId: string, school
       'SELECT public.platform_assign_school_admin($1, $2, $3::jsonb) AS assigned',
       [applicationId, schoolId, JSON.stringify(permissions)],
     )
+    if (result.rows[0]?.assigned === true) {
+      const identity = await client.query<{ id: string }>(
+        `SELECT account.id
+           FROM public.users AS account
+           JOIN public.school_admin_applications AS application
+             ON application.assigned_school_id = account.school_id
+            AND application.id = $1
+          WHERE account.role = 'school_admin'
+            AND account.school_id = $2
+            AND (
+              (application.auth_method = 'google' AND account.google_sub = application.google_sub)
+              OR (application.auth_method = 'kids_tech' AND LOWER(account.username) = LOWER(application.username))
+            )
+          LIMIT 1`,
+        [applicationId, schoolId],
+      )
+      if (identity.rowCount !== 1) throw new Error('Assigned School Admin account could not be resolved.')
+      await client.query('SELECT app.sync_school_admin_membership($1, $2)', [identity.rows[0].id, schoolId])
+    }
     await client.query('COMMIT')
     return result.rows[0].assigned
   } catch (error) {

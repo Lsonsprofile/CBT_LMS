@@ -105,6 +105,32 @@ test('Platform Admin academic API uses global catalogue and school-scoped assign
     )
     courseId = course.rows[0].id
 
+    // Verify the exact global permission through the restricted platform role
+    // before exercising the HTTP route. This distinguishes a fixture/context
+    // defect from a route or SECURITY DEFINER write failure.
+    const platformClient = new pg.Client({
+      connectionString: process.env.TEST_PLATFORM_DATABASE_URL!,
+      connectionTimeoutMillis: 5000,
+    })
+    await platformClient.connect()
+    try {
+      await platformClient.query('BEGIN')
+      await platformClient.query(
+        `SELECT set_config('app.current_user_id', $1, TRUE),
+                set_config('app.current_school_id', '', TRUE),
+                set_config('app.current_membership_id', $2, TRUE)`,
+        [adminId, membership.rows[0].id],
+      )
+      const cataloguePermission = await platformClient.query<{ allowed: boolean }>(
+        "SELECT app.has_platform_permission('platform.catalogue.manage') AS allowed",
+      )
+      assert.equal(cataloguePermission.rows[0]?.allowed, true,
+        'Platform role must resolve the explicit global catalogue permission in its authenticated transaction.')
+      await platformClient.query('ROLLBACK')
+    } finally {
+      await platformClient.end()
+    }
+
     process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL!
     process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL!
     const { withPlatformAdminTransaction } = await import('../src/config/database.js')
