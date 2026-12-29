@@ -330,7 +330,7 @@ test('School Admin access is restricted to the assigned school and granted permi
 }, async () => {
   const firstFixture = await createFixture()
   const secondFixture = await createFixture('active', false)
-  let server: import('node:http').Server | undefined
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
 
@@ -414,7 +414,7 @@ test('School Admin access is restricted to the assigned school and granted permi
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
     const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' }
@@ -464,7 +464,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
 }, async () => {
   process.env.GOOGLE_CLIENT_ID = 'kidstech-test-client'
   process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
-  let server: import('node:http').Server | undefined
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const originalFetch = globalThis.fetch
   const googleSubject = randomUUID()
   const registeredEmail = `database-admin-${googleSubject}@example.test`
@@ -476,7 +476,7 @@ test('School Admin registration stores a pending application in PostgreSQL', {
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
@@ -681,7 +681,7 @@ test('School Admin Keystech registration stores only a password hash and the sel
   skip: !connectionString,
 }, async () => {
   process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
-  let server: import('node:http').Server | undefined
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const username = `keystech-admin-${randomUUID().slice(0, 12)}`
   const password = 'A-secure-test-password-123'
 
@@ -689,7 +689,7 @@ test('School Admin Keystech registration stores only a password hash and the sel
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
@@ -792,7 +792,7 @@ test('Keystech School Admin accounts authenticate with their registered username
     'kidstech_platform must not have broad SELECT on school_admin_identity_registry.',
   )
 
-  let server: import('node:http').Server | undefined
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const username = `keystech-login-${randomUUID().slice(0, 12)}`
   const password = 'A-secure-login-password-123'
   const passwordHash = await bcrypt.hash(password, 4)
@@ -821,7 +821,7 @@ test('Keystech School Admin accounts authenticate with their registered username
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
@@ -933,7 +933,7 @@ test('Google School Admin accounts cannot authenticate with Keystech credentials
 }, async () => {
   process.env.DATABASE_URL = process.env.TEST_APP_DATABASE_URL ?? connectionString!
   process.env.PLATFORM_DATABASE_URL = process.env.TEST_PLATFORM_DATABASE_URL ?? connectionString!
-  let server: import('node:http').Server | undefined
+  let server: ReturnType<import('express').Express['listen']> | undefined
   const email = `google-method-${randomUUID()}@example.test`
   const account = await pool!.query<{ id: string }>(
     `INSERT INTO users
@@ -963,7 +963,7 @@ test('Google School Admin accounts cannot authenticate with Keystech credentials
     const { default: app } = await import('../src/app.js')
     server = app.listen(0)
     await new Promise<void>((resolve) => server!.once('listening', resolve))
-    const address = server.address()
+    const address = server!.address()
     assert.ok(address && typeof address !== 'string')
     const baseUrl = `http://127.0.0.1:${address.port}`
 
