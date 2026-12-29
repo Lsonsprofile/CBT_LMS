@@ -1232,3 +1232,10 @@
   color: #145344 !important;
   text-shadow: none;
 }
+
+
+/* Academic Management navigation group label. */
+.platform-admin__nav-group h2 {
+  color: #ffffff !important;
+  font-style: italic;
+}
