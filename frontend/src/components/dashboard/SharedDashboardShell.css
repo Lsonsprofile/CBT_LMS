@@ -2160,3 +2160,8 @@
   color: #8A5A00;
   stroke: currentColor;
 }
+
+/* School Admin header label: replace low-contrast slate with a readable deep green. */
+.ktg-dashboard-shell:has(.school-admin) .ktg-dashboard-brand-copy small {
+  color: #344B3D;
+}
