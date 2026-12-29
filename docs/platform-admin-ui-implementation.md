@@ -57,7 +57,7 @@ No database schema, migrations, or production data were changed.
 
 ## Validation status
 
-- Frontend source changes committed to `development`.
-- The user pulled the latest `development` changes and confirmed that `npm run build` completed successfully in `frontend`.
+- The user previously confirmed a successful frontend build before this navigation-alignment pass.
+- The navigation-alignment changes in this pass still require a fresh local frontend build.
 - The sitemap-generation notice remains expected until the production domain is configured.
 - No test database or production test execution was used.
