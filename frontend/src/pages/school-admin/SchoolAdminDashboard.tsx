@@ -9,6 +9,7 @@ import type { DashboardNavItem } from '../../components/dashboard/SharedDashboar
 import './SchoolAdminDashboard.css'
 import AcademicManagement from './AcademicManagement'
 import TimetableManagement from './TimetableManagement'
+import SchoolTeacherManagement from './SchoolTeacherManagement'
 
 type DashboardSection =
   | 'Dashboard'
@@ -591,6 +592,8 @@ const SchoolAdminDashboard = () => {
               <AcademicManagement permissions={permissions} />
             ) : activeSection === 'Timetable' ? (
               <TimetableManagement permissions={permissions} />
+            ) : activeSection === 'Teachers' ? (
+              <SchoolTeacherManagement permissions={permissions} />
             ) : activeSection === 'Students' ? (
               <section className="school-admin__students-management" aria-labelledby="students-management-title">
                 <DashboardWelcome
