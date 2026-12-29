@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express'
+import { Router, type Response } from 'express'
 import { z } from 'zod'
 import { withSchoolMembershipTransaction } from '../config/database.js'
 import { requireSchoolUser, requireSchoolRole, type SchoolUserIdentity } from '../middleware/school-auth.js'
@@ -23,15 +23,15 @@ const examSchema = z.object({
 const attachSchema = z.object({ questionId: uuid, marks: z.number().positive().max(10000), sortOrder: z.number().int().min(0).max(1000) }).strict()
 const answerSchema = z.object({ selectedOptionIds: z.array(uuid).max(20).default([]), answerText: z.string().max(20000).nullable().optional() }).strict()
 
-const identity = (response: Parameters<Parameters<typeof router.get>[1]>[1]) =>
+const identity = (response: Response) =>
   response.locals.schoolUser as SchoolUserIdentity
-const membership = (response: Parameters<Parameters<typeof router.get>[1]>[1]) =>
+const membership = (response: Response) =>
   (response.locals.schoolSession as { membershipId?: string } | undefined)?.membershipId
 
-async function allowed(user: SchoolUserIdentity, response: Parameters<Parameters<typeof router.get>[1]>[1], permission: string) {
+async function allowed(user: SchoolUserIdentity, response: Response, permission: string) {
   return userHasPermission(user.id, user.role, permission, membership(response))
 }
-function fail(response: Parameters<Parameters<typeof router.get>[1]>[1], status: number, message: string) {
+function fail(response: Response, status: number, message: string) {
   response.status(status).json({ message })
 }
 async function inSchool<T>(user: SchoolUserIdentity, work: (client: import('pg').PoolClient) => Promise<T>) {
