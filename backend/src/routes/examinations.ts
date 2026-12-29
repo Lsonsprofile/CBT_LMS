@@ -178,7 +178,14 @@ router.post('/staff/examinations/:id/questions',async(request,response,next)=>{
   if(!examId.success||!parsed.success) return fail(response,400,'Provide a valid examination and question selection.')
   try{
     const result=await inSchool(user,async client=>{
-      const exam=await client.query("SELECT id FROM examinations WHERE id=$1 AND school_id=$2 AND status='draft' FOR UPDATE",[examId.data,user.schoolId])
+      const exam=await client.query(`SELECT exam.id FROM examinations exam WHERE exam.id=$1 AND exam.school_id=$2 AND exam.status='draft'
+        AND ($3 <> 'teacher' OR
+          EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+            AND assignment.subject_id=exam.subject_id AND assignment.role_type='subject_teacher'
+            AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+          OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+            AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))
+        FOR UPDATE OF exam`,[examId.data,user.schoolId,user.role,user.id])
       if(!exam.rowCount) return 'missing'
       const question=await client.query(
         `SELECT question.id,question.question_type AS "questionType",question.prompt,question.explanation,
@@ -410,8 +417,14 @@ router.get('/staff/results',async(_request,response,next)=>{
        FROM examinations exam JOIN exam_attempts attempt
         ON attempt.examination_id=exam.id AND attempt.school_id=exam.school_id
        JOIN users student ON student.id=attempt.student_id
-       WHERE exam.school_id=$1 ORDER BY attempt.submitted_at DESC NULLS LAST,student.last_name,student.first_name
-       LIMIT 500`,[user.schoolId]))
+       WHERE exam.school_id=$1 AND ($2 <> 'teacher' OR
+         EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
+           AND assignment.subject_id=exam.subject_id AND assignment.role_type='subject_teacher'
+           AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+         OR EXISTS (SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
+           AND assignment.class_id=exam.class_id AND assignment.role_type='class_teacher'))
+       ORDER BY attempt.submitted_at DESC NULLS LAST,student.last_name,student.first_name
+       LIMIT 500`,[user.schoolId,user.role,user.id]))
     response.setHeader('Cache-Control','no-store');response.json({results:result.rows})
   }catch(error){next(error)}
 })
