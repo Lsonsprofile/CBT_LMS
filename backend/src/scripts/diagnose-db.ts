@@ -203,7 +203,16 @@ async function main(): Promise<void> {
   try {
     await diagnose('APPLICATION DATABASE', pool)
     if (platformPool) {
-      await diagnose('PLATFORM DATABASE', platformPool)
+      section('PLATFORM DATABASE: CONNECTION')
+      const platformIdentity = await platformPool.query(
+        `SELECT current_database() AS database,
+                current_user AS connected_role,
+                current_setting('server_version') AS server_version,
+                (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS is_superuser,
+                (SELECT rolbypassrls FROM pg_roles WHERE rolname = current_user) AS bypasses_rls,
+                to_regclass('public.platform_admins')::text AS platform_admins_table`,
+      )
+      printRows(platformIdentity.rows)
     } else {
       section('PLATFORM DATABASE')
       console.log('PLATFORM_DATABASE_URL is not configured; platform database checks skipped.')
