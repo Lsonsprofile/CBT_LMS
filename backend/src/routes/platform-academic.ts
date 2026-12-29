@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { platformPool, withPlatformAdminTransaction } from '../config/database.js'
+import { platformPool, withPlatformAdminSchoolTransaction, withPlatformAdminTransaction } from '../config/database.js'
 import { requirePlatformAdmin } from '../middleware/platform-auth.js'
 
 const router = Router()
@@ -87,17 +87,19 @@ router.post('/schools/:schoolId/courses', async (request, response, next) => {
     return response.status(400).json({ message: 'Provide a valid school, course name and description of at most 500 characters.' })
   }
   try {
-    const course = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
-      await requireCataloguePermission(client, 'platform.catalogue.manage')
-      const school = await client.query("SELECT 1 FROM schools WHERE id = $1 AND status = 'active'", [schoolId.data])
-      if (school.rowCount !== 1) return null
-      const result = await client.query(
-        `SELECT id, name, course_code AS "courseCode", description
-         FROM app.create_platform_catalogue_course($1, $2)`,
-        [parsed.data.name, parsed.data.description ?? ''],
-      )
-      return result.rows[0]
-    })
+    const course = await withPlatformAdminSchoolTransaction(
+      response.locals.platformAdmin.id,
+      schoolId.data,
+      async (client) => {
+        await requireCataloguePermission(client, 'platform.catalogue.manage')
+        const result = await client.query(
+          `SELECT id, name, course_code AS "courseCode", description
+           FROM app.create_platform_catalogue_course($1, $2)`,
+          [parsed.data.name, parsed.data.description ?? ''],
+        )
+        return result.rows[0]
+      },
+    )
     if (!course) return response.status(404).json({ message: 'The selected active school could not be found.' })
     response.status(201).json({ course, message: 'Course added to the global catalogue.' })
   } catch (error) {
