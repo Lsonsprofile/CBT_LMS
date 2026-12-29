@@ -107,3 +107,26 @@ Connection strings and secrets must stay in the local, ignored `.env` file. Do n
 - The registered service command is `pg_ctl.exe runservice -N "postgresql-x64-18" -D "C:\\Program Files\\PostgreSQL\\18\\data" -w`.
 - This confirms the service's cluster data directory. It does not establish whether a separate test cluster has been initialized elsewhere.
 - Preserve the existing service and data directory. Do not run `initdb` against this directory or alter its service parameters.
+
+
+## Separate test-cluster feasibility checks (2026-12-29)
+
+The following additional local checks were reported:
+
+- The only registered PostgreSQL Windows service remains `postgresql-x64-18`; its service account is `NT AUTHORITY\\NetworkService`.
+- Its full startup command is:
+  `"C:\\Program Files\\PostgreSQL\\18\\bin\\pg_ctl.exe" runservice -N "postgresql-x64-18" -D "C:\\Program Files\\PostgreSQL\\18\\data" -w`.
+- PostgreSQL 18 installation includes both `initdb.exe` and `pg_ctl.exe`.
+- TCP port `5433` has no listening process.
+- The proposed separate test-cluster directory `C:\\PostgreSQL\\18-test\\data` does not currently exist.
+- The C: volume has approximately 27.75 GB free of 118.14 GB.
+
+### Proposed approach — not yet approved or executed
+
+A separate PostgreSQL 18 cluster at `C:\\PostgreSQL\\18-test\\data`, configured to listen on port `5433`, is a possible way to satisfy the existing test bootstrap without changing the main cluster on port `5432`.
+
+This is a proposal only. No directory has been created, no cluster has been initialized, no service has been registered, and no database, role, permission, or configuration has been changed.
+
+Before initialization, verify the intended service-management approach and ensure the PostgreSQL service account (`NT AUTHORITY\\NetworkService`) has the required access to the new data directory. Do not assume the proposed directory's permissions will be correct by default.
+
+The user's explicit approval is required before creating or initializing the separate cluster. Keep the existing cluster at `C:\\Program Files\\PostgreSQL\\18\\data` and the main database `kidstech_global_1` untouched.
