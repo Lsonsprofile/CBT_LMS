@@ -2152,3 +2152,11 @@
 .ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-mobile-nav button > span:last-child {
   color: #8A5A00;
 }
+
+
+/* Gold-yellow applies to Platform Admin navigation icons only. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-dock-button .ktg-dashboard-nav-icon,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-dashboard-mobile-nav button .ktg-dashboard-nav-icon {
+  color: #8A5A00;
+  stroke: currentColor;
+}
