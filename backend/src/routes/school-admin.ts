@@ -51,7 +51,9 @@ router.get('/assignment', requireSchoolAdminPermission('viewDashboard'), async (
     const result = await pool.query(
       `SELECT assigned_school_id AS "schoolId", status
        FROM school_admin_applications
-       WHERE LOWER(google_email) = LOWER($1)
+       WHERE LOWER(contact_email) = LOWER($1)
+          OR LOWER(google_email) = LOWER($1)
+       ORDER BY submitted_at DESC
        LIMIT 1`,
       [user.email],
     )
@@ -106,7 +108,14 @@ router.get('/statistics', requireSchoolAdminPermission('viewDashboard'), async (
            COUNT(*) FILTER (WHERE role.key = 'student')::int AS "totalStudents",
            COUNT(*) FILTER (WHERE role.key = 'student' AND account.status = 'active')::int AS "activeStudents",
            COUNT(*) FILTER (WHERE role.key = 'teacher')::int AS "totalTeachers",
-           COUNT(*) FILTER (WHERE role.key = 'teacher' AND account.status = 'pending_approval')::int AS "pendingTeacherApplications",
+           (SELECT COUNT(*)::int
+            FROM school_memberships AS pending_membership
+            JOIN roles AS pending_role ON pending_role.id = pending_membership.role_id
+            JOIN users AS pending_account ON pending_account.id = pending_membership.user_id
+            WHERE pending_membership.school_id = $1
+              AND pending_membership.status = 'suspended'
+              AND pending_role.key = 'teacher'
+              AND pending_account.status = 'pending_approval') AS "pendingTeacherApplications",
            (SELECT COUNT(DISTINCT course_id)::int FROM class_courses WHERE school_id = $1 AND status = 'active') AS "totalCourses"
          FROM school_memberships AS membership
          JOIN roles AS role ON role.id = membership.role_id
