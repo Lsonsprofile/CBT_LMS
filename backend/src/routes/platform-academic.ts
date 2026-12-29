@@ -92,9 +92,8 @@ router.post('/schools/:schoolId/courses', async (request, response, next) => {
       const school = await client.query("SELECT 1 FROM schools WHERE id = $1 AND status = 'active'", [schoolId.data])
       if (school.rowCount !== 1) return null
       const result = await client.query(
-        `INSERT INTO courses (name, description)
-         VALUES ($1, $2)
-         RETURNING id, name, code AS "courseCode", description`,
+        `SELECT id, name, course_code AS "courseCode", description
+         FROM app.create_platform_catalogue_course($1, $2)`,
         [parsed.data.name, parsed.data.description ?? ''],
       )
       return result.rows[0]
