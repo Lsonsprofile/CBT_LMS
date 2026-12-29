@@ -38,6 +38,7 @@ type SharedDashboardShellProps = {
   children: ReactNode
   onSignOut: () => void
   showProfile?: boolean
+  showRoleLabel?: boolean
 }
 
 const navigationIconPaths: Record<DashboardNavIcon, string> = {
@@ -81,7 +82,7 @@ const DashboardNavigationIcon = ({ icon }: { icon: DashboardNavIcon }) => (
 )
 
 const SharedDashboardShell = ({
-  roleLabel, navItems, activeItem, onNavigate, initials, userName, children, onSignOut, showProfile = true,
+  roleLabel, navItems, activeItem, onNavigate, initials, userName, children, onSignOut, showProfile = true, showRoleLabel = true,
 }: SharedDashboardShellProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const workspaceSwitcher = useContext(DashboardWorkspaceContext)
@@ -104,7 +105,7 @@ const SharedDashboardShell = ({
                 <text x="16" y="48" fontFamily="'Plus Jakarta Sans', sans-serif" fontWeight="800" fontSize="21" letterSpacing="1.2" fill="#17324F">GLOBAL</text>
               </svg>
             </span>
-            <span className="ktg-dashboard-brand-copy"><small>{roleLabel}</small></span>
+            {showRoleLabel && <span className="ktg-dashboard-brand-copy"><small>{roleLabel}</small></span>}
           </button>
 
           <div className="ktg-dashboard-nav-dock-wrap">
@@ -173,7 +174,7 @@ const SharedDashboardShell = ({
         <section className="ktg-dashboard-content">{children}</section>
         <footer className="ktg-dashboard-footer">
           <span>© {new Date().getFullYear()} Kids Tech Global</span>
-          <span>{roleLabel}</span>
+          {showRoleLabel && <span>{roleLabel}</span>}
         </footer>
       </div>
     </main>
