@@ -49,9 +49,13 @@ CREATE UNIQUE INDEX dashboard_layout_platform_key_unique
   ON public.dashboard_layouts (layout_key)
   WHERE role_key = 'platform_admin';
 
-CREATE UNIQUE INDEX dashboard_layout_one_default_per_scope
-  ON public.dashboard_layouts (COALESCE(school_id, '00000000-0000-0000-0000-000000000000'::UUID), role_key)
-  WHERE is_default = TRUE;
+CREATE UNIQUE INDEX dashboard_layout_one_school_default_per_role
+  ON public.dashboard_layouts (school_id, role_key)
+  WHERE is_default = TRUE AND school_id IS NOT NULL;
+
+CREATE UNIQUE INDEX dashboard_layout_one_global_default_per_role
+  ON public.dashboard_layouts (role_key)
+  WHERE is_default = TRUE AND school_id IS NULL;
 
 CREATE INDEX dashboard_layout_active_lookup_idx
   ON public.dashboard_layouts (school_id, role_key, is_active)
@@ -148,10 +152,7 @@ CREATE TABLE public.dashboard_user_preferences (
     CHECK (jsonb_typeof(preferences) = 'object'),
   hidden_widget_keys JSONB NOT NULL DEFAULT '[]'::jsonb
     CHECK (jsonb_typeof(hidden_widget_keys) = 'array'),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT dashboard_user_preferences_layout_scope_check CHECK (
-    (school_id IS NULL) OR (school_id IS NOT NULL)
-  )
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE UNIQUE INDEX dashboard_user_preferences_school_unique
@@ -226,6 +227,16 @@ CREATE POLICY p_dashboard_layout_read ON public.dashboard_layouts
       AND role_key = app.current_role_key()
       AND app.is_member_of(school_id))
     OR
+    (school_id = app.current_school_id()
+      AND app.current_role_key() = 'school_admin'
+      AND app.is_member_of(school_id)
+      AND app.has_current_permission('dashboard.configure'))
+    OR
+    (school_id IS NULL
+      AND is_template = TRUE
+      AND app.current_role_key() = 'platform_admin'
+      AND app.has_current_permission('platform.dashboard.configure'))
+    OR
     (role_key = 'platform_admin'
       AND school_id IS NULL
       AND app.current_role_key() = 'platform_admin')
@@ -296,11 +307,21 @@ CREATE POLICY p_dashboard_navigation_read ON public.dashboard_navigation_items
   USING (EXISTS (
     SELECT 1 FROM public.dashboard_layouts AS layout
      WHERE layout.id = layout_id
-       AND layout.role_key = app.current_role_key()
-       AND (layout.is_template = TRUE
-         OR layout.school_id = app.current_school_id()
-         OR (layout.school_id IS NULL AND layout.role_key = 'platform_admin'
-             AND app.current_role_key() = 'platform_admin'))
+       AND (
+         (layout.role_key = app.current_role_key()
+           AND (layout.is_template = TRUE
+             OR layout.school_id = app.current_school_id()
+             OR (layout.school_id IS NULL AND layout.role_key = 'platform_admin'
+                 AND app.current_role_key() = 'platform_admin')))
+         OR
+         (layout.school_id = app.current_school_id()
+           AND app.current_role_key() = 'school_admin'
+           AND app.has_current_permission('dashboard.configure'))
+         OR
+         (layout.school_id IS NULL AND layout.is_template = TRUE
+           AND app.current_role_key() = 'platform_admin'
+           AND app.has_current_permission('platform.dashboard.configure'))
+       )
   ));
 
 CREATE POLICY p_dashboard_navigation_manage ON public.dashboard_navigation_items
@@ -337,11 +358,21 @@ CREATE POLICY p_dashboard_sections_read ON public.dashboard_sections
   USING (EXISTS (
     SELECT 1 FROM public.dashboard_layouts AS layout
      WHERE layout.id = layout_id
-       AND layout.role_key = app.current_role_key()
-       AND (layout.is_template = TRUE
-         OR layout.school_id = app.current_school_id()
-         OR (layout.school_id IS NULL AND layout.role_key = 'platform_admin'
-             AND app.current_role_key() = 'platform_admin'))
+       AND (
+         (layout.role_key = app.current_role_key()
+           AND (layout.is_template = TRUE
+             OR layout.school_id = app.current_school_id()
+             OR (layout.school_id IS NULL AND layout.role_key = 'platform_admin'
+                 AND app.current_role_key() = 'platform_admin')))
+         OR
+         (layout.school_id = app.current_school_id()
+           AND app.current_role_key() = 'school_admin'
+           AND app.has_current_permission('dashboard.configure'))
+         OR
+         (layout.school_id IS NULL AND layout.is_template = TRUE
+           AND app.current_role_key() = 'platform_admin'
+           AND app.has_current_permission('platform.dashboard.configure'))
+       )
   ));
 
 CREATE POLICY p_dashboard_sections_manage ON public.dashboard_sections
@@ -378,11 +409,21 @@ CREATE POLICY p_dashboard_widgets_read ON public.dashboard_widgets
   USING (EXISTS (
     SELECT 1 FROM public.dashboard_layouts AS layout
      WHERE layout.id = layout_id
-       AND layout.role_key = app.current_role_key()
-       AND (layout.is_template = TRUE
-         OR layout.school_id = app.current_school_id()
-         OR (layout.school_id IS NULL AND layout.role_key = 'platform_admin'
-             AND app.current_role_key() = 'platform_admin'))
+       AND (
+         (layout.role_key = app.current_role_key()
+           AND (layout.is_template = TRUE
+             OR layout.school_id = app.current_school_id()
+             OR (layout.school_id IS NULL AND layout.role_key = 'platform_admin'
+                 AND app.current_role_key() = 'platform_admin')))
+         OR
+         (layout.school_id = app.current_school_id()
+           AND app.current_role_key() = 'school_admin'
+           AND app.has_current_permission('dashboard.configure'))
+         OR
+         (layout.school_id IS NULL AND layout.is_template = TRUE
+           AND app.current_role_key() = 'platform_admin'
+           AND app.has_current_permission('platform.dashboard.configure'))
+       )
   ));
 
 CREATE POLICY p_dashboard_widgets_manage ON public.dashboard_widgets
