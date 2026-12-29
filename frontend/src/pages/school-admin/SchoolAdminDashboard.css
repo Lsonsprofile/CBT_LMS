@@ -1482,3 +1482,38 @@
     transform: none;
   }
 }
+
+
+
+/* Mobile layout pass: school administration */
+@media (max-width: 760px) {
+  .school-admin,
+  .school-admin__workspace,
+  .school-admin__main { min-width: 0; max-width: 100%; }
+  .school-admin__main { overflow-x: clip; }
+  .school-admin__topbar { min-width: 0; }
+  .school-admin__breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .school-admin__panel,
+  .school-admin__content-grid,
+  .school-admin__welcome { min-width: 0; max-width: 100%; }
+  .school-admin__table-wrap,
+  .school-admin__students-table-wrap,
+  .school-admin__reports-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+  .school-admin table { min-width: 620px; }
+  .school-admin__sidebar { z-index: 50; }
+  .school-admin__backdrop { z-index: 45; }
+}
+@media (max-width: 480px) {
+  .school-admin__main { padding: 18px 12px 24px; }
+  .school-admin__welcome h1 { font-size: clamp(1.35rem, 6vw, 1.7rem); line-height: 1.2; overflow-wrap: anywhere; }
+  .school-admin__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .school-admin__metric { min-width: 0; }
+  .school-admin__metric-value { font-size: clamp(1.2rem, 6vw, 1.5rem); }
+  .school-admin__panel { padding: 13px; }
+  .school-admin__toolbar,
+  .school-admin__filters,
+  .school-admin__form-actions { flex-wrap: wrap; }
+  .school-admin input,
+  .school-admin select,
+  .school-admin textarea { min-width: 0; max-width: 100%; }
+}
