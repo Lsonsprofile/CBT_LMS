@@ -86,3 +86,65 @@
   .ktg-messages__role { display: none; }
   .ktg-messages__heading { align-items: center; }
 }
+
+
+/* Compact folder navigation becomes a two-column control grid on narrow phones. */
+@media (max-width: 440px) {
+  .ktg-messages__sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ktg-messages__folder { justify-content: flex-start; min-width: 0; padding-inline: .55rem; }
+  .ktg-messages__heading { align-items: flex-start; flex-direction: column; }
+  .ktg-messages__compose-button { width: 100%; }
+  .ktg-messages__send-form { align-items: stretch; flex-direction: column; }
+  .ktg-messages__send-form button { width: 100%; }
+  .ktg-messages__composer-actions { align-items: stretch; flex-direction: column; }
+  .ktg-messages__composer-actions button { width: 100%; }
+}
+
+
+/* Contrast refinement: darker foreground text on the existing light surfaces only. */
+.ktg-messages__eyebrow { color: #176448; }
+.ktg-messages__heading p:not(.ktg-messages__eyebrow) { color: #53645a; }
+.ktg-messages__school-picker,
+.ktg-messages__compose-options label,
+.ktg-messages__directory-search { color: #42564a; }
+.ktg-messages__folder { color: #53645a; }
+.ktg-messages__conversation-copy small,
+.ktg-messages__thread-heading p,
+.ktg-messages__panel-heading p,
+.ktg-messages__thread-body > p,
+.ktg-messages__bubble time,
+.ktg-messages__thread-empty p,
+.ktg-messages__list-state,
+.ktg-messages__directory > p,
+.ktg-messages__person small,
+.ktg-messages__composer-actions { color: #53645a; }
+
+
+/* Yellow text replaces muted grey throughout the messaging workspace. */
+.ktg-messages__heading p:not(.ktg-messages__eyebrow),
+.ktg-messages__folder,
+.ktg-messages__conversation-copy small,
+.ktg-messages__thread-heading p,
+.ktg-messages__panel-heading p,
+.ktg-messages__thread-body > p,
+.ktg-messages__bubble time,
+.ktg-messages__thread-empty p,
+.ktg-messages__list-state,
+.ktg-messages__directory > p,
+.ktg-messages__person small,
+.ktg-messages__composer-actions {
+  color: #8A5A00;
+}
+
+
+/* Platform Admin messaging page: change only the COMMUNICATION eyebrow and Messages heading to white. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__eyebrow,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading h1 {
+  color: #ffffff;
+}
+
+
+/* Platform Admin messaging description only. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading p:not(.ktg-messages__eyebrow) {
+  color: #FFD700;
+}

@@ -1,6 +1,5 @@
 import { lazy, Suspense, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import ProtectedDashboardRoute from './components/dashboard/ProtectedDashboardRoute'
 import CookieConsent from './components/common/CookieConsent'
 import LoadingScreen from './components/common/LoadingScreen'
 import SeoManager from './components/common/SeoManager'
@@ -11,15 +10,11 @@ const AboutKidsTechGlobalPage = lazy(() => import('./pages/public/AboutKidsTechG
 const LoginPage = lazy(() => import('./pages/public/LoginPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/public/ForgotPasswordPage'))
 const AccountRegistrationPage = lazy(() => import('./pages/public/AccountRegistrationPage'))
-const SchoolAdminDashboard = lazy(() => import('./pages/school-admin/SchoolAdminDashboard'))
-const PlatformAdminDashboard = lazy(() => import('./pages/platform-admin/PlatformAdminDashboard'))
 const TeacherRegistrationPage = lazy(() => import('./pages/platform-admin/TeacherRegistrationPage'))
 const PlatformAdminLoginPage = lazy(() => import('./pages/platform-admin/PlatformAdminLoginPage'))
 const StudentDetailPage = lazy(() => import('./pages/school-admin/StudentDetailPage'))
-const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'))
 const UnifiedDashboard = lazy(() => import('./pages/dashboard/UnifiedDashboard'))
 const TeacherInvitationAcceptancePage = lazy(() => import('./pages/public/TeacherInvitationAcceptancePage'))
-const TeacherDashboard = lazy(() => import('./pages/teacher/TeacherDashboard'))
 const LegalPolicyPage = lazy(() => import('./pages/public/LegalPolicyPage'))
 
 const ScrollToTop = () => {
@@ -55,17 +50,17 @@ const App = () => (
         <Route path='/login' element={<LoginPage />} />
         <Route path='/teacher-invitation/:token' element={<TeacherInvitationAcceptancePage />} />
         <Route path='/dashboard' element={<UnifiedDashboard />} />
-        <Route path='/teacher/dashboard' element={<ProtectedDashboardRoute role='teacher'><TeacherDashboard /></ProtectedDashboardRoute>} />
+        <Route path='/teacher/dashboard' element={<Navigate to='/dashboard' replace />} />
         <Route path='/forgot-password' element={<ForgotPasswordPage />} />
         <Route path='/register' element={<Navigate to='/register/student' replace />} />
         <Route path='/register/:accountType' element={<AccountRegistrationPage />} />
-        <Route path='/schools/:schoolId/admin' element={<ProtectedDashboardRoute role='school_admin'><SchoolAdminDashboard /></ProtectedDashboardRoute>} />
+        <Route path='/schools/:schoolId/admin' element={<Navigate to='/dashboard' replace />} />
         <Route path='/students/:id' element={<ProtectedDashboardRoute role='school_admin'><StudentDetailPage /></ProtectedDashboardRoute>} />
-        <Route path='/student/dashboard' element={<ProtectedDashboardRoute role='student'><StudentDashboard /></ProtectedDashboardRoute>} />
-        <Route path='/school-admin' element={<ProtectedDashboardRoute role='school_admin'><SchoolAdminDashboard /></ProtectedDashboardRoute>} />
+        <Route path='/student/dashboard' element={<Navigate to='/dashboard' replace />} />
+        <Route path='/school-admin' element={<Navigate to='/dashboard' replace />} />
         <Route path='/platform-admin/login' element={<PlatformAdminLoginPage />} />
         <Route path='/ktg-control-room' element={<Navigate to='/platform-admin/login' replace />} />
-        <Route path='/ktg-control-room/dashboard' element={<ProtectedDashboardRoute role='platform_admin'><PlatformAdminDashboard /></ProtectedDashboardRoute>} />
+        <Route path='/ktg-control-room/dashboard' element={<Navigate to='/dashboard' replace />} />
         <Route path='/ktg-control-room/teacher-registration' element={<ProtectedDashboardRoute role='platform_admin'><TeacherRegistrationPage /></ProtectedDashboardRoute>} />
         <Route path='*' element={<Navigate to='/' replace />} />
       </Routes>

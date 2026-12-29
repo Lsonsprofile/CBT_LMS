@@ -9,7 +9,7 @@
 
 .school-academic__eyebrow {
   margin: 0 0 7px;
-  color: #718078;
+  color: #53645a;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -25,7 +25,7 @@
 
 .school-academic__header > div > p:last-child {
   margin: 8px 0 0;
-  color: #718078;
+  color: #53645a;
   font-size: 12px;
 }
 
@@ -106,7 +106,7 @@
 }
 
 .school-academic__form small {
-  color: #718078;
+  color: #53645a;
   font-size: 10px;
   line-height: 1.5;
 }
@@ -128,7 +128,7 @@
 
 .school-academic__record-panel > p {
   margin: 0;
-  color: #718078;
+  color: #53645a;
   font-size: 11px;
 }
 
@@ -224,7 +224,7 @@
 
 .school-academic__loading {
   padding: 26px 0;
-  color: #718078;
+  color: #53645a;
   font-size: 12px;
   text-align: center;
 }
@@ -291,7 +291,7 @@
 }
 
 .school-academic__course-label {
-  color: #64809b;
+  color: #496985;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .13em;
@@ -317,7 +317,7 @@
 .school-academic__course-description {
   min-height: 34px;
   margin: -5px 0 0;
-  color: #718398;
+  color: #425f78;
   font-size: 11px;
   line-height: 1.55;
 }
@@ -354,7 +354,7 @@
 
 .school-academic__course-subjects > p {
   margin: 0;
-  color: #8291a0;
+  color: #425f78;
   font-size: 10px;
 }
 

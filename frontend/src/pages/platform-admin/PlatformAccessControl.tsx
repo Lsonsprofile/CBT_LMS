@@ -188,7 +188,7 @@ const PlatformAccessControl = () => {
       </div>
 
       {loading && <p className="platform-access__status">Loading users…</p>}
-      {!loading && users.length === 0 && !error && <p className="platform-access__status">No users found for this role.</p>}
+      {!loading && users.length === 0 && !error && <p className="platform-access__status platform-access__status--empty">No users found for this role.</p>}
       {selectedUser && (
         <>
           <div className="platform-access__user">

@@ -9,7 +9,7 @@
   --admin-green-100: #e5f2ec;
   --admin-amber-500: #f6b73c;
   --admin-ink: #1d2b27;
-  --admin-muted: #718078;
+  --admin-muted: #53645a;
   --admin-border: #e5eae6;
   --admin-canvas: #f5f7f4;
   min-height: 100vh;
@@ -292,7 +292,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #87938c;
+  color: #53645a;
   font-size: 11px;
 }
 
@@ -364,13 +364,13 @@
 }
 
 .school-admin__profile-copy small {
-  color: #829087;
+  color: #53645a;
   font-size: 10px;
 }
 
 .school-admin__profile-chevron {
   margin-left: 5px;
-  color: #829087;
+  color: #53645a;
 }
 
 .school-admin__menu-toggle {
@@ -411,7 +411,7 @@
 }
 
 .school-admin__welcome h1 span {
-  color: #e8a92f;
+  color: #176b55;
   font-size: 20px;
 }
 
@@ -468,7 +468,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  color: #6d7b72;
+  color: #53645a;
   font-size: 10px;
   font-weight: 700;
 }
@@ -503,7 +503,7 @@
 .school-admin__metric > small {
   display: block;
   margin-top: 3px;
-  color: #8b978f;
+  color: #53645a;
   font-size: 9px;
 }
 
@@ -541,7 +541,7 @@
 
 .school-admin__panel-heading p {
   margin: 5px 0 0;
-  color: #87938b;
+  color: #53645a;
   font-size: 10px;
   line-height: 1.5;
 }
@@ -589,7 +589,7 @@
 .school-admin__empty-state p {
   max-width: 290px;
   margin: 6px 0 12px;
-  color: #89958d;
+  color: #53645a;
   font-size: 10px;
   line-height: 1.6;
 }
@@ -654,13 +654,13 @@
 }
 
 .school-admin__action-list small {
-  color: #89958d;
+  color: #53645a;
   font-size: 9px;
 }
 
 .school-admin__action-arrow {
   margin-left: auto;
-  color: #94a198;
+  color: #53645a;
   font-size: 14px;
 }
 
@@ -675,7 +675,7 @@
   margin-top: 15px;
   border: 1px dashed #dce5de;
   border-radius: 8px;
-  color: #89958d;
+  color: #53645a;
   background: #fbfcfb;
   font-size: 10px;
   text-align: center;
@@ -699,7 +699,7 @@
 }
 
 .school-admin__placeholder-card > span {
-  color: #d9a23a;
+  color: #176b55;
   font-size: 25px;
 }
 
@@ -712,7 +712,7 @@
 
 .school-admin__placeholder-card p {
   margin: 0 0 17px;
-  color: #87938b;
+  color: #53645a;
   font-size: 11px;
   line-height: 1.6;
 }
@@ -723,7 +723,7 @@
   gap: 12px;
   padding: 13px 0 2px;
   border-top: 1px solid #e5eae6;
-  color: #98a29b;
+  color: #53645a;
   font-size: 9px;
 }
 
@@ -975,7 +975,7 @@
 
 .school-admin__auth-card p {
   margin: 0;
-  color: #718078;
+  color: #53645a;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -1102,7 +1102,7 @@
 }
 
 .school-admin__students-table th {
-  color: #748178;
+  color: #53645a;
   background: #f8faf8;
   font-size: 9px;
   font-weight: 800;
@@ -1189,7 +1189,7 @@
 }
 .student-detail-page__eyebrow {
   margin: 0 0 8px;
-  color: #718078;
+  color: #53645a;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .12em;
@@ -1203,7 +1203,7 @@
 }
 .student-detail-page__intro {
   margin: 8px 0 26px;
-  color: #718078;
+  color: #53645a;
   line-height: 1.6;
 }
 .student-detail-page__card {
@@ -1239,7 +1239,7 @@
 }
 .student-detail-page__card-heading p {
   margin: 0;
-  color: #718078;
+  color: #53645a;
   font-size: 13px;
 }
 .student-detail-page__fields {
@@ -1255,7 +1255,7 @@
 }
 .student-detail-page__field dt {
   margin-bottom: 7px;
-  color: #718078;
+  color: #53645a;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .06em;
@@ -1481,4 +1481,39 @@
   .ktg-dashboard-page .school-admin__action-list button:hover {
     transform: none;
   }
+}
+
+
+
+/* Mobile layout pass: school administration */
+@media (max-width: 760px) {
+  .school-admin,
+  .school-admin__workspace,
+  .school-admin__main { min-width: 0; max-width: 100%; }
+  .school-admin__main { overflow-x: clip; }
+  .school-admin__topbar { min-width: 0; }
+  .school-admin__breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .school-admin__panel,
+  .school-admin__content-grid,
+  .school-admin__welcome { min-width: 0; max-width: 100%; }
+  .school-admin__table-wrap,
+  .school-admin__students-table-wrap,
+  .school-admin__reports-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
+  .school-admin table { min-width: 620px; }
+  .school-admin__sidebar { z-index: 50; }
+  .school-admin__backdrop { z-index: 45; }
+}
+@media (max-width: 480px) {
+  .school-admin__main { padding: 18px 12px 24px; }
+  .school-admin__welcome h1 { font-size: clamp(1.35rem, 6vw, 1.7rem); line-height: 1.2; overflow-wrap: anywhere; }
+  .school-admin__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .school-admin__metric { min-width: 0; }
+  .school-admin__metric-value { font-size: clamp(1.2rem, 6vw, 1.5rem); }
+  .school-admin__panel { padding: 13px; }
+  .school-admin__toolbar,
+  .school-admin__filters,
+  .school-admin__form-actions { flex-wrap: wrap; }
+  .school-admin input,
+  .school-admin select,
+  .school-admin textarea { min-width: 0; max-width: 100%; }
 }

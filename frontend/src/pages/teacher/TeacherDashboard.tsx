@@ -4,6 +4,7 @@ import SharedDashboardShell from '../../components/dashboard/SharedDashboardShel
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
 import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
+import ExaminationWorkspace from '../../components/dashboard/ExaminationWorkspace'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import { getTeacherDashboardData } from '../../services/authService'
@@ -15,6 +16,7 @@ const teacherNavItems: DashboardNavItem[] = [
   { id: 'profile', label: 'My profile', icon: 'user-round' },
   { id: 'subjects', label: 'My subjects', icon: 'book-open' },
   { id: 'class', label: 'My class', icon: 'users-round' },
+  { id: 'examinations', label: 'Examinations & CBT', icon: 'monitor-check' },
   { id: 'messages', label: 'Messages', icon: 'message-circle' },
 ]
 
@@ -23,6 +25,7 @@ const TEACHER_NAV_PERMISSIONS: Record<string, string> = {
   profile: 'profile.view',
   subjects: 'teacher.subjects.view',
   class: 'teacher.class.view',
+  examinations: 'exams.view',
   messages: 'messages.view',
 }
 
@@ -135,7 +138,9 @@ const TeacherDashboard = () => {
 
         {!loading && dashboard && permissions['messages.view'] === true && activeItem === 'messages' && <SharedMessagesPage role="Teacher" token={token ?? ''} schoolId={dashboard.school?.id ?? ''} currentUserId={dashboard.user.id} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />}
 
-        {!loading && dashboard && activeItem !== 'messages' && (() => {
+        {!loading && dashboard && activeItem === 'examinations' && <ExaminationWorkspace token={token ?? ''} role="teacher" />}
+
+        {!loading && dashboard && activeItem !== 'messages' && activeItem !== 'examinations' && (() => {
           const { user, school, assignedSubjects, class: assignedClass, students } = dashboard
 
           return (
