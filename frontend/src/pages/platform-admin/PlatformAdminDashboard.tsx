@@ -600,6 +600,7 @@ const PlatformAdminDashboard = () => {
   return (
     <SharedDashboardShell
       roleLabel="Platform Administration"
+      showRoleLabel={false}
       navItems={visiblePlatformAdminNavItems}
       activeItem={activeSection}
       onNavigate={handleShellNavigation}
