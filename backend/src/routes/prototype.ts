@@ -148,6 +148,7 @@ router.post('/students/register', registrationLimiter, async (request, response,
     }
     const permissionAdmin = await platformPool.query<{ id: string }>(
       `SELECT id FROM public.platform_admins
+       WHERE status = 'active'
        ORDER BY is_super_admin DESC, created_at ASC, id ASC
        LIMIT 1`,
     )
