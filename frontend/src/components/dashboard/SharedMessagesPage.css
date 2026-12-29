@@ -135,3 +135,10 @@
 .ktg-messages__composer-actions {
   color: #8A5A00;
 }
+
+
+/* Platform Admin messaging page: change only the COMMUNICATION eyebrow and Messages heading to white. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__eyebrow,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading h1 {
+  color: #ffffff;
+}
