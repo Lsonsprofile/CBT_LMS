@@ -67,17 +67,20 @@ try {
   const startedAt = Date.now()
   await pool.query(sql)
 
-  await pool.query('BEGIN')
+  const ledgerClient = await pool.connect()
   try {
-    await pool.query(`
+    await ledgerClient.query('BEGIN')
+    await ledgerClient.query(`
       INSERT INTO public.schema_migrations
         (version, description, checksum, applied_by, execution_time_ms)
       VALUES ($1, $2, $3, current_user, $4)
     `, ['baseline-66-v2', 'Authoritative KidsTech Global 66-table schema baseline', checksum, Date.now() - startedAt])
-    await pool.query('COMMIT')
+    await ledgerClient.query('COMMIT')
   } catch (error) {
-    await pool.query('ROLLBACK')
+    await ledgerClient.query('ROLLBACK')
     throw error
+  } finally {
+    ledgerClient.release()
   }
 
   const verify = await pool.query(`
@@ -97,7 +100,7 @@ try {
   const result = verify.rows[0]
   console.log('Baseline installation completed.')
   console.log(JSON.stringify(result, null, 2))
-  if (result.public_tables !== 66 || result.baseline_ledger_rows !== 1) {
+  if (result.public_tables !== 66 || result.forced_rls_tables !== 66 || result.rls_policies !== 153 || result.baseline_ledger_rows !== 1) {
     throw new Error('Post-install verification failed. Do not use this database until the discrepancy is investigated.')
   }
 } finally {
