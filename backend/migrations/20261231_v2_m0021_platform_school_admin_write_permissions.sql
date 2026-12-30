@@ -93,12 +93,3 @@ GRANT INSERT (user_id, role, permissions, granted_by, updated_at)
   ON TABLE public.user_access_permissions TO kidstech_platform;
 GRANT UPDATE (role, permissions, granted_by, updated_at)
   ON TABLE public.user_access_permissions TO kidstech_platform;
-
-COMMENT ON TABLE public.schools IS
-  'School records; Platform Admin runtime writes are restricted to explicitly granted columns.';
-COMMENT ON TABLE public.school_admin_applications IS
-  'School Admin applications; Platform Admin runtime updates are restricted to review and assignment columns.';
-COMMENT ON TABLE public.school_admin_identity_registry IS
-  'Canonical School Admin identity links; Platform Admin runtime may update only user_id.';
-COMMENT ON TABLE public.user_access_permissions IS
-  'User permission overrides; Platform Admin runtime writes are restricted to the permission grant columns.';
