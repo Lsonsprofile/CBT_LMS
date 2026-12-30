@@ -82,7 +82,9 @@ GRANT UPDATE (
 ) ON TABLE public.school_admin_applications TO kidstech_platform;
 
 -- Link the approved application identity to the newly created account.
-GRANT UPDATE (user_id)
+-- SELECT(id) is required by the UPDATE ... RETURNING id statement; the
+-- application_id and user_id predicate columns were granted by M0016.
+GRANT SELECT (id), UPDATE (user_id)
   ON TABLE public.school_admin_identity_registry TO kidstech_platform;
 
 -- The School Admin approval / assignment route uses INSERT ... ON CONFLICT.
