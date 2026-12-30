@@ -200,7 +200,7 @@ This section supersedes any implication in §§1–8 that the 30-table design is
 The inspected `development` branch contains:
 
 - `backend/database/current_schema.sql`: a 57-table schema snapshot.
-- 53 migration files in `backend/migrations` at the time of inspection.
+- 51 top-level `.sql` files in `backend/migrations`, which are the files discovered by `migrate.ts`; two additional `.sql` files are under `backend/migrations/manual/` and are deliberately excluded from the automated runner. Six `.bak` artifacts are also present but are not selected by the runner.
 - Migration `20261231_v2_m0017_dashboard_configuration.sql`, which creates five dashboard tables not present in the schema snapshot: `dashboard_layouts`, `dashboard_navigation_items`, `dashboard_sections`, `dashboard_widgets`, and `dashboard_user_preferences`.
 
 The schema snapshot and migration chain are not yet reconciled into one authoritative current schema. Consequently, “43 tables → 30 tables” is not a proven comparison. First generate the authoritative schema by applying and validating the complete migration chain against a clean database, then compare that result with the target.
@@ -271,3 +271,39 @@ The 30-table design must not replace the current schema until all gates below pa
 **The 30-table proposal is a useful consolidation draft, but it is not currently proven compatible with the repository.** The existing migration chain contains active dependencies on several omitted tables and capabilities. The claimed 72-FK/124-policy/31-trigger counts and 15 test groups cannot be independently checked until the exact DDL and test files are committed.
 
 Keep the current database and migration chain unchanged while the target is reconciled. Do not drop, rename or merge production tables based only on the table-mapping table in §2. If preserving every existing application capability is mandatory, allow the target table count to increase where a safe equivalent cannot be represented without loss.
+
+
+### 9.7 Migration-runner and manual-prerequisite inventory
+
+A follow-up inspection of the current branch confirms the migration execution boundary:
+
+- `backend/src/scripts/migrate.ts` reads only the immediate contents of `backend/migrations/`, filters filenames ending in `.sql`, and sorts them lexicographically. It does not recurse into subdirectories.
+- The current directory contains 51 top-level SQL files. Six backup artifacts have names ending in `.bak_...` and are excluded by the `.endsWith('.sql')` filter.
+- `backend/migrations/manual/` contains two additional SQL files. They are not applied by `npm run migrate` and must be treated as separately controlled DBA/manual operations.
+- The manual DBA bootstrap is a prerequisite for M0010, which explicitly checks for the `app_internal` role and requires a superuser to apply the RLS stage. A clean-database build procedure must document the manual prerequisite and its order; the automated migration count alone is not the full setup sequence.
+- The other manual file contains environment-specific identity/school preconditions. It must not be treated as a portable schema migration or blindly replayed in a fresh environment.
+
+### 9.8 Schema snapshot and test-endpoint drift
+
+The current `backend/database/current_schema.sql` contains 57 distinct `CREATE TABLE` definitions. It does not contain the five tables created by `20261231_v2_m0017_dashboard_configuration.sql`:
+
+- `dashboard_layouts`
+- `dashboard_navigation_items`
+- `dashboard_sections`
+- `dashboard_widgets`
+- `dashboard_user_preferences`
+
+The repository README says the snapshot is generated from `kidstech_v2_test` and refreshed after a successful test-database migration. The checked-in snapshot therefore does not currently demonstrate that M0017 is present in the test database. Inspect the live test database migration ledger and catalog before deciding whether M0017 is unapplied, the snapshot is stale, or the database has drifted. Do not infer the live ledger from the SQL file alone.
+
+There is also a concrete port contradiction:
+
+- `backend/database/TEST_DATABASE_SETUP.md` records the approved endpoint as `127.0.0.1:5432/kidstech_v2_test` and says no listener was found on 5433 when checked.
+- `backend/tests/test-env.setup.ts` still rejects any test URL not using port 5433.
+- `backend/scripts/audit-test-db.cjs`, `backend/scripts/audit-test-database.ps1`, and `backend/scripts/reconcile-test-migrations.ps1` also require port 5433.
+- `backend/scripts/export-test-schema.ts` requires port 5433. The migration runner invokes this exporter after successfully applying migrations to `kidstech_v2_test`.
+
+As a result, the documented 5432 configuration cannot pass the checked-in test bootstrap/audit/export guards. If migrations are applied to the test database through the guarded runner while `TEST_DATABASE_URL` points to 5432, the migration transaction may complete but the subsequent snapshot export will fail its endpoint guard and the command will report a non-zero result. Align the documentation and every guard to one verified isolated endpoint only after confirming the actual local listener and database identity. Do not change the main application database URL.
+
+### 9.9 Verification-script coverage
+
+`backend/scripts/verify_v2.psql` has a fixed expected-table list and does not include the five M0017 dashboard tables. It is therefore not a complete structural verifier for the current migration set. Update its expected objects only after the migration ledger and target baseline have been verified; include tables, functions, policies, triggers, constraints, indexes, grants and RLS state rather than relying on table presence alone.
