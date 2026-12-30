@@ -1,9 +1,8 @@
-# KidsTech Global — 30-table database design
+# KidsTech Global — proposed 30-table database design
 
-**From your 43-table schema to 30 tables.** Every feature in the report you sent still has a home;
-what disappears is duplication (three invitation tables, three session tables, a second identity
-store, three results-ish tables, two "assignment grade" tables). Nothing new was invented beyond the
-columns needed to fold those in.
+> **Repository audit status (30 December 2026): NOT APPROVED FOR MIGRATION.** This is a proposed target model, not a verified replacement for the current KidsTech database. The repository's migration chain and application contracts still depend on several structures omitted below. Do not run this design against an existing database. See §9 for the required corrections and migration gates.
+
+**Proposed reduction from the previously reported 43-table model to 30 tables.** The 43-table baseline has not been reconciled with the current repository. The reduction must not be described as duplication removal until every removed table, function, policy, API contract and data relationship has a tested replacement.
 
 | | Now (yours) | **This** |
 |---|---|---|
@@ -16,8 +15,7 @@ columns needed to fold those in.
 | RLS | — | **30 of 30 forced**, 124 policies (57 of them restrictive) |
 | Views | — | 1 (`v_student_results`) |
 
-Load: `createdb kidstech && psql -v ON_ERROR_STOP=1 -d kidstech -f kidstech-global-30-schema.sql`.
-Verified on PostgreSQL 18.7: fresh load, 15 assertion groups pass (see §7).
+**Do not use the load command as a migration.** It creates a fresh database and does not transfer existing records. The referenced `kidstech-global-30-schema.sql` and `kidstech-global-30/tests/01_checks.sql` were not present in the inspected `development` branch when this document was audited. Therefore the PostgreSQL 18.7 execution and assertion results in §7 are claims in this document, not independently reproducible repository evidence. Restore and commit the exact SQL and test files before treating those results as verified.
 
 ---
 
@@ -190,3 +188,86 @@ without PK, 30/30 RLS enabled and forced, 0 tables without a policy.
 2. **Term is text on report cards.** `report_cards.term` is a validated non-empty string, unique per
    student, year and term. If exams must be attributed to a term, `academic_terms` is one table; I
    left it out because your current schema and screens schedule exams by date, not by term.
+
+---
+
+## 9. Repository reconciliation audit — 30 December 2026
+
+This section supersedes any implication in §§1–8 that the 30-table design is already a safe replacement for the current application database.
+
+### 9.1 The stated starting point is not the repository baseline
+
+The inspected `development` branch contains:
+
+- `backend/database/current_schema.sql`: a 57-table schema snapshot.
+- 53 migration files in `backend/migrations` at the time of inspection.
+- Migration `20261231_v2_m0017_dashboard_configuration.sql`, which creates five dashboard tables not present in the schema snapshot: `dashboard_layouts`, `dashboard_navigation_items`, `dashboard_sections`, `dashboard_widgets`, and `dashboard_user_preferences`.
+
+The schema snapshot and migration chain are not yet reconciled into one authoritative current schema. Consequently, “43 tables → 30 tables” is not a proven comparison. First generate the authoritative schema by applying and validating the complete migration chain against a clean database, then compare that result with the target.
+
+### 9.2 Existing migration dependencies omitted by the 30-table proposal
+
+The current migration chain explicitly creates, references, secures or migrates data through structures that this proposal removes or absorbs:
+
+| Existing structure | Repository evidence / dependency | Required correction before removal |
+|---|---|---|
+| `roles` | `v2_m0002_identity.sql` creates roles; `role_permissions` references `roles.id`; dashboard configuration references role IDs and role keys. | Keep a role entity or replace every role FK, seed, permission lookup, dashboard FK and API contract with an equivalent tested model. A text role column alone is not a drop-in replacement. |
+| `user_permission_overrides` | `v2_m0004_permissions.sql` creates and migrates overrides; `v2_m0020_platform_permission_evaluation.sql` reads them when evaluating permissions. | Preserve per-user allow/deny overrides or explicitly remove the individual permission-management feature and rewrite its UI, API, function, tests and documentation. The current repository already implements this capability. |
+| `subjects` and `courses` | `v2_m0006_academic_delivery.sql` and `20261229_class_course_relationship.sql` maintain separate subject/course relationships. Teacher assignments, learning materials, assignments, examinations, question banks and report-card subject rows reference these concepts. | Do not merge them on the assumption that one is redundant. Map every subject/course ID and catalogue operation, then update all dependent FKs and API handlers. |
+| `question_banks` | `v2_m0007_learning_and_cbt.sql` creates banks and links questions to them. | Preserve bank ownership, grouping, subject association and question references, or prove that no current UI/API/data depends on them. Filtering questions by course/type is not automatically equivalent to bank management. |
+| `assignment_grades` | `v2_m0007_learning_and_cbt.sql` creates a separate grading relation with its own constraints and grader membership reference. | Prove that embedding grade fields in submissions preserves grading history, regrading rules, authorization and all existing records. A single mutable grade row is not equivalent if the old model stores multiple grading events. |
+| `result_records` | `v2_m0008_results_comms_ops.sql` creates a persisted result record linked to an exam or assignment and to school memberships. | Define and test the exact result semantics before replacing it with a view. A view is not equivalent to persisted, frozen or independently audited result records unless all consumers and historical requirements are addressed. |
+| `report_card_subjects` | `v2_m0008_results_comms_ops.sql` stores subject-level report-card rows with subject references. | If converted to `report_cards.subjects JSONB`, provide a lossless migration, validate every subject line and preserve the published snapshot, ordering, marks, comments and historical subject identity. |
+| `conversation_participants` | `v2_m0008_results_comms_ops.sql` uses participant rows with composite membership and conversation FKs; messages reference participant membership. | Do not replace with `uuid[]` without equivalent referential integrity, membership validation, participant-level access control, concurrency handling and efficient inbox queries. Prefer normalized participant rows unless a tested alternative proves equivalent. |
+| `file_assets` | `v2_m0008_results_comms_ops.sql` creates file-asset records and attaches file references through FKs. | JSONB attachment arrays must preserve asset ownership, lifecycle, authorization, deletion behaviour, metadata and referential integrity. Keep the asset relation unless all those guarantees are reproduced. |
+| `school_settings` and `platform_settings` | Created by `v2_m0008_results_comms_ops.sql`; school settings also have an owner/membership relationship. | Define a versioned JSON schema and migration for every setting key. Preserve platform-wide settings separately from per-school settings and retain authorization for each setting. |
+| `dashboard_layouts`, `dashboard_navigation_items`, `dashboard_sections`, `dashboard_widgets`, `dashboard_user_preferences` | Created and secured by `v2_m0017_dashboard_configuration.sql`; includes role/layout relationships, permission keys and user preferences. | The 30-table model currently has no equivalent dashboard-configuration storage. Preserve these capabilities or deliberately redesign the dashboard as static code and remove the configuration API and data only after a complete dependency audit. |
+| `school_admin_identity_registry` and `school_admin_identity_phone_keys` | The existing identity-uniqueness migration creates normalized identity records; `v2_m0021_platform_school_admin_write_permissions.sql` explicitly handles registry access. | Do not treat an application row as a permanent identity registry without preserving post-approval identity uniqueness, normalized phone/email keys, Google subject uniqueness, reassignment history and platform-admin review workflows. |
+| `teacher_invitations`, `student_invitations`, legacy session tables | Existing functions and compatibility paths refer to invitation/session-specific records, including teacher, school-user and platform-admin sessions. | Consolidation requires replacement of every acceptance, lookup, expiry, revocation, login, refresh, logout and session-revocation function. Copying columns into a common table is insufficient. |
+
+### 9.3 Security corrections required in the proposed session contract
+
+The sample `set_config('app.platform_admin_id', ...)` statement must not be treated as proof that the caller is a Platform Admin. A transaction-local custom setting is context, not authentication. If the ordinary application database role can set an arbitrary value and policies trust that value directly, a caller may be able to forge privileged context.
+
+Before accepting the proposed RLS model:
+
+1. Authenticate the principal outside the database using the server-side session/token verification path.
+2. Establish database identity through a trusted, non-user-callable mechanism. A user-supplied UUID or custom GUC must not independently grant platform-wide access.
+3. Revalidate active Platform Admin status and required platform permission inside privileged database functions.
+4. Keep ordinary application roles separate from privileged platform access; do not grant them superuser or `BYPASSRLS`.
+5. Test policies as the actual runtime roles, including attempts to forge `app.user_id`, `app.school_id`, `app.member_type` and `app.platform_admin_id`.
+6. Test both permissive and restrictive policy composition. A policy count alone does not establish correct isolation.
+
+The existing migrations already use helper functions and separate roles to validate canonical principals. Any replacement must preserve or strengthen those guarantees; it must not downgrade them to trusting caller-controlled session settings.
+
+### 9.4 Additional modelling decisions that are not yet proven safe
+
+- **Membership and username uniqueness:** specify the exact uniqueness scope for student, teacher, School Admin and Platform Admin usernames. Do not accidentally turn school-scoped student usernames into a global namespace.
+- **Teacher assignments:** preserve class, subject, course, homeroom and multi-school assignment semantics. A single `homeroom_teacher_id` column cannot replace a many-to-many assignment capability by itself.
+- **Invitations:** enforce different required fields and acceptance rules for each `member_type`; enforce token hashing, expiry, revocation, one-time use, usage limits and school scope.
+- **Password resets:** hashed tokens, expiry, one-time use, rate limiting and concurrent reset behaviour must be enforced. A single nullable token column is not automatically equivalent to the existing reset-code workflow.
+- **Attachments:** object-store references in JSONB do not enforce that the referenced asset exists or belongs to the same school.
+- **Results and report cards:** define whether corrections create history, whether published results are immutable, and how old results remain readable after course/subject changes.
+- **Timetable exclusions:** prove that both exclusion constraints cover every required resource and all relevant time-zone, date, recurrence and status cases.
+- **Audit immutability:** test privileges and trigger behaviour under the actual owner and runtime roles. A trigger alone does not prove tamper-proof audit storage against a database owner or superuser.
+
+### 9.5 Required migration gates
+
+The 30-table design must not replace the current schema until all gates below pass:
+
+1. **Baseline freeze:** create a fresh database from the complete ordered migration chain; record the exact migration ledger, PostgreSQL version, schemas, tables, views, functions, triggers, indexes, constraints, grants and RLS policies.
+2. **Target DDL committed:** add the complete target SQL file and the exact test SQL file referenced in §7 to the repository. The design Markdown alone is not executable schema.
+3. **Dependency inventory:** search backend source, frontend API calls, SQL functions, triggers, jobs and tests for every removed table/column/function. Document each replacement.
+4. **Data mapping:** provide explicit source-to-target mapping for every removed or merged table, including collision handling, null handling, generated IDs, JSON conversion and rejected/orphan rows. No silent data deletion.
+5. **Migration implementation:** use additive expand-and-migrate steps first. Copy and validate data before switching application reads/writes. Do not drop legacy tables until compatibility and rollback windows have passed.
+6. **Data-preservation assertions:** compare source and target row counts, primary-key coverage, relationship counts, normalized identity uniqueness, totals/marks, attachment references, invitation/session state and audit history. Use deterministic checksums where suitable.
+7. **Security tests:** run cross-school, cross-membership, student-own-row, staff-write, platform-admin-forgery, privilege-escalation and direct-SQL tests under actual non-owner runtime roles.
+8. **Application regression:** test every existing registration, login, invitation, membership switch, permission editor, teacher assignment, catalogue, dashboard configuration, messaging, CBT, marking, results and report-card workflow against the target.
+9. **Operational rehearsal:** restore a backup into an isolated environment, run the migration, verify rollback/recovery and measure lock duration before any production cutover.
+10. **Approval:** only after all gates pass, publish the final table count and mark the schema migration-ready. A successful fresh install alone is not sufficient.
+
+### 9.6 Current decision
+
+**The 30-table proposal is a useful consolidation draft, but it is not currently proven compatible with the repository.** The existing migration chain contains active dependencies on several omitted tables and capabilities. The claimed 72-FK/124-policy/31-trigger counts and 15 test groups cannot be independently checked until the exact DDL and test files are committed.
+
+Keep the current database and migration chain unchanged while the target is reconciled. Do not drop, rename or merge production tables based only on the table-mapping table in §2. If preserving every existing application capability is mandatory, allow the target table count to increase where a safe equivalent cannot be represented without loss.
