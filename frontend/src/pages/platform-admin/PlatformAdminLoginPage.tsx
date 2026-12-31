@@ -188,11 +188,9 @@ const PlatformAdminLoginPage = () => {
                   {submitting ? 'Signing in…' : 'Sign in securely'}
                 </button>
               </form>
-              {registrationAvailable && (
-                <p className="student-back-home">
-                  <button type="button" onClick={() => { setShowRegistration(true); setNotice(''); setPassword('') }}>Register the first Platform Admin</button>
-                </p>
-              )}
+              <p className="student-back-home">
+                <button type="button" onClick={() => { setShowRegistration(true); setNotice(''); setPassword('') }}>Register the first Platform Admin</button>
+              </p>
               <section className="google-signin-section" aria-label="Platform Admin Google sign-in">
                 <div className="google-signin-divider"><span>Or</span></div>
                 <p className="google-signin-section__label">Continue with your linked Google account</p>
