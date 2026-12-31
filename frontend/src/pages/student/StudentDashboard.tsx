@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPrototypeStudentSession, getStudentDashboardData, getStudentTimetable, logoutStudent } from '../../services/authService'
-import type { PrototypeStudentSession, StudentDashboardData, StudentTimetableEntry } from '../../services/authService'
+import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
+import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import type { DashboardNavIcon } from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
@@ -41,9 +41,6 @@ const StudentDashboard = () => {
   const [dashboard, setDashboard] = useState<StudentDashboardData | null>(null)
   const [dashboardLoading, setDashboardLoading] = useState(true)
   const [dashboardError, setDashboardError] = useState('')
-  const [timetableEntries, setTimetableEntries] = useState<StudentTimetableEntry[]>([])
-  const [timetableLoading, setTimetableLoading] = useState(false)
-  const [timetableError, setTimetableError] = useState('')
   const [view, setView] = useState<ViewId>('overview')
   const [notice, setNotice] = useState('')
   const permissions = dashboard?.permissions ?? {}
@@ -61,17 +58,6 @@ const StudentDashboard = () => {
         const data = await getStudentDashboardData(session.token)
         if (!active) return
         setDashboard(data)
-        if (data.permissions['student.timetable.view'] === true) {
-          setTimetableLoading(true)
-          try {
-            const entries = await getStudentTimetable(session.token)
-            if (active) setTimetableEntries(entries)
-          } catch (error) {
-            if (active) setTimetableError(error instanceof Error ? error.message : 'Your timetable could not be loaded.')
-          } finally {
-            if (active) setTimetableLoading(false)
-          }
-        }
       } catch (error) {
         if (active) setDashboardError(error instanceof Error ? error.message : 'Your student dashboard could not be loaded.')
       } finally {
@@ -258,34 +244,6 @@ const StudentDashboard = () => {
                   />
                 )) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin assigns courses through your class. They will appear here when available.</p></div>}
               </div>
-            ) : view === 'timetable' ? (
-              <section className="student-activity-card">
-                {timetableLoading ? (
-                  <p>Loading your timetable…</p>
-                ) : timetableError ? (
-                  <p role="alert">{timetableError}</p>
-                ) : timetableEntries.length ? (
-                  <div className="student-timetable-list">
-                    {timetableEntries.map((entry) => (
-                      <article className="student-timetable-card" key={entry.id}>
-                        <div className="student-timetable-card__day">{dayName(entry.dayOfWeek)}</div>
-                        <div className="student-timetable-card__main">
-                          <h2>{entry.subjectName}</h2>
-                          <p>{entry.className}{entry.room ? ` · ${entry.room}` : ''}</p>
-                          <small>{entry.teacherName}</small>
-                        </div>
-                        <time>{entry.startTime}–{entry.endTime}</time>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="student-empty-state">
-                    <span className="student-empty-state-icon">◷</span>
-                    <h2>No published timetable yet</h2>
-                    <p>Your School Admin will publish your class timetable here when it is ready.</p>
-                  </div>
-                )}
-              </section>
             ) : view === 'results' ? (
               <StudentResultsWorkspace token={session.token} />
             ) : view === 'cbt' ? (
