@@ -15,7 +15,7 @@ const questionSchema = z.object({
   options: z.array(optionSchema).max(20).optional(),
 }).strict()
 const examSchema = z.object({
-  classId: uuid, subjectId: uuid, title: z.string().trim().min(1).max(200),
+  classId: uuid, subjectId: uuid, academicYearId: uuid, term: z.string().trim().min(1).max(40), passMark: z.number().min(0).max(100).default(40), title: z.string().trim().min(1).max(200),
   instructions: z.string().max(10000).optional(), durationMinutes: z.number().int().positive().max(600),
   startsAt: z.string().datetime({ offset: true }).nullable().optional(),
   endsAt: z.string().datetime({ offset: true }).nullable().optional(),
@@ -90,7 +90,8 @@ router.get('/staff/overview', async (_request, response, next) => {
           SELECT 1 FROM teacher_assignments assignment WHERE assignment.school_id=$1 AND assignment.teacher_id=$3
             AND assignment.subject_id=bank.subject_id AND assignment.role_type='subject_teacher'
         )) ORDER BY question.created_at DESC`,[user.schoolId,user.role,user.id])
-      return { questionBanks:banks.rows, examinations:exams.rows, classes:classes.rows, subjects:subjects.rows, questions:questions.rows }
+      const academicYears = await client.query('SELECT id,name,is_current AS "isCurrent" FROM academic_years WHERE school_id=$1 ORDER BY is_current DESC,start_date DESC',[user.schoolId])
+      return { questionBanks:banks.rows, examinations:exams.rows, classes:classes.rows, subjects:subjects.rows, questions:questions.rows, academicYears:academicYears.rows }
     })
     response.setHeader('Cache-Control','no-store')
     response.json(data)
@@ -159,8 +160,8 @@ router.post('/staff/examinations',async(request,response,next)=>{
   if(exam.startsAt&&exam.endsAt&&new Date(exam.endsAt)<=new Date(exam.startsAt)) return fail(response,400,'The examination end must be after its start.')
   try{
     const result=await inSchool(user,client=>client.query(
-      `INSERT INTO examinations(school_id,class_id,subject_id,title,instructions,duration_minutes,starts_at,ends_at,created_by)
-       SELECT $1,class.id,subject.id,$4,$5,$6,$7,$8,$9
+      `INSERT INTO examinations(school_id,class_id,subject_id,academic_year_id,term,pass_mark,title,instructions,duration_minutes,starts_at,ends_at,created_by)
+       SELECT $1,class.id,subject.id,$4,$5,$6,$7,$8,$9,$10,$11,$12
        FROM classes class
        JOIN subjects subject ON subject.id=$3 AND subject.school_id=$1 AND subject.status='active'
        JOIN class_courses class_course ON class_course.class_id=class.id AND class_course.school_id=$1
@@ -175,7 +176,7 @@ router.post('/staff/examinations',async(request,response,next)=>{
              WHERE assignment.school_id=$1 AND assignment.teacher_id=$9
                AND assignment.role_type='class_teacher' AND assignment.class_id=class.id))
        RETURNING id,title,status`,
-      [user.schoolId,exam.classId,exam.subjectId,exam.title,exam.instructions??'',exam.durationMinutes,exam.startsAt??null,exam.endsAt??null,user.id,user.role]))
+      [user.schoolId,exam.classId,exam.subjectId,exam.academicYearId,exam.term,exam.passMark,exam.title,exam.instructions??'',exam.durationMinutes,exam.startsAt??null,exam.endsAt??null,user.id,user.role]))
     if(!result.rowCount) return fail(response,404,'The selected class or subject does not belong to this school.')
     response.status(201).json({examination:result.rows[0]})
   }catch(error){next(error)}
