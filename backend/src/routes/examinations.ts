@@ -516,6 +516,7 @@ router.post('/staff/report-cards/generate',async(request,response,next)=>{
       const grouped=new Map<string,typeof rows.rows>()
       for(const row of rows.rows){const list=grouped.get(row.studentId)??[];list.push(row);grouped.set(row.studentId,list)}
       let created=0,skippedPublished=0
+      const reportCardIds:string[]=[]
       for(const [studentId,subjects] of grouped){
         const enriched=subjects.map(row=>{
           const objective=Number(row.objectiveScore),theory=Number(row.theoryScore),maximum=Number(row.maximumScore)
@@ -527,18 +528,19 @@ router.post('/staff/report-cards/generate',async(request,response,next)=>{
         const average=enriched.length?enriched.reduce((sum,row)=>sum+row.percentage,0)/enriched.length:0
         const overall=gradeFor(average)
         const card=await client.query(
-          `INSERT INTO report_cards(school_id,student_id,academic_year_id,term,total_score,average_score,
+          `INSERT INTO report_cards(school_id,student_id,class_id,academic_year_id,term,total_score,average_score,
              prepared_by,maximum_score,overall_grade,overall_passed)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
            ON CONFLICT(school_id,student_id,academic_year_id,term) DO UPDATE SET
-             total_score=EXCLUDED.total_score,average_score=EXCLUDED.average_score,
+             class_id=EXCLUDED.class_id,total_score=EXCLUDED.total_score,average_score=EXCLUDED.average_score,
              maximum_score=EXCLUDED.maximum_score,overall_grade=EXCLUDED.overall_grade,
              overall_passed=EXCLUDED.overall_passed,prepared_by=EXCLUDED.prepared_by,updated_at=NOW()
            WHERE report_cards.status='draft'
            RETURNING id`,
-          [user.schoolId,studentId,parsed.data.academicYearId,parsed.data.term,total,average,user.id,maximum,overall?.grade??'F9',overall?.is_pass??false])
+          [user.schoolId,studentId,parsed.data.classId,parsed.data.academicYearId,parsed.data.term,total,average,user.id,maximum,overall?.grade??'F9',overall?.is_pass??false])
         if(!card.rowCount){skippedPublished++;continue}
         const cardId=card.rows[0].id
+        reportCardIds.push(cardId)
         await client.query('DELETE FROM report_card_subjects WHERE report_card_id=$1 AND school_id=$2',[cardId,user.schoolId])
         for(const row of enriched){
           await client.query(
@@ -550,7 +552,7 @@ router.post('/staff/report-cards/generate',async(request,response,next)=>{
         }
         created++
       }
-      return {created,skippedPublished,students:grouped.size}
+      return {created,skippedPublished,students:grouped.size,reportCardIds}
     })
     if('error'in generated&&generated.error==='class')return fail(response,403,'Class or academic year is outside your authorized teaching scope.')
     if('error'in generated&&generated.error==='empty')return fail(response,409,'No fully graded examinations exist for this class, academic year and term.')
