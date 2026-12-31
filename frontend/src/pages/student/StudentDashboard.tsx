@@ -6,7 +6,6 @@ import SharedDashboardShell from '../../components/dashboard/SharedDashboardShel
 import type { DashboardNavIcon } from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
-import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import StudentCBTWorkspace from '../../components/dashboard/StudentCBTWorkspace'
 import StudentResultsWorkspace from '../../components/dashboard/StudentResultsWorkspace'
 import { formatDisplayName } from '../../utils/formatDisplayName'
@@ -18,12 +17,9 @@ const navigation: { id: ViewId; label: string; icon: DashboardNavIcon }[] = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
   { id: 'courses', label: 'My Courses', icon: 'book-open' },
   { id: 'materials', label: 'Learning Materials', icon: 'file-text' },
-  { id: 'assignments', label: 'Assignments', icon: 'clipboard-check' },
   { id: 'cbt', label: 'CBT & Examinations', icon: 'monitor-check' },
   { id: 'results', label: 'Results & Performance', icon: 'chart-column' },
-  { id: 'timetable', label: 'Timetable', icon: 'calendar-days' },
   { id: 'notifications', label: 'Notifications', icon: 'bell' },
-  { id: 'messages', label: 'Messages', icon: 'message-circle' },
   { id: 'profile', label: 'My Profile', icon: 'user-round' },
   { id: 'settings', label: 'Account Settings', icon: 'settings' },
 ]
@@ -32,12 +28,9 @@ const STUDENT_NAV_PERMISSIONS: Record<ViewId, string> = {
   overview: 'dashboard.view',
   courses: 'student.courses.view',
   materials: 'student.materials.view',
-  assignments: 'student.assignments.view',
   cbt: 'student.exams.view',
   results: 'student.results.view',
-  timetable: 'student.timetable.view',
   notifications: 'student.notifications.view',
-  messages: 'messages.view',
   profile: 'profile.view',
   settings: 'student.settings.view',
 }
@@ -180,23 +173,7 @@ const StudentDashboard = () => {
                 </article>
               )}
 
-              {permissions['student.assignments.view'] === true && (
-                <section className="student-dashboard-section" aria-labelledby="student-assignments-heading">
-                  <div className="student-mini-heading">
-                    <div><span className="student-section-eyebrow">STAY ON TRACK</span><h2 id="student-assignments-heading">Assignments</h2></div>
-                    <button type="button" onClick={() => selectView('assignments')}>View All <span aria-hidden="true">↗</span></button>
-                  </div>
-                  <StudentNoticeCard
-                    compact
-                    title="No assignments available"
-                    description="New tasks from your teachers will appear here when they are published."
-                    tone="blue"
-                    icon="☷"
-                  />
-                </section>
-              )}
-
-              {permissions['student.materials.view'] === true && (
+                {permissions['student.materials.view'] === true && (
                 <StudentNoticeCard
                   title="Learning materials"
                   description="Study guides, lesson notes and resources published for your assigned courses will appear here."
@@ -257,33 +234,7 @@ const StudentDashboard = () => {
                 )}
               </section>
 
-              {permissions['student.timetable.view'] === true && (
-                <section className="student-activity-card">
-                  <div className="student-card-heading">
-                    <div><span className="student-section-eyebrow">YOUR SCHEDULE</span><h2>Upcoming Activities</h2></div>
-                    <button type="button" onClick={() => selectView('timetable')} aria-label="Open timetable">↗</button>
-                  </div>
-                  {timetableLoading ? (
-                    <div className="student-empty-calendar">Loading your published timetable…</div>
-                  ) : timetableError ? (
-                    <div className="student-empty-calendar" role="alert">{timetableError}</div>
-                  ) : timetableEntries.length ? (
-                    <div className="student-upcoming-list">
-                      {timetableEntries.slice(0, 3).map((entry) => (
-                        <div className="student-timetable-row" key={entry.id}>
-                          <strong>{dayName(entry.dayOfWeek)}</strong>
-                          <span>{entry.subjectName}</span>
-                          <small>{entry.startTime}–{entry.endTime}</small>
-                        </div>
-                      ))}
-                      <button type="button" className="student-inline-action" onClick={() => selectView('timetable')}>Open full timetable →</button>
-                    </div>
-                  ) : (
-                    <div className="student-empty-calendar">Your school has not published a timetable for your class yet.</div>
-                  )}
-                </section>
-              )}
-            </div>
+              </div>
           </section>
         )}
 
@@ -339,8 +290,6 @@ const StudentDashboard = () => {
               <StudentResultsWorkspace token={session.token} />
             ) : view === 'cbt' ? (
               <StudentCBTWorkspace token={session.token} />
-            ) : view === 'messages' ? (
-              <SharedMessagesPage role="Student" token={session.token} schoolId={session.user.schoolId} currentUserId={session.user.id} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
             ) : view === 'profile' ? (
               <SharedProfilePage
                 role="Student"
