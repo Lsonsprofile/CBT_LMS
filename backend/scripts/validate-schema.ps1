@@ -46,10 +46,10 @@ SELECT json_build_object(
   'app_schema_owner', (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='app')
 )::text;
 '@
-$args = @('-X','-qAt','-w','-v','ON_ERROR_STOP=1','-h',$HostName,'-p',"$Port",'-U',$Username,'-d',$Database,'-c',$sql)
+$args = @('-X','-qAt','-v','ON_ERROR_STOP=1','-h',$HostName,'-p',"$Port",'-U',$Username,'-d',$Database,'-c',$sql)
 try {
     $raw = & psql @args 2>&1
-    if ($LASTEXITCODE -ne 0) { throw "psql failed (exit $LASTEXITCODE): $(($raw | Out-String).Trim()). Configure PGPASSWORD or .pgpass if needed." }
+    if ($LASTEXITCODE -ne 0) { throw "psql failed (exit $LASTEXITCODE): $(($raw | Out-String).Trim())" }
     $jsonLine = @($raw | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\{' } | Select-Object -Last 1)
     if ($jsonLine.Count -ne 1) { throw "No JSON result returned: $(($raw | Out-String).Trim())" }
     $data = $jsonLine[0] | ConvertFrom-Json
@@ -67,7 +67,8 @@ Add-Check 'RLS policies present' ([int]$data.rls_policies -gt 0) "$($data.rls_po
 Add-Check 'All constraints validated' ([int]$data.unvalidated_constraints -eq 0) "$($data.unvalidated_constraints) unvalidated constraints"
 Add-Check 'User triggers present' ([int]$data.user_triggers -gt 0) "$($data.user_triggers) user-defined triggers"
 $extensions = @($data.extensions)
-$missingExtensions = @('btree_gist','citext','plpgsql' | Where-Object { $_ -notin $extensions })
+$requiredExtensions = @('btree_gist','citext','plpgsql')
+$missingExtensions = @($requiredExtensions | Where-Object { $_ -notin $extensions })
 Add-Check 'Required extensions' ($missingExtensions.Count -eq 0) "Installed: $($extensions -join ', '); missing: $($missingExtensions -join ', ')"
 Add-Check 'kidstech_auth role' ([bool]$data.auth_role_exists -and [bool]$data.auth_role_bypassrls) "Exists: $($data.auth_role_exists); BYPASSRLS: $($data.auth_role_bypassrls)"
 Add-Check 'kidstech_app role' ([bool]$data.app_role_exists) "Exists: $($data.app_role_exists)"
