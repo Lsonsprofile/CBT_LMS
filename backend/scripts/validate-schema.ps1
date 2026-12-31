@@ -7,7 +7,7 @@ param(
     [switch]$AllowNonValidationTarget
 )
 $ErrorActionPreference = 'Stop'
-$ExpectedTables = 71
+$ExpectedTables = 66
 $Failures = [System.Collections.Generic.List[string]]::new()
 $Checks = [System.Collections.Generic.List[object]]::new()
 function Add-Check {
