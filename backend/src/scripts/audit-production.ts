@@ -148,6 +148,24 @@ async function main() {
       if (!roles.rows.some((role) => role.rolname === required)) console.log(`MISSING ROLE ${required}`)
     }
 
+    console.log('===== NON-SYSTEM SCHEMA INVENTORY =====')
+    const schemas = await client.query(`
+      SELECT n.nspname AS schema_name,
+             COUNT(c.oid) FILTER (WHERE c.relkind IN ('r', 'p')) AS table_count,
+             COUNT(c.oid) FILTER (WHERE c.relkind = 'v') AS view_count,
+             COUNT(c.oid) FILTER (WHERE c.relkind = 'm') AS materialized_view_count,
+             COUNT(c.oid) FILTER (WHERE c.relkind = 'S') AS sequence_count
+        FROM pg_catalog.pg_namespace AS n
+        LEFT JOIN pg_catalog.pg_class AS c ON c.relnamespace = n.oid
+       WHERE n.nspname NOT LIKE 'pg_%'
+         AND n.nspname <> 'information_schema'
+       GROUP BY n.nspname
+       ORDER BY n.nspname
+    `)
+    for (const schema of schemas.rows) {
+      console.log(`${schema.schema_name}: tables=${schema.table_count}, views=${schema.view_count}, materialized_views=${schema.materialized_view_count}, sequences=${schema.sequence_count}`)
+    }
+
     console.log('===== PUBLIC TABLE RLS SUMMARY =====')
     const rls = await client.query(`
       SELECT COUNT(*) AS table_count,
