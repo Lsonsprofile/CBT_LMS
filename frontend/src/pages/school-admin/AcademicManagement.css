@@ -371,3 +371,114 @@
     transform: none;
   }
 }
+
+
+.school-academic__materials {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e3eae5;
+  border-radius: 14px;
+  background: #fff;
+}
+.school-academic__materials-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.school-academic__materials-heading h2 {
+  margin: 0;
+  color: #1d2b27;
+  font-size: 18px;
+  letter-spacing: -.03em;
+}
+.school-academic__materials-heading p:last-child {
+  max-width: 620px;
+  margin: 7px 0 0;
+  color: #53645a;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.school-academic__materials-heading > span {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: #155642;
+  background: #eaf5ee;
+  font-size: 10px;
+  font-weight: 800;
+}
+.school-academic__material-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #f9fbf9;
+}
+.school-academic__material-form .school-academic__material-description {
+  grid-column: 1 / -1;
+}
+.school-academic__material-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #dbe3dc;
+  border-radius: 7px;
+  color: #26382e;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+  resize: vertical;
+}
+.school-academic__material-form button,
+.school-academic__material-form small {
+  grid-column: 1 / -1;
+}
+.school-academic__materials-list {
+  display: grid;
+  gap: 9px;
+}
+.school-academic__materials-list h3 {
+  margin: 0;
+  color: #1d2b27;
+  font-size: 13px;
+}
+.school-academic__materials-list > p {
+  margin: 0;
+  color: #53645a;
+  font-size: 11px;
+}
+.school-academic__material-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid #e9eeea;
+}
+.school-academic__material-item strong {
+  color: #26382e;
+  font-size: 12px;
+}
+.school-academic__material-item p {
+  margin: 5px 0;
+  color: #53645a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.school-academic__material-item small,
+.school-academic__material-item time {
+  color: #64736a;
+  font-size: 10px;
+}
+.school-academic__material-item time {
+  flex: 0 0 auto;
+}
+@media (max-width: 700px) {
+  .school-academic__materials { padding: 15px; }
+  .school-academic__material-form { grid-template-columns: minmax(0, 1fr); }
+  .school-academic__material-form .school-academic__material-description,
+  .school-academic__material-form button,
+  .school-academic__material-form small { grid-column: 1; }
+  .school-academic__materials-heading,
+  .school-academic__material-item { flex-direction: column; }
+}
