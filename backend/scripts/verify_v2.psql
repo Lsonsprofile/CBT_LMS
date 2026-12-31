@@ -163,3 +163,101 @@ ORDER BY role.key;
 
 -- Confirm that the legacy timetable table was not added to the v2 model.
 SELECT to_regclass('public.timetable_entries') IS NOT NULL AS legacy_timetable_table_retained;
+
+
+-- Fail closed: psql must return non-zero if any required V2 object or security invariant is missing.
+DO $verify$
+DECLARE
+  missing_tables TEXT[];
+  unsafe_roles TEXT[];
+  missing_functions TEXT[];
+  forced_rls_count INTEGER;
+BEGIN
+  SELECT array_agg(required.name ORDER BY required.name)
+    INTO missing_tables
+    FROM (VALUES
+      ('academic_years'), ('assignment_grades'), ('assignments'),
+      ('assignment_submissions'), ('audit_logs'), ('auth_sessions'),
+      ('class_courses'), ('classes'), ('conversation_participants'),
+      ('conversations'), ('courses'), ('exam_attempts'), ('examinations'),
+      ('exam_questions'), ('file_assets'), ('learning_materials'),
+      ('messages'), ('notifications'), ('permissions'), ('platform_settings'),
+      ('question_banks'), ('question_options'), ('questions'), ('report_cards'),
+      ('report_card_subjects'), ('result_records'), ('role_permissions'),
+      ('roles'), ('school_invitations'), ('school_memberships'), ('schools'),
+      ('school_settings'), ('student_answers'), ('student_enrolments'),
+      ('subjects'), ('teacher_assignments'), ('user_permission_overrides'),
+      ('user_profiles'), ('users')
+    ) AS required(name)
+   WHERE to_regclass('public.' || required.name) IS NULL;
+
+  IF missing_tables IS NOT NULL THEN
+    RAISE EXCEPTION 'V2 verification failed; missing required tables: %', array_to_string(missing_tables, ', ');
+  END IF;
+
+  SELECT count(*) INTO forced_rls_count
+    FROM pg_catalog.pg_class AS relation
+    JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = relation.relnamespace
+   WHERE namespace.nspname = 'public'
+     AND relation.relname IN (
+       'academic_years','assignment_grades','assignments','assignment_submissions',
+       'audit_logs','class_courses','classes','conversation_participants',
+       'conversations','exam_attempts','examinations','exam_questions','file_assets',
+       'learning_materials','messages','notifications','question_banks','question_options',
+       'questions','report_cards','report_card_subjects','result_records','roles',
+       'school_invitations','school_memberships','school_settings','student_answers',
+       'student_enrolments','teacher_assignments','user_permission_overrides'
+     )
+     AND relation.relrowsecurity
+     AND relation.relforcerowsecurity;
+
+  IF forced_rls_count <> 30 THEN
+    RAISE EXCEPTION 'V2 verification failed; expected 30 tenant tables with ENABLE and FORCE RLS, found %.', forced_rls_count;
+  END IF;
+
+  SELECT array_agg(required.name ORDER BY required.name)
+    INTO unsafe_roles
+    FROM (VALUES
+      ('app_api', FALSE, FALSE, FALSE),
+      ('app_internal', FALSE, FALSE, TRUE),
+      ('kidstech_app', TRUE, FALSE, FALSE),
+      ('kidstech_platform', TRUE, FALSE, FALSE)
+    ) AS required(name, can_login, is_superuser, bypass_rls)
+    LEFT JOIN pg_catalog.pg_roles AS actual ON actual.rolname = required.name
+   WHERE actual.rolname IS NULL
+      OR actual.rolcanlogin IS DISTINCT FROM required.can_login
+      OR actual.rolsuper IS DISTINCT FROM required.is_superuser
+      OR actual.rolbypassrls IS DISTINCT FROM required.bypass_rls;
+
+  IF unsafe_roles IS NOT NULL THEN
+    RAISE EXCEPTION 'V2 verification failed; missing or unsafe roles: %', array_to_string(unsafe_roles, ', ');
+  END IF;
+
+  SELECT array_agg(required.name ORDER BY required.name)
+    INTO missing_functions
+    FROM (VALUES
+      ('current_user_id'),
+      ('current_school_id'),
+      ('current_role_key'),
+      ('has_current_permission'),
+      ('resolve_auth_session'),
+      ('auth_session_exists'),
+      ('resolve_legacy_school_user_session'),
+      ('has_platform_permission'),
+      ('has_platform_school_permission')
+    ) AS required(name)
+   WHERE NOT EXISTS (
+     SELECT 1
+       FROM pg_catalog.pg_proc AS procedure
+       JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = procedure.pronamespace
+      WHERE namespace.nspname = 'app'
+        AND procedure.proname = required.name
+   );
+
+  IF missing_functions IS NOT NULL THEN
+    RAISE EXCEPTION 'V2 verification failed; missing required app functions: %', array_to_string(missing_functions, ', ');
+  END IF;
+
+  RAISE NOTICE 'V2 schema assertions passed: 40 required tables, 30 forced-RLS tenant tables, 4 secure roles and 9 application security functions.';
+END;
+$verify$;
