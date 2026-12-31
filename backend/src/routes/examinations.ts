@@ -452,6 +452,110 @@ router.get('/staff/results',async(_request,response,next)=>{
 })
 
 
+
+const reportCardGenerateSchema=z.object({academicYearId:uuid,classId:uuid,term:z.string().trim().min(1).max(40)}).strict()
+
+// Generate draft report cards from the latest fully graded attempt per examination.
+router.post('/staff/report-cards/generate',async(request,response,next)=>{
+  const user=identity(response),parsed=reportCardGenerateSchema.safeParse(request.body)
+  if(!canManage(user.role)||!await allowed(user,response,'results.manage'))return fail(response,403,'Report-card generation is not permitted.')
+  if(!parsed.success)return fail(response,400,'Choose a valid academic year, class and term.')
+  try{
+    const generated=await inSchool(user,async client=>{
+      const scope=await client.query(
+        `SELECT id FROM classes WHERE id=$1 AND school_id=$2
+         AND EXISTS(SELECT 1 FROM academic_years WHERE id=$3 AND school_id=$2)
+         AND EXISTS(SELECT 1 FROM teacher_assignments assignment
+           WHERE assignment.school_id=$2 AND assignment.teacher_id=$4
+             AND (assignment.class_id=classes.id OR
+               (assignment.role_type='subject_teacher' AND assignment.class_id IS NULL
+                AND EXISTS(SELECT 1 FROM class_courses cc JOIN subjects s ON s.course_id=cc.course_id
+                  WHERE cc.school_id=$2 AND cc.class_id=classes.id AND cc.status='active'
+                    AND s.id=assignment.subject_id))))
+         FOR SHARE`,
+        [parsed.data.classId,user.schoolId,parsed.data.academicYearId,user.id])
+      if(!scope.rowCount)return {error:'class'}
+      const rows=await client.query(
+        `WITH latest_attempts AS (
+           SELECT DISTINCT ON (attempt.examination_id,attempt.student_id)
+             attempt.id,attempt.student_id,attempt.examination_id,exam.subject_id,exam.pass_mark
+           FROM exam_attempts attempt
+           JOIN examinations exam ON exam.id=attempt.examination_id AND exam.school_id=attempt.school_id
+           WHERE attempt.school_id=$1 AND exam.academic_year_id=$2 AND exam.term=$3
+             AND exam.class_id=$4 AND exam.status IN ('published','closed','archived')
+             AND attempt.status='graded'
+             AND EXISTS(SELECT 1 FROM teacher_assignments assignment
+               WHERE assignment.school_id=$1 AND assignment.teacher_id=$5
+                 AND assignment.subject_id=exam.subject_id
+                 AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
+           ORDER BY attempt.examination_id,attempt.student_id,attempt.attempt_number DESC
+         )
+         SELECT latest.student_id AS "studentId",latest.subject_id AS "subjectId",
+           subject.name AS "subjectName",
+           SUM(CASE WHEN eq.snapshot->>'questionType' IN ('multiple_choice','multiple_select','true_false')
+                    THEN COALESCE(answer.awarded_marks,0) ELSE 0 END)::numeric AS "objectiveScore",
+           SUM(CASE WHEN eq.snapshot->>'questionType'='short_answer'
+                    THEN COALESCE(answer.awarded_marks,0) ELSE 0 END)::numeric AS "theoryScore",
+           SUM(eq.marks)::numeric AS "maximumScore"
+         FROM latest_attempts latest
+         JOIN examinations exam ON exam.id=latest.examination_id AND exam.school_id=$1
+         JOIN exam_questions eq ON eq.examination_id=exam.id AND eq.school_id=$1
+         LEFT JOIN student_answers answer ON answer.attempt_id=latest.id
+           AND answer.exam_question_id=eq.id AND answer.school_id=$1
+         JOIN subjects subject ON subject.id=latest.subject_id
+         GROUP BY latest.student_id,latest.subject_id,subject.name
+         ORDER BY latest.student_id,subject.name`,
+        [user.schoolId,parsed.data.academicYearId,parsed.data.term,parsed.data.classId,user.id])
+      if(!rows.rowCount)return {error:'empty'}
+      const gradeRows=await client.query('SELECT grade,minimum_percentage,maximum_percentage,remark,is_pass FROM grade_bands ORDER BY sort_order')
+      const bands=gradeRows.rows as {grade:string;minimum_percentage:string;maximum_percentage:string;remark:string;is_pass:boolean}[]
+      const gradeFor=(percentage:number)=>bands.find(b=>percentage>=Number(b.minimum_percentage)&&percentage<=Number(b.maximum_percentage))??bands[bands.length-1]
+      const grouped=new Map<string,typeof rows.rows>()
+      for(const row of rows.rows){const list=grouped.get(row.studentId)??[];list.push(row);grouped.set(row.studentId,list)}
+      let created=0,skippedPublished=0
+      for(const [studentId,subjects] of grouped){
+        const enriched=subjects.map(row=>{
+          const objective=Number(row.objectiveScore),theory=Number(row.theoryScore),maximum=Number(row.maximumScore)
+          const total=objective+theory,percentage=maximum>0?Math.round(total/maximum*10000)/100:0
+          return {...row,objective,theory,maximum,total,percentage,band:gradeFor(percentage)}
+        })
+        const total=enriched.reduce((sum,row)=>sum+row.total,0)
+        const maximum=enriched.reduce((sum,row)=>sum+row.maximum,0)
+        const average=enriched.length?enriched.reduce((sum,row)=>sum+row.percentage,0)/enriched.length:0
+        const overall=gradeFor(average)
+        const card=await client.query(
+          `INSERT INTO report_cards(school_id,student_id,academic_year_id,term,total_score,average_score,
+             prepared_by,maximum_score,overall_grade,overall_passed)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+           ON CONFLICT(school_id,student_id,academic_year_id,term) DO UPDATE SET
+             total_score=EXCLUDED.total_score,average_score=EXCLUDED.average_score,
+             maximum_score=EXCLUDED.maximum_score,overall_grade=EXCLUDED.overall_grade,
+             overall_passed=EXCLUDED.overall_passed,prepared_by=EXCLUDED.prepared_by,updated_at=NOW()
+           WHERE report_cards.status='draft'
+           RETURNING id`,
+          [user.schoolId,studentId,parsed.data.academicYearId,parsed.data.term,total,average,user.id,maximum,overall?.grade??'F9',overall?.is_pass??false])
+        if(!card.rowCount){skippedPublished++;continue}
+        const cardId=card.rows[0].id
+        await client.query('DELETE FROM report_card_subjects WHERE report_card_id=$1 AND school_id=$2',[cardId,user.schoolId])
+        for(const row of enriched){
+          await client.query(
+            `INSERT INTO report_card_subjects(school_id,report_card_id,subject_id,ca_score,exam_score,
+               maximum_score,total_score,grade,percentage,passed,remark)
+             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+            [user.schoolId,cardId,row.subjectId,row.objective,row.theory,row.maximum,row.total,
+             row.band?.grade??'F9',row.percentage,row.band?.is_pass??false,row.band?.remark??'Fail'])
+        }
+        created++
+      }
+      return {created,skippedPublished,students:grouped.size}
+    })
+    if('error'in generated&&generated.error==='class')return fail(response,403,'Class or academic year is outside your authorized teaching scope.')
+    if('error'in generated&&generated.error==='empty')return fail(response,409,'No fully graded examinations exist for this class, academic year and term.')
+    response.setHeader('Cache-Control','no-store')
+    response.json({message:'Draft report cards generated from graded examination attempts.',...generated})
+  }catch(error){next(error)}
+})
+
 const gradingSchema=z.object({answers:z.array(z.object({answerId:uuid,awardedMarks:z.number().min(0).max(10000),feedback:z.string().max(5000).optional()}).strict()).min(1).max(300)}).strict().refine(value=>new Set(value.answers.map(answer=>answer.answerId)).size===value.answers.length,'Answer IDs must be unique.')
 
 // Staff: manually grade written responses and finalize the attempt score.
