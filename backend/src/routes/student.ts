@@ -195,6 +195,7 @@ router.get('/report-cards', async (_request, response, next) => {
       const result = await client.query(
         `SELECT card.id, card.term, card.status, card.total_score AS "totalScore",
                 card.average_score AS "averageScore", card.class_position AS "classPosition",
+                card.overall_grade AS "overallGrade", card.overall_passed AS "overallPassed",
                 card.teacher_comment AS "teacherComment", card.principal_comment AS "principalComment",
                 card.published_at AS "publishedAt", year.name AS "academicYear",
                 COALESCE(jsonb_agg(jsonb_build_object(
