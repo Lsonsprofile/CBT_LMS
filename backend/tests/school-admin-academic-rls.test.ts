@@ -18,6 +18,7 @@ test('School Admin academic routes retain scoped CRUD and assignment workflows u
   const classIds: string[] = []
   const courseIds: string[] = []
   const subjectIds: string[] = []
+  const materialIds: string[] = []
   let membershipId: string | undefined
   let server: import('node:http').Server | undefined
   const token = randomBytes(32).toString('base64url')
@@ -170,6 +171,37 @@ test('School Admin academic routes retain scoped CRUD and assignment workflows u
     })
     assert.equal(subjectTeacher.status, 204)
 
+    const materialCreate = await fetch(`${baseUrl}/materials`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        classId,
+        subjectId: subjectIds[0],
+        title: `Revision notes ${suffix}`,
+        description: 'Class-specific learning material.',
+      }),
+    })
+    assert.equal(materialCreate.status, 201)
+    const materialBody = await materialCreate.json() as { material: { id: string } }
+    materialIds.push(materialBody.material.id)
+
+    const materialList = await fetch(`${baseUrl}/materials`, { headers })
+    assert.equal(materialList.status, 200)
+    const materialListBody = await materialList.json() as { materials: { id: string; title: string }[] }
+    assert.ok(materialListBody.materials.some((item) => item.id === materialBody.material.id))
+
+    const crossClassMaterial = await fetch(`${baseUrl}/materials`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        classId: otherSchoolClassId,
+        subjectId: subjectIds[0],
+        title: 'Must not publish cross-school',
+        description: '',
+      }),
+    })
+    assert.equal(crossClassMaterial.status, 404)
+
     const enrollmentRemoval = await fetch(`${baseUrl}/assignments`, {
       method: 'DELETE', headers, body: JSON.stringify(classStudent),
     })
@@ -188,6 +220,7 @@ test('School Admin academic routes retain scoped CRUD and assignment workflows u
       await setupPool!.query('DELETE FROM public.school_memberships WHERE user_id = ANY($1::uuid[])', [userIds])
       await setupPool!.query('DELETE FROM public.users WHERE id = ANY($1::uuid[])', [userIds])
     }
+    if (materialIds.length) await setupPool!.query('DELETE FROM public.learning_materials WHERE id = ANY($1::uuid[])', [materialIds])
     if (schoolIds.length) {
       await setupPool!.query('DELETE FROM public.class_courses WHERE school_id = ANY($1::uuid[])', [schoolIds])
       await setupPool!.query('DELETE FROM public.classes WHERE school_id = ANY($1::uuid[])', [schoolIds])
