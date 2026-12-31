@@ -54,7 +54,8 @@ if (!entries.includes('20261228_v2_m0001_extensions_and_schemas.sql') ||
     !entries.includes('20261231_v2_m0021_platform_school_admin_write_permissions.sql') ||
     !entries.includes('20270101_v2_m0022_student_materials_permission.sql') ||
     !entries.includes('20270101_v2_m0023_school_admin_learning_materials.sql') ||
-    legacyFiles.length === 0 || v2Files.length !== 22) {
+    !entries.includes('20270101_v2_m0024_student_report_card_permission.sql') ||
+    legacyFiles.length === 0 || v2Files.length !== 23) {
   throw new Error('The checked-in V2 migration chain is incomplete or unexpected; no database connection was opened.')
 }
 
