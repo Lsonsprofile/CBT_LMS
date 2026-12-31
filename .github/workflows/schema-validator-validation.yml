@@ -55,9 +55,4 @@ jobs:
       - name: Run read-only schema validator
         shell: pwsh
         run: |
-          ./backend/scripts/validate-schema.ps1 \
-            -HostName 127.0.0.1 \
-            -Port 5432 \
-            -Database schema_validation \
-            -Username postgres \
-            -AllowNonValidationTarget
+          ./backend/scripts/validate-schema.ps1 -HostName 127.0.0.1 -Port 5432 -Database schema_validation -Username postgres -AllowNonValidationTarget
