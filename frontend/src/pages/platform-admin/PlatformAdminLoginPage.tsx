@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
@@ -12,17 +12,7 @@ const PlatformAdminLoginPage = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [registrationAvailable, setRegistrationAvailable] = useState(false)
   const [showRegistration, setShowRegistration] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    fetch('/api/platform/auth/registration-status', { headers: { Accept: 'application/json' }, cache: 'no-store' })
-      .then(async (response) => response.ok ? response.json() as Promise<{ available?: boolean }> : { available: false })
-      .then((result) => { if (active) setRegistrationAvailable(result.available === true) })
-      .catch(() => { if (active) setRegistrationAvailable(false) })
-    return () => { active = false }
-  }, [])
 
   const completeLogin = (result: unknown) => {
     if (typeof result !== 'object' || result === null || !('token' in result) || typeof result.token !== 'string') {
@@ -79,12 +69,10 @@ const PlatformAdminLoginPage = () => {
           : 'Administrator registration failed.'
         setNotice(message)
         if (response.status === 409) {
-          setRegistrationAvailable(false)
           setShowRegistration(false)
         }
         return
       }
-      setRegistrationAvailable(false)
       setShowRegistration(false)
       setPassword('')
       setNotice('Initial administrator registered. Sign in with the username and password you just created.')
