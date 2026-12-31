@@ -120,7 +120,7 @@
 .ktg-messages__composer-actions { color: #53645a; }
 
 
-/* Yellow text replaces muted grey throughout the messaging workspace. */
+/* Keep muted messaging text readable on the light workspace surfaces. */
 .ktg-messages__heading p:not(.ktg-messages__eyebrow),
 .ktg-messages__folder,
 .ktg-messages__conversation-copy small,
@@ -133,20 +133,14 @@
 .ktg-messages__directory > p,
 .ktg-messages__person small,
 .ktg-messages__composer-actions {
-  color: #8A5A00;
+  color: #42564a;
 }
 
-
-/* Platform Admin messaging page: change only the COMMUNICATION eyebrow and Messages heading to white. */
+/* Platform Admin header text sits on its green header surface. */
 .ktg-dashboard-shell:has(.platform-admin) .ktg-messages__eyebrow,
-.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading h1 {
-  color: #ffffff;
-}
-
-
-/* Platform Admin messaging description only. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading h1,
 .ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading p:not(.ktg-messages__eyebrow) {
-  color: #FFD700;
+  color: #ffffff;
 }
 
 

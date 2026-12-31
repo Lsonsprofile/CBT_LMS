@@ -1,0 +1,96 @@
+﻿{
+    "generatedAt":  "2026-12-31T19:11:12.7108028+01:00",
+    "target":  "127.0.0.1:5432/kidstech_global_1",
+    "mode":  "read-only; no migrations, schema writes, role changes or test fixture execution",
+    "passed":  13,
+    "warnings":  2,
+    "failed":  0,
+    "skipped":  2,
+    "results":  [
+                    {
+                        "check":  "Authoritative SQL schema",
+                        "status":  "PASS",
+                        "details":  "Found; SHA256 657845F61F94EC17FC3A68E850ADBFFE62396C38C72F42A9DF308B013B983CC4; parsed 71 table names."
+                    },
+                    {
+                        "check":  "Expected schema table count",
+                        "status":  "PASS",
+                        "details":  "71 table definitions parsed."
+                    },
+                    {
+                        "check":  "Tool: git",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Tool: npm",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Tool: psql",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Tool: squawk",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Tool: atlas",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Squawk SQL lint",
+                        "status":  "WARN",
+                        "details":  "Exit code 1; inspect C:\\Users\\Okey\\CBT_LMS\\verification-reports\\squawk-20261231-191057.json"
+                    },
+                    {
+                        "check":  "Atlas migration validation",
+                        "status":  "SKIP",
+                        "details":  "No atlas.sum manifest; no migration was applied."
+                    },
+                    {
+                        "check":  "Backend ESLint",
+                        "status":  "PASS",
+                        "details":  "\u003e kidstech-backend@1.0.0 lint\r\n\u003e eslint ."
+                    },
+                    {
+                        "check":  "Backend TypeScript build",
+                        "status":  "PASS",
+                        "details":  "\u003e kidstech-backend@1.0.0 build\r\n\u003e tsc -p tsconfig.json"
+                    },
+                    {
+                        "check":  "PostgreSQL connection",
+                        "status":  "PASS",
+                        "details":  "Connected to kidstech_global_1|127.0.0.1/32|5432|postgres; credentials hidden."
+                    },
+                    {
+                        "check":  "Database table comparison",
+                        "status":  "WARN",
+                        "details":  "0 tables; missing=[academic_terms, academic_years, admin_login_usernames, assignment_files, assignment_grades, assignment_submissions, assignments, audit_logs, auth_sessions, class_courses, class_teacher_assignments, classes, conversation_participants, conversations, courses, dashboard_layouts, dashboard_navigation_items, dashboard_sections, dashboard_user_preferences, dashboard_widgets, exam_attempts, exam_grading_policies, exam_questions, exam_sections, examinations, file_assets, grade_bands, learning_material_files, learning_materials, manual_mark_overrides, messages, notifications, permissions, platform_admin_sessions, platform_admins, platform_settings, question_banks, question_options, questions, report_card_subjects, report_cards, result_records, role_permissions, roles, schema_migrations, school_admin_applications, school_admin_identity_phone_keys, school_admin_identity_registry, school_admin_permissions, school_invitations, school_memberships, school_settings, school_user_sessions, schools, student_answers, student_class_assignments, student_course_assignments, student_enrolments, student_invitations, student_password_reset_codes, subjects, submission_attachments, teacher_assignments, teacher_invitations, teacher_sessions, teacher_subject_assignments, timetable_entries, user_access_permissions, user_permission_overrides, user_profiles, users]; extra=[]."
+                    },
+                    {
+                        "check":  "RLS inventory",
+                        "status":  "PASS",
+                        "details":  "Enabled | forced | base tables: 0|0|0."
+                    },
+                    {
+                        "check":  "Database role inventory",
+                        "status":  "PASS",
+                        "details":  "app_api / f / f / f; app_internal / f / f / t; kidstech_app / t / f / f; kidstech_platform / t / f / f"
+                    },
+                    {
+                        "check":  "Backend automated tests",
+                        "status":  "SKIP",
+                        "details":  "Safe default. Test fixtures use the separate 5433 database; no tests run against kidstech_global_1."
+                    },
+                    {
+                        "check":  "Git repository status",
+                        "status":  "PASS",
+                        "details":  "Branch: development; working tree: has changes."
+                    }
+                ]
+}

@@ -1,0 +1,859 @@
+KidsTech Global — Project Requirements & UI Interaction Specification
+This is the single source of truth for what we are building, how the database supports it, and exactly how the UI behaves for each user type.
+
+PART 1 — PROJECT OVERVIEW
+1.1 What KidsTech Global Is
+KidsTech Global is a CBT (Computer-Based Testing) hosting platform for schools.
+
+KidsTech is the hosting platform — it owns the software, the platform administrator, and the global teachers.
+
+Schools are the tenants. Each registered school uses KidsTech to run its CBT exams and report cards.
+
+Students sit exams online, results are auto-marked, and a WAEC/NECO-style report card is generated per term showing each subject's objective score, theory score, total, grade and pass/fail.
+
+1.2 What KidsTech Global Is Not
+Not a school management system (no attendance, timetable, fees, chat).
+
+Not a teacher–student communication platform (students do not interact with teachers).
+
+Not a payments platform.
+
+Not a parent portal.
+
+1.3 Core Principles
+One hosting platform, many schools. Every school is isolated. No school can ever see another school's data — enforced at the database level (composite foreign keys + row-level security).
+
+One dashboard per user. Everyone logs in and sees only their own features and data.
+
+Roles: Platform Admin, School Admin, Teacher, Student.
+
+The question bank is the engine. All questions live in the bank. Exams pull snapshots from the bank and freeze them.
+
+Auto-marking only. Objective questions (MCQ, single-correct and multi-correct) are auto-marked; theory questions are short-answer/fill-in-the-blank and auto-marked against an expected answer. No essays.
+
+WAEC 9-band grading. A1–F9.
+
+Report cards are downloadable (PDF/image) and follow a WAEC/NECO-style subject breakdown, not a Q1/Q2/Q3 layout.
+
+Passwords are never stored in plain text — hashed only.
+
+Auditability and immutability. Published exams cannot be edited. Submitted answers cannot be changed. Marked scores cannot be altered. Everything is logged.
+
+PART 2 — USERS, ROLES, AND PERMISSIONS
+2.1 Platform Administrator (KidsTech)
+Who: The operator of the KidsTech Global platform.
+
+Can:
+
+Create and manage schools (approve, suspend, close).
+
+Create school administrator accounts.
+
+Authorize / revoke a school admin's permission to edit or delete students.
+
+Manage global teachers (create their accounts, assign them to schools and subjects).
+
+Create and manage courses, subjects, and learning materials for any school.
+
+Import questions into any school's question bank (CSV + image URLs).
+
+Create and publish exams for any school.
+
+View any school's data (results, report cards, attempts).
+
+Manage the WAEC grade band scale.
+
+Review manual mark overrides.
+
+Cannot:
+
+Edit a published exam's content (DB enforces immutability).
+
+Alter a marked attempt's score without recording an override trail.
+
+2.2 School Administrator
+Who: The administrator of one registered school. They manage only their own school.
+
+Can (by default — read-only):
+
+View their school's data: students, courses, subjects, materials, exams, results, report cards.
+
+View the question bank for their school (read-only).
+
+Can (only when authorized by the Platform Admin — per-flag):
+
+can_add_students → Add students to their school.
+
+can_edit_students → Edit student details.
+
+can_delete_students → Remove students from their school.
+
+can_manage_courses → Create/edit courses, subjects, materials for their school.
+
+Cannot:
+
+Create a school (only Platform Admin can).
+
+Create or edit exams (Platform Admin + Teachers do this).
+
+Create or edit questions in the bank (Platform Admin + Teachers do this).
+
+See any other school's data.
+
+Grant themselves permissions (only Platform Admin does).
+
+2.3 Teacher (KidsTech Global Staff)
+Who: Teachers work for KidsTech Global, not for schools. The Platform Admin assigns each teacher to specific schools and specific subjects.
+
+Can:
+
+View the schools and subjects they are assigned to.
+
+Manage the question bank for their assigned subjects (create, edit, import via CSV, delete bank questions).
+
+Create exams for their assigned subjects.
+
+Publish exams (if they have the permission) or submit them for publishing.
+
+Mark/override attempts for exams they created or subjects they are assigned to.
+
+View report cards for their assigned subjects.
+
+Cannot:
+
+See any school they are not assigned to.
+
+See student personal data (PII) — they only see exam attempts, results, and report cards.
+
+Interact with students directly.
+
+Change a school's settings or its administrator's permissions.
+
+Default state: A newly created teacher with no school assignment sees nothing — exactly like a student without a school.
+
+2.4 Student
+Who: A student who logs in with their school code.
+
+Can:
+
+Log in with their school code.
+
+View their school's courses → subjects → learning materials.
+
+View published exams open to them (only exams for their class/subject).
+
+Sit exams (within the exam's window and duration), see shuffled questions and options.
+
+Submit their answers.
+
+View their own results and report cards (downloadable).
+
+Cannot:
+
+See anything if not yet added to a school (empty dashboard).
+
+See other schools' data.
+
+Interact with teachers.
+
+See the question bank or edit anything.
+
+View other students' results.
+
+2.5 Permission Model
+Permissions are module:action keys (e.g. student:add, exam:publish). They are granted to roles. Each user's effective permissions are computed as:
+
+text
+effective_permissions(user, school)
+  = role_permissions(role of their membership in that school)
+    ∪ direct grants for that user in that school
+    − explicit denies for that user in that school
+The four default roles and their permissions:
+
+Permission	platform_admin	school_admin	teacher	student
+school:create	✅	❌	❌	❌
+school:manage	✅	❌	❌	❌
+school_admin:authorize	✅	❌	❌	❌
+student:add	✅	⚙️ flag	❌	❌
+student:edit	✅	⚙️ flag	❌	❌
+student:delete	✅	⚙️ flag	❌	❌
+course:manage	✅	⚙️ flag	❌	❌
+question:manage	✅	❌	✅ (assigned subjects)	❌
+exam:create	✅	❌	✅ (assigned subjects)	❌
+exam:publish	✅	❌	✅ (if granted)	❌
+exam:attempt	❌	❌	❌	✅
+exam:mark	✅	❌	✅ (own/assigned)	❌
+report_card:view	✅	✅	✅ (assigned)	✅ (own)
+⚙️ flag = controlled by the school_admins booleans, which only Platform Admin can toggle.
+
+PART 3 — FUNCTIONAL REQUIREMENTS
+3.1 Authentication & Sessions
+FR-A1 Every user logs in with email/username + password.
+
+FR-A2 Students may log in with school code + username/admission number + password.
+
+FR-A3 Passwords are hashed with bcrypt or argon2id — never stored in plain text.
+
+FR-A4 Sessions are token-based, stored hashed, with expiry and revocation.
+
+FR-A5 Repeated failed login attempts throttle the account temporarily.
+
+FR-A6 Password reset via one-time hashed code.
+
+FR-A7 The public landing page is visible before login; everything else requires login.
+
+3.2 School Management (Platform Admin)
+FR-S1 Platform Admin can create a school (name, unique school code, address, logo URL).
+
+FR-S2 Platform Admin can approve, suspend, or close a school.
+
+FR-S3 Platform Admin creates school administrator accounts and links them to a school.
+
+FR-S4 Platform Admin can toggle the four school-admin permission flags.
+
+FR-S5 A school cannot be deleted while it has data; it is closed instead.
+
+3.3 School Administration
+FR-SA1 School Admin sees only their school's data.
+
+FR-SA2 If can_add_students is true, they can add a student (by school code / admission number) and place them in a class.
+
+FR-SA3 If can_edit_students is true, they can edit student details (class_level, admission_no).
+
+FR-SA4 If can_delete_students is true, they can remove a student from the school.
+
+FR-SA5 If can_manage_courses is true, they can create/edit courses, subjects and learning materials.
+
+FR-SA6 Without the flags, all those screens are read-only.
+
+3.4 Teachers (Platform Admin manages)
+FR-T1 Platform Admin creates teacher accounts.
+
+FR-T2 Platform Admin assigns a teacher to one or more schools.
+
+FR-T3 Platform Admin assigns a teacher to specific subjects within each school.
+
+FR-T4 A teacher with no assignments sees an empty dashboard.
+
+FR-T5 A teacher can author/manage questions for their assigned subjects only.
+
+FR-T6 A teacher can create exams for their assigned subjects only.
+
+FR-T7 A teacher can mark/override attempts for exams they created or subjects they're assigned to.
+
+3.5 Courses, Subjects, Materials
+FR-C1 Each course belongs to one school and has a unique code within that school.
+
+FR-C2 Each subject belongs to one course and has a unique code within that course.
+
+FR-C3 Materials belong to a subject and are viewable by students in that school.
+
+FR-C4 A student not in a school sees no courses/subjects/materials.
+
+3.6 Academic Terms
+FR-AC1 Each school defines academic sessions (e.g. 2025/2026) and terms (First/Second/Third) with dates.
+
+FR-AC2 Exactly one current session and one current term per school.
+
+FR-AC3 Terms within a session cannot overlap.
+
+3.7 Question Bank & Bulk Import
+FR-Q1 All questions live in the bank, scoped to a subject and school.
+
+FR-Q2 Every question is standalone — it carries everything it needs: subject, topic, type, text, image URL (optional), options (for objective), expected answer (for theory), points.
+
+FR-Q3 Question types: objective (single-correct or multi-correct MCQ) and theory (short-answer / fill-in-the-blank).
+
+FR-Q4 An objective question must have between 2 and 6 options and at least one correct option (enforced by the DB).
+
+FR-Q5 Questions can have an image URL; options can also have image URLs.
+
+FR-Q6 Bulk import via CSV (image columns contain full http(s):// URLs).
+
+FR-Q7 Import validates every row before inserting: subject/course code exists, topic non-empty, type valid, text non-empty, points > 0, objective has options + valid correct letters, theory has expected answer, URLs valid. Invalid rows are rejected individually with row number + reason.
+
+FR-Q8 Valid rows are imported in one transaction; import batch is recorded (question_import_batches) with counts and error report.
+
+FR-Q9 Bank questions can be listed, searched (full-text on text + topic), filtered (subject, type, topic, points, has image), edited, deactivated, or deleted.
+
+FR-Q10 Editing or deleting a bank question never affects a published exam or past results.
+
+CSV template columns (one row = one question):
+
+text
+subject_code, course_code, topic, question_type, question_text,
+question_image_url,
+option_a_text, option_a_image_url,
+option_b_text, option_b_image_url,
+option_c_text, option_c_image_url,
+option_d_text, option_d_image_url,
+option_e_text, option_e_image_url,
+option_f_text, option_f_image_url,
+correct_options, points, expected_answer
+question_type = objective | theory
+
+correct_options = A or A,C (multi-correct) — empty for theory
+
+expected_answer = filled for theory — empty for objective
+
+3.8 Exams (CBT)
+FR-E1 An exam belongs to one subject, one school, one academic term, and a quarter (1, 2, or 3).
+
+FR-E2 An exam has two sections: Objective and Theory, each with its own max score.
+
+FR-E3 An exam has duration, pass mark, and a publish state (is_published).
+
+FR-E4 Exams are built by pulling questions from the bank — manually, randomly by topic, or by cloning a previous exam.
+
+FR-E5 Pulling a question snapshots it into exam_questions + exam_question_options (text, image, type, expected answer, points, options, correct flags).
+
+FR-E6 Once an exam is published, its content is immutable (DB trigger). It cannot be unpublished if attempts exist.
+
+FR-E7 Each exam has a schedule window (scheduled_start_at, scheduled_end_at) during which students can start it.
+
+3.9 Sitting an Exam
+FR-X1 A student sees only published exams available to their class/subject.
+
+FR-X2 When they start, an attempt row is created with expires_at = started_at + duration_min (computed by the DB, not supplied by the client).
+
+FR-X3 The same questions are shown to every student, but the order of questions and options is shuffled per student.
+
+FR-X4 The shuffle order is stored on the attempt (question_order, option_order) so the paper is reproducible and auditable.
+
+FR-X5 One attempt per exam per student.
+
+FR-X6 Answers are saved as the student submits them; they can be changed only while status = 'in_progress'.
+
+FR-X7 On submit (or timeout auto-submit), status becomes submitted; answers are locked.
+
+FR-X8 Objective answers are auto-marked: selected option set is compared with the correct option set (full marks or zero). Multi-correct requires the exact set.
+
+FR-X9 Theory answers are auto-marked by comparing the student's text with expected_answer (trimmed, case-insensitive).
+
+FR-X10 Per-answer marks_awarded and is_correct are stored; per-question marks cannot exceed the question's points (DB trigger).
+
+FR-X11 The attempt's objective_score, theory_score, total_score, max_score, percentage, passed are computed and cached at marking time.
+
+FR-X12 Once status = 'marked', the scores are immutable (DB trigger).
+
+FR-X13 An admin/teacher can record a manual mark override with a reason; the override is logged.
+
+3.10 Grading
+FR-G1 The grading scale is the WAEC 9-band table:
+
+A1 (75–100) Excellent — Pass
+
+B2 (70–74) Very Good — Pass
+
+B3 (65–69) Good — Pass
+
+C4 (60–64) Credit — Pass
+
+C5 (55–59) Credit — Pass
+
+C6 (50–54) Credit — Pass
+
+D7 (45–49) Pass — Pass
+
+E8 (40–44) Pass — Pass
+
+F9 (0–39) Fail — Fail
+
+FR-G2 A student passes a subject if their total subject percentage ≥ pass mark (default 40, i.e. E8 or better).
+
+FR-G3 Pass/fail is on the overall subject total (objective + theory), not per-section.
+
+3.11 Report Cards
+FR-R1 A report card is generated per student per academic term.
+
+FR-R2 It shows, per subject: objective score, theory score, total score, max score, percentage, grade, remark, pass/fail.
+
+FR-R3 It shows overall totals across subjects: overall total, overall max, overall percentage, overall grade.
+
+FR-R4 It shows header info: student name, admission number, class level, school name, term name, session name.
+
+FR-R5 Optionally: position in class, teacher remark.
+
+FR-R6 It is downloadable as PDF or image.
+
+FR-R7 The template shown earlier is a visual reference only; the real slip prints the WAEC-style subject breakdown.
+
+3.12 Audit & Integrity
+FR-AD1 All changes to schools, school admins, students, questions, exams, attempts, answers, memberships are logged to audit_logs with actor, action, before/after.
+
+FR-AD2 Audit actor is derived from the authenticated session — never from client-supplied values.
+
+FR-AD3 Published exams are immutable.
+
+FR-AD4 Submitted answers are immutable.
+
+FR-AD5 Marked scores are immutable.
+
+FR-AD6 Every school-owned table is protected by row-level security scoped to the session's school.
+
+PART 4 — NON-FUNCTIONAL REQUIREMENTS
+NFR-1 Multi-tenancy: A school must never read or write another school's data. Enforced by composite FKs + RLS.
+
+NFR-2 Security: Passwords hashed; tokens hashed; session identity resolved server-side; no client-asserted tenant/school/role.
+
+NFR-3 Immutability: Published exams, submitted answers, marked scores cannot change.
+
+NFR-4 Auditability: Every significant change is logged.
+
+NFR-5 Usability: The same dashboard layout for all roles, showing only what the user's permissions allow.
+
+NFR-6 Performance: Indexed for school-scoped queries; full-text search on the question bank.
+
+NFR-7 Portability: PostgreSQL 15+. Standard SQL where possible.
+
+NFR-8 Data integrity: DB-level constraints and triggers as the last line of defence.
+
+PART 5 — UI INTERACTION SPECIFICATION
+5.1 Global UX Pattern
+Public landing page → visible before login. Explains KidsTech, has a Login button and a Student Login with School Code option.
+
+One dashboard after login. The sidebar, pages, and actions shown depend on the user's role and permissions.
+
+No role switcher. Each user has one role per school.
+
+Empty states:
+
+A student not yet in a school → "You have not been added to a school yet. Contact your school administrator." and no data shown.
+
+A teacher with no school assignment → "You have no school assignments yet. Contact KidsTech." and no data shown.
+
+A school admin without a permission flag → the action button is hidden or disabled with a tooltip "Ask KidsTech to authorize this action."
+
+5.2 Login Flows
+Standard Login (all roles)
+User lands on /login.
+
+Enters email/username + password.
+
+On success → session created → redirected to their dashboard.
+
+On failure → generic error ("Invalid credentials"), attempt counted.
+
+Student Login with School Code
+Student lands on /login/student.
+
+Enters school code, username or admission number, password.
+
+The app resolves the school by code, then verifies the student in that school.
+
+On success → dashboard scoped to that school.
+
+If the student exists but is not enrolled in that school → "You are not enrolled in this school."
+
+Forgot Password
+User enters email/username → app sends a one-time code → user enters code + new password.
+
+5.3 Dashboard — Platform Administrator
+Sidebar:
+
+Overview
+
+Schools
+
+School Admins
+
+Teachers
+
+Courses & Subjects (global view of any school)
+
+Question Bank (import / browse per school)
+
+Exams (per school)
+
+Results & Report Cards
+
+Grade Bands
+
+Audit Logs
+
+Overview page: counts of schools, students, teachers, exams, recent audit events.
+
+Schools page:
+
+Table of schools: name, code, status, created date, actions.
+
+Create School button → modal (name, code, address, logo URL).
+
+Row actions: View, Approve/Suspend/Close, Edit.
+
+Opening a school → school detail page with tabs: Students, School Admins, Courses, Question Bank, Exams, Results.
+
+School Admins page:
+
+Table of school admins with their school and the four permission flags as toggles.
+
+Toggling a flag → confirmation → saves immediately (audited).
+
+Teachers page:
+
+Table of teachers.
+
+Create Teacher button.
+
+Row → teacher detail with two assignment panels:
+
+Schools (assign/unassign teacher ↔ school)
+
+Subjects (assign/unassign teacher ↔ subject within a school)
+
+A teacher with no assignments shows a warning badge.
+
+Question Bank page (platform admin):
+
+Pick a school → pick a subject → see the questions list.
+
+Toolbar: Search, Filter (type, topic, points, has image), Import CSV button, New Question button.
+
+Import CSV flow:
+
+Download template button (CSV with the exact columns).
+Upload CSV.
+Preview screen shows total rows, valid rows, invalid rows with row + reason.
+Confirm import → shows imported count and downloadable error report.
+Question row actions: View, Edit, Deactivate, Delete.
+
+Exams page:
+
+Pick a school → list of exams (subject, term, quarter, title, status, publish state).
+
+New Exam button → exam builder:
+
+Choose subject, term, quarter, title, duration, pass mark.
+Create Objective section and Theory section, set max score for each.
+Add questions:
+From bank (manual pick) — search and select.
+Random by topic — pick topic + count.
+Clone from previous exam — pick an exam of the same subject.
+Preview the paper.
+Save as draft / Publish.
+Once published: content is read-only. Only Close (stop new attempts) is allowed.
+
+Results & Report Cards page:
+
+Pick a school → pick a term → list of students with their overall percentage, grade, pass/fail.
+
+Click a student → report card detail:
+
+Header: name, admission no, class, term, session.
+
+Subject table: objective, theory, total, %, grade, remark, pass/fail.
+
+Overall row.
+
+Download PDF button.
+
+Generate report cards button: computes report_card_records + report_card_subjects from marked attempts for the term.
+
+5.4 Dashboard — School Administrator
+Sidebar (varies by permission flags):
+
+Overview
+
+Students (Add button only if can_add_students; Edit only if can_edit_students; Delete only if can_delete_students)
+
+Courses & Subjects (Edit only if can_manage_courses)
+
+Materials (Edit only if can_manage_courses)
+
+Exams (read-only list)
+
+Results & Report Cards (read-only, downloadable)
+
+School Profile (read-only — cannot create a school)
+
+Students page:
+
+Table: name, admission no, class level, status, actions.
+
+Add Student (if allowed): modal with full name, username/email, admission no, class level.
+
+Edit Student (if allowed): modal changing class level, admission no.
+
+Delete Student (if allowed): confirmation → removes from school (soft removal — student membership status removed).
+
+If a permission is missing → the corresponding button is disabled with tooltip "Ask KidsTech to enable this."
+
+Courses & Subjects page:
+
+Read-only list by default.
+
+If can_manage_courses: Add/Edit buttons for courses, subjects, and materials.
+
+Exams page: read-only list of exams in the school. No create/edit.
+
+Results & Report Cards: same as platform admin but scoped to the school.
+
+5.5 Dashboard — Teacher
+Sidebar:
+
+Overview
+
+My Schools & Subjects
+
+Question Bank (only assigned subjects)
+
+Exams (only assigned subjects)
+
+Results (only exams they created or are assigned to)
+
+Overview: shows assigned schools and subjects. If empty → "No assignments yet."
+
+Question Bank page:
+
+Subject picker limited to assigned subjects.
+
+List, search, filter, Import CSV, New Question, Edit, Delete — same as platform admin but scoped.
+
+Exams page:
+
+Same exam builder as platform admin, but the subject picker is limited to assigned subjects and the school picker to assigned schools.
+
+A teacher cannot publish unless granted exam:publish; otherwise there is a Submit for publishing action that the platform admin sees.
+
+Results page:
+
+List of attempts for exams they own or are assigned to.
+
+Open an attempt → per-question view with marks; option to override mark with a reason.
+
+5.6 Dashboard — Student
+Sidebar:
+
+Overview
+
+My Courses
+
+My Exams
+
+My Results
+
+Overview:
+
+Shows the student's school, class level, and upcoming/past exams.
+
+If not in a school → empty state message and no sidebar items besides Overview/Profile.
+
+My Courses:
+
+List of courses in the school → click a course → list of subjects → click a subject → list of learning materials (with view/download links).
+
+My Exams:
+
+List of published exams available to the student (correct subject, within window, not yet attempted).
+
+Click Start Exam:
+
+Confirmation screen: title, duration, number of questions, instructions, pass mark.
+
+On confirm → attempt created; timer starts.
+
+Exam-taking screen:
+
+Timer visible (counts down from duration).
+
+Question navigation (prev/next + question list panel).
+
+Each question shows its text and image (if any).
+
+Objective: options in shuffled order; single-select or multi-select depending on the question.
+
+Theory: text input for short answer.
+
+Answers autosave as the student moves between questions.
+
+Submit button → confirmation → attempt submitted → auto-marked → result summary (optional immediate release).
+
+If time runs out → auto-submit.
+
+After submission, the exam disappears from "available" and appears under My Results once results are released.
+
+My Results:
+
+List of terms → each shows report card status (draft/published).
+
+Click a published report card → the report card view:
+
+Header: student name, admission no, class, school, session, term.
+
+Subject table: objective, theory, total, max, %, grade, remark, pass/fail.
+
+Overall totals + overall grade + position (if set) + teacher remark.
+
+Download PDF button.
+
+5.7 Exam-Taking UI — Detailed Behaviour
+Element	Behaviour
+Timer	Visible, counts down from expires_at. Colour changes near expiry. Auto-submit at 0.
+Question panel	Shows question number, type badge (Objective / Theory), text, image (if any).
+Objective single-correct	Radio buttons over shuffled options.
+Objective multi-correct	Checkboxes over shuffled options.
+Theory	Free text input (short answer).
+Autosave	Each change writes to attempt_answers (allowed only while status = 'in_progress').
+Navigation	Next / Previous / jump via question list.
+Submit	Confirmation dialog → status becomes submitted → auto-mark → locked.
+Resume	If the browser reloads mid-exam, the student returns to the same question order and remaining time (from expires_at).
+5.8 Report Card UI — Detailed Behaviour
+Layout (WAEC/NECO-style):
+
+text
++---------------------------------------------------------------+
+|                    KIDSTECH GLOBAL CBT                        |
+|                 <SCHOOL NAME>  (<SCHOOL CODE>)                |
+|               <ACADEMIC SESSION> — <TERM NAME>                |
++---------------------------------------------------------------+
+| Student: <full name>          Admission No: <no>              |
+| Class: <class level>          Position: <n>                   |
++---------------------------------------------------------------+
+| SUBJECT | OBJ | THEORY | TOTAL | MAX | % | GRADE | REMARK | P/F |
+|---------|-----|--------|-------|-----|----|-------|--------|-----|
+| Maths   | 48  | 32     | 80    | 100 | 80 | A1    | Excellent | P |
+| English | 35  | 25     | 60    | 100 | 60 | C4    | Credit    | P |
+| Social  | 20  | 15     | 35    | 100 | 35 | F9    | Fail      | F |
++---------------------------------------------------------------+
+| OVERALL: 175 / 300  58.33%  GRADE: C6  REMARK: Credit        |
+| Teacher remark: <text>                                        |
++---------------------------------------------------------------+
+|                  [ Download PDF ]                             |
++---------------------------------------------------------------+
+Each subject row is one report_card_subjects row.
+
+The overall row comes from report_card_records.
+
+Download generates a PDF/image from the view.
+
+PART 6 — USER JOURNEYS (END-TO-END)
+6.1 Platform Admin onboards a school
+Logs in → Schools → Create School → enters name, code, address, logo URL.
+
+Approves the school (status → active).
+
+Creates a school administrator user and links them to the school.
+
+Toggles the school admin's permission flags as needed (can_add_students, etc.).
+
+6.2 School Admin adds a student
+Logs in → Students → Add Student (only if can_add_students).
+
+Enters full name, username/email, admission number, class level.
+
+Student is created as a user, given a students row, and can now log in with the school code.
+
+6.3 Teacher prepares a question bank via CSV
+Logs in → Question Bank → picks an assigned subject.
+
+Downloads the CSV template.
+
+Uses AI or Excel to fill rows with the exact columns.
+
+Uploads the CSV.
+
+Preview shows 40 valid rows and 3 invalid rows with reasons.
+
+Confirms import → 40 questions added, batch recorded.
+
+6.4 Teacher builds an exam
+Logs in → Exams → New Exam → picks subject, term, quarter, title, duration, pass mark.
+
+Adds Objective and Theory sections.
+
+Adds questions: 20 objective (random by topic) + 5 theory (manual from bank).
+
+Previews the paper.
+
+Publishes (or submits for publishing).
+
+6.5 Student sits an exam
+Logs in with school code → sees available exams.
+
+Starts the exam → confirmation → timer starts.
+
+Answers shuffled questions; autosave on each change.
+
+Submits → auto-marking runs → attempt locked and marked.
+
+If results are released immediately, sees the subject result.
+
+6.6 School Admin generates report cards
+Logs in → Results & Report Cards → picks term → Generate report cards.
+
+System creates report_card_records + report_card_subjects from marked attempts.
+
+Views per-student report card → Download PDF.
+
+6.7 Student downloads a report card
+Logs in → My Results → picks term.
+
+Opens the report card → views subject breakdown → Download PDF.
+
+PART 7 — DATA & VALIDATION RULES (SUMMARY)
+Entity	Key rules
+User	password hash only; role ∈ {platform_admin, school_admin, teacher, student}; unique live email/username
+School	unique school code; status lifecycle pending → active → suspended → closed
+Membership	one user per school per role; role must belong to same school or be a platform template
+School Admin	four permission flags default false
+Student	linked to one school; nullable school → sees nothing; class_level for report card
+Teacher	global; assignments to schools + subjects; no assignment → sees nothing
+Course	scoped to school; code unique per school
+Subject	scoped to course; code unique per course
+Material	scoped to subject
+Question	standalone; type objective/theory; objective requires 2–6 options + ≥1 correct; theory requires expected_answer
+Question option	text or image required; position 1–6; one/many correct
+Exam	subject + term + quarter; sections Objective/Theory; immutable when published
+Exam attempt	one per (exam, student); expires_at computed from duration; shuffled order stored; status lifecycle in_progress → submitted → marked
+Attempt answer	per question per attempt; marks ≤ question points; locked after submit
+Report card	one per (student, term); total = sum of subject totals; grade from grade_bands
+Grade band	WAEC 9-band seeded; scores non-overlapping
+Audit log	append-only; actor derived from session
+PART 8 — PERMISSIONS CHECKLIST (UI → BEHAVIOUR)
+Screen / Action	platform_admin	school_admin	teacher	student
+Create School	✅	❌	❌	❌
+Manage School status	✅	❌	❌	❌
+Create School Admin	✅	❌	❌	❌
+Toggle school admin flags	✅	❌	❌	❌
+Create Teacher	✅	❌	❌	❌
+Assign Teacher ↔ School/Subject	✅	❌	❌	❌
+Add Student	✅	⚙️	❌	❌
+Edit Student	✅	⚙️	❌	❌
+Delete Student	✅	⚙️	❌	❌
+Manage Courses/Subjects/Materials	✅	⚙️	❌	❌
+Question Bank Import/Edit/Delete	✅	❌	✅ (assigned)	❌
+Create Exam	✅	❌	✅ (assigned)	❌
+Publish Exam	✅	❌	✅ (if granted)	❌
+Sit Exam	❌	❌	❌	✅
+Mark / Override	✅	❌	✅ (own/assigned)	❌
+View Results	✅	✅ (own school)	✅ (assigned)	✅ (own)
+Download Report Card	✅	✅ (own school)	✅ (assigned)	✅ (own)
+View Audit Logs	✅	❌	❌	❌
+Manage Grade Bands	✅	❌	❌	❌
+⚙️ = controlled by the school_admin's permission flag set by platform admin.
+
+PART 9 — ACCEPTANCE CRITERIA
+A school cannot see another school's data (RLS + composite FKs verified by tests).
+
+A student not in a school sees no courses/subjects/materials/exams.
+
+A teacher with no assignment sees nothing.
+
+A school admin without flags sees read-only screens with disabled buttons.
+
+CSV import rejects invalid rows with clear row + reason and imports valid rows in one transaction.
+
+Published exams cannot be edited; unpublish is blocked once attempts exist.
+
+Answers cannot be edited after submission; marked scores cannot change.
+
+Objective and theory answers are auto-marked; marks never exceed question points.
+
+Report cards show objective, theory, total, grade, remark, pass/fail per subject, plus overall totals, and are downloadable.
+
+Passwords are never stored in plain text.
+
+All changes to key entities are logged in audit_logs with the correct actor.
+
+This document is the full requirements and UI specification we've been building up. If anything here differs from what you intended, tell me and I'll adjust — otherwise the next step is to align the SQL schema against this spec and then start implementation.
+

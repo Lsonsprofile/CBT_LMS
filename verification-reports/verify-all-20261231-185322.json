@@ -1,0 +1,69 @@
+﻿{
+    "generatedAt":  "2026-12-31T18:53:46.2159795+01:00",
+    "repository":  "C:\\Users\\Okey\\CBT_LMS",
+    "passed":  8,
+    "failed":  2,
+    "skipped":  2,
+    "results":  [
+                    {
+                        "check":  "Authoritative SQL file",
+                        "status":  "PASS",
+                        "details":  "Found; SHA256 657845F61F94EC17FC3A68E850ADBFFE62396C38C72F42A9DF308B013B983CC4"
+                    },
+                    {
+                        "check":  "Tool: git",
+                        "status":  "PASS",
+                        "details":  "Available on PATH"
+                    },
+                    {
+                        "check":  "Tool: npm",
+                        "status":  "PASS",
+                        "details":  "Available on PATH"
+                    },
+                    {
+                        "check":  "Tool: squawk",
+                        "status":  "PASS",
+                        "details":  "Available on PATH"
+                    },
+                    {
+                        "check":  "Tool: atlas",
+                        "status":  "PASS",
+                        "details":  "Available on PATH"
+                    },
+                    {
+                        "check":  "Squawk SQL lint",
+                        "status":  "FAIL",
+                        "details":  "Exit code 1. Report: C:\\Users\\Okey\\CBT_LMS\\verification-reports\\squawk-20261231-185322.json"
+                    },
+                    {
+                        "check":  "Atlas migration validation",
+                        "status":  "SKIP",
+                        "details":  "No backend/migrations/atlas.sum; no migration command was run."
+                    },
+                    {
+                        "check":  "Backend ESLint",
+                        "status":  "PASS",
+                        "details":  "\u003e kidstech-backend@1.0.0 lint\n\u003e eslint ."
+                    },
+                    {
+                        "check":  "Backend TypeScript build",
+                        "status":  "PASS",
+                        "details":  "\u003e kidstech-backend@1.0.0 build\n\u003e tsc -p tsconfig.json"
+                    },
+                    {
+                        "check":  "Backend automated tests",
+                        "status":  "FAIL",
+                        "details":  "Exit code 1. error: \u0027test failed\u0027\n  code: \u0027ERR_TEST_FAILURE\u0027\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 0\n# fail 11\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3337.2542"
+                    },
+                    {
+                        "check":  "PostgreSQL connection check",
+                        "status":  "SKIP",
+                        "details":  "Use -CheckDatabase only after the test target configuration is reconciled. No database was contacted."
+                    },
+                    {
+                        "check":  "Git repository status",
+                        "status":  "PASS",
+                        "details":  "Branch: development. Working tree: has changes"
+                    }
+                ]
+}
