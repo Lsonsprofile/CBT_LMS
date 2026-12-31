@@ -11,7 +11,7 @@ import StudentResultsWorkspace from '../../components/dashboard/StudentResultsWo
 import { formatDisplayName } from '../../utils/formatDisplayName'
 import './StudentDashboard.css'
 
-type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'messages' | 'profile' | 'settings'
+type ViewId = 'overview' | 'courses' | 'materials' | 'cbt' | 'results' | 'notifications' | 'profile' | 'settings'
 
 const navigation: { id: ViewId; label: string; icon: DashboardNavIcon }[] = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
@@ -111,7 +111,7 @@ const StudentDashboard = () => {
                 className="student-greeting"
                 title={<>Welcome back!<br />{formatDisplayName(student.firstName)}</>}
                 eyebrow="STUDENT LEARNING PORTAL"
-                description={`Your learning space at ${dashboard?.user.schoolName || 'your school'} is ready. Continue with your assigned courses and activities.`}
+                description={`Your learning space at ${dashboard?.user.schoolName || 'your school'} is ready. Continue with your assigned courses and available examinations.`}
               />
 
               {permissions['student.courses.view'] === true && (
@@ -152,7 +152,7 @@ const StudentDashboard = () => {
                   <div className="student-exam-copy">
                     <span className="student-brand-chip"><img src="/images/kidstech-logo.png" alt="" /> Kids Tech Global · CBT &amp; Learning</span>
                     <h2>CBT &amp; Examinations</h2>
-                    <p>Examinations authorised by your School Admin will appear here when they are scheduled.</p>
+                    <p>Published examinations for your class and assigned subjects will appear here when available.</p>
                     <button type="button" onClick={() => selectView('cbt')}>View examinations <span aria-hidden="true">→</span></button>
                   </div>
                   <div className="student-exam-art" aria-hidden="true">▤</div>
@@ -162,7 +162,7 @@ const StudentDashboard = () => {
                 {permissions['student.materials.view'] === true && (
                 <StudentNoticeCard
                   title="Learning materials"
-                  description="Study guides, lesson notes and resources published for your assigned courses will appear here."
+                  description="Your school's published learning resources will appear here when the learning-materials service is available."
                   tone="lavender"
                   icon="▤"
                   actionLabel="Open materials"
@@ -278,9 +278,6 @@ const StudentDashboard = () => {
   )
 }
 
-const dayName = (dayOfWeek: number) =>
-  ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][dayOfWeek - 1] ?? 'Scheduled day'
-
 const CourseCard = ({ title, description, code, assignedAt, tone }: {
   title: string
   description: string
@@ -335,13 +332,10 @@ const formatAssignedDate = (value: string) => {
 
 const viewDescription = (view: ViewId) => ({
   courses: 'Courses assigned to your student account through your class.',
-  materials: 'Study guides, lesson notes and resources published for your assigned courses.',
-  assignments: 'Homework and practical tasks assigned by your teachers.',
+  materials: 'Learning resources made available for your assigned courses.',
   cbt: 'Scheduled examinations and assessments you have been authorised to take.',
   results: 'Your published examination results and learning performance.',
-  timetable: 'Your school timetable and upcoming learning activities.',
   notifications: 'Updates from your school, teachers and learning activities.',
-  messages: 'Read and manage conversations associated with your student account.',
   profile: 'Your student account information.',
   settings: 'Manage your account access and preferences.',
   overview: 'Your learning overview.',
@@ -350,12 +344,9 @@ const viewDescription = (view: ViewId) => ({
 const emptyTitle = (view: ViewId) => ({
   courses: 'No courses assigned yet',
   materials: 'No learning materials available',
-  assignments: 'No assignments available',
   cbt: 'No examinations available',
   results: 'No results published yet',
-  timetable: 'No timetable available',
   notifications: 'You have no notifications',
-  messages: 'Your inbox is not connected yet',
   overview: 'Your learning overview',
   profile: 'Your student profile',
   settings: 'Your account settings',
@@ -363,13 +354,10 @@ const emptyTitle = (view: ViewId) => ({
 
 const emptyDescription = (view: ViewId) => ({
   courses: 'Your Platform Admin assigns courses through your class. Course registration and self-enrolment are not performed from this dashboard.',
-  materials: 'Your teachers will publish course materials here. Materials will be shown when they are available for your assigned courses.',
-  assignments: 'Your teachers have not published any assignments for your account yet.',
-  cbt: 'Examinations will appear here only when your School Admin has authorised you and an examination has been scheduled.',
+  materials: 'Learning materials are not yet connected to the student dashboard. No sample resources are shown; this section will display records once the database-backed materials service is implemented.',
+  cbt: 'Published examinations will appear here when they are open to your class and assigned subjects.'
   results: 'Results will appear here after your examinations have been marked and published by your school.',
-  timetable: 'Your school has not published a timetable for your student account yet.',
   notifications: 'School announcements and account updates will appear here when available.',
-  messages: 'Your messages will appear here after the secure messaging service is connected.',
   overview: 'Your learning overview is displayed on the dashboard home.',
   profile: 'Your student account information is displayed in the profile section.',
   settings: 'Account preferences will appear here when they become available.',
