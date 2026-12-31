@@ -52,34 +52,12 @@ jobs:
           CREATE ROLE kidstech_platform LOGIN NOSUPERUSER NOBYPASSRLS;
           SQL
 
-      - name: Bootstrap V2 schema and security roles
-        run: |
-          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d kidstech_v2_ci \
-            -f backend/migrations/20261228_v2_m0001_extensions_and_schemas.sql
-          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d kidstech_v2_ci \
-            -f backend/migrations/manual/20261228_v2_dba_role_bootstrap.sql
+      - name: Install backend dependencies
+        run: npm ci --prefix backend
 
-      - name: Apply legacy foundation migrations in filename order
-        shell: bash
-        run: |
-          set -euo pipefail
-          while IFS= read -r migration; do
-            echo "::group::Applying ${migration}"
-            psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d kidstech_v2_ci -f "${migration}"
-            echo "::endgroup::"
-          done < <(find backend/migrations -maxdepth 1 -type f -name '*.sql' ! -name '*_v2_*' ! -name '20261229_class_course_relationship.sql' ! -name '20261229_platform_permission_evaluation.sql' -print | sort)
-
-      - name: Apply V2 migrations M0002 through M0021 in order
-        shell: bash
-        run: |
-          set -euo pipefail
-          while IFS= read -r migration; do
-            echo "::group::Applying ${migration}"
-            psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d kidstech_v2_ci -f "${migration}"
-            echo "::endgroup::"
-          done < <(find backend/migrations -maxdepth 1 -type f -name '*_v2_m[0-9][0-9][0-9][0-9]_*.sql' ! -name '*m0001*' -print | sort)
-
-      - name: Verify required V2 tables, RLS, roles and application functions (fail closed)
-        run: |
-          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d kidstech_v2_ci \
-            -f backend/scripts/verify_v2.psql
+      - name: Run guarded V2 installer and fail-closed verification
+        env:
+          MIGRATION_DATABASE_URL: postgresql://postgres:disposable_ci_password@127.0.0.1:5432/kidstech_v2_ci
+          MIGRATION_TARGET_DATABASE: kidstech_v2_ci
+          MIGRATION_APPROVAL: INSTALL_V2:kidstech_v2_ci
+        run: npm run --prefix backend db:install:v2
