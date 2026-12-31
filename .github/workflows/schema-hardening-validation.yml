@@ -1,0 +1,52 @@
+name: Schema hardening validation
+
+on:
+  push:
+    branches:
+      - schema-hardening/preinstall-review
+  pull_request:
+    branches:
+      - rebuild/authoritative-66-table-baseline
+    paths:
+      - backend/kidstech-global-schema.sql
+      - backend/schema-hardening/**
+
+jobs:
+  validate-disposable-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kidstech_hardening_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kidstech_hardening_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGPASSWORD: postgres
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGDATABASE: kidstech_hardening_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Install authoritative 66-table baseline into disposable database
+        run: psql --set ON_ERROR_STOP=1 --file backend/kidstech-global-schema.sql
+
+      - name: Apply proposed hardening patch
+        run: psql --set ON_ERROR_STOP=1 --file backend/schema-hardening/2026-12-31-preinstall-hardening.sql
+
+      - name: Verify hardening objects
+        run: psql --set ON_ERROR_STOP=1 --file backend/schema-hardening/verify-hardening.sql
