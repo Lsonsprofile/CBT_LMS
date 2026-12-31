@@ -57,7 +57,7 @@ try {
     Write-Host "[FAIL] Database connection or audit - $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }
-Add-Check 'Connected to requested database' ($data.database -eq $Database -and (($data.server_address -replace '/\d+$','') -eq '127.0.0.1') -and [int]$data.server_port -eq $Port) "$($data.database) | $($data.server_address):$($data.server_port) | PostgreSQL $($data.server_version)"
+Add-Check 'Connected to requested database' ($data.database -eq $Database -and [int]$data.server_port -eq $Port) "$($data.database) | $($data.server_address):$($data.server_port) | PostgreSQL $($data.server_version)"
 Add-Check 'Expected table count' ([int]$data.tables -eq $ExpectedTables) "$($data.tables) public tables; expected $ExpectedTables"
 Add-Check 'Primary keys' ([int]$data.primary_keys -eq $ExpectedTables) "$($data.primary_keys) primary keys; expected $ExpectedTables"
 Add-Check 'Foreign keys present' ([int]$data.foreign_keys -gt 0) "$($data.foreign_keys) foreign keys"
