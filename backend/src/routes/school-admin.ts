@@ -395,4 +395,45 @@ router.get('/reports', requireSchoolAdminPermission('viewResults'), async (_requ
   }
 })
 
+router.get('/reports/report-cards/:reportCardId', requireSchoolAdminPermission('viewResults'), async (request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  const reportCardId = request.params.reportCardId
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reportCardId)) {
+    response.status(400).json({ message: 'Invalid report-card identifier.' })
+    return
+  }
+  try {
+    const card = await withSchoolMembershipTransaction(user.id, user.schoolId, async (client) => {
+      const result = await client.query(
+        `SELECT card.id, card.term, card.status, card.total_score AS "totalScore",
+                card.average_score AS "averageScore", card.class_position AS "classPosition",
+                card.teacher_comment AS "teacherComment", card.principal_comment AS "principalComment",
+                card.published_at AS "publishedAt", account.first_name AS "firstName",
+                account.last_name AS "lastName", year.name AS "academicYear",
+                COALESCE(jsonb_agg(jsonb_build_object(
+                  'subjectId', subject.id, 'subjectName', subject.name,
+                  'caScore', item.ca_score, 'examScore', item.exam_score,
+                  'maximumScore', item.maximum_score, 'totalScore', item.total_score,
+                  'grade', item.grade, 'teacherComment', item.teacher_comment
+                ) ORDER BY subject.name) FILTER (WHERE item.id IS NOT NULL), '[]'::jsonb) AS subjects
+         FROM report_cards card
+         JOIN users account ON account.id = card.student_id
+         JOIN academic_years year ON year.id = card.academic_year_id AND year.school_id = card.school_id
+         LEFT JOIN report_card_subjects item ON item.report_card_id = card.id AND item.school_id = card.school_id
+         LEFT JOIN subjects subject ON subject.id = item.subject_id
+         WHERE card.id = $1 AND card.school_id = $2
+         GROUP BY card.id, account.first_name, account.last_name, year.name`,
+        [reportCardId, user.schoolId],
+      )
+      return result.rows[0] ?? null
+    })
+    if (!card) {
+      response.status(404).json({ message: 'Report card not found in this school.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ reportCard: card })
+  } catch (error) { next(error) }
+})
+
 export default router
