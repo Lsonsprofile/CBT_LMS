@@ -1,0 +1,81 @@
+﻿{
+    "generatedAt":  "2026-12-31T19:10:00.9605112+01:00",
+    "target":  "127.0.0.1:5432/kidstech_global_1",
+    "mode":  "read-only; no migrations, schema writes, role changes or test fixture execution",
+    "passed":  10,
+    "warnings":  1,
+    "failed":  1,
+    "skipped":  2,
+    "results":  [
+                    {
+                        "check":  "Authoritative SQL schema",
+                        "status":  "PASS",
+                        "details":  "Found; SHA256 657845F61F94EC17FC3A68E850ADBFFE62396C38C72F42A9DF308B013B983CC4; parsed 71 table names."
+                    },
+                    {
+                        "check":  "Expected schema table count",
+                        "status":  "PASS",
+                        "details":  "71 table definitions parsed."
+                    },
+                    {
+                        "check":  "Tool: git",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Tool: npm",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Tool: psql",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Tool: squawk",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Tool: atlas",
+                        "status":  "PASS",
+                        "details":  "Available on PATH."
+                    },
+                    {
+                        "check":  "Squawk SQL lint",
+                        "status":  "WARN",
+                        "details":  "Exit code 1; inspect C:\\Users\\Okey\\CBT_LMS\\verification-reports\\squawk-20261231-190945.json"
+                    },
+                    {
+                        "check":  "Atlas migration validation",
+                        "status":  "SKIP",
+                        "details":  "No atlas.sum manifest; no migration was applied."
+                    },
+                    {
+                        "check":  "Backend ESLint",
+                        "status":  "PASS",
+                        "details":  "\u003e kidstech-backend@1.0.0 lint\r\n\u003e eslint ."
+                    },
+                    {
+                        "check":  "Backend TypeScript build",
+                        "status":  "PASS",
+                        "details":  "\u003e kidstech-backend@1.0.0 build\r\n\u003e tsc -p tsconfig.json"
+                    },
+                    {
+                        "check":  "PostgreSQL target safety",
+                        "status":  "FAIL",
+                        "details":  "Refusing connection: target must be exactly 127.0.0.1:5432/kidstech_global_1."
+                    },
+                    {
+                        "check":  "Backend automated tests",
+                        "status":  "SKIP",
+                        "details":  "Safe default. Test fixtures use the separate 5433 database; no tests run against kidstech_global_1."
+                    },
+                    {
+                        "check":  "Git repository status",
+                        "status":  "PASS",
+                        "details":  "Branch: development; working tree: has changes."
+                    }
+                ]
+}
