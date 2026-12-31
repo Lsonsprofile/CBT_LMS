@@ -264,7 +264,7 @@ router.get('/materials', requireUserPermission('academics.materials.manage'), as
            JOIN public.classes AS class
              ON class.id = material.class_id AND class.school_id = material.school_id
            JOIN public.subjects AS subject
-             ON subject.id = material.subject_id AND subject.school_id = material.school_id
+             ON subject.id = material.subject_id
            JOIN public.courses AS course ON course.id = subject.course_id
           WHERE material.school_id = $1
           ORDER BY material.created_at DESC, material.title ASC
@@ -293,7 +293,7 @@ router.post('/materials', requireUserPermission('academics.materials.manage'), a
          SELECT $1, class.id, subject.id, $4, $5, $6
            FROM public.classes AS class
            JOIN public.subjects AS subject
-             ON subject.id = $3 AND subject.school_id = $1
+             ON subject.id = $3
            JOIN public.class_courses AS allocation
              ON allocation.school_id = $1
             AND allocation.class_id = class.id
