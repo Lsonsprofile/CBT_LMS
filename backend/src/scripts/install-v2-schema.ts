@@ -52,7 +52,8 @@ const migrationPaths = [
 ]
 if (!entries.includes('20261228_v2_m0001_extensions_and_schemas.sql') ||
     !entries.includes('20261231_v2_m0021_platform_school_admin_write_permissions.sql') ||
-    legacyFiles.length === 0 || v2Files.length !== 20) {
+    !entries.includes('20270101_v2_m0022_student_materials_permission.sql') ||
+    legacyFiles.length === 0 || v2Files.length !== 21) {
   throw new Error('The checked-in V2 migration chain is incomplete or unexpected; no database connection was opened.')
 }
 
