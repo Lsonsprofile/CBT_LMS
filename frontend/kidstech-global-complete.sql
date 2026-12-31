@@ -4945,3 +4945,124 @@ END;
 $$;
 
 COMMIT;
+
+ 
+-- ============================================================================
+-- 10  FINAL REVIEW CORRECTIONS
+-- ============================================================================
+BEGIN;
+
+-- Preserve the intended published -> closed -> archived exam lifecycle while
+-- preventing changes to the exam definition itself.
+CREATE OR REPLACE FUNCTION app.guard_published_exam() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.status IN ('published','closed','archived') THEN
+    IF NEW.status IN (OLD.status, 'closed', 'archived')
+       AND (to_jsonb(NEW) - 'status' - 'deleted_at' - 'updated_at')
+           = (to_jsonb(OLD) - 'status' - 'deleted_at' - 'updated_at') THEN
+      RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'Published, closed or archived examinations are immutable except for lifecycle status and soft deletion';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- Remove the duplicate max_score comparison from the attempt lock function.
+CREATE OR REPLACE FUNCTION app.project_plan_integrity_guard()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'exam_attempts' AND TG_OP = 'UPDATE' AND OLD.status = 'graded' THEN
+    IF NEW.score IS DISTINCT FROM OLD.score
+       OR NEW.max_score IS DISTINCT FROM OLD.max_score
+       OR NEW.percentage IS DISTINCT FROM OLD.percentage
+       OR NEW.grade IS DISTINCT FROM OLD.grade
+       OR NEW.objective_score IS DISTINCT FROM OLD.objective_score
+       OR NEW.theory_score IS DISTINCT FROM OLD.theory_score
+       OR NEW.total_score IS DISTINCT FROM OLD.total_score
+       OR NEW.passed IS DISTINCT FROM OLD.passed THEN
+      RAISE EXCEPTION 'Marked attempt scores are immutable';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- Manual override audit rows cannot award more than the paper question maximum.
+CREATE OR REPLACE FUNCTION app.guard_manual_mark_override_limit() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+DECLARE item_max numeric(5,2);
+BEGIN
+  SELECT q.marks INTO item_max
+    FROM student_answers a
+    JOIN exam_questions q
+      ON q.id = a.exam_question_id
+     AND q.school_id = a.school_id
+     AND q.examination_id = a.examination_id
+   WHERE a.id = NEW.student_answer_id
+     AND a.school_id = NEW.school_id;
+  IF item_max IS NULL THEN
+    RAISE EXCEPTION 'Manual mark override does not reference a matching exam question';
+  END IF;
+  IF NEW.new_marks > item_max OR NEW.old_marks > item_max THEN
+    RAISE EXCEPTION 'Manual override marks cannot exceed question maximum (%)', item_max;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_manual_mark_override_limit ON manual_mark_overrides;
+CREATE TRIGGER trg_manual_mark_override_limit
+  BEFORE INSERT OR UPDATE ON manual_mark_overrides
+  FOR EACH ROW EXECUTE FUNCTION app.guard_manual_mark_override_limit();
+
+-- The override table is an audit log: entries are append-only.
+CREATE OR REPLACE FUNCTION app.reject_manual_mark_override_mutation() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'Manual mark override audit records are append-only';
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_manual_mark_override_immutable ON manual_mark_overrides;
+CREATE TRIGGER trg_manual_mark_override_immutable
+  BEFORE UPDATE OR DELETE ON manual_mark_overrides
+  FOR EACH ROW EXECUTE FUNCTION app.reject_manual_mark_override_mutation();
+
+-- Enforce a complete, non-overlapping 0.00–100.00 grade scale with adjacent
+-- two-decimal bands. Deferred checking permits replacing a full scale in one tx.
+CREATE OR REPLACE FUNCTION app.validate_grade_band_coverage() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+DECLARE
+  n integer;
+  first_min numeric(5,2);
+  last_max numeric(5,2);
+  bad_gap boolean;
+BEGIN
+  SELECT count(*), min(min_score), max(max_score)
+    INTO n, first_min, last_max FROM grade_bands;
+  IF n = 0 THEN
+    RAISE EXCEPTION 'Grade scale must contain bands covering 0 through 100';
+  END IF;
+  IF first_min <> 0 OR last_max <> 100 THEN
+    RAISE EXCEPTION 'Grade bands must cover the complete 0.00–100.00 range';
+  END IF;
+  SELECT EXISTS (
+    SELECT 1 FROM (
+      SELECT min_score, lag(max_score) OVER (ORDER BY min_score, max_score) AS prior_max
+        FROM grade_bands
+    ) x
+    WHERE prior_max IS NOT NULL AND min_score <> prior_max + 0.01
+  ) INTO bad_gap;
+  IF bad_gap THEN
+    RAISE EXCEPTION 'Grade bands must be contiguous in 0.01 increments';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_grade_band_coverage ON grade_bands;
+CREATE CONSTRAINT TRIGGER trg_grade_band_coverage
+  AFTER INSERT OR UPDATE OR DELETE ON grade_bands
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION app.validate_grade_band_coverage();
+
+COMMIT;
