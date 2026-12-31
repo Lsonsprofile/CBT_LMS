@@ -39,8 +39,8 @@ RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
   target_id UUID;
 BEGIN
-  target_id := CASE WHEN TG_OP='DELETE' THEN OLD.report_card_id ELSE NEW.report_card_id END;
-  IF EXISTS (SELECT 1 FROM public.report_cards WHERE id=target_id AND status='published') THEN
+  IF (TG_OP <> 'INSERT' AND EXISTS (SELECT 1 FROM public.report_cards WHERE id=OLD.report_card_id AND status='published'))
+     OR (TG_OP <> 'DELETE' AND EXISTS (SELECT 1 FROM public.report_cards WHERE id=NEW.report_card_id AND status='published')) THEN
     RAISE EXCEPTION 'Subjects on a published report card are immutable.'
       USING ERRCODE='55000';
   END IF;
