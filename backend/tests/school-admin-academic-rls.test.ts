@@ -213,6 +213,7 @@ test('School Admin academic routes retain scoped CRUD and assignment workflows u
     assert.equal(classDelete.status, 204)
   } finally {
     if (server) await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()))
+    if (materialIds.length) await setupPool!.query('DELETE FROM public.learning_materials WHERE id = ANY($1::uuid[])', [materialIds])
     if (userIds.length) {
       await setupPool!.query('DELETE FROM public.auth_sessions WHERE user_id = ANY($1::uuid[])', [userIds])
       await setupPool!.query('DELETE FROM public.teacher_assignments WHERE teacher_id = ANY($1::uuid[])', [userIds])
@@ -220,7 +221,6 @@ test('School Admin academic routes retain scoped CRUD and assignment workflows u
       await setupPool!.query('DELETE FROM public.school_memberships WHERE user_id = ANY($1::uuid[])', [userIds])
       await setupPool!.query('DELETE FROM public.users WHERE id = ANY($1::uuid[])', [userIds])
     }
-    if (materialIds.length) await setupPool!.query('DELETE FROM public.learning_materials WHERE id = ANY($1::uuid[])', [materialIds])
     if (schoolIds.length) {
       await setupPool!.query('DELETE FROM public.class_courses WHERE school_id = ANY($1::uuid[])', [schoolIds])
       await setupPool!.query('DELETE FROM public.classes WHERE school_id = ANY($1::uuid[])', [schoolIds])
