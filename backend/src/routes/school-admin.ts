@@ -407,6 +407,7 @@ router.get('/reports/report-cards/:reportCardId', requireSchoolAdminPermission('
       const result = await client.query(
         `SELECT card.id, card.term, card.status, card.total_score AS "totalScore",
                 card.average_score AS "averageScore", card.class_position AS "classPosition",
+                card.maximum_score AS "maximumScore", card.overall_grade AS "overallGrade", card.overall_passed AS "overallPassed",
                 card.teacher_comment AS "teacherComment", card.principal_comment AS "principalComment",
                 card.published_at AS "publishedAt", account.first_name AS "firstName",
                 account.last_name AS "lastName", year.name AS "academicYear",
