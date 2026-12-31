@@ -637,14 +637,15 @@ const PlatformAdminDashboard = () => {
                 <div className="platform-admin__action-grid">
                   {[
                     ['Create a School', 'Set up a school and its registration code', 'Schools'],
-                    ['Manage Administrators', 'Review platform administrator accounts', 'Administrators'],
-                    ['Manage Examinations', 'Open the CBT and examination workspace', 'CBT & Examinations'],
+                    ['Review Applications', 'Approve or reject school administrator requests', 'School Admin Applications'],
+                    ['Manage Users', 'Find and manage platform user accounts', 'Users'],
+                    ['Monitor Examinations', 'View CBT activity across active schools', 'Examinations & CBT'],
                   ].map(([label, description, section]) => <button type="button" key={label} onClick={() => setActiveSection(section as Section)}><strong>{label}</strong><span>{description}</span><b aria-hidden="true">→</b></button>)}
                 </div>
               </section>
 
               <section className="platform-admin__dashboard-grid">
-                <article className="platform-admin__panel platform-admin__growth"><div className="platform-admin__section-heading"><div><h2>Platform growth</h2><p>Track how schools, students and teachers grow over time.</p></div><span className="platform-admin__coming-soon">Analytics pending</span></div><div className="platform-admin__empty"><span aria-hidden="true">▥</span><strong>Growth insights are not available yet</strong><p>Verified monthly, quarterly and yearly trends will appear here when platform analytics is connected.</p></div></article>
+                <article className="platform-admin__panel platform-admin__growth"><div className="platform-admin__section-heading"><div><h2>Platform growth</h2><p>Current registered platform totals.</p></div><button type="button" onClick={() => setActiveSection('Schools')}>Open school directory →</button></div><div className="platform-admin__overview-grid"><div><span>Schools</span><strong>{statisticsLoading ? '…' : statistics?.total_schools.toLocaleString() ?? '—'}</strong></div><div><span>Students</span><strong>{statisticsLoading ? '…' : statistics?.total_students.toLocaleString() ?? '—'}</strong></div><div><span>Teachers</span><strong>{statisticsLoading ? '…' : statistics?.total_teachers.toLocaleString() ?? '—'}</strong></div><div><span>Active schools</span><strong>{statisticsLoading ? '…' : statistics?.active_schools.toLocaleString() ?? '—'}</strong></div></div>{statisticsError && <p className="platform-admin__not-connected" role="alert">{statisticsError}</p>}</article>
                 <article className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Notifications & attention items</h2><p>Updates and tasks that may require platform administrator attention.</p></div></div><div className="platform-admin__empty"><span aria-hidden="true">♢</span><strong>No notifications to display</strong><p>Platform updates and attention items will appear here when the notification service is available.</p></div></article>
               </section>
 
