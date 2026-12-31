@@ -4762,6 +4762,8 @@ ALTER TABLE exam_attempts
     AND total_score = objective_score + theory_score
     AND max_score >= 0 AND total_score <= max_score
     AND (score IS NULL OR score = total_score)
+    AND (status <> 'graded' OR
+         (score IS NOT NULL AND max_score IS NOT NULL AND max_score > 0))
   );
 
 ALTER TABLE report_card_subjects
