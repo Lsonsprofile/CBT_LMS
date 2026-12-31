@@ -2098,3 +2098,45 @@
   .student-auth .registration-step-panel { min-height: 0; }
   .student-auth .registration-step-panel .student-field-row { grid-template-columns: 1fr; }
 }
+
+
+/* Platform Admin first-account registration call-to-action. */
+.student-auth .platform-admin-register-button {
+  display: inline-flex;
+  min-height: 3.2rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.8rem 1.15rem;
+  border: 1px solid #087653;
+  border-radius: 12px;
+  color: #ffffff;
+  background: linear-gradient(110deg, #087653 0%, #0c9a70 100%);
+  box-shadow: 0 9px 20px rgb(8 123 91 / 20%);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+.student-auth .platform-admin-register-button:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(110deg, #066044 0%, #087b5b 100%);
+  box-shadow: 0 12px 24px rgb(8 123 91 / 24%);
+}
+.student-auth .platform-admin-register-button:active {
+  transform: translateY(0);
+}
+.student-auth .platform-admin-register-button:focus-visible {
+  outline: 3px solid rgb(14 165 120 / 25%);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .student-auth .platform-admin-register-button {
+    transition: none;
+  }
+  .student-auth .platform-admin-register-button:hover {
+    transform: none;
+  }
+}
