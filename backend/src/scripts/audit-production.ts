@@ -108,7 +108,7 @@ async function main() {
     const knownVersions = new Set<string>()
     let checksumMismatches = 0
     for (const filename of localFiles) {
-      const stem = filename.replace(/\\.sql$/i, '')
+      const stem = filename.replace(/\.sql$/i, '')
       const record = applied.get(filename) ?? applied.get(stem)
       if (!record) {
         console.log(`NOT RECORDED ${filename}`)
@@ -123,7 +123,7 @@ async function main() {
     const unknown = [...applied.keys()].filter((version) => !knownVersions.has(version) && version !== 'baseline-66-v2')
     for (const version of unknown) console.log(`NO LOCAL FILE FOR LEDGER VERSION ${version}`)
     const pending = localFiles.filter((filename) => {
-      const stem = filename.replace(/\\.sql$/i, '')
+      const stem = filename.replace(/\.sql$/i, '')
       return !applied.has(filename) && !applied.has(stem)
     })
     console.log('===== LOCAL MIGRATION DRIFT =====')
