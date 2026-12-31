@@ -138,14 +138,19 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
   useEffect(() => {
     if (permissions['academics.materials.manage'] !== true) return
     const controller = new AbortController()
-    void loadMaterials(controller.signal)
-      .then((rows) => { if (!controller.signal.aborted && rows) setMaterials(rows) })
-      .catch((reason: unknown) => {
+    const fetchMaterials = async () => {
+      try {
+        const rows = await loadMaterials(controller.signal)
+        if (!controller.signal.aborted && rows) setMaterials(rows)
+      } catch (reason: unknown) {
         if (!(reason instanceof Error && reason.name === 'AbortError') && !controller.signal.aborted) {
           setError(reason instanceof Error ? reason.message : 'Learning materials could not be loaded.')
         }
-      })
-      .finally(() => { if (!controller.signal.aborted) setMaterialsLoading(false) })
+      } finally {
+        if (!controller.signal.aborted) setMaterialsLoading(false)
+      }
+    }
+    void fetchMaterials()
     return () => controller.abort()
   }, [loadMaterials, permissions])
 
