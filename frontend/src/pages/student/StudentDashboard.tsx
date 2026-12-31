@@ -355,7 +355,7 @@ const emptyTitle = (view: ViewId) => ({
 const emptyDescription = (view: ViewId) => ({
   courses: 'Your Platform Admin assigns courses through your class. Course registration and self-enrolment are not performed from this dashboard.',
   materials: 'Learning materials are not yet connected to the student dashboard. No sample resources are shown; this section will display records once the database-backed materials service is implemented.',
-  cbt: 'Published examinations will appear here when they are open to your class and assigned subjects.'
+  cbt: 'Published examinations will appear here when they are open to your class and assigned subjects.',
   results: 'Results will appear here after your examinations have been marked and published by your school.',
   notifications: 'School announcements and account updates will appear here when available.',
   overview: 'Your learning overview is displayed on the dashboard home.',
