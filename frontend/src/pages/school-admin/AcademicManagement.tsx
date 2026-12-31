@@ -65,7 +65,7 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [materials, setMaterials] = useState<LearningMaterial[]>([])
-  const [materialsLoading, setMaterialsLoading] = useState(false)
+  const [materialsLoading, setMaterialsLoading] = useState(true)
 
   const loadData = useCallback(async (signal?: AbortSignal) => {
     const token = sessionStorage.getItem('kidstech.school.session')
@@ -138,7 +138,6 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
   useEffect(() => {
     if (permissions['academics.materials.manage'] !== true) return
     const controller = new AbortController()
-    setMaterialsLoading(true)
     void loadMaterials(controller.signal)
       .catch((reason: unknown) => {
         if (!(reason instanceof Error && reason.name === 'AbortError') && !controller.signal.aborted) {
