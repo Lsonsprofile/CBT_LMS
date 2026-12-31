@@ -70,7 +70,7 @@ test('student dashboard returns only the authenticated student profile and class
       [
         studentId,
         teacherId,
-        JSON.stringify({ 'dashboard.view': true, 'profile.view': true, 'student.courses.view': true }),
+        JSON.stringify({ 'dashboard.view': true, 'profile.view': true, 'student.courses.view': true, 'student.materials.view': true }),
         JSON.stringify({ 'dashboard.view': true, 'profile.view': true }),
         permissionAdminId,
       ],
@@ -111,6 +111,15 @@ test('student dashboard returns only the authenticated student profile and class
       `INSERT INTO student_enrolments (school_id, class_id, student_id, status)
        VALUES ($1, $2, $3, 'active'), ($1, $4, $5, 'active')`,
       [schoolId, classIds[0], studentId, classIds[1], secondStudentId],
+    )
+    await pool!.query(
+      `INSERT INTO learning_materials
+         (school_id, subject_id, class_id, title, description, created_by)
+       VALUES
+         ($1, $2, $3, $4, $5, $6),
+         ($1, $2, $7, $8, $9, $6)`,
+      [schoolId, subjectIds[0], classIds[0], `Algebra Notes ${suffix}`, 'Primary class learning resource.', studentId,
+       classIds[1], `Secondary Notes ${suffix}`, 'Must not be visible to the primary student.'],
     )
     await pool!.query(
       `INSERT INTO timetable_entries
@@ -172,6 +181,19 @@ test('student dashboard returns only the authenticated student profile and class
     assert.notEqual(body.user.id, secondStudentId)
     assert.equal(body.courses.some((assignedCourse) => assignedCourse.id === courseIds[1]), false)
 
+    const materialsResponse = await fetch(`${baseUrl}/api/student/materials`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    })
+    assert.equal(materialsResponse.status, 200)
+    const materialsBody = await materialsResponse.json() as {
+      materials: { title: string; subjectName: string; courseName: string; className: string }[]
+    }
+    assert.equal(materialsBody.materials.length, 1)
+    assert.equal(materialsBody.materials[0].title, `Algebra Notes ${suffix}`)
+    assert.equal(materialsBody.materials[0].subjectName, `Mathematics ${suffix}`)
+    assert.equal(materialsBody.materials[0].courseName, `Assigned Course ${suffix}`)
+    assert.equal(materialsBody.materials[0].className, `Primary Class ${suffix}`)
+
     const timetableResponse = await fetch(`${baseUrl}/api/student/timetable`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
     })
@@ -185,6 +207,7 @@ test('student dashboard returns only the authenticated student profile and class
     if (schoolId) {
       await pool!.query('DELETE FROM school_user_sessions WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM timetable_entries WHERE school_id = $1', [schoolId])
+      await pool!.query('DELETE FROM learning_materials WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM student_enrolments WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM class_courses WHERE school_id = $1', [schoolId])
       await pool!.query('DELETE FROM user_access_permissions WHERE user_id = ANY($1::uuid[])', [userIds])
