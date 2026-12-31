@@ -252,13 +252,7 @@ export type TeacherDashboardData = {
     courseCode: string
   }[]
   class: { id: string; name: string } | null
-  students: {
-    id: string
-    firstName: string
-    lastName: string
-    username: string
-  }[]
-}
+ }
 
 export const getTeacherDashboardData = async (token: string): Promise<TeacherDashboardData> => {
   const response = await fetch('/api/teacher/dashboard', {
@@ -269,8 +263,7 @@ export const getTeacherDashboardData = async (token: string): Promise<TeacherDas
   if (!response.ok) throw new Error(readMessage(data, 'Your teacher dashboard could not be loaded.'))
   if (typeof data !== 'object' || data === null
     || !('user' in data) || typeof data.user !== 'object' || data.user === null
-    || !('assignedSubjects' in data) || !Array.isArray(data.assignedSubjects)
-    || !('students' in data) || !Array.isArray(data.students)) {
+    || !('assignedSubjects' in data) || !Array.isArray(data.assignedSubjects)) {
     throw new Error('The teacher dashboard returned an invalid response.')
   }
   return data as TeacherDashboardData

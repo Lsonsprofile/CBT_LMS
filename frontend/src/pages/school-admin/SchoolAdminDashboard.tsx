@@ -3,12 +3,10 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
-import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import './SchoolAdminDashboard.css'
 import AcademicManagement from './AcademicManagement'
-import TimetableManagement from './TimetableManagement'
 import SchoolTeacherManagement from './SchoolTeacherManagement'
 import SchoolReports from './SchoolReports'
 import SchoolSettings from './SchoolSettings'
@@ -19,23 +17,19 @@ type DashboardSection =
   | 'Teachers'
   | 'Students'
   | 'Academic Management'
-  | 'Timetable'
   | 'CBT & Exams'
   | 'Reports'
   | 'School Settings'
   | 'My Profile'
-  | 'Messages'
 
 const navigation: { label: DashboardSection; icon: string; description: string }[] = [
   { label: 'Dashboard', icon: '⌂', description: 'Your school at a glance.' },
   { label: 'Teachers', icon: '♙', description: 'Review teacher applications and manage teaching staff.' },
   { label: 'Students', icon: '♧', description: 'View and manage student accounts.' },
   { label: 'Academic Management', icon: '▤', description: 'Manage classes, courses, subjects and school learning assignments.' },
-  { label: 'Timetable', icon: '◷', description: 'Create, assign and publish class timetables.' },
   { label: 'CBT & Exams', icon: '▣', description: 'Manage examinations, question banks and assessments.' },
   { label: 'Reports', icon: '▥', description: 'Review student progress and school performance.' },
   { label: 'School Settings', icon: '⚙', description: 'Manage your school profile and administrator details.' },
-  { label: 'Messages', icon: '✉', description: 'Open your school communication inbox.' },
   { label: 'My Profile', icon: '◎', description: 'Review your School Admin account information.' },
 ]
 
@@ -44,11 +38,9 @@ const schoolAdminNavItems: DashboardNavItem[] = [
   { id: 'teachers', label: 'Teachers', icon: 'users-round' },
   { id: 'students', label: 'Students', icon: 'graduation-cap' },
   { id: 'academics', label: 'Academic Management', icon: 'book-open' },
-  { id: 'timetable', label: 'Timetable', icon: 'calendar-days' },
   { id: 'exams', label: 'CBT & Exams', icon: 'monitor-check' },
   { id: 'reports', label: 'Reports', icon: 'chart-column' },
   { id: 'settings', label: 'School Settings', icon: 'settings' },
-  { id: 'messages', label: 'Messages', icon: 'message-circle' },
   { id: 'profile', label: 'My Profile', icon: 'user-round' },
 ]
 
@@ -57,11 +49,9 @@ const SCHOOL_ADMIN_NAV_PERMISSIONS: Record<string, string> = {
   teachers: 'teachers.view',
   students: 'students.view',
   academics: 'academics.view',
-  timetable: 'timetable.view',
   exams: 'exams.view',
   reports: 'results.view',
   settings: 'settings.view',
-  messages: 'messages.view',
   profile: 'profile.view',
 }
 
@@ -408,9 +398,7 @@ const SchoolAdminDashboard = () => {
       >
         <div className="school-admin">
           <main className="school-admin__main">
-            {activeSection === 'Messages' ? (
-              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
-            ) : activeSection === 'My Profile' ? (
+            {activeSection === 'My Profile' ? (
               <SharedProfilePage
                 role="School Admin"
                 name={administratorName}
@@ -483,9 +471,7 @@ const SchoolAdminDashboard = () => {
     >
       <div className="school-admin">
           <main className="school-admin__main">
-            {activeSection === 'Messages' ? (
-              <SharedMessagesPage role="School Admin" token={sessionStorage.getItem("kidstech.school.session") ?? ""} schoolId={assignedSchoolId} currentUserId={administrator?.id ?? ""} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
-            ) : activeSection === 'My Profile' ? (
+            {activeSection === 'My Profile' ? (
               <SharedProfilePage
                 role="School Admin"
                 name={administratorName}
@@ -610,8 +596,6 @@ const SchoolAdminDashboard = () => {
               </>
             ) : activeSection === 'Academic Management' ? (
               <AcademicManagement permissions={permissions} />
-            ) : activeSection === 'Timetable' ? (
-              <TimetableManagement permissions={permissions} />
             ) : activeSection === 'Teachers' ? (
               <SchoolTeacherManagement permissions={permissions} />
             ) : activeSection === 'CBT & Exams' ? (

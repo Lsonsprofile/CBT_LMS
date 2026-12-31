@@ -8,9 +8,11 @@ const PlatformAdminLoginPage = () => {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [email, setEmail] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [showRegistration, setShowRegistration] = useState(false)
 
   const completeLogin = (result: unknown) => {
     if (typeof result !== 'object' || result === null || !('token' in result) || typeof result.token !== 'string') {
@@ -45,6 +47,37 @@ const PlatformAdminLoginPage = () => {
       completeLogin(result)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The sign-in service is unavailable.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleRegistration = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setNotice('')
+    setSubmitting(true)
+    try {
+      const response = await fetch('/api/platform/auth/register-first-admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ username: username.trim().toLowerCase(), email: email.trim(), password }),
+      })
+      const result: unknown = await response.json()
+      if (!response.ok) {
+        const message = typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string'
+          ? result.message
+          : 'Administrator registration failed.'
+        setNotice(message)
+        if (response.status === 409) {
+          setShowRegistration(false)
+        }
+        return
+      }
+      setShowRegistration(false)
+      setPassword('')
+      setNotice('Initial administrator registered. Sign in with the username and password you just created.')
+    } catch {
+      setNotice('The registration service is unavailable. Try again.')
     } finally {
       setSubmitting(false)
     }
@@ -97,57 +130,62 @@ const PlatformAdminLoginPage = () => {
       <section className="student-auth__form-panel" aria-labelledby="platform-login-heading">
         <div className="student-auth__form-container">
           <header className="student-auth__form-header">
-            <h2 id="platform-login-heading">Platform Admin sign in</h2>
-            <p>Use your Kids Tech username and password, or continue with your linked Google account.</p>
+            <h2 id="platform-login-heading">{showRegistration ? 'Register the first Platform Admin' : 'Platform Admin sign in'}</h2>
+            <p>{showRegistration ? 'One-time setup: registration closes permanently after this administrator account is created.' : 'Use your Kids Tech username and password, or continue with your linked Google account.'}</p>
           </header>
 
-          <form className="student-register-form" onSubmit={handleSubmit}>
-            <div className="student-field">
-              <label htmlFor="platform-admin-username">Username</label>
-              <input
-                id="platform-admin-username"
-                type="text"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                minLength={3}
-                maxLength={64}
-                pattern="[A-Za-z0-9._-]+"
-                placeholder="Enter your administrator username"
-                required
-              />
-            </div>
-            <div className="student-field">
-              <label htmlFor="platform-admin-password">Password</label>
-              <div className="student-password-wrap">
-                <input
-                  id="platform-admin-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                  maxLength={128}
-                  placeholder="Enter your password"
-                  required
-                />
-                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
+          {showRegistration ? (
+            <form className="student-register-form" onSubmit={handleRegistration}>
+              <div className="student-field">
+                <label htmlFor="platform-admin-username">Username</label>
+                <input id="platform-admin-username" type="text" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Create administrator username" required />
               </div>
-            </div>
-            {notice && <p className="student-form-notice" role="alert">{notice}</p>}
-            <button className="student-submit" type="submit" disabled={submitting || !username.trim() || !password}>
-              {submitting ? 'Signing in…' : 'Sign in securely'}
-            </button>
-          </form>
-
-          <section className="google-signin-section" aria-label="Platform Admin Google sign-in">
-            <div className="google-signin-divider"><span>Or</span></div>
-            <p className="google-signin-section__label">Continue with your linked Google account</p>
-            <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
-          </section>
+              <div className="student-field">
+                <label htmlFor="platform-admin-email">Email (optional)</label>
+                <input id="platform-admin-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" maxLength={254} placeholder="Administrator email" />
+              </div>
+              <div className="student-field">
+                <label htmlFor="platform-admin-password">Password (minimum 12 characters)</label>
+                <div className="student-password-wrap">
+                  <input id="platform-admin-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={12} maxLength={128} placeholder="Create a strong password" required />
+                  <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
+                </div>
+              </div>
+              {notice && <p className="student-form-notice" role="alert">{notice}</p>}
+              <button className="student-submit" type="submit" disabled={submitting || !username.trim() || password.length < 12}>
+                {submitting ? 'Registering…' : 'Create the only administrator account'}
+              </button>
+              <p className="student-back-home"><button type="button" onClick={() => { setShowRegistration(false); setNotice('') }}>Return to sign in</button></p>
+            </form>
+          ) : (
+            <>
+              <form className="student-register-form" onSubmit={handleSubmit}>
+                <div className="student-field">
+                  <label htmlFor="platform-admin-username">Username</label>
+                  <input id="platform-admin-username" type="text" value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" placeholder="Enter your administrator username" required />
+                </div>
+                <div className="student-field">
+                  <label htmlFor="platform-admin-password">Password</label>
+                  <div className="student-password-wrap">
+                    <input id="platform-admin-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" maxLength={128} placeholder="Enter your password" required />
+                    <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
+                  </div>
+                </div>
+                {notice && <p className="student-form-notice" role="alert">{notice}</p>}
+                <button className="student-submit" type="submit" disabled={submitting || !username.trim() || !password}>
+                  {submitting ? 'Signing in…' : 'Sign in securely'}
+                </button>
+              </form>
+              <p className="student-back-home">
+                <button className="platform-admin-register-button" type="button" onClick={() => { setShowRegistration(true); setNotice(''); setPassword('') }}>Register the first Platform Admin</button>
+              </p>
+              <section className="google-signin-section" aria-label="Platform Admin Google sign-in">
+                <div className="google-signin-divider"><span>Or</span></div>
+                <p className="google-signin-section__label">Continue with your linked Google account</p>
+                <GoogleSignInButton onCredential={(credential) => { void handleGoogleLogin(credential) }} />
+              </section>
+            </>
+          )}
           <p className="student-back-home"><Link to="/">Back to Kids Tech Global</Link></p>
         </div>
       </section>

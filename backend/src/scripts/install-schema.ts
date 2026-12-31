@@ -26,6 +26,30 @@ if (!['postgres:', 'postgresql:'].includes(targetUrl.protocol) ||
 
 const schemaPath = fileURLToPath(new URL('../../kidstech-global-schema.sql', import.meta.url))
 const sql = await readFile(schemaPath, 'utf8')
+
+// The checked-in 66-table baseline is not the v2 schema used by the current
+// backend. It lacks required app.* session-resolution functions and must never
+// be installed into a database intended to run this application. Fail before
+// opening any database connection until a reviewed v2 baseline replaces it.
+const requiredV2Functions = [
+  'app.resolve_auth_session',
+  'app.auth_session_exists',
+  'app.resolve_legacy_school_user_session',
+]
+const missingV2Functions = requiredV2Functions.filter((name) =>
+  !new RegExp(`CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+(?:"app"\\.)?"?${name.split('.')[1]}\\b`, 'i').test(sql),
+)
+if (missingV2Functions.length > 0) {
+  throw new Error(
+    [
+      'Schema installation blocked: kidstech-global-schema.sql is the incompatible 66-table baseline, not the current KidsTech v2 schema.',
+      `Missing required v2 functions: ${missingV2Functions.join(', ')}.`,
+      'No database connection was opened and no database was changed.',
+      'Do not bypass this guard or install the generated current_schema.sql snapshot; it omits ownership and GRANT/REVOKE statements.',
+      'A reviewed v2 baseline and migration/upgrade path must be prepared before installation can proceed.',
+    ].join(' '),
+  )
+}
 const checksum = createHash('sha256').update(sql, 'utf8').digest('hex')
 const pool = new pg.Pool({
   connectionString,

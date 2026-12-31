@@ -97,6 +97,45 @@ router.get('/dashboard', async (_request, response, next) => {
 })
 
 
+router.get('/materials', async (_request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
+  try {
+    if (!await userHasPermission(user.id, 'student', 'student.materials.view', session?.membershipId)) {
+      response.status(403).json({ message: 'This action is not permitted.' })
+      return
+    }
+    const materials = await withStudentMembership(user, session?.membershipId, async (client) => {
+      const result = await client.query(
+        `SELECT DISTINCT material.id, material.title, material.description,
+                material.created_at AS "createdAt",
+                subject.name AS "subjectName",
+                course.name AS "courseName",
+                class.name AS "className"
+           FROM public.learning_materials AS material
+           JOIN public.student_enrolments AS enrolment
+             ON enrolment.school_id = material.school_id
+            AND enrolment.class_id = material.class_id
+            AND enrolment.student_id = $2
+            AND enrolment.status = 'active'
+           JOIN public.subjects AS subject
+             ON subject.id = material.subject_id
+           JOIN public.courses AS course
+             ON course.id = subject.course_id
+           JOIN public.classes AS class
+             ON class.id = material.class_id
+            AND class.school_id = material.school_id
+          WHERE material.school_id = $1
+          ORDER BY material.created_at DESC, material.title ASC`,
+        [user.schoolId, user.id],
+      )
+      return result.rows
+    })
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ materials })
+  } catch (error) { next(error) }
+})
+
 router.get('/timetable', async (_request, response, next) => {
   const user = response.locals.schoolUser as SchoolUserIdentity
   const session = response.locals.schoolSession as { membershipId?: string } | undefined

@@ -1,29 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPrototypeStudentSession, getStudentDashboardData, getStudentTimetable, logoutStudent } from '../../services/authService'
-import type { PrototypeStudentSession, StudentDashboardData, StudentTimetableEntry } from '../../services/authService'
+import { getPrototypeStudentSession, getStudentDashboardData, logoutStudent } from '../../services/authService'
+import type { PrototypeStudentSession, StudentDashboardData } from '../../services/authService'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import type { DashboardNavIcon } from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
-import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import StudentCBTWorkspace from '../../components/dashboard/StudentCBTWorkspace'
 import StudentResultsWorkspace from '../../components/dashboard/StudentResultsWorkspace'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 import './StudentDashboard.css'
 
-type ViewId = 'overview' | 'courses' | 'materials' | 'assignments' | 'cbt' | 'results' | 'timetable' | 'notifications' | 'messages' | 'profile' | 'settings'
+type ViewId = 'overview' | 'courses' | 'materials' | 'cbt' | 'results' | 'notifications' | 'profile' | 'settings'
 
 const navigation: { id: ViewId; label: string; icon: DashboardNavIcon }[] = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
   { id: 'courses', label: 'My Courses', icon: 'book-open' },
   { id: 'materials', label: 'Learning Materials', icon: 'file-text' },
-  { id: 'assignments', label: 'Assignments', icon: 'clipboard-check' },
   { id: 'cbt', label: 'CBT & Examinations', icon: 'monitor-check' },
   { id: 'results', label: 'Results & Performance', icon: 'chart-column' },
-  { id: 'timetable', label: 'Timetable', icon: 'calendar-days' },
   { id: 'notifications', label: 'Notifications', icon: 'bell' },
-  { id: 'messages', label: 'Messages', icon: 'message-circle' },
   { id: 'profile', label: 'My Profile', icon: 'user-round' },
   { id: 'settings', label: 'Account Settings', icon: 'settings' },
 ]
@@ -32,12 +28,9 @@ const STUDENT_NAV_PERMISSIONS: Record<ViewId, string> = {
   overview: 'dashboard.view',
   courses: 'student.courses.view',
   materials: 'student.materials.view',
-  assignments: 'student.assignments.view',
   cbt: 'student.exams.view',
   results: 'student.results.view',
-  timetable: 'student.timetable.view',
   notifications: 'student.notifications.view',
-  messages: 'messages.view',
   profile: 'profile.view',
   settings: 'student.settings.view',
 }
@@ -48,9 +41,6 @@ const StudentDashboard = () => {
   const [dashboard, setDashboard] = useState<StudentDashboardData | null>(null)
   const [dashboardLoading, setDashboardLoading] = useState(true)
   const [dashboardError, setDashboardError] = useState('')
-  const [timetableEntries, setTimetableEntries] = useState<StudentTimetableEntry[]>([])
-  const [timetableLoading, setTimetableLoading] = useState(false)
-  const [timetableError, setTimetableError] = useState('')
   const [view, setView] = useState<ViewId>('overview')
   const [notice, setNotice] = useState('')
   const permissions = dashboard?.permissions ?? {}
@@ -68,17 +58,6 @@ const StudentDashboard = () => {
         const data = await getStudentDashboardData(session.token)
         if (!active) return
         setDashboard(data)
-        if (data.permissions['student.timetable.view'] === true) {
-          setTimetableLoading(true)
-          try {
-            const entries = await getStudentTimetable(session.token)
-            if (active) setTimetableEntries(entries)
-          } catch (error) {
-            if (active) setTimetableError(error instanceof Error ? error.message : 'Your timetable could not be loaded.')
-          } finally {
-            if (active) setTimetableLoading(false)
-          }
-        }
       } catch (error) {
         if (active) setDashboardError(error instanceof Error ? error.message : 'Your student dashboard could not be loaded.')
       } finally {
@@ -132,7 +111,7 @@ const StudentDashboard = () => {
                 className="student-greeting"
                 title={<>Welcome back!<br />{formatDisplayName(student.firstName)}</>}
                 eyebrow="STUDENT LEARNING PORTAL"
-                description={`Your learning space at ${dashboard?.user.schoolName || 'your school'} is ready. Continue with your assigned courses and activities.`}
+                description={`Your learning space at ${dashboard?.user.schoolName || 'your school'} is ready. Continue with your assigned courses and available examinations.`}
               />
 
               {permissions['student.courses.view'] === true && (
@@ -173,33 +152,17 @@ const StudentDashboard = () => {
                   <div className="student-exam-copy">
                     <span className="student-brand-chip"><img src="/images/kidstech-logo.png" alt="" /> Kids Tech Global · CBT &amp; Learning</span>
                     <h2>CBT &amp; Examinations</h2>
-                    <p>Examinations authorised by your School Admin will appear here when they are scheduled.</p>
+                    <p>Published examinations for your class and assigned subjects will appear here when available.</p>
                     <button type="button" onClick={() => selectView('cbt')}>View examinations <span aria-hidden="true">→</span></button>
                   </div>
                   <div className="student-exam-art" aria-hidden="true">▤</div>
                 </article>
               )}
 
-              {permissions['student.assignments.view'] === true && (
-                <section className="student-dashboard-section" aria-labelledby="student-assignments-heading">
-                  <div className="student-mini-heading">
-                    <div><span className="student-section-eyebrow">STAY ON TRACK</span><h2 id="student-assignments-heading">Assignments</h2></div>
-                    <button type="button" onClick={() => selectView('assignments')}>View All <span aria-hidden="true">↗</span></button>
-                  </div>
-                  <StudentNoticeCard
-                    compact
-                    title="No assignments available"
-                    description="New tasks from your teachers will appear here when they are published."
-                    tone="blue"
-                    icon="☷"
-                  />
-                </section>
-              )}
-
-              {permissions['student.materials.view'] === true && (
+                {permissions['student.materials.view'] === true && (
                 <StudentNoticeCard
                   title="Learning materials"
-                  description="Study guides, lesson notes and resources published for your assigned courses will appear here."
+                  description="Your school's published learning resources will appear here when the learning-materials service is available."
                   tone="lavender"
                   icon="▤"
                   actionLabel="Open materials"
@@ -257,33 +220,7 @@ const StudentDashboard = () => {
                 )}
               </section>
 
-              {permissions['student.timetable.view'] === true && (
-                <section className="student-activity-card">
-                  <div className="student-card-heading">
-                    <div><span className="student-section-eyebrow">YOUR SCHEDULE</span><h2>Upcoming Activities</h2></div>
-                    <button type="button" onClick={() => selectView('timetable')} aria-label="Open timetable">↗</button>
-                  </div>
-                  {timetableLoading ? (
-                    <div className="student-empty-calendar">Loading your published timetable…</div>
-                  ) : timetableError ? (
-                    <div className="student-empty-calendar" role="alert">{timetableError}</div>
-                  ) : timetableEntries.length ? (
-                    <div className="student-upcoming-list">
-                      {timetableEntries.slice(0, 3).map((entry) => (
-                        <div className="student-timetable-row" key={entry.id}>
-                          <strong>{dayName(entry.dayOfWeek)}</strong>
-                          <span>{entry.subjectName}</span>
-                          <small>{entry.startTime}–{entry.endTime}</small>
-                        </div>
-                      ))}
-                      <button type="button" className="student-inline-action" onClick={() => selectView('timetable')}>Open full timetable →</button>
-                    </div>
-                  ) : (
-                    <div className="student-empty-calendar">Your school has not published a timetable for your class yet.</div>
-                  )}
-                </section>
-              )}
-            </div>
+              </div>
           </section>
         )}
 
@@ -307,40 +244,12 @@ const StudentDashboard = () => {
                   />
                 )) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin assigns courses through your class. They will appear here when available.</p></div>}
               </div>
-            ) : view === 'timetable' ? (
-              <section className="student-activity-card">
-                {timetableLoading ? (
-                  <p>Loading your timetable…</p>
-                ) : timetableError ? (
-                  <p role="alert">{timetableError}</p>
-                ) : timetableEntries.length ? (
-                  <div className="student-timetable-list">
-                    {timetableEntries.map((entry) => (
-                      <article className="student-timetable-card" key={entry.id}>
-                        <div className="student-timetable-card__day">{dayName(entry.dayOfWeek)}</div>
-                        <div className="student-timetable-card__main">
-                          <h2>{entry.subjectName}</h2>
-                          <p>{entry.className}{entry.room ? ` · ${entry.room}` : ''}</p>
-                          <small>{entry.teacherName}</small>
-                        </div>
-                        <time>{entry.startTime}–{entry.endTime}</time>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="student-empty-state">
-                    <span className="student-empty-state-icon">◷</span>
-                    <h2>No published timetable yet</h2>
-                    <p>Your School Admin will publish your class timetable here when it is ready.</p>
-                  </div>
-                )}
-              </section>
+            ) : view === 'materials' ? (
+              <StudentLearningMaterialsWorkspace token={session.token} />
             ) : view === 'results' ? (
               <StudentResultsWorkspace token={session.token} />
             ) : view === 'cbt' ? (
               <StudentCBTWorkspace token={session.token} />
-            ) : view === 'messages' ? (
-              <SharedMessagesPage role="Student" token={session.token} schoolId={session.user.schoolId} currentUserId={session.user.id} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />
             ) : view === 'profile' ? (
               <SharedProfilePage
                 role="Student"
@@ -371,8 +280,72 @@ const StudentDashboard = () => {
   )
 }
 
-const dayName = (dayOfWeek: number) =>
-  ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][dayOfWeek - 1] ?? 'Scheduled day'
+const StudentLearningMaterialsWorkspace = ({ token }: { token: string }) => {
+  const [materials, setMaterials] = useState<{
+    id: string
+    title: string
+    description: string
+    createdAt: string
+    subjectName: string
+    courseName: string
+    className: string
+  }[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const loadMaterials = async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const response = await fetch('/api/student/materials', {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+        })
+        const data: unknown = await response.json().catch(() => null)
+        if (!response.ok) {
+          const message = typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string'
+            ? data.message : 'Learning materials could not be loaded.'
+          throw new Error(message)
+        }
+        if (typeof data !== 'object' || data === null || !('materials' in data) || !Array.isArray(data.materials)) {
+          throw new Error('The learning materials response is invalid.')
+        }
+        setMaterials(data.materials as typeof materials)
+      } catch (cause) {
+        if (cause instanceof Error && cause.name !== 'AbortError') {
+          setError(cause.message)
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
+    void loadMaterials()
+    return () => controller.abort()
+  }, [token])
+
+  if (loading) return <div className="student-activity-card" aria-live="polite"><h2>Loading learning materials…</h2><p>Retrieving resources assigned to your current class.</p></div>
+  if (error) return <div className="student-activity-card student-empty-state" role="alert"><h2>Materials could not be loaded</h2><p>{error}</p></div>
+  if (!materials.length) return <div className="student-activity-card student-empty-state"><h2>No learning materials available</h2><p>Your school has not published materials for your current class yet.</p></div>
+
+  return (
+    <div className="student-materials-grid">
+      {materials.map((material) => (
+        <article className="student-activity-card student-material-card" key={material.id}>
+          <span className="student-section-eyebrow">{material.courseName} · {material.subjectName}</span>
+          <h2>{material.title}</h2>
+          {material.description && <p>{material.description}</p>}
+          <div className="student-material-meta">
+            <span>{material.className}</span>
+            <time dateTime={material.createdAt}>{formatAssignedDate(material.createdAt)}</time>
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+}
 
 const CourseCard = ({ title, description, code, assignedAt, tone }: {
   title: string
@@ -428,13 +401,10 @@ const formatAssignedDate = (value: string) => {
 
 const viewDescription = (view: ViewId) => ({
   courses: 'Courses assigned to your student account through your class.',
-  materials: 'Study guides, lesson notes and resources published for your assigned courses.',
-  assignments: 'Homework and practical tasks assigned by your teachers.',
+  materials: 'Learning resources made available for your assigned courses.',
   cbt: 'Scheduled examinations and assessments you have been authorised to take.',
   results: 'Your published examination results and learning performance.',
-  timetable: 'Your school timetable and upcoming learning activities.',
   notifications: 'Updates from your school, teachers and learning activities.',
-  messages: 'Read and manage conversations associated with your student account.',
   profile: 'Your student account information.',
   settings: 'Manage your account access and preferences.',
   overview: 'Your learning overview.',
@@ -443,12 +413,9 @@ const viewDescription = (view: ViewId) => ({
 const emptyTitle = (view: ViewId) => ({
   courses: 'No courses assigned yet',
   materials: 'No learning materials available',
-  assignments: 'No assignments available',
   cbt: 'No examinations available',
   results: 'No results published yet',
-  timetable: 'No timetable available',
   notifications: 'You have no notifications',
-  messages: 'Your inbox is not connected yet',
   overview: 'Your learning overview',
   profile: 'Your student profile',
   settings: 'Your account settings',
@@ -456,13 +423,10 @@ const emptyTitle = (view: ViewId) => ({
 
 const emptyDescription = (view: ViewId) => ({
   courses: 'Your Platform Admin assigns courses through your class. Course registration and self-enrolment are not performed from this dashboard.',
-  materials: 'Your teachers will publish course materials here. Materials will be shown when they are available for your assigned courses.',
-  assignments: 'Your teachers have not published any assignments for your account yet.',
-  cbt: 'Examinations will appear here only when your School Admin has authorised you and an examination has been scheduled.',
+  materials: 'Learning materials are not yet connected to the student dashboard. No sample resources are shown; this section will display records once the database-backed materials service is implemented.',
+  cbt: 'Published examinations will appear here when they are open to your class and assigned subjects.',
   results: 'Results will appear here after your examinations have been marked and published by your school.',
-  timetable: 'Your school has not published a timetable for your student account yet.',
   notifications: 'School announcements and account updates will appear here when available.',
-  messages: 'Your messages will appear here after the secure messaging service is connected.',
   overview: 'Your learning overview is displayed on the dashboard home.',
   profile: 'Your student account information is displayed in the profile section.',
   settings: 'Account preferences will appear here when they become available.',

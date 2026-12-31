@@ -3,7 +3,6 @@ import { Navigate } from 'react-router-dom'
 import SharedDashboardShell from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
-import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import ExaminationWorkspace from '../../components/dashboard/ExaminationWorkspace'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 import type { DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
@@ -17,7 +16,6 @@ const teacherNavItems: DashboardNavItem[] = [
   { id: 'subjects', label: 'My subjects', icon: 'book-open' },
   { id: 'class', label: 'My class', icon: 'users-round' },
   { id: 'examinations', label: 'Examinations & CBT', icon: 'monitor-check' },
-  { id: 'messages', label: 'Messages', icon: 'message-circle' },
 ]
 
 const TEACHER_NAV_PERMISSIONS: Record<string, string> = {
@@ -26,7 +24,6 @@ const TEACHER_NAV_PERMISSIONS: Record<string, string> = {
   subjects: 'teacher.subjects.view',
   class: 'teacher.class.view',
   examinations: 'exams.view',
-  messages: 'messages.view',
 }
 
 const TeacherDashboard = () => {
@@ -136,12 +133,10 @@ const TeacherDashboard = () => {
           </section>
         )}
 
-        {!loading && dashboard && permissions['messages.view'] === true && activeItem === 'messages' && <SharedMessagesPage role="Teacher" token={token ?? ''} schoolId={dashboard.school?.id ?? ''} currentUserId={dashboard.user.id} canSend={permissions['messages.send'] === true} canManage={permissions['messages.manage'] === true} />}
-
         {!loading && dashboard && activeItem === 'examinations' && <ExaminationWorkspace token={token ?? ''} role="teacher" />}
 
-        {!loading && dashboard && activeItem !== 'messages' && activeItem !== 'examinations' && (() => {
-          const { user, school, assignedSubjects, class: assignedClass, students } = dashboard
+        {!loading && dashboard && activeItem !== 'examinations' && (() => {
+          const { user, school, assignedSubjects, class: assignedClass } = dashboard
 
           return (
             <>
@@ -166,11 +161,6 @@ const TeacherDashboard = () => {
                     <span className="teacher-dashboard__card-label">Class responsibility</span>
                     <strong>{assignedClass ? '1' : '—'}</strong>
                     <span>{assignedClass ? assignedClass.name : 'No class assigned'}</span>
-                  </article>
-                  <article className="teacher-dashboard__overview-card">
-                    <span className="teacher-dashboard__card-label">Class students</span>
-                    <strong>{students.length}</strong>
-                    <span>{assignedClass ? 'Active students in your class' : 'Available when a class is assigned'}</span>
                   </article>
                 </>}
               </section>
@@ -228,21 +218,8 @@ const TeacherDashboard = () => {
                 {assignedClass ? (
                   <>
                     <div className="teacher-dashboard__class-summary">
-                      <div><span>Assigned class</span><strong>{assignedClass.name}</strong></div>
-                      <div><span>Active students</span><strong>{students.length}</strong></div>
-                    </div>
-                    {students.length ? (
-                      <div className="teacher-dashboard__student-list">
-                        {students.map((student, index) => (
-                          <article className="teacher-dashboard__student-row" key={student.id}>
-                            <span className="teacher-dashboard__student-number">{String(index + 1).padStart(2, '0')}</span>
-                            <div><strong>{formatDisplayName(`${student.firstName} ${student.lastName}`)}</strong><span>{student.username}</span></div>
-                          </article>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="teacher-dashboard__empty"><h3>No active students in this class</h3><p>Students assigned to this class will appear here.</p></div>
-                    )}
+                    <div><span>Assigned class</span><strong>{assignedClass.name}</strong></div>
+                  </div>
                   </>
                 ) : (
                   <div className="teacher-dashboard__empty">

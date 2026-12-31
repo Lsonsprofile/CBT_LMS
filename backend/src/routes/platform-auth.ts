@@ -2,7 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import type { QueryResult } from 'pg'
+import type { PoolClient, QueryResult } from 'pg'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool, createAuthSession, withMembershipTransaction } from '../config/database.js'
 import { requirePlatformAdmin, type PlatformAdminIdentity } from '../middleware/platform-auth.js'
@@ -23,6 +23,88 @@ const loginLimiter = rateLimit({
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { message: 'Too many login attempts. Try again later.' },
+})
+
+const bootstrapLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { message: 'Too many registration attempts. Try again later.' },
+})
+
+const bootstrapSchema = z.object({
+  username: z.string().trim().min(3).max(64).regex(/^[A-Za-z0-9._-]+$/),
+  email: z.string().trim().email().max(254).optional().or(z.literal('')),
+  password: z.string().min(12).max(128),
+}).strict()
+
+router.get('/registration-status', async (_request, response) => {
+  if (!platformPool) {
+    response.status(503).json({ available: false, message: 'Platform administration is not configured.' })
+    return
+  }
+  try {
+    const result = await platformPool.query('SELECT EXISTS (SELECT 1 FROM platform_admins) AS exists')
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ available: !result.rows[0].exists })
+  } catch {
+    response.status(503).json({ available: false, message: 'Registration status is unavailable.' })
+  }
+})
+
+router.post('/register-first-admin', bootstrapLimiter, async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+
+  const parsed = bootstrapSchema.safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Enter a valid username, optional email, and a password of at least 12 characters.' })
+    return
+  }
+
+  let client: PoolClient | undefined
+  try {
+    const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+    client = await platformPool.connect()
+    await client.query('BEGIN')
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('kidstech-platform-admin-bootstrap'))")
+    const existing = await client.query('SELECT COUNT(*)::int AS count FROM platform_admins')
+    if (existing.rows[0].count !== 0) {
+      await client.query('ROLLBACK')
+      response.status(409).json({ message: 'The platform administrator account has already been registered. Registration is permanently closed.' })
+      return
+    }
+
+    const username = parsed.data.username.toLowerCase()
+    const email = parsed.data.email?.trim().toLowerCase() || null
+    const created = await client.query(
+      `INSERT INTO platform_admins (username, email, password_hash, is_super_admin)
+       VALUES ($1, $2, $3, TRUE)
+       RETURNING id, username, email`,
+      [username, email, passwordHash],
+    )
+    await client.query(
+      `INSERT INTO admin_login_usernames (username, account_type, platform_admin_id)
+       VALUES ($1, 'platform_admin', $2)`,
+      [username, created.rows[0].id],
+    )
+    const canonicalSync = await client.query("SELECT to_regprocedure('app.sync_platform_admin_identity(uuid)') IS NOT NULL AS available")
+    if (canonicalSync.rows[0].available) {
+      await client.query("SELECT set_config('app.current_user_id', $1, TRUE)", [created.rows[0].id])
+      await client.query('SELECT app.sync_platform_admin_identity($1)', [created.rows[0].id])
+    }
+    await client.query('COMMIT')
+    response.setHeader('Cache-Control', 'no-store')
+    response.status(201).json({ message: 'The initial platform administrator has been registered. You can now sign in.' })
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => undefined)
+    next(error)
+  } finally {
+    client?.release()
+  }
 })
 
 const loginSchema = z.object({

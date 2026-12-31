@@ -857,3 +857,50 @@ All changes to key entities are logged in audit_logs with the correct actor.
 
 This document is the full requirements and UI specification we've been building up. If anything here differs from what you intended, tell me and I'll adjust — otherwise the next step is to align the SQL schema against this spec and then start implementation.
 
+Example of Navigation and routing below::
+/                                → redirect to /dashboard
+/signin                          → sign-in (public)
+/forgot-password                 → password reset request (public)
+/reset-password                  → password reset with token (public)
+/invitations/accept              → invitation acceptance (public)
+/dashboard                       → role-appropriate dashboard
+/classes                         → classes list
+/classes/:id                     → class detail
+/students                        → students list
+/students/:id                    → student detail
+/teachers                        → teachers list
+/teachers/:id                    → teacher detail
+/academic-years                  → academic years list
+/materials                       → learning materials list
+/materials/:id                   → material detail
+/assignments                     → assignments list
+/assignments/:id                 → assignment detail
+/question-banks                  → question banks list
+/question-banks/:id/questions    → questions list
+/examinations                    → examinations list
+/examinations/:id                → examination detail
+/examinations/:id/attempt        → take examination (student)
+/examinations/:id/attempts/:aid  → attempt detail (teacher)
+/attempts/:id                    → student result view
+/results                         → results list
+/report-cards                    → report cards list
+/report-cards/:id                → report card detail
+/my-report-cards                 → student report cards list
+/my-report-cards/:id             → student report card detail
+/messages                        → conversations list
+/messages/:id                    → conversation thread
+/notifications                   → notifications list
+/audit-logs                      → school audit logs
+/settings/school                 → school settings
+/profile                         → user profile
+/profile/sessions                → active sessions
+/access-control                  → access control (school admin)
+/platform/schools                → schools list (platform admin)
+/platform/schools/:id            → school detail (platform admin)
+/platform/schools/new            → create school (platform admin)
+/platform/school-admin-applications  → applications list
+/platform/catalogue/courses      → courses catalogue
+/platform/catalogue/subjects     → subjects catalogue
+/platform/settings               → platform settings
+/platform/dashboard-config       → platform dashboard config
+/platform/audit-logs             → platform audit logs

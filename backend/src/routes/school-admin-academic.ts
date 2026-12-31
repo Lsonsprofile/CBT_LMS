@@ -243,6 +243,75 @@ router.delete('/subjects/:id', requireSchoolAdminPermission('deleteSubject'), (_
   response.status(403).json({ message: 'The global subject catalogue is managed by the Platform Admin.' })
 })
 
+
+const materialSchema = z.object({
+  classId: z.string().uuid(),
+  subjectId: z.string().uuid(),
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(5000).default(''),
+}).strict()
+
+router.get('/materials', requireUserPermission('academics.materials.manage'), async (_request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  try {
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
+      client.query(
+        `SELECT material.id, material.title, material.description,
+                material.created_at AS "createdAt",
+                class.name AS "className", subject.name AS "subjectName",
+                course.name AS "courseName"
+           FROM public.learning_materials AS material
+           JOIN public.classes AS class
+             ON class.id = material.class_id AND class.school_id = material.school_id
+           JOIN public.subjects AS subject
+             ON subject.id = material.subject_id
+           JOIN public.courses AS course ON course.id = subject.course_id
+          WHERE material.school_id = $1
+          ORDER BY material.created_at DESC, material.title ASC
+          LIMIT 200`,
+        [user.schoolId],
+      ),
+    )
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ materials: result.rows })
+  } catch (error) { next(error) }
+})
+
+router.post('/materials', requireUserPermission('academics.materials.manage'), async (request, response, next) => {
+  const parsed = materialSchema.safeParse(request.body)
+  if (!parsed.success) {
+    response.status(400).json({ message: 'Provide a valid class, subject, title and description.' })
+    return
+  }
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  const { classId, subjectId, title, description } = parsed.data
+  try {
+    const result = await withSchoolMembershipTransaction(user.id, user.schoolId, (client) =>
+      client.query(
+        `INSERT INTO public.learning_materials
+           (school_id, class_id, subject_id, title, description, created_by)
+         SELECT $1, class.id, subject.id, $4, $5, $6
+           FROM public.classes AS class
+           JOIN public.subjects AS subject
+             ON subject.id = $3
+           JOIN public.class_courses AS allocation
+             ON allocation.school_id = $1
+            AND allocation.class_id = class.id
+            AND allocation.course_id = subject.course_id
+            AND allocation.status = 'active'
+          WHERE class.id = $2 AND class.school_id = $1
+         RETURNING id, title, description, created_at AS "createdAt"`,
+        [user.schoolId, classId, subjectId, title, description, user.id],
+      ),
+    )
+    if (result.rowCount !== 1) {
+      response.status(404).json({ message: 'That subject is not assigned to the selected class in your school.' })
+      return
+    }
+    response.status(201).json({ material: result.rows[0] })
+  } catch (error) { next(error) }
+})
+
 router.post('/assignments', requireAssignmentPermission, async (request, response, next) => {
   const parsed = assignmentSchema.safeParse(request.body)
   if (!parsed.success) {

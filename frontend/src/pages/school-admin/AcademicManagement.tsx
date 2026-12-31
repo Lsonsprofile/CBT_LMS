@@ -5,6 +5,7 @@ type SchoolClass = { id: string; name: string }
 type Course = { id: string; name: string; courseCode: string; description: string }
 type Subject = { id: string; courseId: string; name: string }
 type Person = { id: string; firstName: string; lastName: string }
+type LearningMaterial = { id: string; title: string; description: string; createdAt: string; className: string; subjectName: string; courseName: string }
 type Assignments = {
   classStudents: { classId: string; studentId: string }[]
   classCourses: { classId: string; courseId: string }[]
@@ -63,6 +64,8 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [materials, setMaterials] = useState<LearningMaterial[]>([])
+  const [materialsLoading, setMaterialsLoading] = useState(true)
 
   const loadData = useCallback(async (signal?: AbortSignal) => {
     const token = sessionStorage.getItem('kidstech.school.session')
@@ -108,6 +111,49 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
     return () => controller.abort()
   }, [loadData])
 
+  const loadMaterials = useCallback(async (signal?: AbortSignal) => {
+    if (permissions['academics.materials.manage'] !== true) return
+    const token = sessionStorage.getItem('kidstech.school.session')
+    if (!token) { window.location.assign('/login'); return }
+    const response = await fetch('/api/school-admin/academic/materials', {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      signal,
+      cache: 'no-store',
+    })
+    if (response.status === 401) { window.location.assign('/login'); return }
+    const result: unknown = await response.json()
+    if (!response.ok || !isRecord(result) || !Array.isArray(result.materials)) {
+      throw new Error(isRecord(result) && typeof result.message === 'string' ? result.message : 'Learning materials could not be loaded.')
+    }
+    const rows = result.materials.filter((item): item is LearningMaterial =>
+      isRecord(item) && typeof item.id === 'string' && typeof item.title === 'string'
+      && typeof item.description === 'string' && typeof item.createdAt === 'string'
+      && typeof item.className === 'string' && typeof item.subjectName === 'string'
+      && typeof item.courseName === 'string',
+    )
+    if (rows.length !== result.materials.length) throw new Error('The learning materials response is invalid.')
+    return rows
+  }, [permissions])
+
+  useEffect(() => {
+    if (permissions['academics.materials.manage'] !== true) return
+    const controller = new AbortController()
+    const fetchMaterials = async () => {
+      try {
+        const rows = await loadMaterials(controller.signal)
+        if (!controller.signal.aborted && rows) setMaterials(rows)
+      } catch (reason: unknown) {
+        if (!(reason instanceof Error && reason.name === 'AbortError') && !controller.signal.aborted) {
+          setError(reason instanceof Error ? reason.message : 'Learning materials could not be loaded.')
+        }
+      } finally {
+        if (!controller.signal.aborted) setMaterialsLoading(false)
+      }
+    }
+    void fetchMaterials()
+    return () => controller.abort()
+  }, [loadMaterials, permissions])
+
   const runRequest = async (path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown) => {
     const token = sessionStorage.getItem('kidstech.school.session')
     if (!token) {
@@ -145,6 +191,10 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
       await action()
       const refreshedData = await loadData()
       if (refreshedData) setData(refreshedData)
+      if (permissions['academics.materials.manage'] === true) {
+        const refreshedMaterials = await loadMaterials()
+        if (refreshedMaterials) setMaterials(refreshedMaterials)
+      }
       setNotice(successMessage)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The academic management request could not be completed.')
@@ -190,6 +240,22 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
       () => runRequest(`/${kind}/${id}`, 'PATCH', body),
       'Academic record updated.',
     )
+  }
+
+  const handleCreateMaterial = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const formData = new FormData(form)
+    const body = {
+      classId: String(formData.get('classId') ?? ''),
+      subjectId: String(formData.get('subjectId') ?? ''),
+      title: String(formData.get('title') ?? '').trim(),
+      description: String(formData.get('description') ?? '').trim(),
+    }
+    void handleAction(async () => {
+      await runRequest('/materials', 'POST', body)
+      form.reset()
+    }, 'Learning material published to the selected class.')
   }
 
   const handleAssignment = (
@@ -284,6 +350,32 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
               <button type="submit" disabled={busy || !data.classes.length || !data.subjects.length || !data.teachers.length}>Assign teacher</button>
             </form>}
           </div>
+
+          {permissions['academics.materials.manage'] === true && <section className="school-academic__materials" aria-labelledby="learning-materials-heading">
+            <div className="school-academic__materials-heading">
+              <div><p className="school-academic__eyebrow">LEARNING DELIVERY</p><h2 id="learning-materials-heading">Publish learning materials</h2>
+                <p>Publish class-specific learning notes and resources. Students see materials only when they are actively enrolled in the selected class.</p></div>
+              <span>{materials.length} published</span>
+            </div>
+            <form className="school-academic__form school-academic__material-form" onSubmit={handleCreateMaterial}>
+              <label>Class<select name="classId" required defaultValue=""><option value="" disabled>Select a class</option>{data.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label>Subject<select name="subjectId" required defaultValue=""><option value="" disabled>Select a subject</option>{data.subjects.map((item) => <option key={item.id} value={item.id}>{item.name} · {data.courses.find((course) => course.id === item.courseId)?.name ?? 'Course'}</option>)}</select></label>
+              <label>Material title<input name="title" required maxLength={200} placeholder="e.g. Introduction to algebra" /></label>
+              <label className="school-academic__material-description">Description<textarea name="description" rows={3} maxLength={5000} placeholder="Add a short summary or instructions for students." /></label>
+              <button type="submit" disabled={busy || !data.classes.length || !data.subjects.length}>Publish material</button>
+              <small>The selected subject must belong to a course assigned to the selected class. File uploads are not enabled in this publishing form.</small>
+            </form>
+            <div className="school-academic__materials-list">
+              <h3>Published materials</h3>
+              {materialsLoading ? <p role="status">Loading learning materials…</p> : materials.length === 0
+                ? <p>No learning materials have been published yet.</p>
+                : materials.map((material) => <article className="school-academic__material-item" key={material.id}>
+                    <div><strong>{material.title}</strong><p>{material.description || 'No description provided.'}</p>
+                      <small>{material.courseName} · {material.subjectName} · {material.className}</small></div>
+                      <time dateTime={material.createdAt}>{new Date(material.createdAt).toLocaleDateString()}</time>
+                  </article>)}
+            </div>
+          </section>}
 
           <div className="school-academic__record-grid">
             <section className="school-academic__record-panel" aria-labelledby="classes-heading">

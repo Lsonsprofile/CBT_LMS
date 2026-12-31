@@ -3,7 +3,6 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import SharedDashboardShell, { type DashboardNavIcon, type DashboardNavItem } from '../../components/dashboard/SharedDashboardShell'
 import DashboardWelcome from '../../components/dashboard/DashboardWelcome'
 import SharedProfilePage from '../../components/dashboard/SharedProfilePage'
-import SharedMessagesPage from '../../components/dashboard/SharedMessagesPage'
 import { formatDisplayName } from '../../utils/formatDisplayName'
 import './PlatformAdminDashboard.css'
 import TeacherManagement from './TeacherManagement'
@@ -87,7 +86,7 @@ const SCHOOL_STATUSES: SchoolStatus[] = ['suspended', 'active', 'deactivated']
 type Section =
   | 'Dashboard' | 'Schools' | 'Users'
   | 'School Admin Applications' | 'Teachers' | 'Courses'
-  | 'Audit Logs' | 'Examinations & CBT' | 'Access Control' | 'Messages' | 'My Profile'
+  | 'Audit Logs' | 'Examinations & CBT' | 'Access Control' | 'My Profile'
 
 const navigation: { group: string; items: { label: Section; icon: string }[] }[] = [
   { group: 'OVERVIEW', items: [{ label: 'Dashboard', icon: '⌂' }] },
@@ -95,7 +94,6 @@ const navigation: { group: string; items: { label: Section; icon: string }[] }[]
   { group: 'USER MANAGEMENT', items: [{ label: 'Users', icon: '♙' }, { label: 'School Admin Applications', icon: '✓' }, { label: 'Teachers', icon: '♧' }] },
   { group: 'ACADEMIC MANAGEMENT', items: [{ label: 'Courses', icon: '▤' }, { label: 'Examinations & CBT', icon: '▣' }] },
   { group: 'MONITORING & REPORTS', items: [{ label: 'Audit Logs', icon: '≡' }] },
-  { group: 'COMMUNICATION', items: [{ label: 'Messages', icon: '✉' }] },
   { group: 'SYSTEM ACCESS', items: [{ label: 'Access Control', icon: '⌘' }] },
 ]
 
@@ -108,7 +106,6 @@ const platformNavigationIcons: Record<Section, DashboardNavIcon> = {
   Courses: 'book-open',
   'Audit Logs': 'list-checks',
   'Examinations & CBT': 'monitor-check',
-  Messages: 'message-circle',
   'Access Control': 'shield-check',
   'My Profile': 'user-round',
 }
@@ -131,6 +128,9 @@ const PlatformAdminDashboard = () => {
   const [statistics, setStatistics] = useState<PlatformStatistics | null>(null)
   const [statisticsLoading, setStatisticsLoading] = useState(false)
   const [statisticsError, setStatisticsError] = useState('')
+  const [recentActivity, setRecentActivity] = useState<Array<{ id: string; action: string; actorType: string; resourceType: string; createdAt: string; schoolId: string | null }>>([])
+  const [recentActivityLoading, setRecentActivityLoading] = useState(false)
+  const [recentActivityError, setRecentActivityError] = useState('')
   const [schools, setSchools] = useState<School[]>([])
   const [visibleSchoolCodes, setVisibleSchoolCodes] = useState<Record<string, boolean>>({})
   const [schoolsTotal, setSchoolsTotal] = useState(0)
@@ -140,7 +140,7 @@ const PlatformAdminDashboard = () => {
   const requestedSection = searchParams.get('section')
   const validSections: Section[] = [
     'Dashboard', 'Schools', 'Users', 'School Admin Applications',
-    'Teachers', 'Courses', 'Audit Logs', 'Examinations & CBT', 'Access Control', 'Messages', 'My Profile',
+    'Teachers', 'Courses', 'Audit Logs', 'Examinations & CBT', 'Access Control', 'My Profile',
   ]
   const activeSection: Section = validSections.includes(requestedSection as Section)
     ? requestedSection as Section
@@ -255,6 +255,31 @@ const PlatformAdminDashboard = () => {
     return () => controller.abort()
   }, [])
 
+  useEffect(() => {
+    if (activeSection !== 'Dashboard') return
+    const controller = new AbortController()
+    const loadRecentActivity = async () => {
+      const token = sessionStorage.getItem('kidstech.platform.session')
+      if (!token) return
+      setRecentActivityLoading(true)
+      setRecentActivityError('')
+      try {
+        const response = await fetch('/api/platform/audit-logs?limit=6&offset=0', {
+          headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+          cache: 'no-store', signal: controller.signal,
+        })
+        const result: unknown = await response.json().catch(() => null)
+        if (!response.ok) throw new Error(typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string' ? result.message : 'Recent platform activity could not be loaded.')
+        if (typeof result !== 'object' || result === null || !('logs' in result) || !Array.isArray(result.logs)) throw new Error('The recent activity response is invalid.')
+        setRecentActivity(result.logs as typeof recentActivity)
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === 'AbortError') return
+        setRecentActivityError(cause instanceof Error ? cause.message : 'Recent platform activity could not be loaded.')
+      } finally { if (!controller.signal.aborted) setRecentActivityLoading(false) }
+    }
+    void loadRecentActivity()
+    return () => controller.abort()
+  }, [activeSection])
   useEffect(() => {
     if (activeSection !== 'Dashboard') return
     const controller = new AbortController()
@@ -637,18 +662,19 @@ const PlatformAdminDashboard = () => {
                 <div className="platform-admin__action-grid">
                   {[
                     ['Create a School', 'Set up a school and its registration code', 'Schools'],
-                    ['Manage Administrators', 'Review platform administrator accounts', 'Administrators'],
-                    ['Manage Examinations', 'Open the CBT and examination workspace', 'CBT & Examinations'],
+                    ['Review Applications', 'Approve or reject school administrator requests', 'School Admin Applications'],
+                    ['Manage Users', 'Find and manage platform user accounts', 'Users'],
+                    ['Monitor Examinations', 'View CBT activity across active schools', 'Examinations & CBT'],
                   ].map(([label, description, section]) => <button type="button" key={label} onClick={() => setActiveSection(section as Section)}><strong>{label}</strong><span>{description}</span><b aria-hidden="true">→</b></button>)}
                 </div>
               </section>
 
               <section className="platform-admin__dashboard-grid">
-                <article className="platform-admin__panel platform-admin__growth"><div className="platform-admin__section-heading"><div><h2>Platform growth</h2><p>Track how schools, students and teachers grow over time.</p></div><span className="platform-admin__coming-soon">Analytics pending</span></div><div className="platform-admin__empty"><span aria-hidden="true">▥</span><strong>Growth insights are not available yet</strong><p>Verified monthly, quarterly and yearly trends will appear here when platform analytics is connected.</p></div></article>
+                <article className="platform-admin__panel platform-admin__growth"><div className="platform-admin__section-heading"><div><h2>Platform growth</h2><p>Current registered platform totals.</p></div><button type="button" onClick={() => setActiveSection('Schools')}>Open school directory →</button></div><div className="platform-admin__overview-grid"><div><span>Schools</span><strong>{statisticsLoading ? '…' : statistics?.total_schools.toLocaleString() ?? '—'}</strong></div><div><span>Students</span><strong>{statisticsLoading ? '…' : statistics?.total_students.toLocaleString() ?? '—'}</strong></div><div><span>Teachers</span><strong>{statisticsLoading ? '…' : statistics?.total_teachers.toLocaleString() ?? '—'}</strong></div><div><span>Active schools</span><strong>{statisticsLoading ? '…' : statistics?.active_schools.toLocaleString() ?? '—'}</strong></div></div>{statisticsError && <p className="platform-admin__not-connected" role="alert">{statisticsError}</p>}</article>
                 <article className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Notifications & attention items</h2><p>Updates and tasks that may require platform administrator attention.</p></div></div><div className="platform-admin__empty"><span aria-hidden="true">♢</span><strong>No notifications to display</strong><p>Platform updates and attention items will appear here when the notification service is available.</p></div></article>
               </section>
 
-              <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Review the latest administrative events recorded across Kids Tech Global.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div><div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>User or school</th><th>Date & time</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colSpan={6}>No activity records are available yet. Entries will appear here when the audit log service is connected.</td></tr></tbody></table></div></section>
+              <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Latest administrative and system events recorded across the platform.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div>{recentActivityError ? <p role="status">{recentActivityError}</p> : <div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>Actor</th><th>School</th><th>Date &amp; time</th></tr></thead><tbody>{recentActivityLoading ? <tr><td colSpan={4}>Loading recent activity…</td></tr> : recentActivity.length === 0 ? <tr><td colSpan={4}>No recent activity has been recorded.</td></tr> : recentActivity.map((item) => <tr key={item.id}><td><strong>{item.action}</strong><small>{item.resourceType}</small></td><td>{item.actorType.replaceAll('_', ' ')}</td><td>{item.schoolId || 'Platform-wide'}</td><td><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time></td></tr>)}</tbody></table></div>}</section>
 
 
             </>
@@ -960,8 +986,6 @@ const PlatformAdminDashboard = () => {
             <PlatformCourseAssignments />
           ) : activeSection === 'Examinations & CBT' ? (
             <PlatformExaminationMonitoring />
-          ) : activeSection === 'Messages' ? (
-            <SharedMessagesPage role="Platform Admin" token={sessionStorage.getItem("kidstech.platform.session") ?? ""} platformAdmin currentUserId={admin?.id ?? ""} />
           ) : activeSection === 'My Profile' ? (
             <SharedProfilePage
               role="Platform Admin"
