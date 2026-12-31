@@ -15,17 +15,13 @@ const numberValue = (value: number) => Number.isFinite(value) ? value.toLocaleSt
 export default function PlatformExaminationMonitoring() {
   const [rows, setRows] = useState<SchoolRow[]>([])
   const [query, setQuery] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(() => Boolean(sessionStorage.getItem('kidstech.platform.session')))
+  const [error, setError] = useState(() => sessionStorage.getItem('kidstech.platform.session') ? '' : 'Your platform session has expired. Sign in again.')
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
     const token = sessionStorage.getItem('kidstech.platform.session')
-    if (!token) {
-      setError('Your platform session has expired. Sign in again.')
-      setLoading(false)
-      return
-    }
+    if (!token) return
     const controller = new AbortController()
     const load = async () => {
       setLoading(true)
