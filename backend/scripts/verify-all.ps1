@@ -46,12 +46,21 @@ function Invoke-NativeCheck([string]$Name,[string]$Exe,[string[]]$Arguments,[str
 
 Write-Host 'KidsTech Global - automated read-only verification' -ForegroundColor Cyan
 Write-Host 'Target policy: 127.0.0.1:5432/kidstech_global_1. No schema changes or migrations.'
-$tableMatches = [regex]::Matches($sql, '(?im)^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:public|"public")\.)?"?([a-z_][a-z0-9_$]*)"?\s*\(')
+$expectedTables = @()
+if (Test-Path $SqlFile) {
+    $sql = Get-Content $SqlFile -Raw
+    $hash = (Get-FileHash $SqlFile -Algorithm SHA256).Hash
+    $tableMatches = [regex]::Matches($sql, '(?im)^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:public|"public")\.)?"?([a-z_][a-z0-9_$]*)"?\s*\(')
     $expectedTables = @($tableMatches | ForEach-Object { $_.Groups[1].Value.ToLowerInvariant() } | Sort-Object -Unique)
     Add-Result 'Authoritative SQL schema' 'PASS' "Found; SHA256 $hash; parsed $($expectedTables.Count) table names."
-    if ($expectedTables.Count -eq 71) {Add-Result 'Expected schema table count' 'PASS' '71 table definitions parsed.'}
-    else {Add-Result 'Expected schema table count' 'WARN' "Parser found $($expectedTables.Count); SQL header declares 71."}
-} else {Add-Result 'Authoritative SQL schema' 'FAIL' "Missing $SqlFile"}
+    if ($expectedTables.Count -eq 71) {
+        Add-Result 'Expected schema table count' 'PASS' '71 table definitions parsed.'
+    } else {
+        Add-Result 'Expected schema table count' 'WARN' "Parser found $($expectedTables.Count); SQL header declares 71."
+    }
+} else {
+    Add-Result 'Authoritative SQL schema' 'FAIL' "Missing $SqlFile"
+}
 
 foreach ($tool in @('git','npm','psql','squawk','atlas')) {
     if (Get-Command $tool -ErrorAction SilentlyContinue) {Add-Result "Tool: $tool" 'PASS' 'Available on PATH.'}
