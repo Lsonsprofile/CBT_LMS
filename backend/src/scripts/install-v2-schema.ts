@@ -123,6 +123,7 @@ async function main() {
   if (requiredColumns.some((name) => !presentColumns.has(name))) {
     throw new Error('Existing migration ledger has an incompatible structure. No migrations were applied.')
   }
+  await client.query('GRANT SELECT ON public.schema_migrations TO kidstech_app')
 
   const applied = await client.query('SELECT version, checksum FROM public.schema_migrations')
   const appliedByVersion = new Map<string, string>(applied.rows.map((r) => [r.version, r.checksum]))
