@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   backend-quality:
-    name: Backend lint, build and database-free tests
+    name: Backend lint, build and automated tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -44,8 +44,7 @@ jobs:
       - name: Compile TypeScript
         run: npm run build
 
-      # The integration suite requires a restored, isolated legacy-schema
-      # fixture plus the three restricted test roles. Never point CI at the
-      # production database or use a production backup as a CI fixture.
-      - name: Run database-independent backend tests
-        run: node --import tsx --test tests/error-handler.test.ts
+      # No database URLs are configured in this job. Tests that require the
+      # isolated PostgreSQL fixture must self-skip; no production DB is used.
+      - name: Run complete backend test suite (database tests skip without fixture)
+        run: npm test
