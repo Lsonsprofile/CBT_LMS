@@ -234,13 +234,14 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  IF v_role_school_id IS NULL AND v_role_key IS DISTINCT FROM
+  IF v_role_school_id IS NULL AND v_role_key IS DISTINCT FROM (
        CASE NEW.member_type
          WHEN 'school_admin' THEN 'school_admin'
          WHEN 'teacher'      THEN 'teacher'
          WHEN 'student'      THEN 'student'
          WHEN 'staff'        THEN 'school_staff'
-       END THEN
+       END
+  ) THEN
     RAISE EXCEPTION 'school_memberships: platform role % is incompatible with member type %',
       v_role_key, NEW.member_type
       USING ERRCODE = 'check_violation';
