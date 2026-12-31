@@ -2,7 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcrypt'
 import { createHash, randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import type { QueryResult } from 'pg'
+import type { PoolClient, QueryResult } from 'pg'
 import { rateLimit } from 'express-rate-limit'
 import { platformPool, createAuthSession, withMembershipTransaction } from '../config/database.js'
 import { requirePlatformAdmin, type PlatformAdminIdentity } from '../middleware/platform-auth.js'
@@ -65,7 +65,7 @@ router.post('/register-first-admin', bootstrapLimiter, async (request, response,
     return
   }
 
-  let client
+  let client: PoolClient | undefined
   try {
     const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
     client = await platformPool.connect()
