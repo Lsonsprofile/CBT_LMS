@@ -88,3 +88,58 @@
   .ktg-platform-exam-monitoring th,
   .ktg-platform-exam-monitoring td { padding: 10px 9px; }
 }
+
+
+/* Platform administrator examination overview */
+.ktg-platform-exam-heading {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.ktg-platform-exam-heading > div { min-width: 0; flex: 1 1 420px; }
+.ktg-platform-exam-heading > button {
+  flex: 0 0 auto; border: 0; background: #176b4b; color: #fff;
+  font-weight: 700; cursor: pointer;
+}
+.ktg-platform-exam-heading > button:disabled { opacity: .6; cursor: wait; }
+.ktg-platform-exam-metrics {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px; margin: 20px 0;
+}
+.ktg-platform-exam-metrics article {
+  min-width: 0; padding: 17px; border: 1px solid #e2e9e4;
+  border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgba(20,45,30,.04);
+}
+.ktg-platform-exam-metrics article span {
+  display: block; color: #647368; font-size: .78rem; line-height: 1.4;
+}
+.ktg-platform-exam-metrics article strong {
+  display: block; margin-top: 8px; color: #173e2d;
+  font-size: clamp(1.35rem, 2.8vw, 1.9rem); font-variant-numeric: tabular-nums;
+}
+.ktg-platform-exam-toolbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 10px;
+}
+.ktg-platform-exam-toolbar label { font-weight: 700; }
+.ktg-platform-exam-toolbar input {
+  flex: 1 1 260px; max-width: 440px; min-height: 42px; padding: 9px 12px;
+  border: 1px solid #cfd9d2; border-radius: 8px; font: inherit;
+}
+.ktg-platform-exam-toolbar > span { margin-left: auto; color: #68766d; font-size: .82rem; }
+.ktg-platform-exam-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #e5ebf2; border-radius: 12px; background: #fff; }
+.ktg-platform-exam-active { display: inline-block; padding: 3px 9px; border-radius: 99px; background: #e5f5eb; color: #176b4b; font-weight: 700; }
+.ktg-platform-exam-error {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; margin: 12px 0; padding: 12px 14px; border: 1px solid #f0caca;
+  border-radius: 9px; background: #fff7f7; color: #8e2525;
+}
+.ktg-platform-exam-error button { border: 1px solid #d9a5a5; background: #fff; color: #8e2525; font-weight: 700; }
+.ktg-platform-exam-footnote { margin-top: 12px; color: #69766f; font-size: .8rem; line-height: 1.5; }
+@media (max-width: 900px) { .ktg-platform-exam-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .ktg-platform-exam-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ktg-platform-exam-metrics article { padding: 12px; }
+  .ktg-platform-exam-toolbar { align-items: stretch; }
+  .ktg-platform-exam-toolbar label, .ktg-platform-exam-toolbar input { flex-basis: 100%; max-width: none; }
+  .ktg-platform-exam-toolbar > span { margin-left: 0; }
+  .ktg-platform-exam-heading > button { width: 100%; }
+}
