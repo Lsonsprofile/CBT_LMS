@@ -183,4 +183,40 @@ router.get('/timetable', async (_request, response, next) => {
   } catch (error) { next(error) }
 })
 
+router.get('/report-cards', async (_request, response, next) => {
+  const user = response.locals.schoolUser as SchoolUserIdentity
+  const session = response.locals.schoolSession as { membershipId?: string } | undefined
+  if (!await userHasPermission(user.id, 'student', 'student.results.view', session?.membershipId)) {
+    response.status(403).json({ message: 'Report-card access is not permitted.' })
+    return
+  }
+  try {
+    const cards = await withStudentMembership(user, session?.membershipId, async (client) => {
+      const result = await client.query(
+        `SELECT card.id, card.term, card.status, card.total_score AS "totalScore",
+                card.average_score AS "averageScore", card.class_position AS "classPosition",
+                card.teacher_comment AS "teacherComment", card.principal_comment AS "principalComment",
+                card.published_at AS "publishedAt", year.name AS "academicYear",
+                COALESCE(jsonb_agg(jsonb_build_object(
+                  'subjectId', subject.id, 'subjectName', subject.name,
+                  'caScore', item.ca_score, 'examScore', item.exam_score,
+                  'maximumScore', item.maximum_score, 'totalScore', item.total_score,
+                  'grade', item.grade, 'teacherComment', item.teacher_comment
+                ) ORDER BY subject.name) FILTER (WHERE item.id IS NOT NULL), '[]'::jsonb) AS subjects
+         FROM report_cards card
+         JOIN academic_years year ON year.id = card.academic_year_id AND year.school_id = card.school_id
+         LEFT JOIN report_card_subjects item ON item.report_card_id = card.id AND item.school_id = card.school_id
+         LEFT JOIN subjects subject ON subject.id = item.subject_id
+         WHERE card.school_id = $1 AND card.student_id = $2 AND card.status = 'published'
+         GROUP BY card.id, year.name
+         ORDER BY card.published_at DESC NULLS LAST, card.created_at DESC`,
+        [user.schoolId, user.id],
+      )
+      return result.rows
+    })
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ reportCards: cards })
+  } catch (error) { next(error) }
+})
+
 export default router
