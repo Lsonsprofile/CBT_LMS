@@ -158,7 +158,7 @@ async function main() {
       console.log(`APPLIED ${version}`)
     } catch (error) {
       await client.query('ROLLBACK')
-      throw new Error(`Migration ${version} failed and was rolled back: ${error instanceof Error ? error.message : 'unknown error'}`)
+      throw new Error(`Migration ${version} failed and was rolled back: ${error instanceof Error ? error.message : 'unknown error'}`, { cause: error })
     }
   }
 
