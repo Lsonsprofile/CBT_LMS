@@ -9,7 +9,7 @@ const uuid = z.string().uuid()
 const bankSchema = z.object({ subjectId: uuid, name: z.string().trim().min(1).max(160), description: z.string().max(5000).optional() }).strict()
 const optionSchema = z.object({ optionKey: z.string().trim().min(1).max(12), optionText: z.string().trim().min(1).max(4000), isCorrect: z.boolean(), sortOrder: z.number().int().min(0).max(100).optional() }).strict()
 const questionSchema = z.object({
-  questionBankId: uuid, questionType: z.enum(['multiple_choice','multiple_select','true_false','short_answer','essay']),
+  questionBankId: uuid, questionType: z.enum(['multiple_choice','multiple_select','true_false','short_answer']),
   prompt: z.string().trim().min(1).max(12000), explanation: z.string().max(5000).optional(),
   defaultMarks: z.number().positive().max(10000), difficulty: z.enum(['easy','medium','hard']).default('medium'),
   options: z.array(optionSchema).max(20).optional(),
