@@ -3,11 +3,11 @@ import pg from 'pg'
 import { readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-const connectionString = process.env.PRODUCTION_DATABASE_URL
+const connectionString = process.env.PRODUCTION_DATABASE_URL ?? process.env.DATABASE_URL
 const expectedDatabase = 'kidstech_global_1'
 
 if (!connectionString) {
-  throw new Error('PRODUCTION_DATABASE_URL is required for the read-only production audit.')
+  throw new Error('PRODUCTION_DATABASE_URL or DATABASE_URL is required for the read-only production audit.')
 }
 
 const targetUrl = new URL(connectionString)
@@ -17,9 +17,11 @@ if (!['postgres:', 'postgresql:'].includes(targetUrl.protocol) ||
   throw new Error('Production audit target must be database kidstech_global_1 on port 5432. No connection was opened.')
 }
 
+const isLoopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(targetUrl.hostname)
+
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: true },
+  ssl: isLoopback ? false : { rejectUnauthorized: true },
   connectionTimeoutMillis: 10000,
   query_timeout: 15000,
   statement_timeout: 15000,
