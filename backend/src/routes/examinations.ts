@@ -163,13 +163,14 @@ router.post('/staff/examinations',async(request,response,next)=>{
       `INSERT INTO examinations(school_id,class_id,subject_id,academic_year_id,term,pass_mark,title,instructions,duration_minutes,starts_at,ends_at,created_by)
        SELECT $1,class.id,subject.id,$4,$5,$6,$7,$8,$9,$10,$11,$12
        FROM classes class
+       JOIN academic_years academic_year ON academic_year.id=$4 AND academic_year.school_id=$1
        JOIN subjects subject ON subject.id=$3 AND subject.school_id=$1 AND subject.status='active'
        JOIN class_courses class_course ON class_course.class_id=class.id AND class_course.school_id=$1
          AND class_course.course_id=subject.course_id AND class_course.status='active'
        WHERE class.id=$2 AND class.school_id=$1
-         AND ($10 <> 'teacher' OR
+         AND ($13 <> 'teacher' OR
            EXISTS (SELECT 1 FROM teacher_assignments assignment
-             WHERE assignment.school_id=$1 AND assignment.teacher_id=$9
+             WHERE assignment.school_id=$1 AND assignment.teacher_id=$12
                AND assignment.role_type='subject_teacher' AND assignment.subject_id=subject.id
                AND (assignment.class_id IS NULL OR assignment.class_id=class.id))
            OR EXISTS (SELECT 1 FROM teacher_assignments assignment
