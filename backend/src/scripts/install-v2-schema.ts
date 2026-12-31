@@ -45,9 +45,9 @@ const v2Files = entries
   .filter((name) => /^\d{8}_v2_m\d{4}_.+\.sql$/.test(name) && !name.includes('_m0001_'))
   .sort()
 const migrationPaths = [
-  ...legacyFiles.map((name) => name),
   '20261228_v2_m0001_extensions_and_schemas.sql',
   'manual/20261228_v2_dba_role_bootstrap.sql',
+  ...legacyFiles.map((name) => name),
   ...v2Files.map((name) => name),
 ]
 if (!entries.includes('20261228_v2_m0001_extensions_and_schemas.sql') ||
