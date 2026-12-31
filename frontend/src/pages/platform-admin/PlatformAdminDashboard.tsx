@@ -131,6 +131,9 @@ const PlatformAdminDashboard = () => {
   const [statistics, setStatistics] = useState<PlatformStatistics | null>(null)
   const [statisticsLoading, setStatisticsLoading] = useState(false)
   const [statisticsError, setStatisticsError] = useState('')
+  const [recentActivity, setRecentActivity] = useState<Array<{ id: string; action: string; actorType: string; resourceType: string; createdAt: string; schoolId: string | null }>>([])
+  const [recentActivityLoading, setRecentActivityLoading] = useState(false)
+  const [recentActivityError, setRecentActivityError] = useState('')
   const [schools, setSchools] = useState<School[]>([])
   const [visibleSchoolCodes, setVisibleSchoolCodes] = useState<Record<string, boolean>>({})
   const [schoolsTotal, setSchoolsTotal] = useState(0)
@@ -255,6 +258,31 @@ const PlatformAdminDashboard = () => {
     return () => controller.abort()
   }, [])
 
+  useEffect(() => {
+    if (activeSection !== 'Dashboard') return
+    const controller = new AbortController()
+    const loadRecentActivity = async () => {
+      const token = sessionStorage.getItem('kidstech.platform.session')
+      if (!token) return
+      setRecentActivityLoading(true)
+      setRecentActivityError('')
+      try {
+        const response = await fetch('/api/platform/audit-logs?limit=6&offset=0', {
+          headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+          cache: 'no-store', signal: controller.signal,
+        })
+        const result: unknown = await response.json().catch(() => null)
+        if (!response.ok) throw new Error(typeof result === 'object' && result !== null && 'message' in result && typeof result.message === 'string' ? result.message : 'Recent platform activity could not be loaded.')
+        if (typeof result !== 'object' || result === null || !('logs' in result) || !Array.isArray(result.logs)) throw new Error('The recent activity response is invalid.')
+        setRecentActivity(result.logs as typeof recentActivity)
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === 'AbortError') return
+        setRecentActivityError(cause instanceof Error ? cause.message : 'Recent platform activity could not be loaded.')
+      } finally { if (!controller.signal.aborted) setRecentActivityLoading(false) }
+    }
+    void loadRecentActivity()
+    return () => controller.abort()
+  }, [activeSection])
   useEffect(() => {
     if (activeSection !== 'Dashboard') return
     const controller = new AbortController()
@@ -649,7 +677,7 @@ const PlatformAdminDashboard = () => {
                 <article className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Notifications & attention items</h2><p>Updates and tasks that may require platform administrator attention.</p></div></div><div className="platform-admin__empty"><span aria-hidden="true">♢</span><strong>No notifications to display</strong><p>Platform updates and attention items will appear here when the notification service is available.</p></div></article>
               </section>
 
-              <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Review the latest administrative events recorded across Kids Tech Global.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div><div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>User or school</th><th>Date & time</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colSpan={6}>No activity records are available yet. Entries will appear here when the audit log service is connected.</td></tr></tbody></table></div></section>
+              <section className="platform-admin__panel"><div className="platform-admin__section-heading"><div><h2>Recent platform activity</h2><p>Latest administrative and system events recorded across the platform.</p></div><button type="button" onClick={() => setActiveSection('Audit Logs')}>View audit logs →</button></div>{recentActivityError ? <p role="status">{recentActivityError}</p> : <div className="platform-admin__table-wrap"><table><thead><tr><th>Activity</th><th>Actor</th><th>School</th><th>Date &amp; time</th></tr></thead><tbody>{recentActivityLoading ? <tr><td colSpan={4}>Loading recent activity…</td></tr> : recentActivity.length === 0 ? <tr><td colSpan={4}>No recent activity has been recorded.</td></tr> : recentActivity.map((item) => <tr key={item.id}><td><strong>{item.action}</strong><small>{item.resourceType}</small></td><td>{item.actorType.replaceAll('_', ' ')}</td><td>{item.schoolId || 'Platform-wide'}</td><td><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time></td></tr>)}</tbody></table></div>}</section>
 
 
             </>
