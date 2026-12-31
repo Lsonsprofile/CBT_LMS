@@ -67,7 +67,7 @@ jobs:
             echo "::group::Applying ${migration}"
             psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5432 -U postgres -d kidstech_v2_ci -f "${migration}"
             echo "::endgroup::"
-          done < <(find backend/migrations -maxdepth 1 -type f -name '*.sql' ! -name '*_v2_*' ! -name '20261229_class_course_relationship.sql' -print | sort)
+          done < <(find backend/migrations -maxdepth 1 -type f -name '*.sql' ! -name '*_v2_*' ! -name '20261229_class_course_relationship.sql' ! -name '20261229_platform_permission_evaluation.sql' -print | sort)
 
       - name: Apply V2 migrations M0002 through M0021 in order
         shell: bash
