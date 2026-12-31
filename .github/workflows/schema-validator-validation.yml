@@ -1,0 +1,66 @@
+name: Schema Validator (Disposable PostgreSQL)
+
+on:
+  push:
+    branches:
+      - development
+  pull_request:
+    branches:
+      - development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schema-validator-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-authoritative-schema:
+    name: Install baseline and run read-only validator
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable_ci_password
+          POSTGRES_DB: schema_validation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d schema_validation"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGPASSWORD: disposable_ci_password
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Install authoritative 66-table baseline into disposable CI database
+        run: |
+          psql -X -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -p 5432 -U postgres \
+            -d schema_validation \
+            -f backend/kidstech-global-schema.sql
+
+      - name: Set up PowerShell
+        uses: microsoft/setup-powershell@v2
+
+      - name: Run read-only schema validator
+        shell: pwsh
+        run: |
+          ./backend/scripts/validate-schema.ps1 \
+            -HostName 127.0.0.1 \
+            -Port 5432 \
+            -Database schema_validation \
+            -Username postgres \
+            -AllowNonValidationTarget
