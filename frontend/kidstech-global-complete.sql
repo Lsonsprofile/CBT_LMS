@@ -1,9 +1,10 @@
 -- ============================================================================
 --  KidsTech Global (CBT_LMS) — proposed PostgreSQL schema
 --
---  Revision 2, 30 December 2026. 66 tables, 205 foreign keys, 85 unique
---  constraints, 196 check constraints, 3 exclusion constraints, 264 indexes,
---  71 triggers, RLS enabled and forced on all 66 tables (153 policies).
+--  Revision 3, 31 December 2026. 71 tables. RLS is enabled and forced on
+--  every school-scoped table, with an explicit read policy for global grade
+--  bands. Definitions in this file are authoritative; static totals are
+--  intentionally omitted because the schema has an appended extension.
 --
 --  Companion documents
 --    kidstech-global-project-diagram.md              the architecture, per module
@@ -4714,5 +4715,233 @@ ALTER TABLE grade_bands FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS authenticated_read ON grade_bands;
 CREATE POLICY authenticated_read ON grade_bands FOR SELECT
 USING (EXISTS (SELECT 1 FROM school_memberships m WHERE m.user_id = app.current_user_id() AND m.status = 'active'));
+
+COMMIT;
+
+ 
+-- ============================================================================
+-- 09  POST-REVIEW INTEGRITY HARDENING
+-- ============================================================================
+-- These corrections are kept in a second transaction so the complete schema
+-- remains a single executable installation file.
+
+BEGIN;
+
+-- School-admin permission rows must belong to an actual school administrator.
+ALTER TABLE school_memberships
+  ADD CONSTRAINT uq_memberships_school_user_type
+  UNIQUE (school_id, user_id, member_type);
+ALTER TABLE school_admin_permissions
+  ADD COLUMN member_type text NOT NULL DEFAULT 'school_admin',
+  ADD CONSTRAINT chk_school_admin_permissions_member_type
+    CHECK (member_type = 'school_admin');
+ALTER TABLE school_admin_permissions
+  DROP CONSTRAINT fk_school_admin_permissions_membership;
+ALTER TABLE school_admin_permissions
+  ADD CONSTRAINT fk_school_admin_permissions_membership
+  FOREIGN KEY (school_id, user_id, member_type)
+  REFERENCES school_memberships(school_id, user_id, member_type)
+  ON DELETE CASCADE;
+
+-- Manual-mark audit records must reference an answer in the same school.
+ALTER TABLE student_answers
+  ADD CONSTRAINT uq_student_answers_school_id UNIQUE (school_id, id);
+ALTER TABLE manual_mark_overrides
+  DROP CONSTRAINT fk_manual_mark_answer;
+ALTER TABLE manual_mark_overrides
+  ADD CONSTRAINT fk_manual_mark_answer
+  FOREIGN KEY (school_id, student_answer_id)
+  REFERENCES student_answers(school_id, id) ON DELETE RESTRICT;
+
+-- The two sets of score columns must describe the same result.
+ALTER TABLE exam_attempts
+  DROP CONSTRAINT chk_exam_attempts_plan_scores;
+ALTER TABLE exam_attempts
+  ADD CONSTRAINT chk_exam_attempts_plan_scores CHECK (
+    objective_score >= 0 AND theory_score >= 0
+    AND total_score = objective_score + theory_score
+    AND max_score >= 0 AND total_score <= max_score
+    AND (score IS NULL OR score = total_score)
+  );
+
+ALTER TABLE report_card_subjects
+  DROP CONSTRAINT chk_report_card_subjects_plan_scores;
+ALTER TABLE report_card_subjects
+  ADD CONSTRAINT chk_report_card_subjects_plan_scores CHECK (
+    objective_score >= 0 AND theory_score >= 0
+    AND total_score = objective_score + theory_score
+    AND max_score > 0 AND total_score <= max_score
+    AND score = total_score
+    AND (percentage IS NULL OR percentage = round(total_score / max_score * 100, 2))
+  );
+
+-- Revalidate both the old and new parent when an option is moved. Also validate
+-- every MCQ question on INSERT, not only when its type is later updated.
+CREATE OR REPLACE FUNCTION app.enforce_question_option_integrity() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+DECLARE
+  q questions%ROWTYPE;
+  q_id uuid;
+  q_ids uuid[];
+  n_total int;
+  n_correct int;
+BEGIN
+  IF TG_TABLE_NAME = 'questions' THEN
+    q_ids := ARRAY[NEW.id];
+  ELSIF TG_OP = 'INSERT' THEN
+    q_ids := ARRAY[NEW.question_id];
+  ELSIF TG_OP = 'DELETE' THEN
+    q_ids := ARRAY[OLD.question_id];
+  ELSE
+    q_ids := ARRAY[OLD.question_id, NEW.question_id];
+  END IF;
+
+  FOREACH q_id IN ARRAY q_ids LOOP
+    IF q_id IS NULL THEN CONTINUE; END IF;
+    SELECT * INTO q FROM questions WHERE id = q_id;
+    IF NOT FOUND THEN CONTINUE; END IF;
+    IF q.question_type NOT IN ('mcq_single','mcq_multi','true_false') THEN CONTINUE; END IF;
+
+    SELECT count(*), count(*) FILTER (WHERE is_correct)
+      INTO n_total, n_correct
+      FROM question_options WHERE question_id = q.id;
+    IF n_total < 2 THEN
+      RAISE EXCEPTION 'question % (%) needs at least 2 options, has %', q.id, q.question_type, n_total
+        USING ERRCODE = 'check_violation';
+    END IF;
+    IF q.question_type IN ('mcq_single','true_false') AND n_correct <> 1 THEN
+      RAISE EXCEPTION 'question % (%) needs exactly 1 correct option, has %', q.id, q.question_type, n_correct
+        USING ERRCODE = 'check_violation';
+    END IF;
+    IF q.question_type = 'mcq_multi' AND n_correct < 1 THEN
+      RAISE EXCEPTION 'question % (mcq_multi) needs at least 1 correct option', q.id
+        USING ERRCODE = 'check_violation';
+    END IF;
+  END LOOP;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_question_type_integrity ON questions;
+CREATE CONSTRAINT TRIGGER trg_question_integrity
+  AFTER INSERT OR UPDATE ON questions
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION app.enforce_question_option_integrity();
+
+-- Remove the conflicting appended trigger: the original guard_student_answer()
+-- intentionally permits post-submission marking while locking answer content.
+DROP TRIGGER IF EXISTS trg_project_plan_answers_lock ON student_answers;
+
+-- Published exams cannot be edited; soft deletion remains the only exception.
+CREATE OR REPLACE FUNCTION app.guard_published_exam() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.status IN ('published','closed','archived') THEN
+    IF NEW.status = OLD.status
+       AND NEW.deleted_at IS DISTINCT FROM OLD.deleted_at
+       AND (to_jsonb(NEW) - 'deleted_at' - 'updated_at')
+           = (to_jsonb(OLD) - 'deleted_at' - 'updated_at') THEN
+      RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'Published, closed or archived examinations are immutable';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_project_plan_exam_lock ON examinations;
+CREATE TRIGGER trg_project_plan_exam_lock
+  BEFORE UPDATE ON examinations
+  FOR EACH ROW EXECUTE FUNCTION app.guard_published_exam();
+
+-- Awarded marks cannot exceed the marks assigned to the frozen paper question.
+CREATE OR REPLACE FUNCTION app.guard_student_answer_mark_limit() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+DECLARE item_max numeric(5,2);
+BEGIN
+  IF NEW.marks_awarded IS NULL THEN RETURN NEW; END IF;
+  SELECT marks INTO item_max FROM exam_questions
+   WHERE id = NEW.exam_question_id
+     AND school_id = NEW.school_id
+     AND examination_id = NEW.examination_id;
+  IF item_max IS NULL THEN
+    RAISE EXCEPTION 'Student answer does not reference a matching exam question';
+  END IF;
+  IF NEW.marks_awarded > item_max THEN
+    RAISE EXCEPTION 'Awarded marks (%) exceed question maximum (%)', NEW.marks_awarded, item_max;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_student_answer_mark_limit ON student_answers;
+CREATE TRIGGER trg_student_answer_mark_limit
+  BEFORE INSERT OR UPDATE OF marks_awarded, exam_question_id, examination_id, school_id
+  ON student_answers FOR EACH ROW
+  EXECUTE FUNCTION app.guard_student_answer_mark_limit();
+
+-- Published and withdrawn report cards and their subject rows are immutable.
+CREATE OR REPLACE FUNCTION app.guard_report_card_integrity() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+DECLARE parent_status text;
+BEGIN
+  IF TG_TABLE_NAME = 'report_cards' THEN
+    IF TG_OP = 'DELETE' THEN
+      IF OLD.status IN ('published','withdrawn') THEN
+        RAISE EXCEPTION 'Published or withdrawn report cards cannot be deleted';
+      END IF;
+      RETURN OLD;
+    END IF;
+    IF OLD.status IN ('published','withdrawn') THEN
+      IF OLD.status = 'published' AND NEW.status = 'withdrawn'
+         AND (to_jsonb(NEW) - 'status' - 'updated_at')
+             = (to_jsonb(OLD) - 'status' - 'updated_at') THEN
+        RETURN NEW;
+      END IF;
+      RAISE EXCEPTION 'Published or withdrawn report cards are immutable';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  SELECT status INTO parent_status FROM report_cards
+   WHERE id = COALESCE(NEW.report_card_id, OLD.report_card_id)
+     AND school_id = COALESCE(NEW.school_id, OLD.school_id);
+  IF parent_status IS NULL THEN RETURN COALESCE(NEW, OLD); END IF;
+  IF parent_status <> 'draft' THEN
+    RAISE EXCEPTION 'Subject rows of a % report card are immutable', parent_status;
+  END IF;
+  RETURN COALESCE(NEW, OLD);
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_report_card_integrity ON report_cards;
+CREATE TRIGGER trg_report_card_integrity
+  BEFORE UPDATE OR DELETE ON report_cards
+  FOR EACH ROW EXECUTE FUNCTION app.guard_report_card_integrity();
+DROP TRIGGER IF EXISTS trg_report_card_subject_integrity ON report_card_subjects;
+CREATE TRIGGER trg_report_card_subject_integrity
+  BEFORE INSERT OR UPDATE OR DELETE ON report_card_subjects
+  FOR EACH ROW EXECUTE FUNCTION app.guard_report_card_integrity();
+
+-- Prevent grade-band overlap. Gaps remain possible by design so institutions
+-- can configure their own grading scale; the shipped seed covers 0 through 100.
+ALTER TABLE grade_bands
+  ADD CONSTRAINT ex_grade_bands_no_overlap
+  EXCLUDE USING gist (numrange(min_score, max_score, '[]') WITH &&);
+
+-- Add updated_at triggers to the new tables that have that column.
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public' AND c.relkind = 'r'
+       AND c.relname IN ('school_admin_permissions','exam_sections','exam_grading_policies')
+       AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid
+                    AND a.attname='updated_at' AND a.attnum>0 AND NOT a.attisdropped)
+  LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS trg_touch_updated_at ON public.%I', r.relname);
+    EXECUTE format('CREATE TRIGGER trg_touch_updated_at BEFORE UPDATE ON public.%I
+                    FOR EACH ROW EXECUTE FUNCTION app.touch_updated_at()', r.relname);
+  END LOOP;
+END;
+$$;
 
 COMMIT;
