@@ -57,7 +57,29 @@ try {
     Write-Host "[FAIL] Database connection or audit - $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }
-Add-Check 'Connected to requested database' ($data.database -eq $Database -and $data.server_address -eq '127.0.0.1' -and [int]$data.server_port -eq $Port) "$($data.database) | $($data.server_address):$($data.server_port) | PostgreSQL $($data.server_version)"
+Add-Check 'Connected to requested database' ($data.database -eq $Database -and ($data.server_address -replace '/\d+ -and [int]$data.server_port -eq $Port) "$($data.database) | $($data.server_address):$($data.server_port) | PostgreSQL $($data.server_version)"
+Add-Check 'Expected table count' ([int]$data.tables -eq $ExpectedTables) "$($data.tables) public tables; expected $ExpectedTables"
+Add-Check 'Primary keys' ([int]$data.primary_keys -eq $ExpectedTables) "$($data.primary_keys) primary keys; expected $ExpectedTables"
+Add-Check 'Foreign keys present' ([int]$data.foreign_keys -gt 0) "$($data.foreign_keys) foreign keys"
+Add-Check 'Indexes present' ([int]$data.indexes -gt 0) "$($data.indexes) indexes"
+Add-Check 'RLS enabled on every table' ([int]$data.rls_tables -eq $ExpectedTables) "$($data.rls_tables)/$ExpectedTables tables have RLS enabled"
+Add-Check 'RLS policies present' ([int]$data.rls_policies -gt 0) "$($data.rls_policies) policies"
+Add-Check 'All constraints validated' ([int]$data.unvalidated_constraints -eq 0) "$($data.unvalidated_constraints) unvalidated constraints"
+Add-Check 'User triggers present' ([int]$data.user_triggers -gt 0) "$($data.user_triggers) user-defined triggers"
+$extensions = @($data.extensions)
+$requiredExtensions = @('btree_gist','citext','plpgsql')
+$missingExtensions = @($requiredExtensions | Where-Object { $_ -notin $extensions })
+Add-Check 'Required extensions' ($missingExtensions.Count -eq 0) "Installed: $($extensions -join ', '); missing: $($missingExtensions -join ', ')"
+Add-Check 'kidstech_auth role' ([bool]$data.auth_role_exists -and [bool]$data.auth_role_bypassrls) "Exists: $($data.auth_role_exists); BYPASSRLS: $($data.auth_role_bypassrls)"
+Add-Check 'kidstech_app role' ([bool]$data.app_role_exists) "Exists: $($data.app_role_exists)"
+Add-Check 'app schema ownership' ($data.app_schema_owner -eq 'kidstech_auth') "Owner: $($data.app_schema_owner)"
+$passed = @($Checks | Where-Object status -eq 'PASS').Count
+$failed = @($Checks | Where-Object status -eq 'FAIL').Count
+Write-Host ''
+Write-Host "RESULT: $passed passed; $failed failed." -ForegroundColor $(if ($failed -eq 0) { 'Green' } else { 'Red' })
+if ($failed -gt 0) { Write-Host "Failed checks: $($Failures -join ', ')" -ForegroundColor Red; exit 1 }
+exit 0
+,'') -eq '127.0.0.1' -and [int]$data.server_port -eq $Port) "$($data.database) | $($data.server_address):$($data.server_port) | PostgreSQL $($data.server_version)"
 Add-Check 'Expected table count' ([int]$data.tables -eq $ExpectedTables) "$($data.tables) public tables; expected $ExpectedTables"
 Add-Check 'Primary keys' ([int]$data.primary_keys -eq $ExpectedTables) "$($data.primary_keys) primary keys; expected $ExpectedTables"
 Add-Check 'Foreign keys present' ([int]$data.foreign_keys -gt 0) "$($data.foreign_keys) foreign keys"
