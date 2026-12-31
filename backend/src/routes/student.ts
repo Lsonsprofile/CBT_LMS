@@ -120,10 +120,8 @@ router.get('/materials', async (_request, response, next) => {
             AND enrolment.status = 'active'
            JOIN public.subjects AS subject
              ON subject.id = material.subject_id
-            AND subject.school_id = material.school_id
            JOIN public.courses AS course
              ON course.id = subject.course_id
-            AND course.school_id = material.school_id
            JOIN public.classes AS class
              ON class.id = material.class_id
             AND class.school_id = material.school_id
