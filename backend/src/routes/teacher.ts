@@ -133,7 +133,7 @@ router.get('/dashboard', async (request, response, next) => {
 
     if (!teacher.school_id) {
       response.setHeader('Cache-Control', 'no-store')
-      response.json({ user: profile, school: null, assignedSubjects: [], class: null, students: [], permissions })
+      response.json({ user: profile, school: null, assignedSubjects: [], class: null, permissions })
       return
     }
 
@@ -175,26 +175,10 @@ router.get('/dashboard', async (request, response, next) => {
 
       if (!school.rowCount) return null
 
-      const students = assignedClass.rows[0]
-        ? await client.query(
-          `SELECT student.id, student.first_name AS "firstName",
-                  student.last_name AS "lastName", student.username
-           FROM student_enrolments AS assignment
-           JOIN users AS student
-             ON student.id = assignment.student_id
-            
-           WHERE assignment.school_id = $1 AND assignment.class_id = $2 AND assignment.status = 'active'
-             AND student.role = 'student' AND student.status = 'active'
-           ORDER BY student.first_name, student.last_name, student.username`,
-          [teacher.school_id, teacher.class_id],
-        )
-        : { rows: [] }
-
-      return {
+       return {
         school: school.rows[0],
         assignedSubjects: subjects.rows,
         class: assignedClass.rows[0] ?? null,
-        students: students.rows,
       }
     }
 
