@@ -31,4 +31,13 @@ The SQL patch does not claim to solve these architecture-dependent issues:
 
 ## Test status
 
-Static review only. This patch has not been executed against PostgreSQL and must be tested on a disposable database before production use.
+The patch has passed the automated disposable PostgreSQL 18 validation in
+`.github/workflows/schema-hardening-validation.yml`. The workflow creates a
+fresh PostgreSQL service, installs the authoritative baseline, applies this
+patch, and checks that the expected trigger functions, triggers, and report-card
+constraint exist.
+
+This is a schema-application and structural smoke test, not a full application
+integration test or exhaustive behavioral test. No production database is used.
+The architecture-dependent security gates above and full application
+integration testing remain required before production installation.
