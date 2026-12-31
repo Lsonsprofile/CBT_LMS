@@ -52,9 +52,6 @@ jobs:
             -d schema_validation \
             -f backend/kidstech-global-schema.sql
 
-      - name: Set up PowerShell
-        uses: microsoft/setup-powershell@v2
-
       - name: Run read-only schema validator
         shell: pwsh
         run: |
