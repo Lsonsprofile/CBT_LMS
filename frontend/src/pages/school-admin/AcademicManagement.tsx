@@ -132,13 +132,14 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
       && typeof item.courseName === 'string',
     )
     if (rows.length !== result.materials.length) throw new Error('The learning materials response is invalid.')
-    setMaterials(rows)
+    return rows
   }, [permissions])
 
   useEffect(() => {
     if (permissions['academics.materials.manage'] !== true) return
     const controller = new AbortController()
     void loadMaterials(controller.signal)
+      .then((rows) => { if (!controller.signal.aborted && rows) setMaterials(rows) })
       .catch((reason: unknown) => {
         if (!(reason instanceof Error && reason.name === 'AbortError') && !controller.signal.aborted) {
           setError(reason instanceof Error ? reason.message : 'Learning materials could not be loaded.')
@@ -185,7 +186,10 @@ const AcademicManagement = ({ permissions }: { permissions: Record<string, boole
       await action()
       const refreshedData = await loadData()
       if (refreshedData) setData(refreshedData)
-      if (permissions['academics.materials.manage'] === true) await loadMaterials()
+      if (permissions['academics.materials.manage'] === true) {
+        const refreshedMaterials = await loadMaterials()
+        if (refreshedMaterials) setMaterials(refreshedMaterials)
+      }
       setNotice(successMessage)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The academic management request could not be completed.')
