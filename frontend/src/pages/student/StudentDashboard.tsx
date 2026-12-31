@@ -244,6 +244,8 @@ const StudentDashboard = () => {
                   />
                 )) : <div className="student-activity-card student-empty-state"><h2>No courses assigned yet</h2><p>Your Platform Admin assigns courses through your class. They will appear here when available.</p></div>}
               </div>
+            ) : view === 'materials' ? (
+              <StudentLearningMaterialsWorkspace token={session.token} />
             ) : view === 'results' ? (
               <StudentResultsWorkspace token={session.token} />
             ) : view === 'cbt' ? (
@@ -275,6 +277,73 @@ const StudentDashboard = () => {
         )}
       </div>
     </SharedDashboardShell>
+  )
+}
+
+const StudentLearningMaterialsWorkspace = ({ token }: { token: string }) => {
+  const [materials, setMaterials] = useState<{
+    id: string
+    title: string
+    description: string
+    createdAt: string
+    subjectName: string
+    courseName: string
+    className: string
+  }[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const loadMaterials = async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const response = await fetch('/api/student/materials', {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+        })
+        const data: unknown = await response.json().catch(() => null)
+        if (!response.ok) {
+          const message = typeof data === 'object' && data !== null && 'message' in data && typeof data.message === 'string'
+            ? data.message : 'Learning materials could not be loaded.'
+          throw new Error(message)
+        }
+        if (typeof data !== 'object' || data === null || !('materials' in data) || !Array.isArray(data.materials)) {
+          throw new Error('The learning materials response is invalid.')
+        }
+        setMaterials(data.materials as typeof materials)
+      } catch (cause) {
+        if (cause instanceof Error && cause.name !== 'AbortError') {
+          setError(cause.message)
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
+    void loadMaterials()
+    return () => controller.abort()
+  }, [token])
+
+  if (loading) return <div className="student-activity-card" aria-live="polite"><h2>Loading learning materials…</h2><p>Retrieving resources assigned to your current class.</p></div>
+  if (error) return <div className="student-activity-card student-empty-state" role="alert"><h2>Materials could not be loaded</h2><p>{error}</p></div>
+  if (!materials.length) return <div className="student-activity-card student-empty-state"><h2>No learning materials available</h2><p>Your school has not published materials for your current class yet.</p></div>
+
+  return (
+    <div className="student-materials-grid">
+      {materials.map((material) => (
+        <article className="student-activity-card student-material-card" key={material.id}>
+          <span className="student-section-eyebrow">{material.courseName} · {material.subjectName}</span>
+          <h2>{material.title}</h2>
+          {material.description && <p>{material.description}</p>}
+          <div className="student-material-meta">
+            <span>{material.className}</span>
+            <time dateTime={material.createdAt}>{formatAssignedDate(material.createdAt)}</time>
+          </div>
+        </article>
+      ))}
+    </div>
   )
 }
 
