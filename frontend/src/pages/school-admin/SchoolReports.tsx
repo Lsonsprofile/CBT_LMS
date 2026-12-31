@@ -11,6 +11,9 @@ const SchoolReports = () => {
  const [reports,setReports]=useState<ReportsData>({examinations:[],reportCards:[]})
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
+ const [selectedCard,setSelectedCard]=useState<Record<string,unknown>|null>(null)
+ const [cardError,setCardError]=useState('')
+ const openReportCard=async(id:string)=>{setCardError('');setSelectedCard(null);const token=sessionStorage.getItem('kidstech.school.session');if(!token)return;try{const response=await fetch(`/api/school-admin/reports/report-cards/${id}`,{headers:{Accept:'application/json',Authorization:`Bearer ${token}`},cache:'no-store'});const result:unknown=await response.json();if(!response.ok)throw new Error(typeof result==='object'&&result!==null&&'message'in result&&typeof result.message==='string'?result.message:'Report card details could not be loaded.');if(typeof result!=='object'||result===null||!('reportCard'in result)||typeof result.reportCard!=='object'||result.reportCard===null)throw new Error('The report-card response is invalid.');setSelectedCard(result.reportCard as Record<string,unknown>)}catch(reason){setCardError(reason instanceof Error?reason.message:'Report card details could not be loaded.')}}
  useEffect(()=>{const controller=new AbortController();const token=sessionStorage.getItem('kidstech.school.session')
   if(!token){window.location.assign('/login');return}
   const headers={Accept:'application/json',Authorization:`Bearer ${token}`}
@@ -45,10 +48,12 @@ const SchoolReports = () => {
    </tbody></table></div>}
   </section>
   <section className="school-reports__panel"><h2>Recent report cards</h2>
-   {reports.reportCards.length===0?<p>No report cards have been created for this school.</p>:<div className="school-reports__table-wrap"><table><thead><tr><th>Student</th><th>Academic year</th><th>Term</th><th>Status</th><th>Average</th><th>Position</th></tr></thead><tbody>
-    {reports.reportCards.map(card=><tr key={card.id}><td>{card.firstName} {card.lastName}</td><td>{card.academicYear}</td><td>{card.term}</td><td>{card.status}</td><td>{Number(card.average_score).toFixed(2)}%</td><td>{card.classPosition??'—'}</td></tr>)}
+   {reports.reportCards.length===0?<p>No report cards have been created for this school.</p>:<div className="school-reports__table-wrap"><table><thead><tr><th>Student</th><th>Academic year</th><th>Term</th><th>Status</th><th>Average</th><th>Position</th><th>Details</th></tr></thead><tbody>
+    {reports.reportCards.map(card=><tr key={card.id}><td>{card.firstName} {card.lastName}</td><td>{card.academicYear}</td><td>{card.term}</td><td>{card.status}</td><td>{Number(card.average_score).toFixed(2)}%</td><td>{card.classPosition??'—'}</td><td><button type='button' onClick={()=>void openReportCard(card.id)}>View</button></td></tr>)}
    </tbody></table></div>}
   </section>
+  {cardError&&<p className="school-reports__error" role="alert">{cardError}</p>}
+  {selectedCard&&<section className="school-reports__panel" aria-live="polite"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h2>Report card details</h2><button type="button" onClick={()=>setSelectedCard(null)}>Close</button></div><p><strong>Student:</strong> {String(selectedCard.firstName??'')} {String(selectedCard.lastName??'')} · {String(selectedCard.academicYear??'')} · {String(selectedCard.term??'')}</p><p><strong>Status:</strong> {String(selectedCard.status??'')} · <strong>Average:</strong> {Number(selectedCard.averageScore??0).toFixed(2)}% · <strong>Grade:</strong> {String(selectedCard.overallGrade??'—')}</p><div className="school-reports__table-wrap"><table><thead><tr><th>Subject</th><th>Objective / CA</th><th>Theory</th><th>Total</th><th>Grade</th></tr></thead><tbody>{(Array.isArray(selectedCard.subjects)?selectedCard.subjects as Record<string,unknown>[]:[]).map(subject=><tr key={String(subject.subjectId)}><td>{String(subject.subjectName??'')}</td><td>{Number(subject.caScore??0).toFixed(2)}</td><td>{Number(subject.examScore??0).toFixed(2)}</td><td>{Number(subject.totalScore??0).toFixed(2)} / {Number(subject.maximumScore??0).toFixed(2)}</td><td>{String(subject.grade??'—')}</td></tr>)}</tbody></table></div><p>{String(selectedCard.teacherComment??'')}</p><p>{String(selectedCard.principalComment??'')}</p></section>}
   <p className="school-reports__note">Records are limited to the latest 50 examinations and 50 report cards. Detailed student-level answer review remains in the examination workspace.</p>
  </>}
  </section>
