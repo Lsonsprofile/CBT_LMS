@@ -174,7 +174,7 @@ router.post('/staff/examinations',async(request,response,next)=>{
                AND assignment.role_type='subject_teacher' AND assignment.subject_id=subject.id
                AND (assignment.class_id IS NULL OR assignment.class_id=class.id))
            OR EXISTS (SELECT 1 FROM teacher_assignments assignment
-             WHERE assignment.school_id=$1 AND assignment.teacher_id=$9
+             WHERE assignment.school_id=$1 AND assignment.teacher_id=$12
                AND assignment.role_type='class_teacher' AND assignment.class_id=class.id))
        RETURNING id,title,status`,
       [user.schoolId,exam.classId,exam.subjectId,exam.academicYearId,exam.term,exam.passMark,exam.title,exam.instructions??'',exam.durationMinutes,exam.startsAt??null,exam.endsAt??null,user.id,user.role]))
@@ -484,13 +484,13 @@ router.post('/staff/report-cards/generate',async(request,response,next)=>{
            WHERE attempt.school_id=$1 AND exam.academic_year_id=$2 AND exam.term=$3
              AND exam.class_id=$4 AND exam.status IN ('published','closed','archived')
              AND attempt.status='graded'
-             AND EXISTS(SELECT 1 FROM teacher_assignments assignment
+             AND (EXISTS(SELECT 1 FROM teacher_assignments assignment
                WHERE assignment.school_id=$1 AND assignment.teacher_id=$5
                  AND assignment.subject_id=exam.subject_id
                  AND (assignment.class_id IS NULL OR assignment.class_id=exam.class_id))
              OR EXISTS(SELECT 1 FROM teacher_assignments class_assignment
                WHERE class_assignment.school_id=$1 AND class_assignment.teacher_id=$5
-                 AND class_assignment.role_type='class_teacher' AND class_assignment.class_id=exam.class_id)
+                 AND class_assignment.role_type='class_teacher' AND class_assignment.class_id=exam.class_id))
            ORDER BY attempt.examination_id,attempt.student_id,attempt.attempt_number DESC
          )
          SELECT latest.student_id AS "studentId",latest.subject_id AS "subjectId",
