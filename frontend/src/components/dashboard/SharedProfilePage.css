@@ -187,3 +187,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Platform Admin profile heading: gold title with white supporting text on the green canvas. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-profile__heading h1 {
+  color: #ffe08a;
+}
+
+.ktg-dashboard-shell:has(.platform-admin) .ktg-profile__heading .ktg-profile__eyebrow,
+.ktg-dashboard-shell:has(.platform-admin) .ktg-profile__heading > div > p:last-child {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+}

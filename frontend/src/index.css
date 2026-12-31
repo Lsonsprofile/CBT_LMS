@@ -74,3 +74,33 @@ img {
   display: block;
   max-width: 100%;
 }
+
+/* Error and validation messages must never inherit muted grey text. */
+:where(
+  [role="alert"],
+  [aria-live="assertive"],
+  .error-message,
+  .error-text,
+  .form-error,
+  .field-error,
+  .validation-error,
+  .input-error,
+  .text-error
+) {
+  color: #b42318 !important;
+}
+
+/* Error text displayed directly on the Platform Admin green canvas. */
+.ktg-dashboard-shell:has(.platform-admin) :where(
+  [role="alert"],
+  [aria-live="assertive"],
+  .error-message,
+  .error-text,
+  .form-error,
+  .field-error,
+  .validation-error,
+  .input-error,
+  .text-error
+) {
+  color: #fecaca !important;
+}

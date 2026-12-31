@@ -751,3 +751,9 @@
     margin: 0;
   }
 }
+
+
+/* Platform Admin course assignment section labels: black text on light cards. */
+.ktg-dashboard-shell:has(.platform-admin) .platform-course-assignments__card-heading .platform-course-assignments__eyebrow {
+  color: #000000 !important;
+}

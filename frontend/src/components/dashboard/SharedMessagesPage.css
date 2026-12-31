@@ -148,3 +148,9 @@
 .ktg-dashboard-shell:has(.platform-admin) .ktg-messages__heading p:not(.ktg-messages__eyebrow) {
   color: #FFD700;
 }
+
+
+/* Platform Admin School workspace label: white text on the dashboard canvas. */
+.ktg-dashboard-shell:has(.platform-admin) .ktg-messages__school-picker > span {
+  color: #ffffff !important;
+}

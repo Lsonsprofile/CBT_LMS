@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
 import { createHash } from 'node:crypto'
-import { pool, platformPool, withMembershipTransaction, isV2DatabaseNotReady } from '../config/database.js'
+import { pool, platformPool, withMembershipTransaction, withPlatformAdminTransaction, isV2DatabaseNotReady } from '../config/database.js'
 
 export type PlatformAdminIdentity = {
   id: string
@@ -110,6 +110,35 @@ export const requirePlatformAdmin: RequestHandler = async (request, response, ne
     response.locals.platformSession = { canonical: false }
     next()
   } catch (error) {
+    next(error)
+  }
+}
+
+export const requirePlatformPermission = (permissionKey: string): RequestHandler => async (_request, response, next) => {
+  const admin = response.locals.platformAdmin as PlatformAdminIdentity | undefined
+  if (!admin?.id) {
+    response.status(401).json({ message: 'Authentication required.' })
+    return
+  }
+
+  try {
+    const allowed = await withPlatformAdminTransaction(admin.id, async (client) => {
+      const result = await client.query<{ allowed: boolean }>(
+        'SELECT app.has_platform_permission($1) AS allowed',
+        [permissionKey],
+      )
+      return result.rows[0]?.allowed === true
+    })
+    if (!allowed) {
+      response.status(403).json({ message: 'You are not authorized to perform this platform operation.' })
+      return
+    }
+    next()
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '42501') {
+      response.status(403).json({ message: 'You are not authorized to perform this platform operation.' })
+      return
+    }
     next(error)
   }
 }
