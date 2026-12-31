@@ -37,7 +37,7 @@ function fail(response: Response, status: number, message: string) {
 async function inSchool<T>(user: SchoolUserIdentity, work: (client: import('pg').PoolClient) => Promise<T>) {
   return withSchoolMembershipTransaction(user.id, user.schoolId, work)
 }
-function canManage(role: SchoolUserIdentity['role']) { return role === 'school_admin' || role === 'teacher' }
+function canManage(role: SchoolUserIdentity['role']) { return role === 'teacher' }
 
 router.use(requireSchoolUser, requireSchoolRole('school_admin','teacher','student'))
 
