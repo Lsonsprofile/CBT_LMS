@@ -211,7 +211,6 @@ router.get('/dashboard', async (request, response, next) => {
       school: permissions['profile.view'] === true || permissions['teacher.subjects.view'] === true || permissions['teacher.class.view'] === true ? dashboard.school : null,
       assignedSubjects: permissions['teacher.subjects.view'] === true ? dashboard.assignedSubjects : [],
       class: permissions['teacher.class.view'] === true ? dashboard.class : null,
-      students: permissions['teacher.class.view'] === true ? dashboard.students : [],
       permissions,
     })
   } catch (error) {
