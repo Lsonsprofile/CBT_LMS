@@ -277,3 +277,14 @@
   .ktg-student-cbt button,
   .ktg-student-question-card label { transition: none; }
 }
+
+
+.ktg-report-cards { margin: 24px 0; }
+.ktg-report-card { break-inside: avoid; page-break-inside: avoid; }
+.ktg-report-card table th { white-space: nowrap; }
+@media print {
+  .ktg-student-results > :not(.ktg-report-cards) { display: none !important; }
+  .ktg-report-cards > div:first-child button { display: none !important; }
+  .ktg-report-card { break-inside: avoid; page-break-inside: avoid; border: 1px solid #777 !important; box-shadow: none !important; margin: 0 0 18px !important; }
+  .ktg-report-cards { margin: 0 !important; }
+}
