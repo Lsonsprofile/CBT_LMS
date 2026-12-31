@@ -552,6 +552,15 @@ router.post('/staff/report-cards/generate',async(request,response,next)=>{
         }
         created++
       }
+      await client.query(
+        `WITH ranked AS (
+          SELECT id,RANK() OVER (ORDER BY average_score DESC) AS position
+          FROM report_cards
+          WHERE school_id=$1 AND class_id=$2 AND academic_year_id=$3 AND term=$4
+        )
+        UPDATE report_cards card SET class_position=ranked.position,updated_at=NOW()
+        FROM ranked WHERE card.id=ranked.id AND card.status='draft'`,
+        [user.schoolId,parsed.data.classId,parsed.data.academicYearId,parsed.data.term])
       return {created,skippedPublished,students:grouped.size,reportCardIds}
     })
     if('error'in generated&&generated.error==='class')return fail(response,403,'Class or academic year is outside your authorized teaching scope.')
