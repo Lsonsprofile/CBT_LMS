@@ -561,6 +561,35 @@ router.post('/staff/report-cards/generate',async(request,response,next)=>{
   }catch(error){next(error)}
 })
 
+
+router.post('/staff/report-cards/:id/publish',async(request,response,next)=>{
+  const user=identity(response),cardId=uuid.safeParse(request.params.id)
+  if(!canManage(user.role)||!await allowed(user,response,'results.manage'))return fail(response,403,'Report-card publication is not permitted.')
+  if(!cardId.success)return fail(response,400,'Invalid report-card identifier.')
+  try{
+    const result=await inSchool(user,client=>client.query(
+      `UPDATE report_cards card SET status='published',published_at=NOW(),updated_at=NOW()
+       WHERE card.id=$1 AND card.school_id=$2 AND card.status='draft'
+         AND EXISTS(SELECT 1 FROM report_card_subjects item WHERE item.report_card_id=card.id)
+         AND (
+           EXISTS(SELECT 1 FROM teacher_assignments assignment
+             WHERE assignment.school_id=$2 AND assignment.teacher_id=$3
+               AND assignment.role_type='class_teacher' AND assignment.class_id=card.class_id)
+           OR NOT EXISTS(SELECT 1 FROM report_card_subjects item
+             WHERE item.report_card_id=card.id AND NOT EXISTS(
+               SELECT 1 FROM teacher_assignments assignment
+               WHERE assignment.school_id=$2 AND assignment.teacher_id=$3
+                 AND assignment.role_type='subject_teacher' AND assignment.subject_id=item.subject_id
+                 AND (assignment.class_id IS NULL OR assignment.class_id=card.class_id)))
+         )
+       RETURNING card.id,card.status,card.published_at AS "publishedAt"`,
+      [cardId.data,user.schoolId,user.id]))
+    if(!result.rowCount)return fail(response,404,'Draft report card not found or outside your authorized teaching scope.')
+    response.setHeader('Cache-Control','no-store')
+    response.json({message:'Report card published and locked against further edits.',reportCard:result.rows[0]})
+  }catch(error){next(error)}
+})
+
 const gradingSchema=z.object({answers:z.array(z.object({answerId:uuid,awardedMarks:z.number().min(0).max(10000),feedback:z.string().max(5000).optional()}).strict()).min(1).max(300)}).strict().refine(value=>new Set(value.answers.map(answer=>answer.answerId)).size===value.answers.length,'Answer IDs must be unique.')
 
 // Staff: manually grade written responses and finalize the attempt score.
