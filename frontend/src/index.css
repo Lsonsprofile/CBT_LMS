@@ -8,19 +8,19 @@
 :root {
   font-family: 'DM Sans', Inter, Arial, sans-serif;
   color: #f8fafc;
-  background: #081f09;
+  background: #081f10;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-background: #081f09;
-  --color-surface: #103010;
-  --color-primary: #25eb29;
-  --color-accent: #7df838;
+  --color-background: #081f10;
+  --color-surface: #10301b;
+  --color-primary: #25eb67;
+  --color-accent: #38f878;
   --color-text: #f8fafc;
-  --color-muted: #97b894;
+  --color-muted: #94b8a0;
 }
 
 /* ---------------------------------
