@@ -5,7 +5,7 @@
 }
 
 .student-auth--register .school-admin-registration-form .registration-step-heading > span {
-  color: #595273;
+  color: #525d73;
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.09em;
@@ -13,14 +13,14 @@
 
 .student-auth--register .school-admin-registration-form .registration-step-heading h3 {
   margin: 0.2rem 0 0;
-  color: #24183b;
+  color: #18243b;
   font-size: 1.05rem;
   font-weight: 800;
 }
 
 .student-auth--register .school-admin-registration-form .registration-step-heading p {
   margin: 0.2rem 0 0;
-  color: #656175;
+  color: #616875;
   font-size: 0.76rem;
   line-height: 1.4;
 }
@@ -168,7 +168,7 @@
 
 .student-auth--register .registration-navigation .registration-previous {
   border: 1px solid #cfe0d7;
-  color: #342453;
+  color: #243453;
   background: #f3f8f5;
   box-shadow: none;
 }
@@ -347,7 +347,7 @@
   align-items: center;
   gap: 0.5rem;
   margin: 0;
-  color: #363344;
+  color: #333944;
   font-size: 0.88rem;
   font-weight: 500;
   cursor: pointer;
@@ -359,7 +359,7 @@
   min-height: 1rem;
   margin: 0;
   padding: 0;
-  accent-color: #50d68b;
+  accent-color: #50d67d;
 }
 
 .student-auth--register .school-admin-registration-form .school-website-field {
@@ -376,14 +376,14 @@
   border: 1px solid #d4d4d4;
   border-radius: 8px;
   background: #ffffff;
-  color: #292635;
+  color: #262b35;
   font: inherit;
   font-size: 0.9rem;
 }
 
 .student-auth--register .school-admin-registration-form .school-website-input:focus {
-  border-color: #50d68b;
-  outline: 2px solid rgb(80, 214, 139, 0.14);
+  border-color: #50d67d;
+  outline: 2px solid rgb(80, 214, 125, 0.14);
   outline-offset: 1px;
 }
 
@@ -537,7 +537,7 @@
 
 .student-auth--register .registration-auth-intro {
   margin: 0;
-  color: #565267;
+  color: #525967;
   font-size: 0.82rem;
   line-height: 1.55;
 }
@@ -556,14 +556,14 @@
   border: 1px solid #dce8e1;
   border-radius: 12px;
   background: #fbfdfb;
-  color: #312948;
+  color: #293348;
   cursor: pointer;
 }
 
 .student-auth--register .registration-auth-option.is-selected {
-  border-color: #443684;
+  border-color: #365084;
   background: #f0f8f3;
-  box-shadow: 0 0 0 2px rgb(68 54 132 10%);
+  box-shadow: 0 0 0 2px rgb(54 80 132 10%);
 }
 
 .student-auth--register .registration-auth-option input {
@@ -572,7 +572,7 @@
   height: 1rem;
   min-height: 1rem;
   margin: 0.15rem 0 0;
-  accent-color: #362873;
+  accent-color: #284173;
 }
 
 .student-auth--register .registration-auth-option span {
@@ -587,7 +587,7 @@
 }
 
 .student-auth--register .registration-auth-option small {
-  color: #656377;
+  color: #636a77;
   font-size: 0.73rem;
   line-height: 1.45;
 }
