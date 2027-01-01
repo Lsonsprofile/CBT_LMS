@@ -2,14 +2,14 @@
 
 :root {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --ink-950: #040f05;
-  --ink-900: #0b200b;
+  --ink-950: #040f08;
+  --ink-900: #0b2012;
   --text-white: #ffffff;
-  --text-light: #cbd5e1;
-  --text-muted: #97b894;
-  --accent: #25eb29;
-  --accent-deep: #1dd82a;
-  --cyan: #71d406;
+  --text-light: #cbe1d2;
+  --text-muted: #94b8a0;
+  --accent: #25eb67;
+  --accent-deep: #1dd85b;
+  --cyan: #06b6d4;
   --amber-1: #fde68a;
   --amber-2: #fbbf24;
   --amber-3: #f59e0b;
@@ -196,22 +196,22 @@
 .btn:active { transform: translateY(0) scale(0.98); }
 
 .btn-primary {
-  border: 1px solid #25eb29;
+  border: 1px solid #25eb67;
   color: var(--text-white);
-  background: linear-gradient(135deg, #25eb29 0%, var(--accent-deep) 100%);
-  box-shadow: 0 8px 28px rgb(37, 235, 41, 0.38), inset 0 1px 0 rgb(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, #25eb67 0%, var(--accent-deep) 100%);
+  box-shadow: 0 8px 28px rgb(37, 235, 103, 0.38), inset 0 1px 0 rgb(255, 255, 255, 0.22);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  border-color: #25eb29;
+  border-color: #25eb67;
   background: #ffffff;
-  color: #25eb29;
-  box-shadow: 0 10px 26px rgb(37, 235, 41, 0.16);
+  color: #25eb67;
+  box-shadow: 0 10px 26px rgb(37, 235, 103, 0.16);
 }
 
 .hero-watch-video {
-  background: rgb(25, 38, 24, 0.68);
+  background: rgb(24, 38, 29, 0.68);
   border: 1px solid rgb(255, 255, 255, 0.22);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -223,7 +223,7 @@
 }
 
 .hero-watch-video:hover {
-  background: rgb(25, 38, 24, 0.68);
+  background: rgb(24, 38, 29, 0.68);
   border-color: #fbbf24;
   color: #fbbf24;
   box-shadow: 0 8px 22px rgb(251, 191, 36, 0.18);
