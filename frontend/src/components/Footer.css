@@ -1,14 +1,14 @@
 .kt-footer {
-  --footer-blue: #8799ae;
-  --footer-green: #47497c;
+  --footer-blue: #8794ae;
+  --footer-green: #47597c;
   --footer-yellow: #d6b46d;
   --footer-heading: #f8fafc;
   --footer-body: #e2e8f0;
-  --footer-muted: #cbd5e1;
+  --footer-muted: #cbe1d2;
   position: relative;
   overflow: hidden;
   border-top: 1px solid rgb(255, 255, 255, 0.08);
-  background: #1b102f;
+  background: #101a2f;
   color: var(--footer-body);
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
   line-height: 1.65;
@@ -47,7 +47,7 @@
   width: 38rem;
   height: 30rem;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(135, 153, 174, 0.18), rgb(71, 73, 124, 0.07) 52%, transparent 74%);
+  background: radial-gradient(circle, rgb(135, 148, 174, 0.18), rgb(71, 89, 124, 0.07) 52%, transparent 74%);
   pointer-events: none;
 }
 
@@ -68,8 +68,8 @@
   border: 1px solid rgb(255, 255, 255, 0.12);
   border-radius: 24px;
   background:
-    radial-gradient(90% 140% at 0 0, rgb(92, 233, 14, 0.20), transparent 55%),
-    radial-gradient(80% 120% at 100% 100%, rgb(73, 16, 185, 0.12), transparent 55%),
+    radial-gradient(90% 140% at 0 0, rgb(14, 233, 87, 0.20), transparent 55%),
+    radial-gradient(80% 120% at 100% 100%, rgb(16, 72, 185, 0.12), transparent 55%),
     rgb(255, 255, 255, 0.055);
   box-shadow: 0 24px 60px -22px rgb(0, 0, 0, 0.6);
 }
@@ -82,9 +82,9 @@
   display: inline-block;
   margin-bottom: 0.75rem;
   padding: 0.32rem 0.8rem;
-  border: 1px solid rgb(92, 233, 14, 0.45);
+  border: 1px solid rgb(14, 233, 87, 0.45);
   border-radius: 999px;
-  background: rgb(92, 233, 14, 0.18);
+  background: rgb(14, 233, 87, 0.18);
   color: #f8fafc;
   font-size: 0.72rem;
   font-weight: 800;
@@ -146,12 +146,12 @@
 
 .kt-footer__button--primary {
   background: var(--footer-blue);
-  box-shadow: 0 10px 26px -8px rgb(92, 233, 14, 0.28);
-  color: #1b102f;
+  box-shadow: 0 10px 26px -8px rgb(14, 233, 87, 0.28);
+  color: #101a2f;
 }
 
 .kt-footer__button--primary:hover {
-  box-shadow: 0 15px 32px -8px rgb(73, 16, 185, 0.32);
+  box-shadow: 0 15px 32px -8px rgb(16, 72, 185, 0.32);
 }
 
 .kt-footer .kt-footer__button--secondary,
@@ -159,14 +159,14 @@
 .kt-footer .kt-footer__button--secondary:focus-visible {
   border-color: #fbbf24;
   background: #fbbf24;
-  color: #0f2a10;
+  color: #0f2a18;
   box-shadow: 0 6px 16px rgb(251, 191, 36, 0.2);
 }
 
 .kt-footer .kt-footer__button--secondary:hover {
   border-color: #f59e0b;
   background: #f59e0b;
-  color: #0f2a10;
+  color: #0f2a18;
   box-shadow: 0 9px 22px rgb(245, 158, 11, 0.28);
 }
 
@@ -296,7 +296,7 @@
   position: relative;
   z-index: 1;
   border-top: 1px solid rgb(255, 255, 255, 0.08);
-  background: #140b24;
+  background: #0b1324;
 }
 
 .kt-footer__bottom-inner {
@@ -334,8 +334,8 @@
 
 .kt-footer__top-button:hover {
   transform: translateY(-2px);
-  border-color: #8799ae;
-  background: #47497c;
+  border-color: #8794ae;
+  background: #47597c;
   color: #052e2b;
 }
 
@@ -345,8 +345,8 @@
   bottom: 1.5rem;
   z-index: 1000;
   border-color: rgb(255, 255, 255, 0.2);
-  background: #0f2a10;
-  box-shadow: 0 8px 24px rgb(15, 42, 16, 0.28);
+  background: #0f2a18;
+  box-shadow: 0 8px 24px rgb(15, 42, 24, 0.28);
 }
 
 .kt-footer__top-button--floating:focus-visible {
