@@ -2,7 +2,7 @@
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  color: #211735;
+  color: #172135;
 }
 
 .platform-course-assignments__page-heading {
@@ -11,7 +11,7 @@
 
 .platform-course-assignments__page-heading h1 {
   margin: 7px 0 8px;
-  color: #22123e;
+  color: #12213e;
   font-size: clamp(1.8rem, 3vw, 2.45rem);
   font-weight: 850;
   letter-spacing: -0.055em;
@@ -21,14 +21,14 @@
 .platform-course-assignments__page-heading > p:last-child {
   max-width: 720px;
   margin: 0;
-  color: #666177;
+  color: #616877;
   font-size: 0.98rem;
   line-height: 1.65;
 }
 
 .platform-course-assignments__eyebrow {
   margin: 0 0 5px;
-  color: #2c1556;
+  color: #152b56;
   font-size: 0.68rem;
   font-weight: 850;
   letter-spacing: 0.14em;
@@ -44,19 +44,19 @@
   min-width: 0;
   overflow: hidden;
   padding: clamp(20px, 3vw, 32px);
-  border: 1px solid rgb(52, 29, 105, 0.13);
+  border: 1px solid rgb(29, 54, 105, 0.13);
   border-radius: 25px;
   background:
     radial-gradient(circle at 100% 0%, rgb(246, 183, 60, 0.14), transparent 30%),
     linear-gradient(145deg, #ffffff 0%, #fbfefc 58%, #f1f8f4 100%);
-  box-shadow: 0 18px 48px rgb(42, 31, 73, 0.08), 0 3px 10px rgb(42, 31, 73, 0.035);
+  box-shadow: 0 18px 48px rgb(31, 45, 73, 0.08), 0 3px 10px rgb(31, 45, 73, 0.035);
 }
 
 .platform-course-assignments__card--assign {
   background:
-    radial-gradient(circle at 100% 0%, rgb(102, 173, 77, 0.13), transparent 32%),
+    radial-gradient(circle at 100% 0%, rgb(77, 173, 109, 0.13), transparent 32%),
     linear-gradient(145deg, #ffffff 0%, #fbfdff 60%, #f1f6fb 100%);
-  border-color: rgb(102, 173, 77, 0.17);
+  border-color: rgb(77, 173, 109, 0.17);
 }
 
 .platform-course-assignments__card-heading {
@@ -78,21 +78,21 @@
   height: 48px;
   place-items: center;
   border-radius: 16px;
-  background: linear-gradient(145deg, #39197a, #250e4f);
-  box-shadow: 0 8px 18px rgb(57, 23, 107, 0.2);
+  background: linear-gradient(145deg, #19397a, #0e244f);
+  box-shadow: 0 8px 18px rgb(23, 51, 107, 0.2);
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 850;
 }
 
 .platform-course-assignments__card--assign .platform-course-assignments__step {
-  background: linear-gradient(145deg, #6fb756, #4b8e35);
-  box-shadow: 0 8px 18px rgb(75, 142, 53, 0.2);
+  background: linear-gradient(145deg, #56b776, #358e53);
+  box-shadow: 0 8px 18px rgb(53, 142, 83, 0.2);
 }
 
 .platform-course-assignments__card-heading h2 {
   margin: 0 0 6px;
-  color: #23163d;
+  color: #16233d;
   font-size: clamp(1.22rem, 2vw, 1.55rem);
   font-weight: 850;
   letter-spacing: -0.04em;
@@ -101,7 +101,7 @@
 
 .platform-course-assignments__card-heading > div > p:last-child {
   margin: 0;
-  color: #6a667b;
+  color: #666d7b;
   font-size: 0.9rem;
   line-height: 1.55;
 }
@@ -109,19 +109,19 @@
 .platform-course-assignments__count {
   flex: 0 0 auto;
   padding: 8px 12px;
-  border: 1px solid rgb(57, 23, 107, 0.13);
+  border: 1px solid rgb(23, 51, 107, 0.13);
   border-radius: 999px;
   background: #e9f5ee;
-  color: #39176b;
+  color: #17336b;
   font-size: 0.77rem;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .platform-course-assignments__count--green {
-  border-color: rgb(102, 173, 77, 0.16);
+  border-color: rgb(77, 173, 109, 0.16);
   background: #eaf2f9;
-  color: #4b8e35;
+  color: #358e53;
 }
 
 .platform-course-assignments__school-picker,
@@ -137,14 +137,14 @@
 }
 
 .platform-course-assignments label {
-  color: #32284c;
+  color: #28344c;
   font-size: 0.82rem;
   font-weight: 800;
 }
 
 .platform-course-assignments label span {
   margin-left: 5px;
-  color: #87968e;
+  color: #878c96;
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -160,7 +160,7 @@
   border-radius: 12px;
   outline: none;
   background: rgb(255, 255, 255, 0.92);
-  color: #211735;
+  color: #172135;
   font: inherit;
   font-size: 0.9rem;
   transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
@@ -174,9 +174,9 @@
 .platform-course-assignments select:focus,
 .platform-course-assignments input:focus,
 .platform-course-assignments textarea:focus {
-  border-color: #472691;
+  border-color: #264a91;
   background: #ffffff;
-  box-shadow: 0 0 0 4px rgb(71, 38, 145, 0.11);
+  box-shadow: 0 0 0 4px rgb(38, 74, 145, 0.11);
 }
 
 .platform-course-assignments select:disabled,
@@ -184,12 +184,12 @@
 .platform-course-assignments textarea:disabled {
   cursor: not-allowed;
   background: #f2f5f3;
-  color: #829087;
+  color: #828790;
 }
 
 .platform-course-assignments__course-form {
   padding: 22px;
-  border: 1px solid rgb(57, 23, 107, 0.11);
+  border: 1px solid rgb(23, 51, 107, 0.11);
   border-radius: 19px;
   background: linear-gradient(135deg, rgb(231, 245, 237, 0.78), rgb(255, 255, 255, 0.9));
 }
@@ -200,7 +200,7 @@
 
 .platform-course-assignments__section-intro h3 {
   margin: 0 0 5px;
-  color: #281b46;
+  color: #1b2946;
   font-size: 1rem;
   font-weight: 850;
   letter-spacing: -0.025em;
@@ -208,7 +208,7 @@
 
 .platform-course-assignments__section-intro p {
   margin: 0;
-  color: #718278;
+  color: #717782;
   font-size: 0.82rem;
   line-height: 1.5;
 }
@@ -223,8 +223,8 @@
   padding: 0 19px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(135deg, #3e2184, #281056);
-  box-shadow: 0 8px 18px rgb(57, 23, 107, 0.18);
+  background: linear-gradient(135deg, #214284, #102756);
+  box-shadow: 0 8px 18px rgb(23, 51, 107, 0.18);
   color: #ffffff;
   cursor: pointer;
   font: inherit;
@@ -240,7 +240,7 @@
 
 .platform-course-assignments__primary-button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 22px rgb(57, 23, 107, 0.23);
+  box-shadow: 0 12px 22px rgb(23, 51, 107, 0.23);
   filter: saturate(1.08);
 }
 
@@ -271,13 +271,13 @@
   border: 1px solid #e1ece5;
   border-radius: 16px;
   background: rgb(255, 255, 255, 0.88);
-  box-shadow: 0 5px 15px rgb(44, 35, 78, 0.045);
+  box-shadow: 0 5px 15px rgb(35, 49, 78, 0.045);
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .platform-course-assignments__course-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgb(44, 35, 78, 0.09);
+  box-shadow: 0 10px 22px rgb(35, 49, 78, 0.09);
 }
 
 .platform-course-assignments__course-icon,
@@ -289,7 +289,7 @@
   place-items: center;
   border-radius: 12px;
   background: #eaf5ee;
-  color: #39176b;
+  color: #17336b;
   font-size: 1.05rem;
   font-weight: 900;
 }
@@ -300,7 +300,7 @@
 }
 
 .platform-course-assignments__course-label {
-  color: #3e2180;
+  color: #214180;
   font-size: 0.61rem;
   font-weight: 900;
   letter-spacing: 0.13em;
@@ -309,14 +309,14 @@
 .platform-course-assignments__course-copy h4 {
   overflow-wrap: anywhere;
   margin: 4px 0 5px;
-  color: #251b3d;
+  color: #1b263d;
   font-size: 0.94rem;
   font-weight: 850;
 }
 
 .platform-course-assignments__course-copy p {
   margin: 0;
-  color: #718278;
+  color: #717782;
   font-size: 0.78rem;
   line-height: 1.5;
 }
@@ -328,7 +328,7 @@
   padding: 5px 8px;
   border-radius: 8px;
   background: #f1f5fb;
-  color: #5f9a52;
+  color: #529a6a;
   font-size: 0.65rem;
   font-weight: 850;
   text-overflow: ellipsis;
@@ -340,7 +340,7 @@
   align-items: end;
   gap: 14px;
   padding: 22px;
-  border: 1px solid rgb(102, 173, 77, 0.14);
+  border: 1px solid rgb(77, 173, 109, 0.14);
   border-radius: 19px;
   background: linear-gradient(135deg, rgb(235, 243, 250, 0.9), rgb(255, 255, 255, 0.94));
 }
@@ -380,7 +380,7 @@
 
 .platform-course-assignments__assignment-icon {
   background: #edf5fb;
-  color: #5ba742;
+  color: #42a764;
 }
 
 .platform-course-assignments__assignment-copy {
@@ -392,19 +392,19 @@
 
 .platform-course-assignments__assignment-copy strong {
   overflow-wrap: anywhere;
-  color: #2c541d;
+  color: #1d542f;
   font-size: 0.88rem;
   font-weight: 850;
 }
 
 .platform-course-assignments__assignment-copy span {
-  color: #638957;
+  color: #578968;
   font-size: 0.78rem;
   font-weight: 750;
 }
 
 .platform-course-assignments__assignment-copy small {
-  color: #899b82;
+  color: #829b8a;
   font-size: 0.72rem;
 }
 
@@ -445,20 +445,20 @@
 }
 
 .platform-course-assignments__empty > span {
-  color: #807aa5;
+  color: #7a88a5;
   font-size: 1.45rem;
   font-weight: 800;
 }
 
 .platform-course-assignments__empty strong {
-  color: #3c355b;
+  color: #35425b;
   font-size: 0.87rem;
   font-weight: 850;
 }
 
 .platform-course-assignments__empty p {
   margin: 0;
-  color: #819087;
+  color: #818690;
   font-size: 0.78rem;
   line-height: 1.5;
 }
@@ -476,10 +476,10 @@
 .platform-course-assignments__message {
   margin: 0 0 16px;
   padding: 13px 16px;
-  border: 1px solid #cce7d6;
+  border: 1px solid #ccd5e7;
   border-radius: 12px;
   background: #edf8f1;
-  color: #2c1760;
+  color: #172f60;
   font-size: 0.84rem;
   font-weight: 700;
   line-height: 1.5;
