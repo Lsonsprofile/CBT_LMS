@@ -2260,3 +2260,9 @@
   flex: 0 0 18px;
   transform: translate(.5px, .5px);
 }
+
+/* Final responsive correction: the hamburger is mobile-only. */
+.ktg-dashboard-mobile-menu-toggle { display: none; }
+@media (max-width: 900px) {
+  .ktg-dashboard-mobile-menu-toggle { display: grid; }
+}
