@@ -7,45 +7,45 @@
 .teacher-management__section-title p, .teacher-management__invite p { color:var(--pa-muted); font-size:11px; line-height:1.6; }
 .teacher-management__heading button, .teacher-management__invite button, .teacher-management td button { min-height:35px; padding:0 12px; border:0; border-radius:7px; color:#ffffff; background:var(--pa-action); cursor:pointer; font-size:10px; font-weight:700; }
 .teacher-management__invite { display:grid; gap:14px; }
-.teacher-management h2 { margin:0; color:#292447; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:14px; font-weight:800; }
+.teacher-management h2 { margin:0; color:#243047; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:14px; font-weight:800; }
 .teacher-management__invite p { margin:5px 0 0; }
 .teacher-management__invite form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:end; gap:12px; }
-.teacher-management__invite label { display:grid; gap:6px; color:#545368; font-size:9px; font-weight:700; }
-.teacher-management__invite input, .teacher-management select { width:100%; min-height:36px; padding:0 9px; border:1px solid #dfe7e1; border-radius:6px; color:#353448; background:#ffffff; font:inherit; font-size:10px; }
-.teacher-management__invite small, .teacher-management td small { display:block; margin-top:5px; color:#78867d; font-size:9px; }
+.teacher-management__invite label { display:grid; gap:6px; color:#535a68; font-size:9px; font-weight:700; }
+.teacher-management__invite input, .teacher-management select { width:100%; min-height:36px; padding:0 9px; border:1px solid #dfe7e1; border-radius:6px; color:#343b48; background:#ffffff; font:inherit; font-size:10px; }
+.teacher-management__invite small, .teacher-management td small { display:block; margin-top:5px; color:#787d86; font-size:9px; }
 .teacher-management__section-title { margin-bottom:14px; }
 .teacher-management__section-title p { margin:5px 0 0; }
-.teacher-management__section-title > strong { display:grid; min-width:42px; min-height:38px; place-items:center; border-radius:8px; color:#373157; background:#edf5ef; font-size:12px; }
+.teacher-management__section-title > strong { display:grid; min-width:42px; min-height:38px; place-items:center; border-radius:8px; color:#313e57; background:#edf5ef; font-size:12px; }
 .teacher-management__table-wrap { overflow-x:auto; }
 .teacher-management table { width:100%; border-collapse:collapse; min-width:780px; }
-.teacher-management th, .teacher-management td { padding:12px 10px; border-bottom:1px solid #edf1ed; color:#64746a; font-size:10px; text-align:left; vertical-align:middle; }
-.teacher-management th { color:#545368; background:#f8faf8; font-size:9px; font-weight:800; }
-.teacher-management td strong { color:#2d294a; }
+.teacher-management th, .teacher-management td { padding:12px 10px; border-bottom:1px solid #edf1ed; color:#646974; font-size:10px; text-align:left; vertical-align:middle; }
+.teacher-management th { color:#535a68; background:#f8faf8; font-size:9px; font-weight:800; }
+.teacher-management td strong { color:#29344a; }
 .teacher-management td button { white-space:nowrap; }
 .teacher-management td button.is-secondary { border:1px solid #f0d6d6; color:#9a4141; background:#fff5f5; }
 .teacher-management__check { display:flex; align-items:center; gap:6px; white-space:nowrap; }
 .teacher-management__check input { accent-color:var(--pa-action); }
-.teacher-management__empty { padding:24px 12px; color:#849087; font-size:10px; text-align:center; }
+.teacher-management__empty { padding:24px 12px; color:#848890; font-size:10px; text-align:center; }
 .teacher-management__notice, .teacher-management__error { margin:0; padding:11px 13px; border-radius:7px; font-size:10px; line-height:1.5; }
-.teacher-management__notice { border:1px solid #cfe8d6; color:#2d2164; background:#f0f8f1; }
+.teacher-management__notice { border:1px solid #cfd7e8; color:#213764; background:#f0f8f1; }
 .teacher-management__error { border:1px solid #f0d6d6; color:#8c4141; background:#fff7f7; }
 @media(max-width:850px) { .teacher-management__invite form { grid-template-columns:repeat(2,minmax(0,1fr)); } .teacher-management__invite form button { min-height:36px; } }
 @media(max-width:520px) { .teacher-management__heading { align-items:flex-start; flex-direction:column; } .teacher-management__invite form { grid-template-columns:1fr; } }
 
 .teacher-management__heading-actions { display:flex; align-items:center; gap:12px; }
-.teacher-management__registration-link { color:#65766b; font-size:10px; font-weight:700; text-decoration:none; border-bottom:1px dotted #9aa99e; padding:5px 0; }
-.teacher-management__registration-link:hover, .teacher-management__registration-link:focus-visible { color:#2a216b; border-bottom-style:solid; }
-.teacher-management__registration-link:focus-visible { outline:2px solid #b8d9c3; outline-offset:4px; }
+.teacher-management__registration-link { color:#656b76; font-size:10px; font-weight:700; text-decoration:none; border-bottom:1px dotted #9a9fa9; padding:5px 0; }
+.teacher-management__registration-link:hover, .teacher-management__registration-link:focus-visible { color:#213a6b; border-bottom-style:solid; }
+.teacher-management__registration-link:focus-visible { outline:2px solid #b8c3d9; outline-offset:4px; }
 @media(max-width:520px) { .teacher-management__heading-actions { width:100%; justify-content:space-between; } }
 
 .teacher-registration-page { width:min(100%,560px); text-align:left; }
 .teacher-registration-page > .platform-admin__brand { display:inline-flex; margin-bottom:18px; }
-.teacher-registration-page h1 { margin:8px 0; color:#21173b; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:26px; font-weight:800; letter-spacing:-.045em; }
-.teacher-registration-page > p:not(.platform-admin__eyebrow) { color:#718078; font-size:12px; line-height:1.7; }
+.teacher-registration-page h1 { margin:8px 0; color:#17233b; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:26px; font-weight:800; letter-spacing:-.045em; }
+.teacher-registration-page > p:not(.platform-admin__eyebrow) { color:#717680; font-size:12px; line-height:1.7; }
 .teacher-registration-page__form { display:grid; gap:13px; margin-top:22px; }
-.teacher-registration-page__form label { display:grid; gap:6px; color:#545368; font-size:11px; font-weight:700; }
-.teacher-registration-page__form input { width:100%; min-height:42px; padding:0 12px; border:1px solid #dfe7e1; border-radius:8px; color:#353448; background:#ffffff; font:inherit; font-size:12px; }
-.teacher-registration-page__form button { min-height:43px; margin-top:5px; border:0; border-radius:8px; color:#ffffff; background:#29267b; cursor:pointer; font:inherit; font-size:12px; font-weight:800; }
+.teacher-registration-page__form label { display:grid; gap:6px; color:#535a68; font-size:11px; font-weight:700; }
+.teacher-registration-page__form input { width:100%; min-height:42px; padding:0 12px; border:1px solid #dfe7e1; border-radius:8px; color:#343b48; background:#ffffff; font:inherit; font-size:12px; }
+.teacher-registration-page__form button { min-height:43px; margin-top:5px; border:0; border-radius:8px; color:#ffffff; background:#26427b; cursor:pointer; font:inherit; font-size:12px; font-weight:800; }
 .teacher-registration-page__form button:disabled { cursor:wait; opacity:.65; }
 .teacher-registration-page__note { margin-top:16px; font-size:10px!important; }
-.teacher-registration-page__back { display:inline-block; margin-top:12px; color:#29267b; font-size:11px; font-weight:700; text-decoration:none; }
+.teacher-registration-page__back { display:inline-block; margin-top:12px; color:#26427b; font-size:11px; font-weight:700; text-decoration:none; }
