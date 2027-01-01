@@ -4,16 +4,16 @@
 }
 .platform-access__header h1 {
   margin: 0.25rem 0 0.5rem;
-  color: #20173b;
+  color: #17233b;
   font-size: clamp(1.5rem, 3vw, 2rem);
 }
 .platform-access__header p:last-child {
   margin: 0;
-  color: #65736b;
+  color: #656a73;
 }
 .platform-access__eyebrow {
   margin: 0;
-  color: #2f2383;
+  color: #234383;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -30,7 +30,7 @@
 .platform-access__selectors label {
   display: grid;
   gap: 0.45rem;
-  color: #323148;
+  color: #313948;
   font-size: 0.88rem;
   font-weight: 700;
 }
@@ -41,7 +41,7 @@
   border: 1px solid #d5e0d8;
   border-radius: 8px;
   background: #ffffff;
-  color: #222037;
+  color: #202837;
   font: inherit;
 }
 .platform-access__user {
@@ -52,11 +52,11 @@
   padding: 0.9rem 1rem;
   border-radius: 10px;
   background: #edf6ef;
-  color: #25244b;
+  color: #24314b;
 }
 .platform-access__user span,
 .platform-access__status {
-  color: #65736b;
+  color: #656a73;
 }
 .platform-access__groups {
   display: grid;
@@ -73,7 +73,7 @@
 }
 .platform-access__group legend {
   padding: 0 0.35rem;
-  color: #25244b;
+  color: #24314b;
   font-weight: 800;
 }
 .platform-access__checks {
@@ -84,13 +84,13 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  color: #343448;
+  color: #343b48;
   font-size: 0.9rem;
 }
 .platform-access__check input {
   width: 17px;
   height: 17px;
-  accent-color: #2f2383;
+  accent-color: #234383;
 }
 .platform-access__footer {
   display: flex;
@@ -103,14 +103,14 @@
   border: 1px solid #cbd9cf;
   border-radius: 8px;
   background: #ffffff;
-  color: #25244b;
+  color: #24314b;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 .platform-access__footer button:last-child {
-  border-color: #2f2383;
-  background: #2f2383;
+  border-color: #234383;
+  background: #234383;
   color: #ffffff;
 }
 .platform-access__footer button:disabled {
@@ -121,7 +121,7 @@
   color: #a32626;
 }
 .platform-access__notice {
-  color: #2a2370;
+  color: #233d70;
 }
 @media (max-width: 700px) {
   .platform-access__selectors,
