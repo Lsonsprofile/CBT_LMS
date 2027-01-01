@@ -12,7 +12,7 @@
   justify-content: space-between;
   gap: 24px;
   padding: 30px 32px;
-  border: 1px solid #dfe9e2;
+  border: 1px solid #dfe2e9;
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 8px 28px rgb(25 37 60 4%);
@@ -46,7 +46,7 @@
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  border: 1px solid #dceee2;
+  border: 1px solid #dce2ee;
   border-radius: 999px;
   background: #f3faf5;
   color: #283c64;
@@ -198,7 +198,7 @@
   height: 36px;
   place-items: center;
   border-radius: 9px;
-  background: #eaf4ec;
+  background: #eaedf4;
   color: #2d4370;
   font-size: 15px;
   font-weight: 800;
@@ -223,7 +223,7 @@
 
 .teacher-dashboard__empty {
   padding: 22px;
-  border: 1px dashed #dce6de;
+  border: 1px dashed #dcdfe6;
   border-radius: 10px;
   background: #fbfdfb;
   text-align: center;
