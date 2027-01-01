@@ -3,7 +3,7 @@
 .kt-nav {
   --nav-ink: #1f3727;
   --nav-muted: #476952;
-  --nav-border: #e2e8f0;
+  --nav-border: #e2f0e7;
   position: sticky;
   top: 0;
   z-index: 1000;
@@ -36,7 +36,7 @@
   text-decoration: none;
   transition: background 0.2s ease, color 0.2s ease;
 }
-.kt-nav__link:hover, .kt-nav__link:focus-visible { background: #e8f3ef; color: #061e4e; }
+.kt-nav__link:hover, .kt-nav__link:focus-visible { background: #e8ecf3; color: #061e4e; }
 .kt-nav__actions { display: flex; align-items: center; gap: 0.65rem; }
 .kt-nav__login, .kt-nav__register {
   display: inline-flex;
