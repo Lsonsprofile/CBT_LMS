@@ -216,3 +216,16 @@ img {
 .kt-tone-blue { background: linear-gradient(145deg, #15966e, #08734f) !important; }
 .kt-portal-card__art--study { background: linear-gradient(135deg, #225a79, #398ca0) !important; }
 .kt-portal-card__art--academic { background: linear-gradient(135deg, #176b55, #2b9476) !important; }
+
+
+/* Semantic component classes: consistently remap green variants to blue and blue variants to green. */
+[class*="green"] {
+  color: #2563eb !important;
+  border-color: #b9d0ff !important;
+  background-color: #e7efff !important;
+}
+[class*="blue"] {
+  color: #15803d !important;
+  border-color: #bfe5ca !important;
+  background-color: #e6f6eb !important;
+}
