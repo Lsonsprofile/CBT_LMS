@@ -3,13 +3,13 @@
 .school-teachers__eyebrow { margin:0 0 8px; color:#535964; font-size:10px; font-weight:800; letter-spacing:.12em; }
 .school-teachers__header h1 { margin:0; color:#171c25; font-size:clamp(22px,3vw,30px); letter-spacing:-.04em; }
 .school-teachers__header p:last-child { margin:8px 0 0; color:#535964; font-size:12px; line-height:1.6; }
-.school-teachers__header > button { min-height:38px; padding:0 16px; border:1px solid #d8e3dc; border-radius:9px; color:#172e5c; background:#ffffff; font-size:11px; font-weight:750; }
+.school-teachers__header > button { min-height:38px; padding:0 16px; border:1px solid #d8dce3; border-radius:9px; color:#172e5c; background:#ffffff; font-size:11px; font-weight:750; }
 .school-teachers__header > button:disabled { opacity:.55; cursor:not-allowed; }
-.school-teachers__panel { overflow:hidden; border:1px solid #e5ebf2; border-radius:18px; background:#ffffff; box-shadow:0 4px 18px -6px rgb(20 41 27 5%); }
+.school-teachers__panel { overflow:hidden; border:1px solid #e5f2e9; border-radius:18px; background:#ffffff; box-shadow:0 4px 18px -6px rgb(20 41 27 5%); }
 .school-teachers__panel-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:20px 22px; border-bottom:1px solid #edf1ee; }
 .school-teachers__panel-heading h2 { margin:0; color:#171c25; font-size:15px; }
 .school-teachers__panel-heading p { margin:5px 0 0; color:#535964; font-size:11px; }
-.school-teachers__panel-heading > span { display:grid; min-width:34px; height:34px; place-items:center; border-radius:10px; color:#172e5c; background:#e9f4ed; font-size:12px; font-weight:800; }
+.school-teachers__panel-heading > span { display:grid; min-width:34px; height:34px; place-items:center; border-radius:10px; color:#172e5c; background:#e9edf4; font-size:12px; font-weight:800; }
 .school-teachers__table-wrap { overflow-x:auto; }
 .school-teachers table { width:100%; border-collapse:collapse; text-align:left; }
 .school-teachers th,.school-teachers td { padding:14px 16px; border-bottom:1px solid #edf1ee; font-size:11px; white-space:nowrap; }
@@ -21,9 +21,9 @@
 .school-teachers__actions button.is-reject { border:1px solid #ecd8d5; color:#9a3c32; background:#fff7f5; }
 .school-teachers__actions button:disabled { opacity:.55; cursor:not-allowed; }
 .school-teachers__empty { margin:0; padding:32px 18px; color:#535964; font-size:11px; text-align:center; }
-.school-teachers__message { margin:0; padding:11px 14px; border:1px solid #d7e7dc; border-radius:9px; color:#172e5c; background:#f2f8f4; font-size:11px; }
+.school-teachers__message { margin:0; padding:11px 14px; border:1px solid #d7dce7; border-radius:9px; color:#172e5c; background:#f2f8f4; font-size:11px; }
 .school-teachers__message--error { border-color:#f0d0cb; color:#963b31; background:#fff7f5; }
-.school-teachers__message--success { border-color:#d7e7dc; color:#172e5c; background:#f2f8f4; }
+.school-teachers__message--success { border-color:#d7dce7; color:#172e5c; background:#f2f8f4; }
 @media(max-width:700px) { .school-teachers__header { align-items:flex-start; flex-direction:column; } .school-teachers__panel-heading { padding:16px; } .school-teachers th,.school-teachers td { padding:11px 12px; } }
 
 
