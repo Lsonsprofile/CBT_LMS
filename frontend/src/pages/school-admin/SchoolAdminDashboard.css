@@ -12,10 +12,10 @@
   --admin-muted: #535964;
   --admin-border: #e5eae6;
   --admin-canvas: #f5f7f4;
-  min-height: 100vh;
+  min-height: 0;
   color: var(--admin-ink);
-  background: var(--admin-canvas);
-  font-family: 'Inter', Arial, sans-serif;
+  background: transparent;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 14px;
 }
 
@@ -1305,11 +1305,6 @@
 }
 
 /* The shared dashboard shell owns the page canvas, typography and outer spacing. */
-.school-admin {
-  min-height: 0;
-  background: transparent;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-}
 
 .school-admin__main {
   width: 100%;
