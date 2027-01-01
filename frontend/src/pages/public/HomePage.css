@@ -7,7 +7,7 @@
   --kt-yellow: #c9a45b;
   --kt-light: #f2f4ec;
   --kt-cream: #f5f2e8;
-  --kt-border: #dce4d9;
+  --kt-border: #d9dde4;
 }
 
 .kt-home {
@@ -98,7 +98,7 @@
   min-height: 235px;
   overflow: hidden;
   padding: 1.55rem;
-  border: 1px solid rgb(210, 224, 216, 0.9);
+  border: 1px solid rgb(210, 215, 224, 0.9);
   border-radius: 20px;
   background: rgb(255, 255, 255, 0.92);
   box-shadow: 0 12px 35px rgb(20, 31, 54, 0.045);
@@ -142,7 +142,7 @@
   letter-spacing: 0.04em;
 }
 
-.kt-programme-card__number--green { background: #e1f3e9; color: #082c73; }
+.kt-programme-card__number--green { background: #e1e7f3; color: #082c73; }
 .kt-programme-card__number--blue { background: #e5faec; color: #248e47; }
 .kt-programme-card__number--purple { background: #f0eafa; color: #704b9a; }
 .kt-programme-card__number--gold { background: #fbf1d8; color: #8b6517; }
@@ -281,7 +281,7 @@
 .kt-home-button:focus-visible { outline: 3px solid #0f766e; outline-offset: 3px; }
 
 .kt-home-button--light {
-  border-color: #d4e0dc;
+  border-color: #d4d8e0;
   background: #ffffff;
   color: #172746;
   box-shadow: 0 5px 14px rgb(20, 31, 54, 0.04);
@@ -376,9 +376,9 @@
   letter-spacing: 0.02em;
 }
 
-.kt-portal-card__tag--study { background: #e2f2e9; color: #173164; }
+.kt-portal-card__tag--study { background: #e2e7f2; color: #173164; }
 .kt-portal-card__tag--scholarship { background: #fbf1d8; color: #805d16; }
-.kt-portal-card__tag--academic { background: #e2f0f5; color: #22763e; }
+.kt-portal-card__tag--academic { background: #e2f5e8; color: #22763e; }
 
 .kt-portal-card h3 {
   margin: 0.65rem 0 0.4rem;
@@ -407,7 +407,7 @@
     linear-gradient(rgb(15, 29, 56, 0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgb(15, 29, 56, 0.025) 1px, transparent 1px),
     radial-gradient(ellipse at 100% 0%, rgb(111, 130, 169, 0.12), transparent 42%),
-    linear-gradient(120deg, #edf5ef 0%, #e6f0e8 56%, #f3f8f4 100%);
+    linear-gradient(120deg, #edf5ef 0%, #e6e9f0 56%, #f3f8f4 100%);
   background-size: 40px 40px, 40px 40px, auto, auto;
   color: #182237;
 }
@@ -471,7 +471,7 @@
 .kt-home-button--yellow:hover { border-color: #f4c95d; background: #ffffff; color: #9a741e; }
 
 .kt-home-button--contact {
-  border-color: #cbd9cf;
+  border-color: #cbd0d9;
   background: rgb(255, 255, 255, 0.72);
   color: #182237;
 }
