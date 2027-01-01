@@ -41,7 +41,7 @@
   align-items: center;
   width: fit-content;
   padding: .5rem .8rem;
-  border: 1px solid #dce8dd;
+  border: 1px solid #dce0e8;
   border-radius: 999px;
   background: #f2f8f2;
   color: #273b64;
@@ -59,7 +59,7 @@
 .ktg-profile__details {
   min-width: 0;
   padding: clamp(1.15rem, 2.4vw, 1.8rem);
-  border: 1px solid #e0e9df;
+  border: 1px solid #dfe2e9;
   border-radius: 22px;
   background: #ffffff;
   box-shadow: 0 14px 36px -28px rgb(24, 34, 55, .3);
