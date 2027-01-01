@@ -111,7 +111,7 @@
   padding: 8px 12px;
   border: 1px solid rgb(23, 51, 107, 0.13);
   border-radius: 999px;
-  background: #e9f5ee;
+  background: #e9edf5;
   color: #17336b;
   font-size: 0.77rem;
   font-weight: 800;
@@ -120,7 +120,7 @@
 
 .platform-course-assignments__count--green {
   border-color: rgb(77, 173, 109, 0.16);
-  background: #eaf2f9;
+  background: #eaf9ef;
   color: #358e53;
 }
 
@@ -156,7 +156,7 @@
   min-width: 0;
   min-height: 48px;
   padding: 12px 14px;
-  border: 1px solid #d8e5dd;
+  border: 1px solid #d8dce5;
   border-radius: 12px;
   outline: none;
   background: rgb(255, 255, 255, 0.92);
@@ -191,7 +191,7 @@
   padding: 22px;
   border: 1px solid rgb(23, 51, 107, 0.11);
   border-radius: 19px;
-  background: linear-gradient(135deg, rgb(231, 245, 237, 0.78), rgb(255, 255, 255, 0.9));
+  background: linear-gradient(135deg, rgb(231, 236, 245, 0.78), rgb(255, 255, 255, 0.9));
 }
 
 .platform-course-assignments__section-intro {
@@ -268,7 +268,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
-  border: 1px solid #e1ece5;
+  border: 1px solid #e1e5ec;
   border-radius: 16px;
   background: rgb(255, 255, 255, 0.88);
   box-shadow: 0 5px 15px rgb(35, 49, 78, 0.045);
@@ -288,7 +288,7 @@
   height: 38px;
   place-items: center;
   border-radius: 12px;
-  background: #eaf5ee;
+  background: #eaeef5;
   color: #17336b;
   font-size: 1.05rem;
   font-weight: 900;
@@ -342,7 +342,7 @@
   padding: 22px;
   border: 1px solid rgb(77, 173, 109, 0.14);
   border-radius: 19px;
-  background: linear-gradient(135deg, rgb(235, 243, 250, 0.9), rgb(255, 255, 255, 0.94));
+  background: linear-gradient(135deg, rgb(235, 250, 240, 0.9), rgb(255, 255, 255, 0.94));
 }
 
 .platform-course-assignments__field {
@@ -373,13 +373,13 @@
   align-items: center;
   gap: 13px;
   padding: 14px 16px;
-  border: 1px solid #e1eaf1;
+  border: 1px solid #e1f1e6;
   border-radius: 15px;
   background: rgb(255, 255, 255, 0.9);
 }
 
 .platform-course-assignments__assignment-icon {
-  background: #edf5fb;
+  background: #edfbf2;
   color: #42a764;
 }
 
@@ -438,7 +438,7 @@
   gap: 7px;
   margin-top: 14px;
   padding: 25px 18px;
-  border: 1px dashed #d7e5dc;
+  border: 1px dashed #d7dce5;
   border-radius: 16px;
   background: rgb(255, 255, 255, 0.55);
   text-align: center;
@@ -478,7 +478,7 @@
   padding: 13px 16px;
   border: 1px solid #ccd5e7;
   border-radius: 12px;
-  background: #edf8f1;
+  background: #edf1f8;
   color: #172f60;
   font-size: 0.84rem;
   font-weight: 700;
