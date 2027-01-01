@@ -167,14 +167,14 @@
 }
 
 .student-auth--register .registration-navigation .registration-previous {
-  border: 1px solid #cfe0d7;
+  border: 1px solid #cfd5e0;
   color: #243453;
   background: #f3f8f5;
   box-shadow: none;
 }
 
 .student-auth--register .registration-navigation .registration-previous:hover:not(:disabled) {
-  background: #e7f1eb;
+  background: #e7eaf1;
   box-shadow: none;
 }
 
@@ -553,7 +553,7 @@
   gap: 0.75rem;
   min-width: 0;
   padding: 0.95rem;
-  border: 1px solid #dce8e1;
+  border: 1px solid #dce0e8;
   border-radius: 12px;
   background: #fbfdfb;
   color: #293348;
