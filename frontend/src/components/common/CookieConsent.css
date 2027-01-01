@@ -1,6 +1,6 @@
 .cookie-banner,
 .cookie-dialog {
-  color: #20342b;
+  color: #242034;
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
 }
 
@@ -19,8 +19,8 @@
   padding: 1.4rem 1.5rem;
   border: 1px solid #dce8df;
   border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 18px 60px rgba(9, 28, 17, .22);
+  background: #ffffff;
+  box-shadow: 0 18px 60px rgb(11, 9, 28, .22);
 }
 
 .cookie-banner__copy {
@@ -29,7 +29,7 @@
 }
 
 .cookie-banner__eyebrow {
-  color: #39805a;
+  color: #423980;
   font-size: .65rem;
   font-weight: 800;
   letter-spacing: .13em;
@@ -38,7 +38,7 @@
 .cookie-banner h2,
 .cookie-dialog h2 {
   margin: .35rem 0 .45rem;
-  color: #173b2c;
+  color: #20173b;
   font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.25;
@@ -56,7 +56,7 @@
 .cookie-dialog__policy {
   display: inline-block;
   margin-top: .55rem;
-  color: #28734b;
+  color: #322873;
   font-size: .76rem;
   font-weight: 700;
   text-decoration: underline;
@@ -83,23 +83,23 @@
 
 .cookie-button:focus-visible,
 .cookie-dialog__close:focus-visible {
-  outline: 3px solid #78b995;
+  outline: 3px solid #7f78b9;
   outline-offset: 2px;
 }
 
 .cookie-button--primary {
-  background: #1e6541;
-  color: #fff;
+  background: #291e65;
+  color: #ffffff;
 }
 
 .cookie-button--primary:hover {
-  background: #174f32;
+  background: #1f174f;
 }
 
 .cookie-button--secondary {
   border-color: #cbd9cf;
-  background: #fff;
-  color: #244a35;
+  background: #ffffff;
+  color: #28244a;
 }
 
 .cookie-button--secondary:hover {
@@ -108,7 +108,7 @@
 
 .cookie-button--text {
   background: transparent;
-  color: #28734b;
+  color: #322873;
 }
 
 .cookie-button--text:hover {
@@ -122,7 +122,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgba(7, 20, 13, .58);
+  background: rgb(9, 7, 20, .58);
 }
 
 .cookie-dialog {
@@ -132,8 +132,8 @@
   padding: 1.5rem;
   border: 1px solid #dce8df;
   border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, .25);
+  background: #ffffff;
+  box-shadow: 0 24px 80px rgb(0, 0, 0, .25);
 }
 
 .cookie-dialog__header {
@@ -154,7 +154,7 @@
   border: 0;
   border-radius: 8px;
   background: #f0f5f1;
-  color: #315640;
+  color: #343156;
   font-size: 1.4rem;
   line-height: 1;
 }
@@ -173,7 +173,7 @@
 }
 
 .cookie-category strong {
-  color: #244a35;
+  color: #28244a;
   font-size: .88rem;
 }
 
@@ -186,7 +186,7 @@
 
 .cookie-category__required {
   flex: 0 0 auto;
-  color: #28734b;
+  color: #322873;
   font-size: .72rem;
   font-weight: 700;
 }
@@ -195,7 +195,7 @@
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
-  accent-color: #1e6541;
+  accent-color: #291e65;
 }
 
 .cookie-dialog__actions {
