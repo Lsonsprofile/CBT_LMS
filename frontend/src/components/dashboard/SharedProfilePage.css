@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.4rem;
-  color: #231837;
+  color: #182237;
   font-family: inherit;
 }
 
@@ -15,7 +15,7 @@
 
 .ktg-profile__eyebrow {
   margin: 0 0 .45rem;
-  color: #554383;
+  color: #435883;
   font-size: .68rem;
   font-weight: 800;
   letter-spacing: .12em;
@@ -30,7 +30,7 @@
 
 .ktg-profile__heading > div > p:last-child {
   margin: .55rem 0 0;
-  color: #65766b;
+  color: #656b76;
   font-size: .88rem;
   line-height: 1.6;
 }
@@ -44,7 +44,7 @@
   border: 1px solid #dce8dd;
   border-radius: 999px;
   background: #f2f8f2;
-  color: #342764;
+  color: #273b64;
   font-size: .7rem;
   font-weight: 800;
 }
@@ -62,7 +62,7 @@
   border: 1px solid #e0e9df;
   border-radius: 22px;
   background: #ffffff;
-  box-shadow: 0 14px 36px -28px rgb(35, 24, 55, .3);
+  box-shadow: 0 14px 36px -28px rgb(24, 34, 55, .3);
 }
 
 .ktg-profile__identity {
@@ -79,11 +79,11 @@
   place-items: center;
   border: 5px solid #edf6ef;
   border-radius: 50%;
-  background: #2e1764;
+  background: #173164;
   color: #ffffff;
   font-size: 1.2rem;
   font-weight: 800;
-  box-shadow: 0 8px 20px -10px rgb(46, 23, 100, .5);
+  box-shadow: 0 8px 20px -10px rgb(23, 49, 100, .5);
 }
 
 .ktg-profile__identity h2 {
@@ -96,7 +96,7 @@
 
 .ktg-profile__identity > p {
   margin: 0 0 1.1rem;
-  color: #718176;
+  color: #717681;
   font-size: .8rem;
 }
 
@@ -115,13 +115,13 @@
 
 .ktg-profile__details-heading p {
   margin: .35rem 0 0;
-  color: #718176;
+  color: #717681;
   font-size: .78rem;
   line-height: 1.55;
 }
 
 .ktg-profile__details-heading > span {
-  color: #554383;
+  color: #435883;
   font-size: 1.35rem;
 }
 
@@ -142,7 +142,7 @@
 
 .ktg-profile__details dt {
   margin-bottom: .35rem;
-  color: #718176;
+  color: #717681;
   font-size: .68rem;
   font-weight: 700;
 }
@@ -150,7 +150,7 @@
 .ktg-profile__details dd {
   margin: 0;
   overflow-wrap: anywhere;
-  color: #2c2346;
+  color: #232f46;
   font-size: .82rem;
   font-weight: 700;
 }
@@ -158,10 +158,10 @@
 .ktg-profile__notice {
   margin: 0;
   padding: .85rem 1rem;
-  border-left: 3px solid #8f8bb9;
+  border-left: 3px solid #8b9ab9;
   border-radius: 0 10px 10px 0;
   background: #f2f8f2;
-  color: #54526c;
+  color: #525b6c;
   font-size: .74rem;
   line-height: 1.6;
 }
