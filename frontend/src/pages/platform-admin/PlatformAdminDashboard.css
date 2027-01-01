@@ -162,7 +162,7 @@
 .platform-admin__metric > div { display: flex; align-items: center; justify-content: space-between; color: #686d78; font-size: 10px; font-weight: 600; }
 .platform-admin__metric > div span:last-child { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 8px; color: #152b56; background: #eaf3ed; font-size: 15px; }
 .platform-admin__metric > strong { display: block; margin-top: 10px; color: #1c2944; font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-size: 27px; }
-.platform-admin__metric > small { color: #98a39b; font-size: 9px; }
+.platform-admin__metric > small { color: #989ca3; font-size: 9px; }
 
 .platform-admin__panel, .platform-admin__quick-actions { min-width: 0; padding: 18px; border: 1px solid var(--pa-border); border-radius: 12px; background: #ffffff; box-shadow: 0 3px 12px rgb(24 34 54 3%); }
 .platform-admin__quick-actions { margin-bottom: 17px; }
@@ -183,7 +183,7 @@
 .platform-admin__empty { display: grid; min-height: 145px; align-content: center; justify-items: center; padding: 15px; text-align: center; }
 .platform-admin__empty > span { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 10px; color: #545f76; background: #edf4ef; font-size: 17px; }
 .platform-admin__empty strong { margin-top: 10px; color: #485060; font-size: 10px; }
-.platform-admin__empty p { max-width: 330px; margin: 6px 0 0; color: #8b978f; font-size: 9px; line-height: 1.6; }
+.platform-admin__empty p { max-width: 330px; margin: 6px 0 0; color: #8b8f97; font-size: 9px; line-height: 1.6; }
 
 .platform-admin__table-wrap { overflow-x: auto; margin-top: 15px; }
 .platform-admin__table-wrap table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -192,7 +192,7 @@
 .platform-admin__table-wrap td { color: #878b94; text-align: center; white-space: normal; }
 .platform-admin__overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 17px; }
 .platform-admin__overview-grid .platform-admin__panel { min-height: 130px; }
-.platform-admin__not-connected { margin: 19px 0 0; padding-top: 12px; border-top: 1px solid #edf0ed; color: #8b978f; font-size: 9px; line-height: 1.5; }
+.platform-admin__not-connected { margin: 19px 0 0; padding-top: 12px; border-top: 1px solid #edf0ed; color: #8b8f97; font-size: 9px; line-height: 1.5; }
 .platform-admin__section-placeholder { max-width: 650px; margin: 25px auto; padding: 32px; border: 1px solid var(--pa-border); border-radius: 12px; background: #ffffff; }
 .platform-admin__section-placeholder > p:not(.platform-admin__eyebrow) { color: var(--pa-muted); font-size: 12px; line-height: 1.7; }
 .platform-admin__section-placeholder button, .platform-admin__auth-card button { min-height: 38px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 7px; color: #ffffff; background: var(--pa-action); cursor: pointer; font-size: 10px; font-weight: 700; }
@@ -339,7 +339,7 @@
 .platform-admin__status--active,
 .platform-admin__registration.is-enabled {
   color: #213764;
-  background: #e8f4eb;
+  background: #e8ecf4;
 }
 .platform-admin__status--suspended,
 .platform-admin__status--deactivated,
@@ -495,7 +495,7 @@
 .platform-admin__application-actions .is-approve {
   border-color: #cfd7e8;
   color: #213764;
-  background: #edf7ef;
+  background: #edf0f7;
 }
 .platform-admin__application-actions .is-reject {
   border-color: #f0d6d6;
@@ -652,7 +652,7 @@
 .platform-admin__nav-group h2 { margin: 0 10px 7px; color: #919bb0; font-size: 9px; letter-spacing: 0.1em; }
 .platform-admin__nav-item {
   min-height: 39px; gap: 11px; padding: 8px 11px; border-radius: 9px;
-  color: #d8e7df; font-size: 12px; font-weight: 600;
+  color: #d8dde7; font-size: 12px; font-weight: 600;
 }
 .platform-admin__nav-item > span { width: 19px; color: #b8c0d0; font-size: 16px; }
 .platform-admin__nav-item:hover:not(:disabled) { background: rgb(255 255 255 9%); }
@@ -663,7 +663,7 @@
 .platform-admin__nav-item small { color: #f4d37a; font-size: 9px; }
 .platform-admin__help { padding: 13px; border-radius: 11px; background: rgb(255 255 255 6%); }
 .platform-admin__help strong { font-size: 12px; }
-.platform-admin__help p { color: #c0d0c7; font-size: 10px; }
+.platform-admin__help p { color: #c0c5d0; font-size: 10px; }
 .platform-admin__help a { color: #f4d37a; font-size: 10px; }
 .platform-admin__topbar {
   min-height: 68px; padding: 0 30px; border-bottom-color: #e5eae7;
@@ -744,7 +744,7 @@
 .platform-admin__empty { min-height: 165px; padding: 18px; }
 .platform-admin__empty > span {
   width: 42px; height: 42px; border-radius: 12px; color: #274684;
-  background: #e6f5eb; font-size: 19px;
+  background: #e6ebf5; font-size: 19px;
 }
 .platform-admin__empty strong { margin-top: 12px; color: #29344a; font-size: 12px; }
 .platform-admin__empty p { max-width: 380px; margin-top: 7px; color: #646a76; font-size: 11px; line-height: 1.65; }
