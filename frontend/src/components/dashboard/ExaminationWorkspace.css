@@ -22,7 +22,7 @@
 .ktg-exam-workspace select,
 .ktg-exam-workspace textarea {
   width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px;
-  border: 1px solid #cfd9d2; border-radius: 8px; background: #ffffff;
+  border: 1px solid #cfd2d9; border-radius: 8px; background: #ffffff;
   color: #171c25; font: inherit;
 }
 .ktg-exam-workspace textarea { min-height: 100px; resize: vertical; }
@@ -62,7 +62,7 @@
 .ktg-platform-exam-monitoring > div {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 12px;
   background: #ffffff;
   overscroll-behavior-inline: contain;
@@ -122,11 +122,11 @@
 .ktg-platform-exam-toolbar label { font-weight: 700; }
 .ktg-platform-exam-toolbar input {
   flex: 1 1 260px; max-width: 440px; min-height: 42px; padding: 9px 12px;
-  border: 1px solid #cfd9d2; border-radius: 8px; font: inherit;
+  border: 1px solid #cfd2d9; border-radius: 8px; font: inherit;
 }
 .ktg-platform-exam-toolbar > span { margin-left: auto; color: #686d76; font-size: .82rem; }
-.ktg-platform-exam-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #e5ebf2; border-radius: 12px; background: #ffffff; }
-.ktg-platform-exam-active { display: inline-block; padding: 3px 9px; border-radius: 99px; background: #e5f5eb; color: #17336b; font-weight: 700; }
+.ktg-platform-exam-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #e5f2e9; border-radius: 12px; background: #ffffff; }
+.ktg-platform-exam-active { display: inline-block; padding: 3px 9px; border-radius: 99px; background: #e5eaf5; color: #17336b; font-weight: 700; }
 .ktg-platform-exam-error {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   flex-wrap: wrap; margin: 12px 0; padding: 12px 14px; border: 1px solid #f0caca;
@@ -151,7 +151,7 @@
 }
 .ktg-student-cbt > header {
   padding: clamp(16px, 2.4vw, 26px);
-  border: 1px solid #dcebe1;
+  border: 1px solid #dce1eb;
   border-radius: 20px;
   background: linear-gradient(135deg, #f4fbf6, #ffffff 72%);
   box-shadow: 0 12px 30px -24px rgb(24 34 55 28%);
@@ -172,7 +172,7 @@
   display: grid;
   gap: 9px;
   padding: clamp(15px, 2vw, 22px) !important;
-  border: 1px solid #dce9df !important;
+  border: 1px solid #dce0e9 !important;
   border-radius: 18px !important;
   background: linear-gradient(135deg, #ffffff, #f8fcf9) !important;
   box-shadow: 0 8px 24px -20px rgb(24 34 55 35%);
@@ -217,7 +217,7 @@
   width: fit-content;
   max-width: 100%;
   padding: 9px 13px;
-  border: 1px solid #d7e8dc;
+  border: 1px solid #d7dde8;
   border-radius: 999px;
   color: #203358;
   background: rgb(244 251 246 96%);
@@ -229,7 +229,7 @@
   display: grid;
   gap: 9px;
   padding: clamp(14px, 2vw, 22px) !important;
-  border: 1px solid #dce8df !important;
+  border: 1px solid #dce0e8 !important;
   border-radius: 18px !important;
   background: #ffffff !important;
   box-shadow: 0 8px 22px -20px rgb(24 34 55 30%);
@@ -255,7 +255,7 @@
 .ktg-student-question-card textarea {
   min-height: 150px;
   padding: 13px;
-  border: 1px solid #cbd9cf;
+  border: 1px solid #cbd0d9;
   border-radius: 12px;
   color: #182237;
   line-height: 1.6;
