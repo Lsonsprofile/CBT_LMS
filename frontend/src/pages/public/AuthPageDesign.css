@@ -6,8 +6,8 @@
 
 .student-auth__brand {
   background:
-    radial-gradient(circle at 12% 82%, rgb(16 72 185 18%), transparent 30%),
-    linear-gradient(145deg, #08142b 0%, #061e4e 58%, #0e6029 100%);
+    radial-gradient(circle at 12% 82%, rgb(59 130 246 / 20%), transparent 30%),
+    linear-gradient(145deg, #081b43 0%, #0b347d 58%, #1456b8 100%);
 }
 
 .student-auth__form-panel {
@@ -586,9 +586,9 @@
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(circle at 12% 82%, rgb(52 105 211 18%), transparent 34%),
-    radial-gradient(circle at 100% 0%, rgb(45 212 191 15%), transparent 30%),
-    linear-gradient(150deg, #08142d 0%, #072053 58%, #0d5960 100%);
+    radial-gradient(circle at 12% 82%, rgb(59 130 246 / 20%), transparent 34%),
+    radial-gradient(circle at 100% 0%, rgb(96 165 250 / 16%), transparent 30%),
+    linear-gradient(150deg, #081b43 0%, #0b347d 58%, #1456b8 100%);
 }
 
 .student-auth--register .student-auth__brand::after {
