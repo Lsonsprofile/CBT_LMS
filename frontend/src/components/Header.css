@@ -1,8 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 .kt-nav {
-  --nav-ink: #21371f;
-  --nav-muted: #4a6947;
+  --nav-ink: #1f3727;
+  --nav-muted: #476952;
   --nav-border: #e2e8f0;
   position: sticky;
   top: 0;
@@ -36,7 +36,7 @@
   text-decoration: none;
   transition: background 0.2s ease, color 0.2s ease;
 }
-.kt-nav__link:hover, .kt-nav__link:focus-visible { background: #e8f3ef; color: #23064e; }
+.kt-nav__link:hover, .kt-nav__link:focus-visible { background: #e8f3ef; color: #061e4e; }
 .kt-nav__actions { display: flex; align-items: center; gap: 0.65rem; }
 .kt-nav__login, .kt-nav__register {
   display: inline-flex;
@@ -62,22 +62,22 @@
   transform: translateY(0);
 }
 .kt-nav__login { background: #ffffff; color: var(--nav-ink); }
-.kt-nav__register { border-color: #4910b9; background: #4910b9; color: #0f2a10; }
+.kt-nav__register { border-color: #1048b9; background: #1048b9; color: #0f2a18; }
 .kt-nav__login:hover,
 .kt-nav__register:hover {
   transform: translateY(-1px);
 }
 
 .kt-nav__login:hover {
-  background: #271746;
-  border-color: #271746;
+  background: #172746;
+  border-color: #172746;
   color: #ffffff;
-  box-shadow: 0 5px 14px rgb(39, 23, 70, 0.18);
+  box-shadow: 0 5px 14px rgb(23, 39, 70, 0.18);
 }
 
 .kt-nav__register:hover {
-  border-color: #300478;
-  background: #300478;
+  border-color: #042b78;
+  background: #042b78;
   color: #ffffff;
 }
 .kt-nav a:focus-visible, .kt-nav button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
@@ -95,7 +95,7 @@
   background: #ffffff;
   cursor: pointer;
 }
-.kt-nav__toggle span { width: 19px; height: 2px; border-radius: 2px; background: #21371f; }
+.kt-nav__toggle span { width: 19px; height: 2px; border-radius: 2px; background: #1f3727; }
 
 /* Switch to the compact navigation before the desktop links become crowded. */
 @media (max-width: 1100px) {
@@ -113,7 +113,7 @@
     border: 1px solid var(--nav-border);
     border-radius: 0 0 12px 12px;
     background: #ffffff;
-    box-shadow: 0 18px 30px rgb(15, 42, 16, 0.12);
+    box-shadow: 0 18px 30px rgb(15, 42, 24, 0.12);
   }
   .kt-nav__menu.is-open { display: flex; }
   .kt-nav__link { padding: 0.75rem; }
