@@ -104,3 +104,75 @@ img {
 ) {
   color: #fecaca !important;
 }
+
+
+/* KidsTech Global brand palette swap: green -> blue, blue -> green. */
+:root {
+  --color-primary: #16a34a;
+  --color-accent: #22c55e;
+}
+
+/* Platform Admin and School Admin primary brand surfaces. */
+.ktg-dashboard-page .platform-admin {
+  --pa-sidebar: #102f68;
+  --pa-sidebar-soft: #1b478f;
+  --pa-action: #2563eb;
+}
+.ktg-dashboard-page .school-admin {
+  --admin-green-950: #102f68;
+  --admin-green-900: #173f83;
+  --admin-green-800: #1d4fa3;
+  --admin-green-700: #2563eb;
+  --admin-green-100: #e7efff;
+}
+
+/* Public site brand tokens. */
+:root {
+  --kt-green: #2563eb;
+  --kt-blue: #16a34a;
+}
+
+/* Student dashboard: swap the green and blue brand treatments. */
+.student-greeting {
+  border-color: #dce8f1;
+  background: radial-gradient(circle at 92% 8%, rgb(207 225 255 / 62%), transparent 34%), linear-gradient(135deg, #fff 0%, #f5f8ff 100%);
+}
+.student-greeting .ktg-dashboard-welcome__eyebrow,
+.student-section-eyebrow,
+.student-mini-heading button,
+.student-card-heading button,
+.student-inline-action,
+.student-notice-card button,
+.student-timetable-row strong,
+.student-timetable-card__day,
+.student-timetable-card time,
+.student-empty-state-icon {
+  color: #2563eb;
+}
+.student-greeting h1,
+.student-mini-heading h2,
+.student-card-heading h2,
+.student-view-heading h1,
+.student-settings-card h2,
+.student-notice-card h3,
+.student-timetable-card__main h2 {
+  color: #173f83;
+}
+.student-exam-panel {
+  background: radial-gradient(circle at 88% 16%, rgb(86 144 111 / 16%), transparent 35%), linear-gradient(135deg, #102f68 0%, #1d4fa3 100%);
+}
+.student-exam-copy p { color: #d8e6ff; }
+.student-exam-copy button {
+  color: #14532d;
+  background: #c9f0d5;
+}
+.student-exam-art { color: #c9f0d5; }
+.student-notice-icon { color: #2563eb; background: #e7efff; }
+.student-kpi-card--mint { border-color: #dce8f1; background: #e7efff; }
+.student-kpi-card--blue { border-color: #d9eee0; background: #e6f6eb; }
+.student-kpi-icon { color: #2563eb; }
+.student-timetable-card__day { background: #e7efff; }
+.student-empty-state-icon { background: #e7efff; }
+.student-dark-button { border-color: #102f68; background: #102f68; }
+.student-outline-button { border-color: #d9eee0; color: #166534; }
+.student-dashboard-notice { border-color: #d9eee0; color: #166534; background: #f0faf3; }
