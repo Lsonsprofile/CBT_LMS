@@ -1,19 +1,19 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 .platform-admin {
-  --pa-sidebar: #0b1934;
-  --pa-sidebar-soft: #14264a;
-  --pa-amber: #f6b73c;
-  --pa-canvas: #f5f6f1;
-  --pa-action: #142953;
-  --pa-text: #202837;
-  --pa-muted: #717680;
-  --pa-border: #e5eae6;
+  --pa-sidebar: #12203c;
+  --pa-sidebar-soft: #1f3257;
+  --pa-amber: #f4c652;
+  --pa-canvas: #f8faf9;
+  --pa-action: #335496;
+  --pa-text: #161b24;
+  --pa-muted: #646a76;
+  --pa-border: #e5eae7;
   min-height: 100vh;
   color: var(--pa-text);
-  background: var(--pa-canvas);
-  font-family: Inter, Arial, sans-serif;
-  font-size: 13px;
+  background: linear-gradient(135deg, #edf2ef 0%, #f8faf9 52%, #f4f5ed 100%);
+  font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif;
+  font-size: 14px;
 }
 
 .platform-admin * { box-sizing: border-box; }
@@ -620,22 +620,6 @@
 }
 
 
-/* Kids Tech Global dashboard refinement — presentation only. */
-.platform-admin {
-  --pa-sidebar: #12203c;
-  --pa-sidebar-soft: #1f3257;
-  --pa-amber: #f4c652;
-  --pa-canvas: #f8faf9;
-  --pa-action: #335496;
-  --pa-text: #161b24;
-  --pa-muted: #646a76;
-  --pa-border: #e5eae7;
-  min-height: 100vh;
-  color: var(--pa-text);
-  background: linear-gradient(135deg, #edf2ef 0%, #f8faf9 52%, #f4f5ed 100%);
-  font-family: 'Plus Jakarta Sans', Inter, Arial, sans-serif;
-  font-size: 14px;
-}
 .platform-admin__sidebar { width: 232px; padding: 20px 13px 16px; background: #12203c; }
 .platform-admin__brand { justify-content: flex-start; padding: 0 8px 19px; }
 .platform-admin__home-logo {
