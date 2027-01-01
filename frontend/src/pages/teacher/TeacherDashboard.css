@@ -15,12 +15,12 @@
   border: 1px solid #dfe9e2;
   border-radius: 16px;
   background: #ffffff;
-  box-shadow: 0 8px 28px rgb(28 25 60 4%);
+  box-shadow: 0 8px 28px rgb(25 37 60 4%);
 }
 
 .teacher-dashboard__eyebrow {
   margin: 0 0 9px;
-  color: #646481;
+  color: #646e81;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .14em;
@@ -28,14 +28,14 @@
 
 .teacher-dashboard__welcome h1 {
   margin: 0;
-  color: #20193d;
+  color: #19253d;
   font-size: clamp(25px, 4vw, 34px);
   letter-spacing: -.045em;
 }
 
 .teacher-dashboard__welcome > div > p:last-child {
   margin: 9px 0 0;
-  color: #718077;
+  color: #717680;
   font-size: 13px;
   line-height: 1.6;
 }
@@ -49,7 +49,7 @@
   border: 1px solid #dceee2;
   border-radius: 999px;
   background: #f3faf5;
-  color: #2e2864;
+  color: #283c64;
   font-size: 11px;
   font-weight: 700;
 }
@@ -58,7 +58,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #362d9b;
+  background: #2d529b;
 }
 
 .teacher-dashboard__overview {
@@ -78,19 +78,19 @@
 }
 
 .teacher-dashboard__card-label {
-  color: #66796d;
+  color: #666c79;
   font-size: 11px;
   font-weight: 700;
 }
 
 .teacher-dashboard__overview-card strong {
-  color: #27214e;
+  color: #21304e;
   font-size: 27px;
   letter-spacing: -.04em;
 }
 
 .teacher-dashboard__overview-card > span:last-child {
-  color: #89958d;
+  color: #898d95;
   font-size: 11px;
 }
 
@@ -99,7 +99,7 @@
   border: 1px solid #e0e9e3;
   border-radius: 14px;
   background: #ffffff;
-  box-shadow: 0 6px 22px rgb(28 25 60 3%);
+  box-shadow: 0 6px 22px rgb(25 37 60 3%);
 }
 
 .teacher-dashboard__section-heading {
@@ -116,7 +116,7 @@
 
 .teacher-dashboard__section-heading h2 {
   margin: 0;
-  color: #262346;
+  color: #232f46;
   font-size: 18px;
   letter-spacing: -.025em;
 }
@@ -125,7 +125,7 @@
   padding: 7px 10px;
   border-radius: 7px;
   background: #f1f7f2;
-  color: #43426d;
+  color: #42506d;
   font-size: 11px;
   font-weight: 700;
 }
@@ -143,14 +143,14 @@
 
 .teacher-dashboard__profile-grid dt {
   margin-bottom: 6px;
-  color: #87938b;
+  color: #878b93;
   font-size: 11px;
 }
 
 .teacher-dashboard__profile-grid dd {
   overflow-wrap: anywhere;
   margin: 0;
-  color: #2f2d49;
+  color: #2d3649;
   font-size: 13px;
   font-weight: 700;
 }
@@ -199,25 +199,25 @@
   place-items: center;
   border-radius: 9px;
   background: #eaf4ec;
-  color: #312d70;
+  color: #2d4370;
   font-size: 15px;
   font-weight: 800;
 }
 
 .teacher-dashboard__subject-card h3 {
   margin: 1px 0 5px;
-  color: #2d2c49;
+  color: #2c3649;
   font-size: 13px;
 }
 
 .teacher-dashboard__subject-card p {
   margin: 0 0 7px;
-  color: #718077;
+  color: #717680;
   font-size: 11px;
 }
 
 .teacher-dashboard__subject-card small {
-  color: #87938b;
+  color: #878b93;
   font-size: 10px;
 }
 
@@ -231,14 +231,14 @@
 
 .teacher-dashboard__empty h3 {
   margin: 0 0 7px;
-  color: #393858;
+  color: #384358;
   font-size: 13px;
 }
 
 .teacher-dashboard__empty p {
   max-width: 520px;
   margin: 0 auto;
-  color: #7b8980;
+  color: #7b8089;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -260,12 +260,12 @@
 }
 
 .teacher-dashboard__class-summary span {
-  color: #819087;
+  color: #818690;
   font-size: 10px;
 }
 
 .teacher-dashboard__class-summary strong {
-  color: #32315b;
+  color: #313f5b;
   font-size: 14px;
 }
 
@@ -297,7 +297,7 @@
   place-items: center;
   border-radius: 8px;
   background: #f0f5f1;
-  color: #6b6c82;
+  color: #6b7382;
   font-size: 10px;
   font-weight: 800;
 }
@@ -308,12 +308,12 @@
 }
 
 .teacher-dashboard__student-row strong {
-  color: #36354e;
+  color: #353d4e;
   font-size: 12px;
 }
 
 .teacher-dashboard__student-row > div > span {
-  color: #87938b;
+  color: #878b93;
   font-size: 10px;
 }
 
@@ -325,23 +325,23 @@
   border: 1px solid #e0e9e3;
   border-radius: 14px;
   background: #ffffff;
-  color: #53526b;
+  color: #525a6b;
 }
 
 .teacher-dashboard__message h1 {
   margin: 0 0 10px;
-  color: #262346;
+  color: #232f46;
   font-size: 24px;
 }
 
 .teacher-dashboard__message p:not(.teacher-dashboard__eyebrow) {
-  color: #718077;
+  color: #717680;
   font-size: 13px;
   line-height: 1.6;
 }
 
 .teacher-dashboard__message a {
-  color: #2b236b;
+  color: #233b6b;
   font-size: 12px;
   font-weight: 700;
 }
