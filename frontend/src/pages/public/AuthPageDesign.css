@@ -22,7 +22,7 @@
   width: min(100%, 42rem);
   max-width: 42rem;
   padding: clamp(1.25rem, 3vw, 2.25rem);
-  border: 1px solid #dce9e2;
+  border: 1px solid #dce0e9;
   border-radius: 22px;
   background: #ffffff;
   box-shadow: 0 24px 64px rgb(6 19 46 12%);
@@ -44,7 +44,7 @@
 }
 
 .student-auth .account-type-choice label {
-  border-color: #d8e7de;
+  border-color: #d8dde7;
   border-radius: 11px;
   color: #384255;
   background: #f8fbf9;
@@ -53,7 +53,7 @@
 .student-auth .account-type-choice label:has(input:checked) {
   border-color: #0b368b;
   color: #07235b;
-  background: #edf8f1;
+  background: #edf1f8;
   box-shadow: inset 0 0 0 1px rgb(11 54 139 10%);
 }
 
@@ -64,7 +64,7 @@
 
 .student-auth .student-field input, 
 .student-auth .student-field select {
-  border-color: #d6e3dc;
+  border-color: #d6dae3;
   border-radius: 10px;
   color: #202839;
   background: #fbfdfc;
@@ -87,7 +87,7 @@
 }
 
 .student-auth .student-submit--secondary {
-  border: 1px solid #cfe0d7;
+  border: 1px solid #cfd5e0;
   color: #243453;
   background: #f2f8f4;
   box-shadow: none;
@@ -95,7 +95,7 @@
 
 .student-auth .student-submit--secondary:hover:not(:disabled) {
   color: #17243f;
-  background: #e6f2ea;
+  background: #e6eaf2;
 }
 
 .student-auth .student-signin a, 
@@ -111,7 +111,7 @@
 
 .student-auth .google-signin-section, 
 .student-auth .google-verification {
-  border-color: #dce9e2;
+  border-color: #dce0e9;
   background: #f7faf8;
 }
 
@@ -646,7 +646,7 @@
   min-height: 43rem;
   flex-direction: column;
   padding: clamp(1.5rem, 3vw, 2.4rem);
-  border: 1px solid #e0ebe5;
+  border: 1px solid #e0e4eb;
   border-radius: 20px;
   background: #ffffff;
   box-shadow: 0 22px 60px rgb(15 28 55 9%);
@@ -690,7 +690,7 @@
   min-height: 3.15rem;
   justify-content: flex-start;
   padding: 0.75rem 0.9rem;
-  border: 1px solid #dce8e1;
+  border: 1px solid #dce0e8;
   border-radius: 11px;
   color: #3e485c;
   background: #fbfdfc;
@@ -701,7 +701,7 @@
 .student-auth--register .account-type-choice label:has(input:checked) {
   border-color: #133985;
   color: #07235b;
-  background: #eff9f4;
+  background: #eff2f9;
   box-shadow: inset 0 0 0 1px rgb(19 57 133 12%);
 }
 
@@ -744,7 +744,7 @@
 .student-auth--register .student-field select {
   min-height: 3.1rem;
   padding: 0.75rem 0.9rem;
-  border: 1px solid #d8e5dd;
+  border: 1px solid #d8dce5;
   border-radius: 10px;
   color: #19243b;
   background: #fbfdfc;
@@ -823,7 +823,7 @@
 .student-auth--register .student-info-note {
   margin-top: 0.9rem;
   padding: 0.8rem 0.95rem;
-  border: 1px solid #dcece2;
+  border: 1px solid #dce1ec;
   border-radius: 10px;
   color: #495368;
   background: #f4faf6;
@@ -979,7 +979,7 @@
 .student-auth--register .registration-account-switch label {
   min-height: 3.15rem;
   padding: 0.75rem 0.9rem;
-  border: 1px solid #dce8e1;
+  border: 1px solid #dce0e8;
   border-radius: 11px;
   background: #f9fcfa;
 }
@@ -1066,7 +1066,7 @@
 
 .student-auth--register .school-admin-registration-form .student-submit--secondary {
   color: #243453;
-  border: 1px solid #cfe0d7;
+  border: 1px solid #cfd5e0;
   background: #f3f8f5;
   box-shadow: none;
 }
@@ -1517,7 +1517,7 @@
   justify-content: center;
   min-height: 2.35rem;
   padding: 0.45rem 0.7rem;
-  border: 1px solid #dce8e1;
+  border: 1px solid #dce0e8;
   border-radius: 9px;
   color: #313f5b;
   background: #ffffff;
@@ -1558,7 +1558,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.65rem 0.75rem;
-  border: 1px solid #d6e8dd;
+  border: 1px solid #d6dce8;
   border-radius: 10px;
   background: #f7fbf8;
 }
@@ -1576,7 +1576,7 @@
   max-width: 25rem;
   min-width: 0;
   padding: 0.65rem;
-  border: 1px solid #dce8e1;
+  border: 1px solid #dce0e8;
   border-radius: 14px;
   background: linear-gradient(145deg, #fbfefc, #f3f8f5);
   box-shadow: 0 6px 18px rgb(18 32 59 5%);
@@ -1617,7 +1617,7 @@
   height: 3.15rem;
   min-height: 3.15rem;
   padding: 0.25rem;
-  border: 1px solid #d2e0d7;
+  border: 1px solid #d2d7e0;
   border-radius: 9px;
   color: #12203b;
   background: #ffffff;
@@ -1675,7 +1675,7 @@
 
 .student-auth .verification-code__visibility:hover {
   color: #082d76;
-  background: #edf7f1;
+  background: #edf0f7;
 }
 
 .student-auth .verification-code__visibility:focus-visible {
@@ -1837,7 +1837,7 @@
   min-height: 2.65rem;
   margin: 0;
   padding: 0;
-  border: 1px solid #d2e0d7;
+  border: 1px solid #d2d7e0;
   border-radius: 10px;
   color: #313f5b;
   background: #ffffff;
@@ -1881,13 +1881,13 @@
 /* Give the sixth cell a restrained accent so it is easy to identify without changing its size. */
 .student-auth .verification-code--6 .verification-code__cell--final input {
   border-color: #154096;
-  background: #eaf8f1;
+  background: #eaeff8;
   box-shadow: inset 0 1px 2px rgb(21 64 150 7%);
 }
 
 .student-auth .verification-code--6 .verification-code__cell--final input:hover {
   border-color: #082e7b;
-  background: #e3f5ec;
+  background: #e3e9f5;
 }
 
 .student-auth .verification-code--6 .verification-code__cell--final input:focus-visible {
