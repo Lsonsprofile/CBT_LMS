@@ -1,12 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 .ktg-dashboard-page {
-  --ktg-backdrop-a: #e4eef7;
-  --ktg-backdrop-b: #eef4fa;
+  --ktg-backdrop-a: #e4f7ea;
+  --ktg-backdrop-b: #eefaf2;
   --ktg-shell: #f6f9fc;
   --ktg-surface: #ffffff;
   --ktg-surface-soft: #f1f5f9;
-  --ktg-border: #e5ebf2;
+  --ktg-border: #e5f2e9;
   --ktg-border-strong: #d3e8da;
   --ktg-ink: #141a16;
   --ktg-ink-navy: #14291b;
@@ -22,7 +22,7 @@
   min-height: 100vh;
   padding: clamp(.75rem, 2.2vw, 2rem);
   color: var(--ktg-ink);
-  background: linear-gradient(135deg, var(--ktg-backdrop-a) 0%, var(--ktg-backdrop-b) 55%, #e6f0f8 100%);
+  background: linear-gradient(135deg, var(--ktg-backdrop-a) 0%, var(--ktg-backdrop-b) 55%, #e6f8ec 100%);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
@@ -294,7 +294,7 @@
   background:
     radial-gradient(ellipse at 8% 5%, rgb(255 255 255 88%) 0, rgb(255 255 255 0%) 34%),
     radial-gradient(ellipse at 92% 12%, rgb(196 244 212 62%) 0, rgb(196 244 212 0%) 30%),
-    linear-gradient(145deg, #dcf6e5 0%, #edf4fb 46%, #e4f8eb 100%);
+    linear-gradient(145deg, #dcf6e5 0%, #edfbf2 46%, #e4f8eb 100%);
 }
 .ktg-dashboard-shell {
   position: relative;
@@ -340,7 +340,7 @@
 .ktg-dashboard-page .platform-admin__welcome,
 .ktg-dashboard-page .teacher-dashboard__welcome {
   padding: clamp(1.35rem, 2.4vw, 2rem);
-  border: 1px solid #e2eaf3;
+  border: 1px solid #e2f3e8;
   border-radius: 25px;
   background:
     radial-gradient(circle at 92% 8%, rgb(221 250 231 76%), transparent 34%),
@@ -371,7 +371,7 @@
   overflow: hidden;
   min-height: 132px;
   padding: 20px 21px;
-  border: 1px solid #e4ebf3;
+  border: 1px solid #e4f3e9;
   border-radius: 21px;
   background: linear-gradient(145deg, #ffffff 0%, #f9fbfe 100%);
   box-shadow: 0 12px 28px -22px rgb(29 88 49 25%), inset 0 1px 0 #ffffff;
@@ -412,7 +412,7 @@
 .ktg-dashboard-page .teacher-dashboard__profile-grid > *,
 .ktg-dashboard-page .teacher-dashboard__notice {
   padding: clamp(1.1rem, 2vw, 1.55rem);
-  border: 1px solid #e4ebf3;
+  border: 1px solid #e4f3e9;
   border-radius: 22px;
   background: linear-gradient(145deg, #ffffff 0%, #fbfdff 100%);
   box-shadow: 0 12px 30px -24px rgb(29 88 49 26%), inset 0 1px 0 #ffffff;
@@ -428,7 +428,7 @@
 .ktg-dashboard-page .school-admin__placeholder-card,
 .ktg-dashboard-page .platform-admin__section-placeholder,
 .ktg-dashboard-page .platform-admin__auth-card {
-  border: 1px solid #e3ebf4;
+  border: 1px solid #e3f4e9;
   border-radius: 24px;
   background: linear-gradient(145deg, #ffffff, #f8fbff);
   box-shadow: 0 18px 42px -28px rgb(29 88 49 28%);
@@ -436,7 +436,7 @@
 .ktg-dashboard-page .platform-admin__action-grid button,
 .ktg-dashboard-page .teacher-dashboard__subject-card,
 .ktg-dashboard-page .teacher-dashboard__student-row {
-  border-color: #e4ebf3;
+  border-color: #e4f3e9;
   border-radius: 16px;
   background: #f9fbfe;
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
@@ -531,19 +531,19 @@
 .ktg-dashboard-page {
   --ktg-brand-green: #17336b;
   --ktg-brand-green-dark: #0b2049;
-  --ktg-brand-green-soft: #e5f3ec;
+  --ktg-brand-green-soft: #e5eaf3;
   --ktg-brand-gold: #f6b73c;
   --ktg-brand-blue: #4dad6d;
   --ktg-brand-purple: #8064a8;
   background:
-    radial-gradient(ellipse at 7% 9%, rgb(224 243 233 76%) 0, transparent 30%),
+    radial-gradient(ellipse at 7% 9%, rgb(224 230 243 76%) 0, transparent 30%),
     radial-gradient(ellipse at 92% 10%, rgb(255 238 203 52%) 0, transparent 25%),
-    linear-gradient(145deg, #e3eef5 0%, #f0f6f8 48%, #e7f1f7 100%);
+    linear-gradient(145deg, #e3f5e9 0%, #f0f6f8 48%, #e7f7ec 100%);
 }
 .ktg-dashboard-shell {
   border-color: rgb(255 255 255 96%);
   background:
-    radial-gradient(circle at 0 0, rgb(230 245 237 62%), transparent 34%),
+    radial-gradient(circle at 0 0, rgb(230 235 245 62%), transparent 34%),
     linear-gradient(145deg, #ffffff 0%, #f8fbfd 52%, #f3f8f6 100%);
 }
 .ktg-dashboard-dock-button.is-active {
@@ -583,7 +583,7 @@
 .ktg-dashboard-page .school-admin__panel,
 .ktg-dashboard-page .platform-admin__panel,
 .ktg-dashboard-page .teacher-dashboard__panel {
-  border-color: #dcebe2;
+  border-color: #dce1eb;
   background: linear-gradient(145deg, #ffffff 0%, #fbfefc 100%);
 }
 .ktg-dashboard-page .school-admin__text-action,
@@ -600,7 +600,7 @@
     radial-gradient(ellipse at 8% 7%, rgb(197 210 235 88%) 0, transparent 31%),
     radial-gradient(ellipse at 92% 12%, rgb(255 224 160 70%) 0, transparent 27%),
     radial-gradient(ellipse at 55% 100%, rgb(197 244 213 56%) 0, transparent 36%),
-    linear-gradient(135deg, #dcece5 0%, #edf3f8 46%, #f4ead5 100%);
+    linear-gradient(135deg, #dce1ec 0%, #edf8f1 46%, #f4ead5 100%);
   font-weight: 500;
   letter-spacing: -0.012em;
 }
@@ -737,13 +737,13 @@
    Shared by Student, Teacher, School Admin and Platform Admin workspaces.
    ========================================================================== */
 .ktg-dashboard-page {
-  --ktg-backdrop-a: #e4eef7;
-  --ktg-backdrop-b: #eef4fa;
+  --ktg-backdrop-a: #e4f7ea;
+  --ktg-backdrop-b: #eefaf2;
   --ktg-shell: #f6f9fc;
   --ktg-surface: #ffffff;
   --ktg-surface-soft: #f1f5f9;
   --ktg-surface-border: rgb(20 41 27 6%);
-  --ktg-border: #e5ebf2;
+  --ktg-border: #e5f2e9;
   --ktg-border-strong: #d3e8da;
   --ktg-ink: #141a16;
   --ktg-navy: #14291b;
@@ -765,7 +765,7 @@
   min-height: 100vh;
   padding: clamp(.75rem, 2.2vw, 2rem);
   color: var(--ktg-ink);
-  background: linear-gradient(135deg, var(--ktg-backdrop-a) 0%, var(--ktg-backdrop-b) 55%, #e6f0f8 100%);
+  background: linear-gradient(135deg, var(--ktg-backdrop-a) 0%, var(--ktg-backdrop-b) 55%, #e6f8ec 100%);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
@@ -1319,12 +1319,12 @@
 /* Exact reference-dashboard design tokens and component finish.
    Role-specific content and behavior remain owned by each dashboard page. */
 .ktg-dashboard-page {
-  --ktg-backdrop-a: #e4eef7;
-  --ktg-backdrop-b: #eef4fa;
+  --ktg-backdrop-a: #e4f7ea;
+  --ktg-backdrop-b: #eefaf2;
   --ktg-shell: #f6f9fc;
   --ktg-surface: #ffffff;
   --ktg-surface-soft: #f1f5f9;
-  --ktg-border: #e5ebf2;
+  --ktg-border: #e5f2e9;
   --ktg-border-strong: #d3e8da;
   --ktg-ink: #141a16;
   --ktg-ink-navy: #14291b;
@@ -1347,7 +1347,7 @@
   --ktg-shadow-float: 0 10px 26px -10px rgb(20 41 27 12%);
   padding: clamp(.75rem, 2.2vw, 2rem);
   color: var(--ktg-ink);
-  background: linear-gradient(135deg, #e4eef7 0%, #eef4fa 55%, #e6f0f8 100%);
+  background: linear-gradient(135deg, #e4f7ea 0%, #eefaf2 55%, #e6f8ec 100%);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 .ktg-dashboard-shell {
@@ -1365,7 +1365,7 @@
 .ktg-dashboard-nav-dock {
   gap: .35rem;
   padding: .38rem;
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   border-radius: 999px;
   background: rgb(255 255 255 78%);
   box-shadow: 0 4px 18px -6px rgb(20 41 27 5%);
@@ -1396,14 +1396,14 @@
 .ktg-dashboard-signout {
   min-height: 40px;
   padding: 0 .9rem;
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   border-radius: 999px;
   color: #5e7867;
   background: #ffffff;
   box-shadow: 0 4px 18px -6px rgb(20 41 27 5%);
 }
 .ktg-dashboard-mobile-nav.is-open {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 10px 26px -10px rgb(20 41 27 12%);
@@ -1418,7 +1418,7 @@
   background: #141a16;
 }
 .ktg-dashboard-footer {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   color: #8ba594;
   font-size: .68rem;
 }
@@ -1449,7 +1449,7 @@
   align-items: flex-end;
   margin: 0 0 1.35rem;
   padding: 1.35rem 1.5rem;
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 24px;
   background: #ffffff;
   box-shadow: 0 4px 18px -6px rgb(20 41 27 5%);
@@ -1473,7 +1473,7 @@
 }
 .ktg-dashboard-page .platform-admin__welcome time {
   padding: .55rem .8rem;
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 999px;
   color: #5e7867;
   background: #f1f5f9;
@@ -1487,7 +1487,7 @@
 .ktg-dashboard-page .platform-admin__metric {
   min-height: 132px;
   padding: 1.15rem 1.2rem;
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 24px;
   background: #ffffff;
   box-shadow: 0 4px 18px -6px rgb(20 41 27 5%);
@@ -1520,7 +1520,7 @@
 .ktg-dashboard-page .platform-admin__section-placeholder,
 .ktg-dashboard-page .platform-admin__auth-card {
   padding: 1.25rem;
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 24px;
   background: #ffffff;
   box-shadow: 0 4px 18px -6px rgb(20 41 27 5%);
@@ -1548,7 +1548,7 @@
 .ktg-dashboard-page .platform-admin__action-grid button {
   min-height: 76px;
   padding: .85rem;
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 16px;
   color: #141a16;
   background: #f6f9fc;
@@ -1607,12 +1607,12 @@
  
 /* Use the reference dashboard palette consistently across every role. */
 .ktg-dashboard-page {
-  --ktg-backdrop-a: #e4eef7;
-  --ktg-backdrop-b: #eef4fa;
+  --ktg-backdrop-a: #e4f7ea;
+  --ktg-backdrop-b: #eefaf2;
   --ktg-shell: #f6f9fc;
   --ktg-surface: #ffffff;
   --ktg-surface-soft: #f1f5f9;
-  --ktg-border: #e5ebf2;
+  --ktg-border: #e5f2e9;
   --ktg-border-strong: #d3e8da;
   --ktg-ink: #141a16;
   --ktg-ink-navy: #14291b;
@@ -1620,7 +1620,7 @@
   --ktg-orange: #f5923e;
   --ktg-orange-hover: #e47f2a;
   color: var(--ktg-ink);
-  background: linear-gradient(135deg, #e4eef7 0%, #eef4fa 55%, #e6f0f8 100%);
+  background: linear-gradient(135deg, #e4f7ea 0%, #eefaf2 55%, #e6f8ec 100%);
 }
 .ktg-dashboard-shell {
   border-color: rgb(255 255 255 94%);
@@ -1635,7 +1635,7 @@
 .ktg-dashboard-brand-copy small,
 .ktg-dashboard-user-name { color: #5e7867; }
 .ktg-dashboard-nav-dock {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   background: rgb(255 255 255 84%);
 }
 .ktg-dashboard-dock-button { color: #5e7867; }
@@ -1659,18 +1659,18 @@
   background: #14291b;
 }
 .ktg-dashboard-signout {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   color: #141a16;
   background: #ffffff;
 }
 .ktg-dashboard-signout:hover { border-color: #d3e8da; color: #141a16; }
 .ktg-dashboard-mobile-menu-toggle {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   color: #141a16;
   background: #ffffff;
 }
 .ktg-dashboard-mobile-nav.is-open {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   background: #ffffff;
 }
 .ktg-dashboard-mobile-nav button {
@@ -1678,7 +1678,7 @@
   background: #f1f5f9;
 }
 .ktg-dashboard-footer {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   color: #8ba594;
 }
 .ktg-dashboard-page button:focus-visible,
@@ -1707,7 +1707,7 @@
 .ktg-dashboard-page .platform-admin__panel,
 .ktg-dashboard-page .platform-admin__section-placeholder,
 .ktg-dashboard-page .platform-admin__auth-card {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   background: #ffffff;
 }
 .ktg-dashboard-page .platform-admin__welcome h1,
@@ -1728,7 +1728,7 @@
   color: #5e7867;
 }
 .ktg-dashboard-page .platform-admin__welcome time {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   color: #5e7867;
   background: #f1f5f9;
 }
@@ -1741,7 +1741,7 @@
   background: rgb(255 255 255 78%);
 }
 .ktg-dashboard-page .platform-admin__action-grid button {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   color: #141a16;
   background: #f6f9fc;
 }
@@ -1764,7 +1764,7 @@
   background: #f1f5f9;
 }
 .ktg-dashboard-page .platform-admin__table-wrap th,
-.ktg-dashboard-page .platform-admin__table-wrap td { border-color: #e5ebf2; }
+.ktg-dashboard-page .platform-admin__table-wrap td { border-color: #e5f2e9; }
 .ktg-dashboard-page .platform-admin__section-placeholder button,
 .ktg-dashboard-page .platform-admin__auth-card button {
   color: #ffffff;
@@ -1777,7 +1777,7 @@
 .ktg-dashboard-page .school-admin__welcome,
 .ktg-dashboard-page .platform-admin__welcome,
 .ktg-dashboard-page .teacher-dashboard__welcome {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
 }
 .ktg-dashboard-page .school-admin__welcome h1,
@@ -1801,7 +1801,7 @@
 .ktg-dashboard-page .teacher-dashboard__class-summary,
 .ktg-dashboard-page .teacher-dashboard__profile-grid > *,
 .ktg-dashboard-page .teacher-dashboard__notice {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   background: #ffffff;
 }
 .ktg-dashboard-page .school-admin__panel-heading h2,
@@ -1810,7 +1810,7 @@
 .ktg-dashboard-page .platform-admin__action-grid button,
 .ktg-dashboard-page .teacher-dashboard__subject-card,
 .ktg-dashboard-page .teacher-dashboard__student-row {
-  border-color: #e5ebf2;
+  border-color: #e5f2e9;
   background: #f6f9fc;
 }
 .ktg-dashboard-page .platform-admin__action-grid button:hover,
@@ -1838,7 +1838,7 @@
 }
 .ktg-dashboard-page .student-card-heading > span { color: #f5923e; }
 .ktg-dashboard-page .student-progress-placeholder span { background: #141a16; }
-.ktg-dashboard-page .student-dashboard-footer { border-color: #e5ebf2; color: #5e7867; }
+.ktg-dashboard-page .student-dashboard-footer { border-color: #e5f2e9; color: #5e7867; }
 
 
 /* One reusable welcome surface for Student, Teacher, School Admin and Platform Admin. */
@@ -1849,7 +1849,7 @@
   justify-content: space-between;
   gap: 1.25rem;
   padding: clamp(1.25rem, 2.4vw, 2rem);
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 25px;
   background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
   box-shadow: 0 4px 18px -6px rgb(20 41 27 5%);
@@ -1895,7 +1895,7 @@
 .ktg-dashboard-page .school-admin__metric,
 .ktg-dashboard-page .platform-admin__metric,
 .ktg-dashboard-page .teacher-dashboard__overview-card {
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 22px;
   box-shadow: 0 4px 18px -6px rgb(20 41 27 5%);
 }
@@ -1917,7 +1917,7 @@
 .ktg-dashboard-page .teacher-dashboard__panel,
 .ktg-dashboard-page .teacher-dashboard__class-summary,
 .ktg-dashboard-page .teacher-dashboard__profile-grid > * {
-  border: 1px solid #e5ebf2;
+  border: 1px solid #e5f2e9;
   border-radius: 22px;
   box-shadow: 0 4px 18px -6px rgb(20 41 27 5%);
 }
@@ -2214,7 +2214,7 @@
 /* Refined mobile menu toggle, including a crisp close icon. */
 .ktg-dashboard-mobile-menu-toggle {
   gap: 0;
-  border-color: #dce5ee;
+  border-color: #dceee2;
   color: #184d2a;
   background: linear-gradient(145deg, #ffffff 0%, #f3f7fb 100%);
   box-shadow: 0 5px 14px -8px rgb(20 66 35 35%), inset 0 1px 0 #ffffff;
