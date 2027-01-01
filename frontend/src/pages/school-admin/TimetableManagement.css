@@ -36,7 +36,7 @@
 .school-timetable__count {
   flex: 0 0 auto;
   padding: 8px 11px;
-  border: 1px solid #dce8df;
+  border: 1px solid #dce0e8;
   border-radius: 8px;
   color: #152b56;
   background: #f5faf6;
@@ -159,7 +159,7 @@
 }
 .school-timetable__status--published {
   color: #152b56;
-  background: #e5f2ec;
+  background: #e5e9f2;
 }
 .school-timetable__row-actions button {
   min-height: 29px;
