@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.4rem;
-  color: #18372d;
+  color: #231837;
   font-family: inherit;
 }
 
@@ -15,7 +15,7 @@
 
 .ktg-profile__eyebrow {
   margin: 0 0 .45rem;
-  color: #43836a;
+  color: #554383;
   font-size: .68rem;
   font-weight: 800;
   letter-spacing: .12em;
@@ -44,7 +44,7 @@
   border: 1px solid #dce8dd;
   border-radius: 999px;
   background: #f2f8f2;
-  color: #276448;
+  color: #342764;
   font-size: .7rem;
   font-weight: 800;
 }
@@ -61,8 +61,8 @@
   padding: clamp(1.15rem, 2.4vw, 1.8rem);
   border: 1px solid #e0e9df;
   border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 14px 36px -28px rgba(24, 55, 45, .3);
+  background: #ffffff;
+  box-shadow: 0 14px 36px -28px rgb(35, 24, 55, .3);
 }
 
 .ktg-profile__identity {
@@ -79,11 +79,11 @@
   place-items: center;
   border: 5px solid #edf6ef;
   border-radius: 50%;
-  background: #176448;
-  color: #fff;
+  background: #2e1764;
+  color: #ffffff;
   font-size: 1.2rem;
   font-weight: 800;
-  box-shadow: 0 8px 20px -10px rgba(23, 100, 72, .5);
+  box-shadow: 0 8px 20px -10px rgb(46, 23, 100, .5);
 }
 
 .ktg-profile__identity h2 {
@@ -121,7 +121,7 @@
 }
 
 .ktg-profile__details-heading > span {
-  color: #43836a;
+  color: #554383;
   font-size: 1.35rem;
 }
 
@@ -150,7 +150,7 @@
 .ktg-profile__details dd {
   margin: 0;
   overflow-wrap: anywhere;
-  color: #234638;
+  color: #2c2346;
   font-size: .82rem;
   font-weight: 700;
 }
@@ -158,10 +158,10 @@
 .ktg-profile__notice {
   margin: 0;
   padding: .85rem 1rem;
-  border-left: 3px solid #8bb99e;
+  border-left: 3px solid #8f8bb9;
   border-radius: 0 10px 10px 0;
   background: #f2f8f2;
-  color: #526c5d;
+  color: #54526c;
   font-size: .74rem;
   line-height: 1.6;
 }
@@ -196,5 +196,5 @@
 .ktg-dashboard-shell:has(.platform-admin) .ktg-profile__heading .ktg-profile__eyebrow,
 .ktg-dashboard-shell:has(.platform-admin) .ktg-profile__heading > div > p:last-child {
   color: #ffffff;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  text-shadow: 0 1px 2px rgb(0 0 0 30%);
 }
