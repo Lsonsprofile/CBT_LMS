@@ -4,7 +4,7 @@
 }
 .platform-access__header h1 {
   margin: 0.25rem 0 0.5rem;
-  color: #173b2c;
+  color: #20173b;
   font-size: clamp(1.5rem, 3vw, 2rem);
 }
 .platform-access__header p:last-child {
@@ -13,7 +13,7 @@
 }
 .platform-access__eyebrow {
   margin: 0;
-  color: #23834f;
+  color: #2f2383;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -25,12 +25,12 @@
   padding: 1rem;
   border: 1px solid #e0e9e2;
   border-radius: 14px;
-  background: #fff;
+  background: #ffffff;
 }
 .platform-access__selectors label {
   display: grid;
   gap: 0.45rem;
-  color: #31483a;
+  color: #323148;
   font-size: 0.88rem;
   font-weight: 700;
 }
@@ -40,8 +40,8 @@
   padding: 0.65rem 0.75rem;
   border: 1px solid #d5e0d8;
   border-radius: 8px;
-  background: #fff;
-  color: #20372a;
+  background: #ffffff;
+  color: #222037;
   font: inherit;
 }
 .platform-access__user {
@@ -52,7 +52,7 @@
   padding: 0.9rem 1rem;
   border-radius: 10px;
   background: #edf6ef;
-  color: #244b32;
+  color: #25244b;
 }
 .platform-access__user span,
 .platform-access__status {
@@ -69,11 +69,11 @@
   padding: 1rem;
   border: 1px solid #e0e9e2;
   border-radius: 12px;
-  background: #fff;
+  background: #ffffff;
 }
 .platform-access__group legend {
   padding: 0 0.35rem;
-  color: #244b32;
+  color: #25244b;
   font-weight: 800;
 }
 .platform-access__checks {
@@ -84,13 +84,13 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  color: #34483b;
+  color: #343448;
   font-size: 0.9rem;
 }
 .platform-access__check input {
   width: 17px;
   height: 17px;
-  accent-color: #23834f;
+  accent-color: #2f2383;
 }
 .platform-access__footer {
   display: flex;
@@ -102,16 +102,16 @@
   padding: 0.6rem 1rem;
   border: 1px solid #cbd9cf;
   border-radius: 8px;
-  background: #fff;
-  color: #244b32;
+  background: #ffffff;
+  color: #25244b;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 .platform-access__footer button:last-child {
-  border-color: #23834f;
-  background: #23834f;
-  color: #fff;
+  border-color: #2f2383;
+  background: #2f2383;
+  color: #ffffff;
 }
 .platform-access__footer button:disabled {
   cursor: wait;
@@ -121,7 +121,7 @@
   color: #a32626;
 }
 .platform-access__notice {
-  color: #237044;
+  color: #2a2370;
 }
 @media (max-width: 700px) {
   .platform-access__selectors,
