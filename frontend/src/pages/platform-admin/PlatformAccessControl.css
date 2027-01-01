@@ -38,7 +38,7 @@
   width: 100%;
   min-height: 44px;
   padding: 0.65rem 0.75rem;
-  border: 1px solid #d5e0d8;
+  border: 1px solid #d5d9e0;
   border-radius: 8px;
   background: #ffffff;
   color: #202837;
@@ -100,7 +100,7 @@
 .platform-access__footer button {
   min-height: 42px;
   padding: 0.6rem 1rem;
-  border: 1px solid #cbd9cf;
+  border: 1px solid #cbd0d9;
   border-radius: 8px;
   background: #ffffff;
   color: #24314b;
