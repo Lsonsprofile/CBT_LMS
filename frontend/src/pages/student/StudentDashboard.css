@@ -24,7 +24,7 @@
 .student-greeting {
   min-height: 154px;
   padding: 1.35rem 1.4rem;
-  border: 1px solid #e1ebe3;
+  border: 1px solid #e1e4eb;
   border-radius: 24px;
   background:
     radial-gradient(circle at 92% 8%, rgb(197 209 232 62%), transparent 34%),
@@ -271,7 +271,7 @@
 }
 
 .student-exam-copy p {
-  color: #d1e2d7;
+  color: #d1d7e2;
   font-size: .75rem;
   line-height: 1.55;
 }
@@ -294,7 +294,7 @@
 
 .student-exam-copy button:hover {
   transform: translateY(-1px);
-  background: #e0f2e5;
+  background: #e0e6f2;
 }
 
 .student-exam-art {
@@ -329,7 +329,7 @@
 
 .student-notice-card.is-compact { padding: .85rem .95rem; }
 
-.student-notice-card--mint { border-color: #dcebe0; background: #f3faf5; }
+.student-notice-card--mint { border-color: #dce1eb; background: #f3faf5; }
 .student-notice-card--pink { border-color: #f0dfe1; background: #fff7f7; }
 .student-notice-card--lavender { border-color: #e5e2ef; background: #f8f7fc; }
 .student-notice-card--blue { border-color: #dcf1e3; background: #f4f9fd; }
@@ -342,13 +342,13 @@
   place-items: center;
   border-radius: 13px;
   color: #28395b;
-  background: #e1f1e6;
+  background: #e1e6f1;
   font-size: 1.1rem;
 }
 
 .student-notice-card--pink .student-notice-icon { color: #8b4751; background: #f8e4e6; }
 .student-notice-card--lavender .student-notice-icon { color: #5a527d; background: #ebe8f5; }
-.student-notice-card--blue .student-notice-icon { color: #31824c; background: #e5f0f8; }
+.student-notice-card--blue .student-notice-icon { color: #31824c; background: #e5f8eb; }
 
 .student-notice-card h3 {
   color: #20293c;
@@ -429,7 +429,7 @@
 .student-chart-line {
   width: 100%;
   height: 105px;
-  border-bottom: 1px dashed #cbd9ce;
+  border-bottom: 1px dashed #cbd0d9;
   border-radius: 12px;
   background: repeating-linear-gradient(to bottom, transparent 0, transparent 25px, #e8eee7 26px);
 }
@@ -450,12 +450,12 @@
   justify-content: center;
   overflow: hidden;
   padding: .95rem;
-  border: 1px solid #e1ebe3;
+  border: 1px solid #e1e4eb;
   border-radius: 19px;
 }
 
-.student-kpi-card--mint { background: #e5f4e9; }
-.student-kpi-card--blue { border-color: #dcf1e3; background: #e9f3fa; }
+.student-kpi-card--mint { background: #e5eaf4; }
+.student-kpi-card--blue { border-color: #dcf1e3; background: #e9faef; }
 
 .student-kpi-icon {
   color: #53607b;
@@ -528,7 +528,7 @@
 .student-empty-calendar {
   margin-top: .8rem;
   padding: .85rem;
-  border: 1px dashed #d5e2d8;
+  border: 1px dashed #d5d9e2;
   border-radius: 13px;
   color: #717681;
   background: #f7fbf8;
@@ -605,7 +605,7 @@
 .student-timetable-card__day {
   padding: .65rem .7rem;
   border-radius: 12px;
-  background: #e8f4eb;
+  background: #e8ecf4;
   text-align: center;
 }
 
@@ -656,7 +656,7 @@
   cursor: pointer;
 }
 
-.student-outline-button { border-color: #d4e1d7; color: #24314b; background: #ffffff; }
+.student-outline-button { border-color: #d4d8e1; color: #24314b; background: #ffffff; }
 
 .student-empty-state {
   display: flex;
@@ -676,7 +676,7 @@
   margin-bottom: 1rem;
   border-radius: 18px;
   color: #28395b;
-  background: #e1f1e6;
+  background: #e1e6f1;
   font-size: 1.5rem;
 }
 
@@ -689,7 +689,7 @@
 
 .student-settings-card h2 { color: #20293c; font-size: 1rem; font-weight: 800; }
 .student-settings-card p { margin: .4rem 0 1rem; color: #717681; font-size: .82rem; line-height: 1.6; }
-.student-dashboard-notice { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #dcebe0; border-radius: 12px; color: #28395b; background: #f3faf5; font-size: .8rem; }
+.student-dashboard-notice { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #dce1eb; border-radius: 12px; color: #28395b; background: #f3faf5; font-size: .8rem; }
 
 .student-dashboard-loading {
   display: grid;
