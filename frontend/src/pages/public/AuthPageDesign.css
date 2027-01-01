@@ -6,15 +6,15 @@
 
 .student-auth__brand {
   background:
-    radial-gradient(circle at 12% 82%, rgb(16 185 129 / 18%), transparent 30%),
-    linear-gradient(145deg, #082b25 0%, #064e3b 58%, #0e5260 100%);
+    radial-gradient(circle at 12% 82%, rgb(73 16 185 18%), transparent 30%),
+    linear-gradient(145deg, #19082b 0%, #23064e 58%, #37600e 100%);
 }
 
 .student-auth__form-panel {
   align-items: center;
   padding: clamp(1.25rem, 3vw, 2.75rem);
   background:
-    radial-gradient(circle at 90% 10%, rgb(16 185 129 / 12%), transparent 25rem),
+    radial-gradient(circle at 90% 10%, rgb(73 16 185 12%), transparent 25rem),
     linear-gradient(145deg, #edf5f1 0%, #f7faf9 55%, #eaf3f3 100%);
 }
 
@@ -24,8 +24,8 @@
   padding: clamp(1.25rem, 3vw, 2.25rem);
   border: 1px solid #dce9e2;
   border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 24px 64px rgb(6 46 35 / 12%);
+  background: #ffffff;
+  box-shadow: 0 24px 64px rgb(22 6 46 12%);
 }
 
 .student-auth__form-header {
@@ -35,77 +35,77 @@
 }
 
 .student-auth__form-header h2 {
-  color: #123b2d;
+  color: #1f123b;
   font-size: clamp(1.55rem, 2.5vw, 2rem);
 }
 
 .student-auth__form-header > p:last-child {
-  color: #60746a;
+  color: #636074;
 }
 
 .student-auth .account-type-choice label {
   border-color: #d8e7de;
   border-radius: 11px;
-  color: #385548;
+  color: #3e3855;
   background: #f8fbf9;
 }
 
 .student-auth .account-type-choice label:has(input:checked) {
-  border-color: #0b8b68;
-  color: #075b40;
+  border-color: #3d0b8b;
+  color: #24075b;
   background: #edf8f1;
-  box-shadow: inset 0 0 0 1px rgb(11 139 104 / 10%);
+  box-shadow: inset 0 0 0 1px rgb(61 11 139 10%);
 }
 
 .student-auth .account-type-choice input, 
 .student-auth .student-terms input {
-  accent-color: #087b5b;
+  accent-color: #35087b;
 }
 
 .student-auth .student-field input, 
 .student-auth .student-field select {
   border-color: #d6e3dc;
   border-radius: 10px;
-  color: #20392e;
+  color: #262039;
   background: #fbfdfc;
 }
 
 .student-auth .student-field input:focus-visible, 
 .student-auth .student-field select:focus-visible {
-  border-color: #0b8b68;
-  outline: 3px solid rgb(11 139 104 / 15%);
+  border-color: #3d0b8b;
+  outline: 3px solid rgb(61 11 139 15%);
 }
 
 .student-auth .student-submit {
   border-radius: 10px;
-  background: linear-gradient(110deg, #087653, #0b9670);
-  box-shadow: 0 7px 16px rgb(8 123 91 / 17%);
+  background: linear-gradient(110deg, #2e0876, #420b96);
+  box-shadow: 0 7px 16px rgb(53 8 123 17%);
 }
 
 .student-auth .student-submit:hover:not(:disabled) {
-  background: linear-gradient(110deg, #066044, #087b5b);
+  background: linear-gradient(110deg, #260660, #35087b);
 }
 
 .student-auth .student-submit--secondary {
   border: 1px solid #cfe0d7;
-  color: #245344;
+  color: #342453;
   background: #f2f8f4;
   box-shadow: none;
 }
 
 .student-auth .student-submit--secondary:hover:not(:disabled) {
-  color: #173f31;
+  color: #24173f;
   background: #e6f2ea;
 }
 
 .student-auth .student-signin a, 
 .student-auth .student-back-home a {
-  color: #087653;
+  color: #2e0876;
 }
 
 .student-auth .student-info-note {
   border-color: #d6eadf;
-  color: #315b43;
+  color: #35315b;
   background: #f1f9f4;
 }
 
@@ -577,7 +577,7 @@
 /* Registration page refresh: independent from the login page styles. */
 .student-auth--register {
   min-height: 100svh;
-  color: #173b32;
+  color: #26173b;
   background: #f4f8f6;
 }
 
@@ -586,9 +586,9 @@
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(circle at 12% 82%, rgb(52 211 153 / 18%), transparent 34%),
-    radial-gradient(circle at 100% 0%, rgb(45 212 191 / 15%), transparent 30%),
-    linear-gradient(150deg, #082d26 0%, #075341 58%, #0d5960 100%);
+    radial-gradient(circle at 12% 82%, rgb(100 52 211 18%), transparent 34%),
+    radial-gradient(circle at 100% 0%, rgb(45 212 191 15%), transparent 30%),
+    linear-gradient(150deg, #1a082d 0%, #280753 58%, #3d600d 100%);
 }
 
 .student-auth--register .student-auth__brand::after {
@@ -598,9 +598,9 @@
   bottom: -9rem;
   width: 24rem;
   height: 24rem;
-  border: 1px solid rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 10%);
   border-radius: 50%;
-  box-shadow: 0 0 0 2.5rem rgb(255 255 255 / 3%), 0 0 0 5rem rgb(255 255 255 / 2%);
+  box-shadow: 0 0 0 2.5rem rgb(255 255 255 3%), 0 0 0 5rem rgb(255 255 255 2%);
   content: "";
 }
 
@@ -624,7 +624,7 @@
 .student-auth--register .student-auth__footnote {
   max-width: 28rem;
   padding-top: 1rem;
-  border-top: 1px solid rgb(255 255 255 / 16%);
+  border-top: 1px solid rgb(255 255 255 16%);
   color: #c2ddd2;
   line-height: 1.65;
 }
@@ -634,7 +634,7 @@
   justify-content: center;
   padding: clamp(1.25rem, 3vw, 3rem);
   background:
-    radial-gradient(circle at 90% 8%, rgb(16 185 129 / 8%), transparent 24rem),
+    radial-gradient(circle at 90% 8%, rgb(73 16 185 8%), transparent 24rem),
     #f4f8f6;
 }
 
@@ -648,8 +648,8 @@
   padding: clamp(1.5rem, 3vw, 2.4rem);
   border: 1px solid #e0ebe5;
   border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 22px 60px rgb(15 55 43 / 9%);
+  background: #ffffff;
+  box-shadow: 0 22px 60px rgb(30 15 55 9%);
 }
 
 .student-auth--register .student-auth__form-header {
@@ -660,7 +660,7 @@
 
 .student-auth--register .student-auth__form-header h2 {
   margin: 0 0 0.45rem;
-  color: #123d30;
+  color: #22123d;
   font-size: clamp(1.65rem, 2.5vw, 2rem);
   font-weight: 800;
   letter-spacing: -0.045em;
@@ -668,7 +668,7 @@
 
 .student-auth--register .student-auth__form-header > p:last-child {
   margin: 0;
-  color: #687d73;
+  color: #6c687d;
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -681,7 +681,7 @@
 
 .student-auth--register .account-type-choice legend {
   margin-bottom: 0.55rem;
-  color: #29483d;
+  color: #332948;
   font-size: 0.8rem;
   font-weight: 750;
 }
@@ -692,17 +692,17 @@
   padding: 0.75rem 0.9rem;
   border: 1px solid #dce8e1;
   border-radius: 11px;
-  color: #3e5c50;
+  color: #463e5c;
   background: #fbfdfc;
   font-size: 0.86rem;
   transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
 }
 
 .student-auth--register .account-type-choice label:has(input:checked) {
-  border-color: #138567;
-  color: #075b42;
+  border-color: #411385;
+  color: #26075b;
   background: #eff9f4;
-  box-shadow: inset 0 0 0 1px rgb(19 133 103 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(65 19 133 12%);
 }
 
 .student-auth--register .student-register-form--paged, 
@@ -730,7 +730,7 @@
 }
 
 .student-auth--register .student-field label {
-  color: #29483d;
+  color: #332948;
   font-size: 0.8rem;
   font-weight: 750;
 }
@@ -746,7 +746,7 @@
   padding: 0.75rem 0.9rem;
   border: 1px solid #d8e5dd;
   border-radius: 10px;
-  color: #193b30;
+  color: #25193b;
   background: #fbfdfc;
   font-size: 0.87rem;
   transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
@@ -758,15 +758,15 @@
 
 .student-auth--register .student-field input:hover, 
 .student-auth--register .student-field select:hover {
-  border-color: #a8c8b8;
+  border-color: #ada8c8;
 }
 
 .student-auth--register .student-field input:focus-visible, 
 .student-auth--register .student-field select:focus-visible {
-  border-color: #138567;
-  outline: 3px solid rgb(19 133 103 / 13%);
+  border-color: #411385;
+  outline: 3px solid rgb(65 19 133 13%);
   outline-offset: 1px;
-  background: #fff;
+  background: #ffffff;
 }
 
 .student-auth--register .student-field small {
@@ -778,7 +778,7 @@
 .student-auth--register .student-terms {
   align-items: flex-start;
   gap: 0.65rem;
-  color: #52695e;
+  color: #565269;
   font-size: 0.78rem;
 }
 
@@ -787,7 +787,7 @@
 }
 
 .student-auth--register .student-password-wrap button {
-  color: #087653;
+  color: #2e0876;
   font-size: 0.76rem;
 }
 
@@ -825,7 +825,7 @@
   padding: 0.8rem 0.95rem;
   border: 1px solid #dcece2;
   border-radius: 10px;
-  color: #49685a;
+  color: #504968;
   background: #f4faf6;
   font-size: 0.74rem;
   line-height: 1.55;
@@ -848,7 +848,7 @@
 
 .student-auth--register .student-signin a, 
 .student-auth--register .student-back-home a {
-  color: #087653;
+  color: #2e0876;
   text-decoration: none;
   text-underline-offset: 3px;
 }
@@ -971,7 +971,7 @@
 
 .student-auth--register .registration-account-switch legend{
   margin-bottom: 0.55rem;
-  color: #385348;
+  color: #3f3853;
   font-size: 0.78rem;
   font-weight: 750;
 }
@@ -1065,7 +1065,7 @@
 }
 
 .student-auth--register .school-admin-registration-form .student-submit--secondary {
-  color: #245344;
+  color: #342453;
   border: 1px solid #cfe0d7;
   background: #f3f8f5;
   box-shadow: none;
@@ -1403,8 +1403,8 @@
   width: 100%;
   margin: 0;
   padding: 1.1rem clamp(1.25rem, 3vw, 2.75rem);
-  color: rgb(255 255 255 / 82%);
-  background: #0f172a;
+  color: rgb(255 255 255 82%);
+  background: #0f2a10;
   font-size: 0.78rem;
   line-height: 1.5;
   text-align: center;
@@ -1412,12 +1412,12 @@
 
 .student-auth > .student-auth__footer p {
   margin: 0;
-  color: #fff;
+  color: #ffffff;
   font-weight: 650;
 }
 
 .student-auth > .student-auth__footer span {
-  color: rgb(255 255 255 / 74%);
+  color: rgb(255 255 255 74%);
 }
 
 @media (max-width: 560px) {
@@ -1431,19 +1431,19 @@
 /* Clear supporting text and input guidance across registration forms. */
 .student-auth .student-field small, 
 .student-auth .student-field .registration-help-text {
-  color: #40564a;
+  color: #434056;
   font-size: 0.8rem;
   font-weight: 550;
   line-height: 1.6;
 }
 
 .student-auth .student-field input::placeholder {
-  color: #52685c;
+  color: #555268;
   opacity: 1;
 }
 
 .student-auth .student-field input:placeholder-shown {
-  color: #172b22;
+  color: #1b172b;
 }
 
 
@@ -1519,20 +1519,20 @@
   padding: 0.45rem 0.7rem;
   border: 1px solid #dce8e1;
   border-radius: 9px;
-  color: #315b49;
-  background: #fff;
+  color: #3b315b;
+  background: #ffffff;
   cursor: pointer;
   transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
 }
 
 .student-auth .login-code-visibility:hover {
-  border-color: #9bc7b0;
-  color: #087653;
+  border-color: #a19bc7;
+  color: #2e0876;
   background: #f3faf6;
 }
 
 .student-auth .login-code-visibility:focus-visible {
-  outline: 3px solid rgb(8 132 95 / 16%);
+  outline: 3px solid rgb(54 8 132 16%);
   outline-offset: 2px;
 }
 
@@ -1564,7 +1564,7 @@
 }
 
 .student-auth--login .login-issued-pin__value strong {
-  color: #123b2d;
+  color: #1f123b;
   font-size: 1.15rem;
   letter-spacing: 0.22em;
   font-variant-numeric: tabular-nums;
@@ -1579,7 +1579,7 @@
   border: 1px solid #dce8e1;
   border-radius: 14px;
   background: linear-gradient(145deg, #fbfefc, #f3f8f5);
-  box-shadow: 0 6px 18px rgb(18 59 45 / 5%);
+  box-shadow: 0 6px 18px rgb(31 18 59 5%);
 }
 
 .student-auth .verification-code--10 {
@@ -1619,9 +1619,9 @@
   padding: 0.25rem;
   border: 1px solid #d2e0d7;
   border-radius: 9px;
-  color: #123b2d;
-  background: #fff;
-  box-shadow: inset 0 1px 2px rgb(18 59 45 / 3%);
+  color: #1f123b;
+  background: #ffffff;
+  box-shadow: inset 0 1px 2px rgb(31 18 59 3%);
   font-size: 1.1rem;
   font-weight: 750;
   line-height: 1;
@@ -1637,15 +1637,15 @@
 }
 
 .student-auth .verification-code__cell input:hover {
-  border-color: #9bc7b0;
+  border-color: #a19bc7;
 }
 
 .student-auth .verification-code__cell input:focus-visible {
-  border-color: #07845f;
-  outline: 3px solid rgb(8 132 95 / 15%);
+  border-color: #350784;
+  outline: 3px solid rgb(54 8 132 15%);
   outline-offset: 1px;
-  background: #fff;
-  box-shadow: 0 2px 9px rgb(8 132 95 / 9%);
+  background: #ffffff;
+  box-shadow: 0 2px 9px rgb(54 8 132 9%);
 }
 
 .student-auth .verification-code__cell:last-child input {
@@ -1667,19 +1667,19 @@
   padding: 0;
   border: 0;
   border-radius: 4px;
-  color: #527362;
+  color: #575273;
   background: transparent;
   cursor: pointer;
   transform: translateY(-50%);
 }
 
 .student-auth .verification-code__visibility:hover {
-  color: #087653;
+  color: #2e0876;
   background: #edf7f1;
 }
 
 .student-auth .verification-code__visibility:focus-visible {
-  outline: 2px solid #07845f;
+  outline: 2px solid #350784;
   outline-offset: 1px;
 }
 
@@ -1788,7 +1788,7 @@
 }
 
 .student-auth .verification-code__visibility:focus-visible {
-  outline: 2px solid #07845f;
+  outline: 2px solid #350784;
   outline-offset: 0;
 }
 
@@ -1839,8 +1839,8 @@
   padding: 0;
   border: 1px solid #d2e0d7;
   border-radius: 10px;
-  color: #315b49;
-  background: #fff;
+  color: #3b315b;
+  background: #ffffff;
   box-shadow: none;
   transform: none;
 }
@@ -1851,8 +1851,8 @@
 }
 
 .student-auth .verification-code__visibility:hover {
-  border-color: #9bc7b0;
-  color: #087653;
+  border-color: #a19bc7;
+  color: #2e0876;
   background: #f3faf6;
 }
 
@@ -1880,22 +1880,22 @@
 
 /* Give the sixth cell a restrained accent so it is easy to identify without changing its size. */
 .student-auth .verification-code--6 .verification-code__cell--final input {
-  border-color: #15966b;
+  border-color: #401596;
   background: #eaf8f1;
-  box-shadow: inset 0 1px 2px rgb(21 150 107 / 7%);
+  box-shadow: inset 0 1px 2px rgb(64 21 150 7%);
 }
 
 .student-auth .verification-code--6 .verification-code__cell--final input:hover {
-  border-color: #087b58;
+  border-color: #32087b;
   background: #e3f5ec;
 }
 
 .student-auth .verification-code--6 .verification-code__cell--final input:focus-visible {
-  border-color: #087b58;
-  outline: 3px solid rgb(8 132 95 / 20%);
+  border-color: #32087b;
+  outline: 3px solid rgb(54 8 132 20%);
   outline-offset: 2px;
   background: #f4fcf7;
-  box-shadow: 0 2px 10px rgb(8 132 95 / 12%);
+  box-shadow: 0 2px 10px rgb(54 8 132 12%);
 }
 
 
@@ -1912,13 +1912,13 @@
 }
 
 .student-auth .verification-code__cell input {
-  color: #123b2d;
+  color: #1f123b;
 }
 
 .student-auth .verification-code__cell--masked input {
   color: transparent;
   -webkit-text-fill-color: transparent;
-  caret-color: #087b58;
+  caret-color: #32087b;
 }
 
 .student-auth .verification-code__mask {
@@ -1926,7 +1926,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: #123b2d;
+  color: #1f123b;
   font-size: 1.25rem;
   font-weight: 800;
   line-height: 1;
@@ -1934,13 +1934,13 @@
 }
 
 .student-auth .verification-code__cell--final .verification-code__mask {
-  color: #075b40;
+  color: #24075b;
 }
 
 .student-auth .verification-code__cell--masked input::selection {
   color: transparent;
   -webkit-text-fill-color: transparent;
-  background: rgb(8 132 95 / 18%);
+  background: rgb(54 8 132 18%);
 }
 
 
