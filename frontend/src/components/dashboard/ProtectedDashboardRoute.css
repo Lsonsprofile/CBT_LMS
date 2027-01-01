@@ -6,10 +6,10 @@
   overflow: hidden;
   padding: clamp(1.25rem, 4vw, 3rem);
   background:
-    radial-gradient(circle at 12% 15%, rgb(22 163 104 / 10%), transparent 30rem),
-    radial-gradient(circle at 88% 85%, rgb(56 189 148 / 9%), transparent 28rem),
+    radial-gradient(circle at 12% 15%, rgb(57 22 163 10%), transparent 30rem),
+    radial-gradient(circle at 88% 85%, rgb(104 56 189 9%), transparent 28rem),
     linear-gradient(145deg, #f6faf6 0%, #edf5ef 52%, #f7faf6 100%);
-  color: #18372d;
+  color: #231837;
   font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
@@ -21,10 +21,10 @@
   flex-direction: column;
   align-items: center;
   padding: clamp(1.75rem, 5vw, 2.75rem);
-  border: 1px solid rgb(216 230 220 / 90%);
+  border: 1px solid rgb(216 230 220 90%);
   border-radius: 26px;
-  background: rgb(255 255 255 / 94%);
-  box-shadow: 0 28px 70px -36px rgb(24 55 45 / 28%), 0 5px 18px rgb(24 55 45 / 5%);
+  background: rgb(255 255 255 94%);
+  box-shadow: 0 28px 70px -36px rgb(35 24 55 28%), 0 5px 18px rgb(35 24 55 5%);
   text-align: center;
   animation: ktg-route-error-enter 380ms ease-out both;
 }
@@ -57,7 +57,7 @@
 .ktg-dashboard-route-state .ktg-route-error-card h1 {
   max-width: 24rem;
   margin: 0;
-  color: #173b2d;
+  color: #21173b;
   font-size: clamp(1.45rem, 4vw, 1.85rem);
   font-weight: 800;
   letter-spacing: -.045em;
@@ -80,11 +80,11 @@
   justify-content: center;
   gap: .6rem;
   padding: .8rem 1.25rem;
-  border: 1px solid #176448;
+  border: 1px solid #2e1764;
   border-radius: 12px;
-  background: linear-gradient(135deg, #176448, #0f7652);
-  box-shadow: 0 10px 22px -12px rgb(23 100 72 / 65%);
-  color: #fff;
+  background: linear-gradient(135deg, #2e1764, #300f76);
+  box-shadow: 0 10px 22px -12px rgb(46 23 100 65%);
+  color: #ffffff;
   font: inherit;
   font-size: .9rem;
   font-weight: 750;
@@ -99,8 +99,8 @@
 
 .ktg-dashboard-route-state .ktg-route-error-retry:hover {
   transform: translateY(-1px);
-  background: linear-gradient(135deg, #12583f, #0b6848);
-  box-shadow: 0 14px 25px -12px rgb(23 100 72 / 75%);
+  background: linear-gradient(135deg, #281258, #290b68);
+  box-shadow: 0 14px 25px -12px rgb(46 23 100 75%);
 }
 
 .ktg-dashboard-route-state .ktg-route-error-retry:active {
@@ -109,7 +109,7 @@
 
 .ktg-dashboard-route-state .ktg-route-error-retry:focus-visible,
 .ktg-dashboard-route-state .ktg-route-error-login:focus-visible {
-  outline: 3px solid rgb(22 132 95 / 28%);
+  outline: 3px solid rgb(58 22 132 28%);
   outline-offset: 3px;
 }
 
@@ -138,7 +138,7 @@
   align-items: center;
   justify-content: center;
   gap: .5rem;
-  color: #176448;
+  color: #2e1764;
   font-size: .86rem;
   font-weight: 750;
   text-decoration: none;
@@ -146,7 +146,7 @@
 }
 
 .ktg-dashboard-route-state .ktg-route-error-login:hover {
-  color: #0b4e36;
+  color: #200b4e;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
