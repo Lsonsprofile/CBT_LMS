@@ -7,7 +7,7 @@ import { platformPool, pool, withSchoolTransaction } from '../config/database.js
 const router = Router()
 
 const formatPersonName = (value: string): string => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en')
-  .replace(/(^|[\s'’\-])([\p{L}])/gu, (_match, separator: string, letter: string) =>
+  .replace(/(^|[\s'’-])([\p{L}])/gu, (_match, separator: string, letter: string) =>
     separator + letter.toLocaleUpperCase('en'))
 
 const personNamePattern = /^[\p{L}\p{M}][\p{L}\p{M}'’.-]*(?:[ \t]+[\p{L}\p{M}][\p{L}\p{M}'’.-]*)*$/u
