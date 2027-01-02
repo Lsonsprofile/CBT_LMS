@@ -84,7 +84,7 @@ router.get('/', requirePlatformAdmin, requireSuperAdmin, async (_request, respon
               school_phone, school_email, gender, job_title,
               alternate_mobile_number, permissions
        FROM school_admin_applications
-       WHERE status = 'pending_approval'
+       WHERE status IN ('pending_approval', 'rejected')
           OR (status = 'approved' AND assigned_school_id IS NULL)
        ORDER BY submitted_at DESC`,
     )
@@ -339,6 +339,96 @@ router.patch('/:userId/assignment', requirePlatformAdmin, requireSuperAdmin, asy
     }
     response.setHeader('Cache-Control', 'no-store')
     response.json({ message: 'School Admin assigned and permissions updated.', assigned: true })
+  } catch (error) {
+    next(error)
+  }
+})
+
+
+router.post('/:userId/reopen', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+  const applicationId = z.string().uuid().safeParse(request.params.userId)
+  if (!applicationId.success) {
+    response.status(400).json({ message: 'Provide a valid School Admin application ID.' })
+    return
+  }
+  try {
+    const result = await platformPool.query(
+      `UPDATE school_admin_applications
+       SET status = 'pending_approval', rejection_reason = NULL, reviewed_at = NULL
+       WHERE id = $1 AND status = 'rejected'
+       RETURNING id`,
+      [applicationId.data],
+    )
+    if (result.rowCount !== 1) {
+      response.status(409).json({ message: 'Only a rejected application can be reopened.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ message: 'Application reopened for review.', status: 'pending_approval' })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/:userId/unassign', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+  const applicationId = z.string().uuid().safeParse(request.params.userId)
+  if (!applicationId.success) {
+    response.status(400).json({ message: 'Provide a valid School Admin application ID.' })
+    return
+  }
+  try {
+    const changed = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
+      const application = await client.query(
+        `SELECT id, assigned_school_id
+         FROM school_admin_applications
+         WHERE id = $1 AND status = 'approved' AND assigned_school_id IS NOT NULL
+         FOR UPDATE`,
+        [applicationId.data],
+      )
+      if (application.rowCount !== 1) return false
+
+      const identity = await client.query<{ user_id: string }>(
+        `SELECT user_id FROM school_admin_identity_registry
+         WHERE application_id = $1 AND user_id IS NOT NULL
+         LIMIT 1`,
+        [applicationId.data],
+      )
+      if (identity.rowCount !== 1) throw new Error('The School Admin account could not be resolved.')
+
+      const userId = identity.rows[0].user_id
+      await client.query(
+        `UPDATE users SET school_id = NULL, updated_at = NOW()
+         WHERE id = $1 AND role = 'school_admin'`,
+        [userId],
+      )
+      await client.query('SELECT app.sync_school_admin_membership($1, NULL)', [userId])
+      await client.query('DELETE FROM user_access_permissions WHERE user_id = $1', [userId])
+      await client.query(
+        'UPDATE school_user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
+        [userId],
+      )
+      await client.query(
+        `UPDATE school_admin_applications
+         SET assigned_school_id = NULL, permissions = NULL, reviewed_at = NOW()
+         WHERE id = $1 AND status = 'approved'`,
+        [applicationId.data],
+      )
+      return true
+    })
+    if (!changed) {
+      response.status(409).json({ message: 'This approved School Admin is not currently assigned to a school.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ message: 'School Admin unassigned. The account remains active and must be assigned again before accessing a school.', assigned: false })
   } catch (error) {
     next(error)
   }
