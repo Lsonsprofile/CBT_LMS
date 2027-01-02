@@ -12,6 +12,7 @@ const LoginPage = lazy(() => import('./pages/public/LoginPage'))
 const ForgotPasswordPage = lazy(() => import('./pages/public/ForgotPasswordPage'))
 const AccountRegistrationPage = lazy(() => import('./pages/public/AccountRegistrationPage'))
 const TeacherRegistrationPage = lazy(() => import('./pages/platform-admin/TeacherRegistrationPage'))
+const PlatformClassStudentsPage = lazy(() => import('./pages/platform-admin/PlatformClassStudentsPage'))
 const PlatformAdminLoginPage = lazy(() => import('./pages/platform-admin/PlatformAdminLoginPage'))
 const StudentDetailPage = lazy(() => import('./pages/school-admin/StudentDetailPage'))
 const UnifiedDashboard = lazy(() => import('./pages/dashboard/UnifiedDashboard'))
@@ -63,6 +64,8 @@ const App = () => (
         <Route path='/ktg-control-room' element={<Navigate to='/platform-admin/login' replace />} />
         <Route path='/ktg-control-room/dashboard' element={<Navigate to='/dashboard' replace />} />
         <Route path='/ktg-control-room/teacher-registration' element={<ProtectedDashboardRoute role='platform_admin'><TeacherRegistrationPage /></ProtectedDashboardRoute>} />
+        <Route path='/ktg-control-room/schools/:schoolId/classes/:classId/students' element={<ProtectedDashboardRoute role='platform_admin'><PlatformClassStudentsPage /></ProtectedDashboardRoute>} />
+        <Route path='/ktg-control-room/schools/:schoolId/classes/:classId/students/:studentId' element={<ProtectedDashboardRoute role='platform_admin'><PlatformClassStudentsPage /></ProtectedDashboardRoute>} />
         <Route path='*' element={<Navigate to='/' replace />} />
       </Routes>
     </Suspense>
