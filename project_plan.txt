@@ -933,3 +933,37 @@ How I propose we improve it
 One important safeguard: Undo should restore the previous state, not recreate or duplicate user accounts.
 
 My recommendation: Add an Actions menu to School Admin management with the appropriate actions depending on the admin's current status, including confirmation and undo/reversal where safe.
+
+Implemente:
+1. Backend error middleware
+- Maps common database, validation and HTTP errors to appropriate status codes.
+- Prevents internal SQL errors and stack traces from reaching users.
+- Handles malformed JSON and oversized requests.
+- Preserves the existing 503 database-readiness response.
+2. API not-found handling
+- Unknown API endpoints now return deliberate 404 responses.
+3. Frontend error boundary
+- Adds a route-level fallback screen.
+- Provides reload and homepage navigation.
+- Reports caught errors to Sentry.
+4. Global process error handling
+- Handles unhandled promise rejections.
+- Handles uncaught exceptions.
+- Performs graceful shutdown and closes database pools.
+- Flushes Sentry before exiting.
+5. Retry handling
+- Lazy-loaded page modules retry up to three times.
+- Database writes and other non-idempotent operations are not automatically retried, preventing duplicate submissions.
+6. Automated tests
+- Added coverage for error status mapping, database errors, malformed JSON, hidden internal details, 404 responses and errors after headers are sent.
+Verification
+Check	Result
+Frontend ESLint	Passed
+Frontend TypeScript	Passed
+Frontend production build	Passed
+Backend ESLint	Passed
+Backend TypeScript build	Passed
+Backend automated tests	Passed
+Database integration CI	Running
+Schema validator CI	Running
+kidstech_global_1 database to be modified.
