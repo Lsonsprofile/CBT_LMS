@@ -9,7 +9,7 @@ const router = Router()
 const schoolStatusSchema = z.enum(['suspended', 'active', 'deactivated'])
 const createSchoolSchema = z.object({
   name: z.string().trim().min(2).max(160)
-    .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid school name.'),
+    .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid school name.'),
 }).strict()
 
 const schoolListQuerySchema = z.object({
