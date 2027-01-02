@@ -45,9 +45,9 @@ const optionalPhone = z.string().trim().max(32)
 
 const studentRegistrationSchema = z.object({
   schoolId: z.string().uuid(),
-  firstName: personName('First name'),
-  middleName: optionalMiddleName,
-  lastName: personName('Last name'),
+  firstName: personName('First name').transform(formatRegistrationName),
+  middleName: optionalMiddleName.transform((value) => value ? formatRegistrationName(value) : null),
+  lastName: personName('Last name').transform(formatRegistrationName),
   username: z.string().trim().min(3).max(64)
     .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, numbers, dots, underscores or hyphens.'),
   confirmUsername: z.string().trim().min(3).max(64),
@@ -66,9 +66,9 @@ const studentRegistrationSchema = z.object({
 
 const teacherRegistrationSchema = z.object({
   schoolId: z.string().uuid(),
-  firstName: personName('First name'),
-  middleName: optionalMiddleName,
-  lastName: personName('Last name'),
+  firstName: personName('First name').transform(formatRegistrationName),
+  middleName: optionalMiddleName.transform((value) => value ? formatRegistrationName(value) : null),
+  lastName: personName('Last name').transform(formatRegistrationName),
   phoneNumber: z.string().trim().min(7).max(32)
     .regex(/^\+?[0-9 ()-]{7,32}$/, 'Enter a valid phone number.')
     .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 7, 'Enter at least 7 digits.'),
