@@ -1361,3 +1361,97 @@
     min-width: 900px;
   }
 }
+
+
+/* Responsive Schools management layout for split-screen laptop widths. */
+.platform-admin__schools,
+.platform-admin__schools > .platform-admin__panel {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.platform-admin__schools-toolbar,
+.platform-admin__schools-heading,
+.platform-admin__schools-pagination {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.platform-admin__schools-table {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.platform-admin__schools-table table {
+  width: 100%;
+  min-width: 900px;
+}
+
+@media (max-width: 960px) {
+  .platform-admin__schools-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px 16px;
+  }
+
+  .platform-admin__schools-heading > div:first-child {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .platform-admin__schools-total {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .platform-admin__schools-heading > button {
+    min-height: 44px;
+    align-self: stretch;
+    white-space: nowrap;
+  }
+
+  .platform-admin__schools-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 10px;
+  }
+
+  .platform-admin__school-search,
+  .platform-admin__school-filter {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .platform-admin__schools .platform-admin__panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .platform-admin__schools-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .platform-admin__schools-heading > div:first-child {
+    grid-column: 1;
+  }
+
+  .platform-admin__schools-total,
+  .platform-admin__schools-heading > button {
+    width: 100%;
+  }
+
+  .platform-admin__schools-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
