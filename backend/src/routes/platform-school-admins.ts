@@ -339,6 +339,30 @@ router.patch('/:userId/assignment', requirePlatformAdmin, requireSuperAdmin, asy
     response.setHeader('Cache-Control', 'no-store')
     response.json({ message: 'School Admin assigned and permissions updated.', assigned: true })
   } catch (error) {
+    if (error && typeof error === 'object') {
+      const databaseError = error as {
+        code?: unknown
+        message?: unknown
+        detail?: unknown
+        hint?: unknown
+        where?: unknown
+        schema?: unknown
+        table?: unknown
+        column?: unknown
+        constraint?: unknown
+      }
+      console.error('School Admin assignment database error:', {
+        code: databaseError.code,
+        message: databaseError.message,
+        detail: databaseError.detail,
+        hint: databaseError.hint,
+        where: databaseError.where,
+        schema: databaseError.schema,
+        table: databaseError.table,
+        column: databaseError.column,
+        constraint: databaseError.constraint,
+      })
+    }
     next(error)
   }
 })
