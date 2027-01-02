@@ -100,7 +100,7 @@ const schoolAdminRegistrationSchema = z.object({
     .refine((value) => value === '' || personNamePattern.test(value), 'Enter a valid middle name.')
     // eslint-disable-next-line no-control-regex
     .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Enter a valid middle name.')
-    .optional().default(''),
+    .optional().default('').transform((value) => value ? formatRegistrationName(value) : ''),
   lastName: personName('Last name').transform(formatRegistrationName),
   gender: z.enum(['Male', 'Female', 'Other']),
   jobTitle: z.string().trim().min(2, 'Job title must contain at least 2 characters.')
