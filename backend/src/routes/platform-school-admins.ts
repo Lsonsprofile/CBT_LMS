@@ -385,45 +385,11 @@ router.post('/:userId/unassign', requirePlatformAdmin, requireSuperAdmin, async 
     return
   }
   try {
-    const changed = await withPlatformAdminTransaction(response.locals.platformAdmin.id, async (client) => {
-      const application = await client.query(
-        `SELECT id, assigned_school_id
-         FROM school_admin_applications
-         WHERE id = $1 AND status = 'approved' AND assigned_school_id IS NOT NULL
-         FOR UPDATE`,
-        [applicationId.data],
-      )
-      if (application.rowCount !== 1) return false
-
-      const identity = await client.query<{ user_id: string }>(
-        `SELECT user_id FROM school_admin_identity_registry
-         WHERE application_id = $1 AND user_id IS NOT NULL
-         LIMIT 1`,
-        [applicationId.data],
-      )
-      if (identity.rowCount !== 1) throw new Error('The School Admin account could not be resolved.')
-
-      const userId = identity.rows[0].user_id
-      await client.query(
-        `UPDATE users SET school_id = NULL, updated_at = NOW()
-         WHERE id = $1 AND role = 'school_admin'`,
-        [userId],
-      )
-      await client.query('SELECT app.sync_school_admin_membership($1, NULL)', [userId])
-      await client.query('DELETE FROM user_access_permissions WHERE user_id = $1', [userId])
-      await client.query(
-        'UPDATE school_user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
-        [userId],
-      )
-      await client.query(
-        `UPDATE school_admin_applications
-         SET assigned_school_id = NULL, permissions = NULL, reviewed_at = NOW()
-         WHERE id = $1 AND status = 'approved'`,
-        [applicationId.data],
-      )
-      return true
-    })
-    if (!changed) {
+    const result = await platformPool.query<{ unassigned: boolean }>(
+      'SELECT public.platform_unassign_school_admin($1) AS unassigned',
+      [applicationId.data],
+    )
+    if (result.rows[0]?.unassigned !== true) {
       response.status(409).json({ message: 'This approved School Admin is not currently assigned to a school.' })
       return
     }
