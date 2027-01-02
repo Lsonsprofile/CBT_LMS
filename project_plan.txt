@@ -912,3 +912,13 @@ HTTP / API	HTTP methods / verbs — POST (create), GET (read), PUT/PATCH (update
 UI / user interaction	User actions or commands (e.g. "Create class", "Edit student", "Delete assignment")
 Domain / business	Operations or use cases (e.g. "CreateSchool", "AssignTeacher", "PublishExamination")
 Permissions / authorization	Actions — which is exactly how the permissions table in your schema models them (permissions.action column: 'view', 'create', 'edit', 'delete', etc.)
+
+Use the required error messages for the application:
+Catches an exception / rejected promise so the app doesn't crash	Error handler / exception handler
+Catches at the outermost boundary and shows a fallback UI	Error boundary (React) / global error handler / top-level error handler
+Catches inside one request and turns it into an HTTP response	Error middleware / error-handling middleware (Express) / exception filter (NestJS / Spring)
+Catches inside one route and shows a fallback screen	Route error element / error route
+Catches and logs but does not crash the process	Unhandled rejection handler / uncaught exception handler
+Catches and retries	Retry wrapper / retry policy
+Catches and hides the error from the user	Silent catch / swallow — this is usually a bug, not a feature
+Catches, reports to an error tracker, and shows a fallback	Error reporting / crash reporting (e.g. Sentry, Datadog RUM)
