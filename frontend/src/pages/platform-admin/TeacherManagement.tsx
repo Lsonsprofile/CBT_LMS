@@ -161,7 +161,9 @@ const TeacherManagement = () => {
           : <div className="teacher-management__class-list">
               {(classes[classSchoolId] ?? []).map((item) => <div className="teacher-management__class-item" key={item.id}>
                 <div><strong>{item.name}</strong><small>Class</small></div>
-                <span>{item.studentCount ?? 0} students</span>
+                {(item.studentCount ?? 0) > 0
+                  ? <Link className="teacher-management__student-count" to={`/ktg-control-room/schools/${classSchoolId}/classes/${item.id}/students`}>{item.studentCount} students <span aria-hidden="true">→</span></Link>
+                  : <span className="teacher-management__student-count-empty">0 students</span>}
               </div>)}
             </div>}
       </section>
