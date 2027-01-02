@@ -155,6 +155,7 @@ const PlatformAdminDashboard = () => {
   }
   const [schoolsReload, setSchoolsReload] = useState(0)
   const [schoolActionError, setSchoolActionError] = useState('')
+  const [registrationUpdating, setRegistrationUpdating] = useState<Record<string, boolean>>({})
   const [schoolAdminApplications, setSchoolAdminApplications] = useState<SchoolAdminApplication[]>([])
   const [applicationSchools, setApplicationSchools] = useState<School[]>([])
   const [applicationAssignments, setApplicationAssignments] = useState<Record<string, { schoolId: string; permissions: SchoolAdminPermissionSet }>>({})
@@ -575,6 +576,38 @@ const PlatformAdminDashboard = () => {
     }
   }
 
+  const changeStudentRegistration = async (school: School) => {
+    if (registrationUpdating[school.id]) return
+    const token = sessionStorage.getItem('kidstech.platform.session')
+    if (!token) { setRedirect(true); return }
+    const registrationEnabled = !school.registrationEnabled
+    setRegistrationUpdating((current) => ({ ...current, [school.id]: true }))
+    setSchoolActionError('')
+    try {
+      const response = await fetch('/api/platform/schools/' + school.id + '/registration', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ registrationEnabled }),
+      })
+      const result: unknown = await response.json()
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem('kidstech.platform.session')
+        sessionStorage.removeItem('kidstech.platform.session.expiresAt')
+        setRedirect(true)
+        return
+      }
+      if (!response.ok) {
+        throw new Error(typeof result === 'object' && result !== null && 'message' in result
+          ? String(result.message)
+          : 'Student registration setting could not be changed.')
+      }
+      setSchools((current) => current.map((item) => item.id === school.id ? { ...item, registrationEnabled } : item))
+    } catch (cause) {
+      setSchoolActionError(cause instanceof Error ? cause.message : 'Student registration setting could not be changed.')
+    } finally {
+      setRegistrationUpdating((current) => ({ ...current, [school.id]: false }))
+    }
+  }
   const signOut = async () => {
     if (signingOut) return
     setSigningOut(true)
@@ -797,7 +830,17 @@ const PlatformAdminDashboard = () => {
                             </div>
                           </td>
                           <td><span className={`platform-admin__status platform-admin__status--${school.status}`}>{school.status}</span></td>
-                          <td><span className={`platform-admin__registration ${school.registrationEnabled ? 'is-enabled' : 'is-disabled'}`}>{school.registrationEnabled ? 'Enabled' : 'Disabled'}</span></td>
+                          <td>
+                            <span className={`platform-admin__registration ${school.registrationEnabled ? 'is-enabled' : 'is-disabled'}`}>{school.registrationEnabled ? 'Enabled' : 'Disabled'}</span>
+                            <button
+                              type="button"
+                              onClick={() => void changeStudentRegistration(school)}
+                              disabled={registrationUpdating[school.id]}
+                              aria-label={`${school.registrationEnabled ? 'Disable' : 'Enable'} student registration for ${school.name}`}
+                            >
+                              {registrationUpdating[school.id] ? 'Saving…' : school.registrationEnabled ? 'Disable' : 'Enable'}
+                            </button>
+                          </td>
                           <td>{new Date(school.createdAt).toLocaleDateString()}</td>
                           <td>{school.status === 'active' ? <button type="button" onClick={() => void changeSchoolStatus(school.id, 'suspended')}>Suspend</button> : school.status === 'suspended' ? <button type="button" onClick={() => void changeSchoolStatus(school.id, 'active')}>Activate</button> : <button type="button" onClick={() => void changeSchoolStatus(school.id, 'suspended')}>Restore</button>}</td>
                         </tr>
