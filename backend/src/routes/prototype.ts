@@ -6,6 +6,10 @@ import { platformPool, pool, withSchoolTransaction } from '../config/database.js
 
 const router = Router()
 
+const formatPersonName = (value: string): string => value.trim().replace(/\\s+/g, ' ').toLocaleLowerCase('en')
+  .replace(/(^|[\\s'’\\-])([\\p{L}])/gu, (_match, separator: string, letter: string) =>
+    separator + letter.toLocaleUpperCase('en'))
+
 const personNamePattern = /^[\p{L}\p{M}][\p{L}\p{M}'’.-]*(?:[ \t]+[\p{L}\p{M}][\p{L}\p{M}'’.-]*)*$/u
 const locationPattern = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,'’()&/-]*$/u
 
@@ -29,9 +33,9 @@ const optionalPhone = z.string().trim().max(32)
 
 const registrationSchema = z.object({
   schoolCode: z.string().regex(/^\d{6}$/, 'Enter the six-digit school code.'),
-  firstName: personName('First name'),
-  middleName: optionalPersonName.optional().default('').transform((value) => value || null),
-  lastName: personName('Last name'),
+  firstName: personName('First name').transform(formatPersonName),
+  middleName: optionalPersonName.optional().default('').transform((value) => value ? formatPersonName(value) : null),
+  lastName: personName('Last name').transform(formatPersonName),
   gender: z.enum(['Male', 'Female', 'Other']),
   dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date of birth.')
     .refine((value) => {
