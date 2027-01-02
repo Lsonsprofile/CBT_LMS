@@ -384,9 +384,11 @@ router.post('/:userId/unassign', requirePlatformAdmin, requireSuperAdmin, async 
     return
   }
   try {
-    const result = await platformPool.query<{ unassigned: boolean }>(
-      'SELECT public.platform_unassign_school_admin($1) AS unassigned',
-      [applicationId.data],
+    const result = await withPlatformAdminTransaction(response.locals.platformAdmin.id, (client) =>
+      client.query<{ unassigned: boolean }>(
+        'SELECT public.platform_unassign_school_admin($1) AS unassigned',
+        [applicationId.data],
+      ),
     )
     if (result.rows[0]?.unassigned !== true) {
       response.status(409).json({ message: 'This approved School Admin is not currently assigned to a school.' })
