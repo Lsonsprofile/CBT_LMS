@@ -1260,3 +1260,104 @@
   .platform-admin__overview-grid > div { min-height: 72px; padding: 11px; }
   .platform-admin__overview-grid > div strong { font-size: 20px; }
 }
+
+/* Responsive School Admin Applications layout, including split-screen laptops. */
+.platform-admin,
+.platform-admin__main,
+.platform-admin__applications,
+.platform-admin__applications > .platform-admin__panel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.platform-admin__applications {
+  width: 100%;
+}
+
+.platform-admin__applications-table {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.platform-admin__applications-table table {
+  width: 100%;
+  min-width: 1050px;
+}
+
+@media (max-width: 960px) {
+  .platform-admin__sidebar {
+    transform: translateX(-100%);
+    transition: transform 180ms ease;
+  }
+
+  .platform-admin__sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .platform-admin__backdrop {
+    position: fixed;
+    z-index: 45;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgb(10 17 30 48%);
+  }
+
+  .platform-admin__sidebar { z-index: 50; }
+
+  .platform-admin__topbar {
+    min-width: 0;
+    padding-inline: 17px;
+  }
+
+  .platform-admin__menu-toggle {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    align-content: center;
+    justify-items: center;
+    gap: 4px;
+    border: 1px solid var(--pa-border);
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+  }
+
+  .platform-admin__menu-toggle span {
+    width: 15px;
+    height: 2px;
+    border-radius: 2px;
+    background: #364053;
+  }
+
+  .platform-admin__main {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 17px;
+  }
+
+  .platform-admin__applications .platform-admin__schools-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .platform-admin__applications .platform-admin__schools-heading > div:first-child {
+    flex: 1 1 18rem;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .platform-admin__applications .platform-admin__panel {
+    padding: 12px;
+  }
+
+  .platform-admin__applications-table table {
+    min-width: 900px;
+  }
+}
