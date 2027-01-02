@@ -13,7 +13,7 @@ type Invitation = {
   id: string; first_name: string; last_name: string; email: string
   created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null
 }
-type ClassOption = { id: string; name: string }
+type ClassOption = { id: string; name: string; studentCount?: number }
 type Assignment = { schoolId: string; isClassTeacher: boolean; classId: string }
 
 const token = () => sessionStorage.getItem('kidstech.platform.session') ?? ''
@@ -25,6 +25,7 @@ const TeacherManagement = () => {
   const [schools, setSchools] = useState<School[]>([])
   const [assignments, setAssignments] = useState<Record<string, Assignment>>({})
   const [classes, setClasses] = useState<Record<string, ClassOption[]>>({})
+  const [loadingClasses, setLoadingClasses] = useState(false)
   const [classSchoolId, setClassSchoolId] = useState('')
   const [className, setClassName] = useState('')
   const [creatingClass, setCreatingClass] = useState(false)
@@ -78,14 +79,16 @@ const TeacherManagement = () => {
     setAssignments((current) => ({ ...current, [id]: { ...(current[id] ?? { schoolId: '', isClassTeacher: false, classId: '' }), ...update } }))
   }
 
-  const loadClasses = async (schoolId: string) => {
-    if (!schoolId || classes[schoolId]) return
+  const loadClasses = async (schoolId: string, force = false) => {
+    if (!schoolId || (!force && classes[schoolId])) return
+    setLoadingClasses(true)
     try {
       const response = await fetch(`/api/platform/teachers/schools/${schoolId}/classes`, { headers: headers(), cache: 'no-store' })
-      if (!response.ok) throw new Error('Classes could not be loaded.')
       const data = await response.json()
-      setClasses((current) => ({ ...current, [schoolId]: data.classes ?? [] }))
+      if (!response.ok) throw new Error(data.message ?? 'Classes could not be loaded.')
+      setClasses((current) => ({ ...current, [schoolId]: Array.isArray(data.classes) ? data.classes : [] }))
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to load classes.') }
+    finally { setLoadingClasses(false) }
   }
 
   const createClass = async (event: FormEvent<HTMLFormElement>) => {
@@ -96,8 +99,9 @@ const TeacherManagement = () => {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message ?? 'Class could not be created.')
-      setNotice(data.message); setClassName('')
-      setClasses((current) => ({ ...current, [classSchoolId]: [...(current[classSchoolId] ?? []), data.class] }))
+      setNotice(data.message ?? 'Class created.')
+      setClassName('')
+      await loadClasses(classSchoolId, true)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Class could not be created.') }
     finally { setCreatingClass(false) }
   }
@@ -131,7 +135,7 @@ const TeacherManagement = () => {
     <section className="teacher-management">
       <header className="teacher-management__heading">
         <div><p className="platform-admin__eyebrow">USER MANAGEMENT</p><h1>Teacher Management</h1><p>Invite teachers independently, then assign them to schools and classes when ready.</p></div>
-        <div className="teacher-management__heading-actions"><Link className="teacher-management__registration-link" to="/ktg-control-room/teacher-registration">Register teacher</Link><button type="button" onClick={() => void load()} disabled={loading}>Refresh</button></div>
+        <div className="teacher-management__heading-actions"><Link className="teacher-management__registration-link" to="/ktg-control-room/teacher-registration">Register teacher</Link><button type="button" onClick={() => { void load(); if (classSchoolId) void loadClasses(classSchoolId, true) }} disabled={loading}>Refresh</button></div>
       </header>
 
       {notice && <p className="teacher-management__notice" role="status">{notice}</p>}
@@ -140,10 +144,28 @@ const TeacherManagement = () => {
       <section className="platform-admin__panel teacher-management__invite">
         <div><h2>Create a class</h2><p>Create the school's class record before assigning a teacher as its Class Teacher.</p></div>
         <form onSubmit={(event) => void createClass(event)}>
-          <label>School<select value={classSchoolId} onChange={(event) => setClassSchoolId(event.target.value)} required><option value="">Select an active school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label>
+          <label>School<select value={classSchoolId} onChange={(event) => { setClassSchoolId(event.target.value); setError(''); if (event.target.value) void loadClasses(event.target.value) }} required><option value="">Select an active school</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}</select></label>
           <label>Class name<input value={className} onChange={(event) => setClassName(event.target.value)} maxLength={100} placeholder="e.g. Primary 4 Blue" required /></label>
           <button type="submit" disabled={creatingClass || !classSchoolId}>{creatingClass ? 'Creating…' : 'Create class'}</button>
         </form>
+      </section>
+
+      <section className="platform-admin__panel teacher-management__classes" aria-live="polite">
+        <div className="teacher-management__section-title">
+          <div><h2>Classes</h2><p>{classSchoolId ? 'Classes registered in the selected school.' : 'Select a school above to view its classes.'}</p></div>
+          {classSchoolId && <button type="button" className="teacher-management__refresh-classes" onClick={() => void loadClasses(classSchoolId, true)} disabled={loadingClasses}>{loadingClasses ? 'Loading…' : 'Refresh classes'}</button>}
+        </div>
+        {!classSchoolId ? <p className="teacher-management__empty">No school selected.</p>
+          : loadingClasses && !classes[classSchoolId] ? <p className="teacher-management__empty">Loading classes…</p>
+          : (classes[classSchoolId] ?? []).length === 0 ? <p className="teacher-management__empty">No classes have been created for this school yet.</p>
+          : <div className="teacher-management__class-list">
+              {(classes[classSchoolId] ?? []).map((item) => <div className="teacher-management__class-item" key={item.id}>
+                <div><strong>{item.name}</strong><small>Class</small></div>
+                {(item.studentCount ?? 0) > 0
+                  ? <Link className="teacher-management__student-count" to={`/ktg-control-room/schools/${classSchoolId}/classes/${item.id}/students`}>{item.studentCount} students <span aria-hidden="true">→</span></Link>
+                  : <span className="teacher-management__student-count-empty">0 students</span>}
+              </div>)}
+            </div>}
       </section>
 
       <section className="platform-admin__panel">

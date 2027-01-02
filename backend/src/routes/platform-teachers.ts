@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
-import { pool, platformPool, createAuthSession, withMembershipTransaction, withPlatformAdminTransaction, isV2DatabaseNotReady } from '../config/database.js'
+import { pool, platformPool, createAuthSession, withMembershipTransaction, withPlatformAdminTransaction, withPlatformAdminSchoolTransaction, isV2DatabaseNotReady } from '../config/database.js'
 import { userHasPermission } from '../middleware/user-permissions.js'
 import { requirePlatformAdmin, requireSuperAdmin, requirePlatformPermission } from '../middleware/platform-auth.js'
 import { verifyGoogleIdentity } from '../services/google-identity.js'
@@ -283,6 +283,105 @@ router.get('/schools/:schoolId/classes', requirePlatformAdmin, async (request, r
       return response.status(403).json({ message: 'You are not authorized to access this school.' })
     }
     next(error)
+  }
+})
+
+// Platform Admin class roster and individual student profile.
+// Every read is scoped to a verified school-access transaction and an active enrolment.
+router.get('/schools/:schoolId/classes/:classId/students', requirePlatformAdmin, async (request, response, next) => {
+  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
+  const schoolId = z.string().uuid().safeParse(request.params.schoolId)
+  const classId = z.string().uuid().safeParse(request.params.classId)
+  if (!schoolId.success || !classId.success) return response.status(400).json({ message: 'Invalid school or class.' })
+  try {
+    const data = await withPlatformAdminSchoolTransaction(response.locals.platformAdmin.id, schoolId.data, async (client) => {
+      const classResult = await client.query(
+        `SELECT class_record.name AS "className", school.name AS "schoolName"
+         FROM public.classes AS class_record
+         JOIN public.schools AS school ON school.id = class_record.school_id
+         WHERE class_record.id = $1 AND class_record.school_id = $2
+           AND school.status = 'active'
+         LIMIT 1`,
+        [classId.data, schoolId.data],
+      )
+      if (classResult.rowCount !== 1) return null
+      const students = await client.query(
+        `SELECT account.id, account.first_name AS "firstName",
+                account.middle_name AS "middleName", account.last_name AS "lastName",
+                account.username, account.status, account.created_at AS "createdAt"
+         FROM public.student_enrolments AS enrolment
+         JOIN public.users AS account ON account.id = enrolment.student_id
+         JOIN public.school_memberships AS membership
+           ON membership.user_id = account.id
+          AND membership.school_id = enrolment.school_id
+          AND membership.status = 'active'
+         JOIN public.roles AS role
+           ON role.id = membership.role_id AND role.key = 'student'
+         WHERE enrolment.school_id = $1 AND enrolment.class_id = $2
+           AND enrolment.status = 'active' AND account.status = 'active'
+         ORDER BY account.first_name, account.last_name, account.id`,
+        [schoolId.data, classId.data],
+      )
+      return { ...classResult.rows[0], students: students.rows }
+    })
+    if (!data) return response.status(404).json({ message: 'Class not found in the selected school.' })
+    response.setHeader('Cache-Control', 'no-store')
+    return response.json(data)
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school.' })
+    }
+    return next(error)
+  }
+})
+
+router.get('/schools/:schoolId/classes/:classId/students/:studentId', requirePlatformAdmin, async (request, response, next) => {
+  if (!platformPool) return response.status(503).json({ message: 'Platform administration is not configured.' })
+  const schoolId = z.string().uuid().safeParse(request.params.schoolId)
+  const classId = z.string().uuid().safeParse(request.params.classId)
+  const studentId = z.string().uuid().safeParse(request.params.studentId)
+  if (!schoolId.success || !classId.success || !studentId.success) {
+    return response.status(400).json({ message: 'Invalid school, class or student.' })
+  }
+  try {
+    const data = await withPlatformAdminSchoolTransaction(response.locals.platformAdmin.id, schoolId.data, async (client) => {
+      const result = await client.query(
+        `SELECT account.id, account.first_name AS "firstName",
+                account.middle_name AS "middleName", account.last_name AS "lastName",
+                account.username, account.status, account.created_at AS "createdAt",
+                class_record.name AS "className", school.name AS "schoolName"
+         FROM public.student_enrolments AS enrolment
+         JOIN public.classes AS class_record
+           ON class_record.id = enrolment.class_id
+          AND class_record.school_id = enrolment.school_id
+         JOIN public.schools AS school
+           ON school.id = enrolment.school_id AND school.status = 'active'
+         JOIN public.users AS account ON account.id = enrolment.student_id
+         JOIN public.school_memberships AS membership
+           ON membership.user_id = account.id
+          AND membership.school_id = enrolment.school_id
+          AND membership.status = 'active'
+         JOIN public.roles AS role
+           ON role.id = membership.role_id AND role.key = 'student'
+         WHERE enrolment.school_id = $1 AND enrolment.class_id = $2
+           AND enrolment.student_id = $3 AND enrolment.status = 'active'
+           AND account.status = 'active'
+         LIMIT 1`,
+        [schoolId.data, classId.data, studentId.data],
+      )
+      return result.rows[0] ?? null
+    })
+    if (!data) return response.status(404).json({ message: 'Student is not actively enrolled in this class.' })
+    response.setHeader('Cache-Control', 'no-store')
+    return response.json({ schoolName: data.schoolName, className: data.className, student: {
+      id: data.id, firstName: data.firstName, middleName: data.middleName,
+      lastName: data.lastName, username: data.username, status: data.status, createdAt: data.createdAt,
+    } })
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '42501') {
+      return response.status(403).json({ message: 'You are not authorized to access this school.' })
+    }
+    return next(error)
   }
 })
 

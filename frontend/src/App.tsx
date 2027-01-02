@@ -1,22 +1,25 @@
-import { lazy, Suspense, useLayoutEffect } from 'react'
+import { Suspense, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import CookieConsent from './components/common/CookieConsent'
 import LoadingScreen from './components/common/LoadingScreen'
+import RouteErrorBoundary from './components/common/RouteErrorBoundary'
+import { lazyWithRetry } from './lib/lazyWithRetry'
 import SeoManager from './components/common/SeoManager'
 import ProtectedDashboardRoute from './components/dashboard/ProtectedDashboardRoute'
 
-const HomePage = lazy(() => import('./pages/public/HomePage'))
-const ExploreResourcesPage = lazy(() => import('./pages/public/ExploreResourcesPage'))
-const AboutKidsTechGlobalPage = lazy(() => import('./pages/public/AboutKidsTechGlobalPage'))
-const LoginPage = lazy(() => import('./pages/public/LoginPage'))
-const ForgotPasswordPage = lazy(() => import('./pages/public/ForgotPasswordPage'))
-const AccountRegistrationPage = lazy(() => import('./pages/public/AccountRegistrationPage'))
-const TeacherRegistrationPage = lazy(() => import('./pages/platform-admin/TeacherRegistrationPage'))
-const PlatformAdminLoginPage = lazy(() => import('./pages/platform-admin/PlatformAdminLoginPage'))
-const StudentDetailPage = lazy(() => import('./pages/school-admin/StudentDetailPage'))
-const UnifiedDashboard = lazy(() => import('./pages/dashboard/UnifiedDashboard'))
-const TeacherInvitationAcceptancePage = lazy(() => import('./pages/public/TeacherInvitationAcceptancePage'))
-const LegalPolicyPage = lazy(() => import('./pages/public/LegalPolicyPage'))
+const HomePage = lazyWithRetry(() => import('./pages/public/HomePage'))
+const ExploreResourcesPage = lazyWithRetry(() => import('./pages/public/ExploreResourcesPage'))
+const AboutKidsTechGlobalPage = lazyWithRetry(() => import('./pages/public/AboutKidsTechGlobalPage'))
+const LoginPage = lazyWithRetry(() => import('./pages/public/LoginPage'))
+const ForgotPasswordPage = lazyWithRetry(() => import('./pages/public/ForgotPasswordPage'))
+const AccountRegistrationPage = lazyWithRetry(() => import('./pages/public/AccountRegistrationPage'))
+const TeacherRegistrationPage = lazyWithRetry(() => import('./pages/platform-admin/TeacherRegistrationPage'))
+const PlatformClassStudentsPage = lazyWithRetry(() => import('./pages/platform-admin/PlatformClassStudentsPage'))
+const PlatformAdminLoginPage = lazyWithRetry(() => import('./pages/platform-admin/PlatformAdminLoginPage'))
+const StudentDetailPage = lazyWithRetry(() => import('./pages/school-admin/StudentDetailPage'))
+const UnifiedDashboard = lazyWithRetry(() => import('./pages/dashboard/UnifiedDashboard'))
+const TeacherInvitationAcceptancePage = lazyWithRetry(() => import('./pages/public/TeacherInvitationAcceptancePage'))
+const LegalPolicyPage = lazyWithRetry(() => import('./pages/public/LegalPolicyPage'))
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation()
@@ -43,7 +46,8 @@ const App = () => (
     <ScrollToTop />
     <SeoManager />
     <Suspense fallback={<LoadingScreen message='Loading page...' />}>
-      <Routes>
+      <RouteErrorBoundary>
+        <Routes>
         <Route path='/' element={<HomePage />} />
         <Route path='/explore-resources' element={<ExploreResourcesPage />} />
         <Route path='/about-kidstech' element={<AboutKidsTechGlobalPage />} />
@@ -63,8 +67,11 @@ const App = () => (
         <Route path='/ktg-control-room' element={<Navigate to='/platform-admin/login' replace />} />
         <Route path='/ktg-control-room/dashboard' element={<Navigate to='/dashboard' replace />} />
         <Route path='/ktg-control-room/teacher-registration' element={<ProtectedDashboardRoute role='platform_admin'><TeacherRegistrationPage /></ProtectedDashboardRoute>} />
+        <Route path='/ktg-control-room/schools/:schoolId/classes/:classId/students' element={<ProtectedDashboardRoute role='platform_admin'><PlatformClassStudentsPage /></ProtectedDashboardRoute>} />
+        <Route path='/ktg-control-room/schools/:schoolId/classes/:classId/students/:studentId' element={<ProtectedDashboardRoute role='platform_admin'><PlatformClassStudentsPage /></ProtectedDashboardRoute>} />
         <Route path='*' element={<Navigate to='/' replace />} />
-      </Routes>
+        </Routes>
+      </RouteErrorBoundary>
     </Suspense>
     <CookieConsent />
   </>

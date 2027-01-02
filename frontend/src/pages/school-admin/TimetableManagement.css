@@ -1,7 +1,7 @@
 .school-timetable {
   display: grid;
   gap: 18px;
-  color: #1d2b27;
+  color: #1d222b;
 }
 .school-timetable__header,
 .school-timetable__form-heading,
@@ -13,14 +13,14 @@
 }
 .school-timetable__eyebrow {
   margin: 0 0 7px;
-  color: #176b55;
+  color: #17336b;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .12em;
 }
 .school-timetable__header h1 {
   margin: 0;
-  color: #1d2b27;
+  color: #1d222b;
   font-family: 'Plus Jakarta Sans', Inter, sans-serif;
   font-size: clamp(24px, 3vw, 32px);
   letter-spacing: -.045em;
@@ -29,16 +29,16 @@
 .school-timetable__form-heading p,
 .school-timetable__list-heading p {
   margin: 7px 0 0;
-  color: #53645a;
+  color: #535964;
   font-size: 12px;
   line-height: 1.5;
 }
 .school-timetable__count {
   flex: 0 0 auto;
   padding: 8px 11px;
-  border: 1px solid #dce8df;
+  border: 1px solid #dce0e8;
   border-radius: 8px;
-  color: #155642;
+  color: #152b56;
   background: #f5faf6;
   font-size: 11px;
   font-weight: 800;
@@ -50,13 +50,13 @@
   padding: 19px;
   border: 1px solid #e5eae6;
   border-radius: 11px;
-  background: #fff;
-  box-shadow: 0 2px 7px rgb(22 47 35 / 3%);
+  background: #ffffff;
+  box-shadow: 0 2px 7px rgb(22 30 47 3%);
 }
 .school-timetable__form-heading h2,
 .school-timetable__list-heading h2 {
   margin: 0;
-  color: #1d2b27;
+  color: #1d222b;
   font-size: 15px;
 }
 .school-timetable__form-grid {
@@ -68,7 +68,7 @@
   display: grid;
   min-width: 0;
   gap: 6px;
-  color: #53645a;
+  color: #535964;
   font-size: 11px;
   font-weight: 700;
 }
@@ -80,8 +80,8 @@
   padding: 8px 10px;
   border: 1px solid #dbe3dc;
   border-radius: 7px;
-  color: #26382e;
-  background: #fff;
+  color: #262c38;
+  background: #ffffff;
   font: inherit;
   font-size: 12px;
 }
@@ -96,10 +96,10 @@
 .school-timetable__row-actions button {
   min-height: 34px;
   padding: 7px 11px;
-  border: 1px solid #155642;
+  border: 1px solid #152b56;
   border-radius: 7px;
-  color: #fff;
-  background: #155642;
+  color: #ffffff;
+  background: #152b56;
   font-size: 10px;
   font-weight: 800;
 }
@@ -109,7 +109,7 @@
   opacity: .55;
 }
 .school-timetable__form-actions small {
-  color: #53645a;
+  color: #535964;
   font-size: 10px;
 }
 .school-timetable__cancel {
@@ -117,8 +117,8 @@
   padding: 6px 10px;
   border: 1px solid #dbe3dc;
   border-radius: 7px;
-  color: #53645a;
-  background: #fff;
+  color: #535964;
+  background: #ffffff;
   font-size: 10px;
   font-weight: 700;
 }
@@ -135,14 +135,14 @@
 .school-timetable__table-wrap th {
   padding: 11px 10px;
   border-bottom: 1px solid #e5eae6;
-  color: #53645a;
+  color: #535964;
   font-size: 10px;
   font-weight: 800;
 }
 .school-timetable__table-wrap td {
   padding: 12px 10px;
   border-bottom: 1px solid #edf0ed;
-  color: #34443b;
+  color: #343944;
   font-size: 11px;
 }
 .school-timetable__status {
@@ -158,8 +158,8 @@
   background: #fff5d9;
 }
 .school-timetable__status--published {
-  color: #155642;
-  background: #e5f2ec;
+  color: #152b56;
+  background: #e5e9f2;
 }
 .school-timetable__row-actions button {
   min-height: 29px;
@@ -174,7 +174,7 @@
 .school-timetable__loading {
   margin: 0;
   padding: 25px 12px;
-  color: #53645a;
+  color: #535964;
   font-size: 12px;
   text-align: center;
 }
@@ -191,8 +191,8 @@
   background: #fff6f5;
 }
 .school-timetable__message--success {
-  border-color: #c8ded0;
-  color: #155642;
+  border-color: #c8cfde;
+  color: #152b56;
   background: #f5fbf7;
 }
 @media (max-width: 950px) {

@@ -9,7 +9,10 @@ const router = Router()
 const schoolStatusSchema = z.enum(['suspended', 'active', 'deactivated'])
 const createSchoolSchema = z.object({
   name: z.string().trim().min(2).max(160)
-    .refine((value) => !/[\\u0000-\\u001F\\u007F]/.test(value), 'Enter a valid school name.'),
+    .refine((value) => !value.split('').some((character) => {
+      const code = character.charCodeAt(0)
+      return code <= 0x1F || code === 0x7F
+    }), 'Enter a valid school name.'),
 }).strict()
 
 const schoolListQuerySchema = z.object({
@@ -128,6 +131,38 @@ router.post('/', requirePlatformAdmin, requirePlatformPermission('platform.schoo
       response.status(409).json({ message: 'A school with a similar name already exists.' })
       return
     }
+    next(error)
+  }
+})
+
+router.patch('/:schoolId/registration', requirePlatformAdmin, requirePlatformPermission('platform.schools.manage'), async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+  const schoolId = z.string().uuid().safeParse(request.params.schoolId)
+  const parsed = z.object({ registrationEnabled: z.boolean() }).strict().safeParse(request.body)
+  if (!schoolId.success || !parsed.success) {
+    response.status(400).json({ message: 'Provide a valid school identifier and registration setting.' })
+    return
+  }
+  try {
+    const result = await platformPool.query(
+      `UPDATE schools SET registration_enabled = $2, updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, name, status, registration_enabled AS "registrationEnabled"`,
+      [schoolId.data, parsed.data.registrationEnabled],
+    )
+    if (result.rowCount !== 1) {
+      response.status(404).json({ message: 'School not found.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({
+      message: `Student registration ${parsed.data.registrationEnabled ? 'enabled' : 'disabled'} for this school.`,
+      school: result.rows[0],
+    })
+  } catch (error) {
     next(error)
   }
 })

@@ -84,8 +84,7 @@ router.get('/', requirePlatformAdmin, requireSuperAdmin, async (_request, respon
               school_phone, school_email, gender, job_title,
               alternate_mobile_number, permissions
        FROM school_admin_applications
-       WHERE status = 'pending_approval'
-          OR (status = 'approved' AND assigned_school_id IS NULL)
+       WHERE status IN ('pending_approval', 'rejected', 'approved')
        ORDER BY submitted_at DESC`,
     )
     const applications = result.rows.map((application) => ({
@@ -339,6 +338,88 @@ router.patch('/:userId/assignment', requirePlatformAdmin, requireSuperAdmin, asy
     }
     response.setHeader('Cache-Control', 'no-store')
     response.json({ message: 'School Admin assigned and permissions updated.', assigned: true })
+  } catch (error) {
+    if (error && typeof error === 'object') {
+      const databaseError = error as {
+        code?: unknown
+        message?: unknown
+        detail?: unknown
+        hint?: unknown
+        where?: unknown
+        schema?: unknown
+        table?: unknown
+        column?: unknown
+        constraint?: unknown
+      }
+      console.error('School Admin assignment database error:', {
+        code: databaseError.code,
+        message: databaseError.message,
+        detail: databaseError.detail,
+        hint: databaseError.hint,
+        where: databaseError.where,
+        schema: databaseError.schema,
+        table: databaseError.table,
+        column: databaseError.column,
+        constraint: databaseError.constraint,
+      })
+    }
+    next(error)
+  }
+})
+
+
+router.post('/:userId/reopen', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+  const applicationId = z.string().uuid().safeParse(request.params.userId)
+  if (!applicationId.success) {
+    response.status(400).json({ message: 'Provide a valid School Admin application ID.' })
+    return
+  }
+  try {
+    const result = await platformPool.query(
+      `UPDATE school_admin_applications
+       SET status = 'pending_approval', rejection_reason = NULL, reviewed_at = NULL
+       WHERE id = $1 AND status = 'rejected'
+       RETURNING id`,
+      [applicationId.data],
+    )
+    if (result.rowCount !== 1) {
+      response.status(409).json({ message: 'Only a rejected application can be reopened.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ message: 'Application reopened for review.', status: 'pending_approval' })
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.post('/:userId/unassign', requirePlatformAdmin, requireSuperAdmin, async (request, response, next) => {
+  if (!platformPool) {
+    response.status(503).json({ message: 'Platform administration is not configured.' })
+    return
+  }
+  const applicationId = z.string().uuid().safeParse(request.params.userId)
+  if (!applicationId.success) {
+    response.status(400).json({ message: 'Provide a valid School Admin application ID.' })
+    return
+  }
+  try {
+    const result = await withPlatformAdminTransaction(response.locals.platformAdmin.id, (client) =>
+      client.query<{ unassigned: boolean }>(
+        'SELECT public.platform_unassign_school_admin($1) AS unassigned',
+        [applicationId.data],
+      ),
+    )
+    if (result.rows[0]?.unassigned !== true) {
+      response.status(409).json({ message: 'This approved School Admin is not currently assigned to a school.' })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ message: 'School Admin unassigned. The account remains active and must be assigned again before accessing a school.', assigned: false })
   } catch (error) {
     next(error)
   }

@@ -3,12 +3,12 @@ import 'dotenv/config'
 
 const { Pool } = pg
 
-const appUrl = process.env.TEST_APP_DATABASE_URL
+const appUrl = process.env.DATABASE_URL
 const platformUrl = process.env.PLATFORM_DATABASE_URL
-const expectedDatabase = 'kidstech_v2_test'
+const expectedDatabase = 'kidstech_global_1'
 
 if (!appUrl) {
-  console.error('TEST_APP_DATABASE_URL is required. No database changes were made.')
+  console.error('DATABASE_URL is required. No database changes were made.')
   process.exit(1)
 }
 
@@ -16,11 +16,11 @@ try {
   const configuredPath = new URL(appUrl).pathname
   const configuredDatabase = configuredPath.startsWith('/') ? configuredPath.slice(1) : configuredPath
   if (configuredDatabase !== expectedDatabase) {
-    console.error(`SAFETY STOP: TEST_APP_DATABASE_URL must target ${expectedDatabase}; configured target is ${configuredDatabase || '(unknown)'}. No connection was opened.`)
+    console.error(`SAFETY STOP: DATABASE_URL must target ${expectedDatabase}; configured target is ${configuredDatabase || '(unknown)'}. No connection was opened.`)
     process.exit(1)
   }
 } catch {
-  console.error('SAFETY STOP: TEST_APP_DATABASE_URL is not a valid URL. No connection was opened.')
+  console.error('SAFETY STOP: DATABASE_URL is not a valid URL. No connection was opened.')
   process.exit(1)
 }
 
@@ -82,7 +82,7 @@ async function diagnose(label: string, db: pg.Pool): Promise<void> {
   printRows(identity.rows)
 
   const actualDatabase = identity.rows[0]?.database
-  if (label === 'TEST APPLICATION DATABASE' && actualDatabase !== expectedDatabase) {
+  if (label === 'APPLICATION DATABASE' && actualDatabase !== expectedDatabase) {
     throw new Error(`SAFETY STOP: connected to ${String(actualDatabase)} instead of ${expectedDatabase}; no schema inspection was performed.`)
   }
 
@@ -217,10 +217,105 @@ async function diagnose(label: string, db: pg.Pool): Promise<void> {
   for (const note of notes) console.log(`- ${note}`)
 }
 
+
+async function diagnoseSchoolAdminAssignment(db: pg.Pool): Promise<void> {
+  section('SCHOOL ADMIN ASSIGNMENT: DATABASE AND ROLE')
+  const identity = await db.query(
+    `SELECT current_database() AS database, current_user AS connected_role,
+            current_setting('transaction_read_only') AS transaction_read_only,
+            has_schema_privilege(current_user, 'public', 'USAGE') AS public_schema_usage,
+            has_schema_privilege(current_user, 'app', 'USAGE') AS app_schema_usage`,
+  )
+  printRows(identity.rows)
+  if (identity.rows[0]?.database !== expectedDatabase) {
+    throw new Error(`SAFETY STOP: platform connection is not using ${expectedDatabase}.`)
+  }
+
+  section('SCHOOL ADMIN ASSIGNMENT: FUNCTION SECURITY')
+  const functions = await db.query(
+    `SELECT n.nspname AS function_schema, p.proname AS function_name,
+            owner.rolname AS function_owner, p.prosecdef AS security_definer,
+            p.proconfig AS function_settings,
+            has_function_privilege(current_user, p.oid, 'EXECUTE') AS caller_can_execute
+       FROM pg_proc p
+       JOIN pg_namespace n ON n.oid = p.pronamespace
+       JOIN pg_roles owner ON owner.oid = p.proowner
+      WHERE (n.nspname = 'public' AND p.proname = 'platform_assign_school_admin')
+         OR (n.nspname = 'app' AND p.proname IN ('sync_school_admin_membership', 'sync_legacy_user_permissions'))
+      ORDER BY n.nspname, p.proname`,
+  )
+  printRows(functions.rows)
+
+  section('SCHOOL ADMIN ASSIGNMENT: PERMISSION TABLE ACCESS')
+  const privileges = await db.query(
+    `SELECT current_user AS checked_role, cls.relname AS table_name,
+            owner.rolname AS table_owner, cls.relrowsecurity AS rls_enabled,
+            has_table_privilege(current_user, cls.oid, 'SELECT') AS table_select,
+            has_table_privilege(current_user, cls.oid, 'INSERT') AS table_insert,
+            has_table_privilege(current_user, cls.oid, 'UPDATE') AS table_update,
+            has_table_privilege('app_internal', cls.oid, 'SELECT') AS internal_select,
+            has_table_privilege('app_internal', cls.oid, 'INSERT') AS internal_insert,
+            has_table_privilege('app_internal', cls.oid, 'UPDATE') AS internal_update,
+            has_table_privilege('app_internal', cls.oid, 'DELETE') AS internal_delete
+       FROM pg_class cls
+       JOIN pg_namespace ns ON ns.oid = cls.relnamespace
+       JOIN pg_roles owner ON owner.oid = cls.relowner
+      WHERE ns.nspname = 'public'
+        AND cls.relname IN ('user_access_permissions', 'user_permission_overrides', 'users',
+                            'school_memberships', 'auth_sessions', 'school_admin_applications')
+      ORDER BY cls.relname`,
+  )
+  printRows(privileges.rows)
+
+  section('SCHOOL ADMIN ASSIGNMENT: COLUMN PRIVILEGES')
+  const columns = await db.query(
+    `SELECT table_name, column_name,
+            has_column_privilege(current_user, format('public.%I', table_name), column_name, 'SELECT') AS can_select,
+            has_column_privilege(current_user, format('public.%I', table_name), column_name, 'INSERT') AS can_insert,
+            has_column_privilege(current_user, format('public.%I', table_name), column_name, 'UPDATE') AS can_update,
+            has_column_privilege('app_internal', format('public.%I', table_name), column_name, 'SELECT') AS internal_select,
+            has_column_privilege('app_internal', format('public.%I', table_name), column_name, 'INSERT') AS internal_insert,
+            has_column_privilege('app_internal', format('public.%I', table_name), column_name, 'UPDATE') AS internal_update
+       FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name IN ('user_access_permissions', 'user_permission_overrides')
+      ORDER BY table_name, ordinal_position`,
+  )
+  printRows(columns.rows)
+
+  section('SCHOOL ADMIN ASSIGNMENT: PERMISSION TRIGGER')
+  const trigger = await db.query(
+    `SELECT cls.relname AS table_name, trg.tgname AS trigger_name,
+            pg_get_triggerdef(trg.oid) AS trigger_definition,
+            fn.proname AS trigger_function, owner.rolname AS function_owner,
+            fn.prosecdef AS security_definer, fn.proconfig AS function_settings
+       FROM pg_trigger trg
+       JOIN pg_class cls ON cls.oid = trg.tgrelid
+       JOIN pg_namespace ns ON ns.oid = cls.relnamespace
+       JOIN pg_proc fn ON fn.oid = trg.tgfoid
+       JOIN pg_roles owner ON owner.oid = fn.proowner
+      WHERE ns.nspname = 'public'
+        AND cls.relname = 'user_access_permissions'
+        AND NOT trg.tgisinternal`,
+  )
+  printRows(trigger.rows)
+
+  section('SCHOOL ADMIN ASSIGNMENT: PERMISSION OVERRIDE POLICIES')
+  const policies = await db.query(
+    `SELECT schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+       FROM pg_policies
+      WHERE schemaname = 'public'
+        AND tablename IN ('user_access_permissions', 'user_permission_overrides')
+      ORDER BY tablename, policyname`,
+  )
+  printRows(policies.rows)
+}
+
 async function main(): Promise<void> {
   try {
-    await diagnose('TEST APPLICATION DATABASE', pool)
+    await diagnose('APPLICATION DATABASE', pool)
     if (platformPool) {
+      await diagnoseSchoolAdminAssignment(platformPool)
       section('PLATFORM DATABASE: CONNECTION')
       const platformIdentity = await platformPool.query(
         `SELECT current_database() AS database,

@@ -1,14 +1,14 @@
 .kt-footer {
-  --footer-blue: #8cae87;
-  --footer-green: #477c57;
+  --footer-blue: #8794ae;
+  --footer-green: #47597c;
   --footer-yellow: #d6b46d;
   --footer-heading: #f8fafc;
-  --footer-body: #e2e8f0;
-  --footer-muted: #cbd5e1;
+  --footer-body: #e2f0e7;
+  --footer-muted: #cbe1d2;
   position: relative;
   overflow: hidden;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #102f25;
+  border-top: 1px solid rgb(255, 255, 255, 0.08);
+  background: #101a2f;
   color: var(--footer-body);
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
   line-height: 1.65;
@@ -47,7 +47,7 @@
   width: 38rem;
   height: 30rem;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(140, 174, 135, 0.18), rgba(71, 124, 87, 0.07) 52%, transparent 74%);
+  background: radial-gradient(circle, rgb(135, 148, 174, 0.18), rgb(71, 89, 124, 0.07) 52%, transparent 74%);
   pointer-events: none;
 }
 
@@ -65,13 +65,13 @@
   gap: 2rem;
   margin-top: clamp(2.75rem, 5vw, 3.75rem);
   padding: clamp(1.6rem, 3vw, 2.4rem) clamp(1.5rem, 3.5vw, 2.75rem);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgb(255, 255, 255, 0.12);
   border-radius: 24px;
   background:
-    radial-gradient(90% 140% at 0 0, rgba(14, 165, 233, 0.20), transparent 55%),
-    radial-gradient(80% 120% at 100% 100%, rgba(16, 185, 129, 0.12), transparent 55%),
-    rgba(255, 255, 255, 0.055);
-  box-shadow: 0 24px 60px -22px rgba(0, 0, 0, 0.6);
+    radial-gradient(90% 140% at 0 0, rgb(14, 233, 87, 0.20), transparent 55%),
+    radial-gradient(80% 120% at 100% 100%, rgb(16, 72, 185, 0.12), transparent 55%),
+    rgb(255, 255, 255, 0.055);
+  box-shadow: 0 24px 60px -22px rgb(0, 0, 0, 0.6);
 }
 
 .kt-footer__cta-copy {
@@ -82,9 +82,9 @@
   display: inline-block;
   margin-bottom: 0.75rem;
   padding: 0.32rem 0.8rem;
-  border: 1px solid rgba(14, 165, 233, 0.45);
+  border: 1px solid rgb(14, 233, 87, 0.45);
   border-radius: 999px;
-  background: rgba(14, 165, 233, 0.18);
+  background: rgb(14, 233, 87, 0.18);
   color: #f8fafc;
   font-size: 0.72rem;
   font-weight: 800;
@@ -146,12 +146,12 @@
 
 .kt-footer__button--primary {
   background: var(--footer-blue);
-  box-shadow: 0 10px 26px -8px rgba(14, 165, 233, 0.28);
-  color: #102f25;
+  box-shadow: 0 10px 26px -8px rgb(14, 233, 87, 0.28);
+  color: #101a2f;
 }
 
 .kt-footer__button--primary:hover {
-  box-shadow: 0 15px 32px -8px rgba(16, 185, 129, 0.32);
+  box-shadow: 0 15px 32px -8px rgb(16, 72, 185, 0.32);
 }
 
 .kt-footer .kt-footer__button--secondary,
@@ -159,15 +159,15 @@
 .kt-footer .kt-footer__button--secondary:focus-visible {
   border-color: #fbbf24;
   background: #fbbf24;
-  color: #0f172a;
-  box-shadow: 0 6px 16px rgba(251, 191, 36, 0.2);
+  color: #0f2a18;
+  box-shadow: 0 6px 16px rgb(251, 191, 36, 0.2);
 }
 
 .kt-footer .kt-footer__button--secondary:hover {
   border-color: #f59e0b;
   background: #f59e0b;
-  color: #0f172a;
-  box-shadow: 0 9px 22px rgba(245, 158, 11, 0.28);
+  color: #0f2a18;
+  box-shadow: 0 9px 22px rgb(245, 158, 11, 0.28);
 }
 
 .kt-footer__main {
@@ -295,8 +295,8 @@
 .kt-footer__bottom {
   position: relative;
   z-index: 1;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0b241c;
+  border-top: 1px solid rgb(255, 255, 255, 0.08);
+  background: #0b1324;
 }
 
 .kt-footer__bottom-inner {
@@ -321,9 +321,9 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgb(255, 255, 255, 0.14);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.055);
+  background: rgb(255, 255, 255, 0.055);
   color: #f8fafc;
   font: inherit;
   font-size: 0.8rem;
@@ -334,8 +334,8 @@
 
 .kt-footer__top-button:hover {
   transform: translateY(-2px);
-  border-color: #8cae87;
-  background: #477c57;
+  border-color: #8794ae;
+  background: #47597c;
   color: #052e2b;
 }
 
@@ -344,9 +344,9 @@
   right: 1.5rem;
   bottom: 1.5rem;
   z-index: 1000;
-  border-color: rgba(255, 255, 255, 0.2);
-  background: #0f172a;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+  border-color: rgb(255, 255, 255, 0.2);
+  background: #0f2a18;
+  box-shadow: 0 8px 24px rgb(15, 42, 24, 0.28);
 }
 
 .kt-footer__top-button--floating:focus-visible {
@@ -420,7 +420,7 @@
 
 .kt-footer__cta {
   border-radius: 26px;
-  box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 28px 70px -30px rgb(0, 0, 0, 0.72);
 }
 
 .kt-footer__cta h2 {
