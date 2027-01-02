@@ -256,14 +256,101 @@ router.post('/students/register', registrationLimiter, async (request, response,
           throw error
         }
         await client.query("SELECT set_config('app.registration_user_id', $1, TRUE)", [studentId])
-        await client.query(
-          `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
-           SELECT $1, $2, role.id, 'active'
-             FROM public.roles AS role
-            WHERE role.key = 'student' AND role.school_id IS NULL
-           ON CONFLICT (school_id, user_id) DO NOTHING`,
+
+        const membershipContext = await client.query<{
+          database_name: string
+          runtime_role: string
+          current_user_id: string | null
+          current_school_id: string | null
+          registration_user_matches: boolean
+          student_role_id: string | null
+          membership_helper_valid: boolean | null
+          membership_policy_check: boolean
+          membership_rls_active: boolean
+          membership_insert_privilege: boolean
+          membership_policies: Array<{
+            policy_name: string
+            permissive: string
+            command: string
+            roles: string[]
+            using_expression: string | null
+            check_expression: string | null
+          }> | null
+        }>(
+          `SELECT
+             current_database() AS database_name,
+             current_user AS runtime_role,
+             app.current_user_id() AS current_user_id,
+             app.current_school_id() AS current_school_id,
+             NULLIF(current_setting('app.registration_user_id', TRUE), '')::uuid = $1::uuid
+               AS registration_user_matches,
+             role.id AS student_role_id,
+             CASE WHEN role.id IS NOT NULL THEN
+               app.is_registration_membership_valid($1::uuid, $2::uuid, role.id, 'active')
+             ELSE NULL END AS membership_helper_valid,
+             (
+               app.current_user_id() IS NULL
+               AND $2::uuid = app.current_school_id()
+               AND NULLIF(current_setting('app.registration_user_id', TRUE), '')::uuid = $1::uuid
+               AND role.id IS NOT NULL
+               AND app.is_registration_membership_valid($1::uuid, $2::uuid, role.id, 'active')
+             ) AS membership_policy_check,
+             row_security_active('public.school_memberships'::regclass)
+               AS membership_rls_active,
+             has_table_privilege(current_user, 'public.school_memberships', 'INSERT')
+               AS membership_insert_privilege,
+             (
+               SELECT json_agg(json_build_object(
+                 'policy_name', policy.polname,
+                 'permissive', CASE WHEN policy.polpermissive THEN 'PERMISSIVE' ELSE 'RESTRICTIVE' END,
+                 'command', CASE policy.polcmd
+                   WHEN 'r' THEN 'SELECT' WHEN 'a' THEN 'INSERT'
+                   WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END,
+                 'roles', ARRAY(
+                   SELECT CASE WHEN role_oid = 0 THEN 'PUBLIC' ELSE pg_roles.rolname END
+                   FROM unnest(policy.polroles) AS role_oid
+                   LEFT JOIN pg_roles ON pg_roles.oid = role_oid
+                 ),
+                 'using_expression', pg_get_expr(policy.polqual, policy.polrelid),
+                 'check_expression', pg_get_expr(policy.polwithcheck, policy.polrelid)
+               ))
+               FROM pg_policy AS policy
+               WHERE policy.polrelid = 'public.school_memberships'::regclass
+             ) AS membership_policies
+           FROM (SELECT 1) AS seed
+           LEFT JOIN public.roles AS role
+             ON role.key = 'student' AND role.school_id IS NULL
+           LIMIT 1`,
           [studentId, schoolId],
         )
+
+        try {
+          await client.query(
+            `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
+             SELECT $1, $2, role.id, 'active'
+               FROM public.roles AS role
+              WHERE role.key = 'student' AND role.school_id IS NULL
+             ON CONFLICT (school_id, user_id) DO NOTHING`,
+            [studentId, schoolId],
+          )
+        } catch (error) {
+          const databaseError = error as {
+            code?: string
+            schema?: string
+            table?: string
+            constraint?: string
+            routine?: string
+          }
+          console.error('Student registration school_memberships INSERT failed', {
+            ...membershipContext.rows[0],
+            postgres_code: databaseError.code ?? null,
+            postgres_schema: databaseError.schema ?? null,
+            postgres_table: databaseError.table ?? null,
+            postgres_constraint: databaseError.constraint ?? null,
+            postgres_routine: databaseError.routine ?? null,
+          })
+          throw error
+        }
         await client.query(
           `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
            VALUES ($1, 'student', jsonb_build_object('dashboard.view', TRUE, 'student.courses.view', TRUE, 'student.timetable.view', TRUE, 'profile.view', TRUE), $2)
