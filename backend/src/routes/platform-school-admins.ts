@@ -84,8 +84,7 @@ router.get('/', requirePlatformAdmin, requireSuperAdmin, async (_request, respon
               school_phone, school_email, gender, job_title,
               alternate_mobile_number, permissions
        FROM school_admin_applications
-       WHERE status IN ('pending_approval', 'rejected')
-          OR (status = 'approved' AND assigned_school_id IS NULL)
+       WHERE status IN ('pending_approval', 'rejected', 'approved')
        ORDER BY submitted_at DESC`,
     )
     const applications = result.rows.map((application) => ({
