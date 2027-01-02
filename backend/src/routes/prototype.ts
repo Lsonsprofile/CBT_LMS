@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
@@ -163,15 +164,16 @@ router.post('/students/register', registrationLimiter, async (request, response,
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.password, Number(process.env.BCRYPT_ROUNDS ?? 12))
+    const studentId = randomUUID()
     try {
       await withSchoolTransaction(schoolId, async (client) => {
-        const student = await client.query<{ id: string }>(
+        await client.query(
           `INSERT INTO users
-            (school_id, first_name, middle_name, last_name, username, password_hash,
+            (id, school_id, first_name, middle_name, last_name, username, password_hash,
              profile_data, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, 'student', 'active', NOW())
-           RETURNING id`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, 'student', 'active', NOW())`,
           [
+            studentId,
             schoolId,
             parsed.data.firstName,
             parsed.data.middleName,
@@ -190,20 +192,20 @@ router.post('/students/register', registrationLimiter, async (request, response,
             }),
           ],
         )
-        await client.query("SELECT set_config('app.registration_user_id', $1, TRUE)", [student.rows[0].id])
+        await client.query("SELECT set_config('app.registration_user_id', $1, TRUE)", [studentId])
         await client.query(
           `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
            SELECT $1, $2, role.id, 'active'
              FROM public.roles AS role
             WHERE role.key = 'student' AND role.school_id IS NULL
            ON CONFLICT (school_id, user_id) DO NOTHING`,
-          [student.rows[0].id, schoolId],
+          [studentId, schoolId],
         )
         await client.query(
           `INSERT INTO public.user_access_permissions (user_id, role, permissions, granted_by)
            VALUES ($1, 'student', jsonb_build_object('dashboard.view', TRUE, 'student.courses.view', TRUE, 'student.timetable.view', TRUE, 'profile.view', TRUE), $2)
            ON CONFLICT (user_id) DO NOTHING`,
-          [student.rows[0].id, permissionAdminId],
+          [studentId, permissionAdminId],
         )
       })
     } catch (error) {
