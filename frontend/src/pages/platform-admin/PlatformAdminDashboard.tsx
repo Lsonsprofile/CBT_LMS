@@ -1032,14 +1032,16 @@ const PlatformAdminDashboard = () => {
                             <td><time dateTime={application.submitted_at}>{new Date(application.submitted_at).toLocaleDateString()}</time></td>
                             <td>
                               <div className="platform-admin__application-actions">
-                                <button
-                                  className="is-approve"
-                                  type="button"
-                                  onClick={() => void reviewSchoolAdminApplication(application, 'approve')}
-                                  disabled={reviewingApplicationId !== null || (application.status === 'approved' && (!applicationAssignments[application.user_id]?.schoolId || !applicationAssignments[application.user_id]?.permissions.viewDashboard))}
-                                >
-                                  {isReviewing ? 'Processing…' : application.status === 'approved' ? 'Assign school' : 'Approve account'}
-                                </button>
+                                {(application.status === 'pending_approval' || (application.status === 'approved' && !application.school_id)) && (
+                                  <button
+                                    className="is-approve"
+                                    type="button"
+                                    onClick={() => void reviewSchoolAdminApplication(application, 'approve')}
+                                    disabled={reviewingApplicationId !== null || (application.status === 'approved' && (!applicationAssignments[application.user_id]?.schoolId || !applicationAssignments[application.user_id]?.permissions.viewDashboard))}
+                                  >
+                                    {isReviewing ? 'Processing…' : application.status === 'approved' ? 'Assign school' : 'Approve account'}
+                                  </button>
+                                )}
                                 {application.status === 'pending_approval' && (
                                   <button
                                     className="is-reject"
