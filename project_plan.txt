@@ -904,3 +904,11 @@ Example of Navigation and routing below::
 /platform/settings               → platform settings
 /platform/dashboard-config       → platform dashboard config
 /platform/audit-logs             → platform audit logs
+
+
+Layer:
+Database / data model	CRUD operations — Create, Read, Update, Delete
+HTTP / API	HTTP methods / verbs — POST (create), GET (read), PUT/PATCH (update), DELETE (delete)
+UI / user interaction	User actions or commands (e.g. "Create class", "Edit student", "Delete assignment")
+Domain / business	Operations or use cases (e.g. "CreateSchool", "AssignTeacher", "PublishExamination")
+Permissions / authorization	Actions — which is exactly how the permissions table in your schema models them (permissions.action column: 'view', 'create', 'edit', 'delete', etc.)
