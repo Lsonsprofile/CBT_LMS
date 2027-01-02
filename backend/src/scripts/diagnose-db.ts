@@ -275,8 +275,7 @@ async function diagnoseSchoolAdminAssignment(db: pg.Pool): Promise<void> {
             has_column_privilege(current_user, format('public.%I', table_name), column_name, 'UPDATE') AS can_update,
             has_column_privilege('app_internal', format('public.%I', table_name), column_name, 'SELECT') AS internal_select,
             has_column_privilege('app_internal', format('public.%I', table_name), column_name, 'INSERT') AS internal_insert,
-            has_column_privilege('app_internal', format('public.%I', table_name), column_name, 'UPDATE') AS internal_update,
-            has_column_privilege('app_internal', format('public.%I', table_name), column_name, 'DELETE') AS internal_delete
+            has_column_privilege('app_internal', format('public.%I', table_name), column_name, 'UPDATE') AS internal_update
        FROM information_schema.columns
       WHERE table_schema = 'public'
         AND table_name IN ('user_access_permissions', 'user_permission_overrides')
