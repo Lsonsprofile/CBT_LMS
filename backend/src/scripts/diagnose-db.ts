@@ -3,12 +3,12 @@ import 'dotenv/config'
 
 const { Pool } = pg
 
-const appUrl = process.env.TEST_APP_DATABASE_URL
+const appUrl = process.env.DATABASE_URL
 const platformUrl = process.env.PLATFORM_DATABASE_URL
-const expectedDatabase = 'kidstech_v2_test'
+const expectedDatabase = 'kidstech_global_1'
 
 if (!appUrl) {
-  console.error('TEST_APP_DATABASE_URL is required. No database changes were made.')
+  console.error('DATABASE_URL is required. No database changes were made.')
   process.exit(1)
 }
 
@@ -16,11 +16,11 @@ try {
   const configuredPath = new URL(appUrl).pathname
   const configuredDatabase = configuredPath.startsWith('/') ? configuredPath.slice(1) : configuredPath
   if (configuredDatabase !== expectedDatabase) {
-    console.error(`SAFETY STOP: TEST_APP_DATABASE_URL must target ${expectedDatabase}; configured target is ${configuredDatabase || '(unknown)'}. No connection was opened.`)
+    console.error(`SAFETY STOP: DATABASE_URL must target ${expectedDatabase}; configured target is ${configuredDatabase || '(unknown)'}. No connection was opened.`)
     process.exit(1)
   }
 } catch {
-  console.error('SAFETY STOP: TEST_APP_DATABASE_URL is not a valid URL. No connection was opened.')
+  console.error('SAFETY STOP: DATABASE_URL is not a valid URL. No connection was opened.')
   process.exit(1)
 }
 
@@ -82,7 +82,7 @@ async function diagnose(label: string, db: pg.Pool): Promise<void> {
   printRows(identity.rows)
 
   const actualDatabase = identity.rows[0]?.database
-  if (label === 'TEST APPLICATION DATABASE' && actualDatabase !== expectedDatabase) {
+  if (label === 'APPLICATION DATABASE' && actualDatabase !== expectedDatabase) {
     throw new Error(`SAFETY STOP: connected to ${String(actualDatabase)} instead of ${expectedDatabase}; no schema inspection was performed.`)
   }
 
@@ -219,7 +219,7 @@ async function diagnose(label: string, db: pg.Pool): Promise<void> {
 
 async function main(): Promise<void> {
   try {
-    await diagnose('TEST APPLICATION DATABASE', pool)
+    await diagnose('APPLICATION DATABASE', pool)
     if (platformPool) {
       section('PLATFORM DATABASE: CONNECTION')
       const platformIdentity = await platformPool.query(
