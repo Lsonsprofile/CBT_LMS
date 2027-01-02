@@ -149,7 +149,10 @@ const StudentRegistrationForm = () => {
   const formRef = useRef<HTMLFormElement>(null)
 
   const updateDetail = (field: keyof typeof details, value: string | boolean) => {
-    setDetails((current) => ({ ...current, [field]: value }))
+    const normalizedValue = typeof value === 'string' && ['firstName', 'middleName', 'lastName'].includes(field)
+      ? formatNameInput(value)
+      : value
+    setDetails((current) => ({ ...current, [field]: normalizedValue }))
     setNotice('')
   }
 
@@ -197,9 +200,9 @@ const StudentRegistrationForm = () => {
     setSubmitting(true)
     try {
       const result = await registerStudent({
-        firstName: details.firstName.trim(),
-        middleName: details.middleName.trim(),
-        lastName: details.lastName.trim(),
+        firstName: formatNameInput(details.firstName),
+        middleName: formatNameInput(details.middleName),
+        lastName: formatNameInput(details.lastName),
         gender: details.gender,
         dateOfBirth: details.dateOfBirth,
         address: details.address.trim(),
