@@ -922,3 +922,14 @@ Catches and logs but does not crash the process	Unhandled rejection handler / un
 Catches and retries	Retry wrapper / retry policy
 Catches and hides the error from the user	Silent catch / swallow — this is usually a bug, not a feature
 Catches, reports to an error tracker, and shows a fallback	Error reporting / crash reporting (e.g. Sentry, Datadog RUM)
+
+How I propose we improve it
+1. Reject → Reopen request: Return a rejected application to pending review.
+2. Assign → Unassign: Remove school membership and school access permissions, but retain the admin's account.
+3. Unassign → Reassign: Allow assignment to the same or another active school.
+4. Activate → Suspend and Restore: Keep these reversible.
+5. Enable registration → Disable registration: Keep these reversible.
+6. Audit every action: Record who performed it, when, and what changed.
+One important safeguard: Undo should restore the previous state, not recreate or duplicate user accounts.
+
+My recommendation: Add an Actions menu to School Admin management with the appropriate actions depending on the admin's current status, including confirmation and undo/reversal where safe.
