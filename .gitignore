@@ -32,3 +32,18 @@ pnpm-debug.log*
 *.sw*
 # Local prototype records (may contain student personal data)
 backend/data/students.json
+
+# Private working notes and project plans
+*plan*
+*notes*
+/kidstech.txt
+
+# Local database exports and backup copies
+**/*_backup.*
+**/*.dump
+**/*.bak
+**/*.bak_*
+
+# Generated database/security verification reports
+/squawk-report.json
+/verification-reports/
