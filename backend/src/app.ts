@@ -23,7 +23,7 @@ import teacherRoutes from './routes/teacher.js'
 import messagingRoutes from './routes/messages.js'
 import examinationRoutes from './routes/examinations.js'
 import platformExaminationRoutes from './routes/platform-examinations.js'
-import { errorHandler } from './middleware/error-handler.js'
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js'
 
 const app = express()
 const allowedOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'
@@ -69,6 +69,9 @@ app.use('/api/student', studentRoutes)
 app.use('/api/examinations', examinationRoutes)
 app.use('/api/teacher', teacherRoutes)
 app.use('/api/messages', messagingRoutes)
+
+// Unknown API paths must return a deliberate 404 before Sentry and error middleware.
+app.use('/api', notFoundHandler)
 
 // Sentry must be registered after routes and before the application's error handler.
 Sentry.setupExpressErrorHandler(app)
