@@ -49,3 +49,11 @@
 .teacher-registration-page__form button:disabled { cursor:wait; opacity:.65; }
 .teacher-registration-page__note { margin-top:16px; font-size:10px!important; }
 .teacher-registration-page__back { display:inline-block; margin-top:12px; color:#26427b; font-size:11px; font-weight:700; text-decoration:none; }
+
+.teacher-management__refresh-classes { min-height:34px; padding:0 11px; border:1px solid #dfe7e1; border-radius:7px; color:#34415b; background:#fff; cursor:pointer; font-size:10px; font-weight:700; }
+.teacher-management__refresh-classes:disabled { cursor:wait; opacity:.6; }
+.teacher-management__class-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+.teacher-management__class-item { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; padding:13px; border:1px solid #e7ece8; border-radius:8px; background:#fbfdfb; }
+.teacher-management__class-item strong { display:block; overflow-wrap:anywhere; color:#29344a; font-size:12px; }
+.teacher-management__class-item small { display:block; margin-top:4px; color:#848890; font-size:9px; }
+.teacher-management__class-item span { flex:none; color:#626b79; font-size:10px; }
