@@ -167,31 +167,94 @@ router.post('/students/register', registrationLimiter, async (request, response,
     const studentId = randomUUID()
     try {
       await withSchoolTransaction(schoolId, async (client) => {
-        await client.query(
-          `INSERT INTO users
-            (id, school_id, first_name, middle_name, last_name, username, password_hash,
-             profile_data, role, status, password_changed_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, 'student', 'active', NOW())`,
-          [
-            studentId,
-            schoolId,
-            parsed.data.firstName,
-            parsed.data.middleName,
-            parsed.data.lastName,
-            parsed.data.username.toLowerCase(),
-            passwordHash,
-            JSON.stringify({
-              gender: parsed.data.gender,
-              dateOfBirth: parsed.data.dateOfBirth,
-              address: parsed.data.address,
-              city: parsed.data.city,
-              state: parsed.data.state,
-              zipCode: parsed.data.zipCode,
-              mobileNumber: parsed.data.mobileNumber,
-              alternateMobileNumber: parsed.data.alternateMobileNumber,
-            }),
-          ],
+        // Capture the exact transaction-local identity and registration-policy
+        // predicate before INSERT. If RLS rejects the row, this lets us
+        // distinguish a request-context mismatch from a database policy issue
+        // without logging student data or weakening row-level security.
+        const registrationContext = await client.query<{
+          database_name: string
+          runtime_role: string
+          current_user_id: string | null
+          current_school_id: string | null
+          inserted_school_id: string
+          rls_active: boolean
+          school_eligible: boolean
+          registration_policy_check: boolean
+        }>(
+          `SELECT
+             current_database() AS database_name,
+             current_user AS runtime_role,
+             app.current_user_id() AS current_user_id,
+             app.current_school_id() AS current_school_id,
+             $1::uuid AS inserted_school_id,
+             row_security_active('public.users'::regclass) AS rls_active,
+             EXISTS (
+               SELECT 1
+               FROM public.schools AS school
+               WHERE school.id = $1::uuid
+                 AND school.status = 'active'
+                 AND school.registration_enabled = TRUE
+             ) AS school_eligible,
+             (
+               app.current_user_id() IS NULL
+               AND $1::uuid = app.current_school_id()
+               AND 'student' = 'student'
+               AND 'active' = 'active'
+               AND EXISTS (
+                 SELECT 1
+                 FROM public.schools AS school
+                 WHERE school.id = $1::uuid
+                   AND school.status = 'active'
+                   AND school.registration_enabled = TRUE
+               )
+             ) AS registration_policy_check`,
+          [schoolId],
         )
+
+        try {
+          await client.query(
+            `INSERT INTO public.users
+              (id, school_id, first_name, middle_name, last_name, username, password_hash,
+               profile_data, role, status, password_changed_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, 'student', 'active', NOW())`,
+            [
+              studentId,
+              schoolId,
+              parsed.data.firstName,
+              parsed.data.middleName,
+              parsed.data.lastName,
+              parsed.data.username.toLowerCase(),
+              passwordHash,
+              JSON.stringify({
+                gender: parsed.data.gender,
+                dateOfBirth: parsed.data.dateOfBirth,
+                address: parsed.data.address,
+                city: parsed.data.city,
+                state: parsed.data.state,
+                zipCode: parsed.data.zipCode,
+                mobileNumber: parsed.data.mobileNumber,
+                alternateMobileNumber: parsed.data.alternateMobileNumber,
+              }),
+            ],
+          )
+        } catch (error) {
+          const databaseError = error as {
+            code?: string
+            schema?: string
+            table?: string
+            constraint?: string
+            routine?: string
+          }
+          console.error('Student registration users INSERT failed', {
+            ...registrationContext.rows[0],
+            postgres_code: databaseError.code ?? null,
+            postgres_schema: databaseError.schema ?? null,
+            postgres_table: databaseError.table ?? null,
+            postgres_constraint: databaseError.constraint ?? null,
+            postgres_routine: databaseError.routine ?? null,
+          })
+          throw error
+        }
         await client.query("SELECT set_config('app.registration_user_id', $1, TRUE)", [studentId])
         await client.query(
           `INSERT INTO public.school_memberships (user_id, school_id, role_id, status)
